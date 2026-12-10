@@ -52,5 +52,9 @@ open class SabrSeekableExtractor(private val delegate: Extractor, private val du
 /** H.264 and AAC: fragmented MP4. */
 class SabrMp4Extractor(durationUs: Long) : SabrSeekableExtractor(FragmentedMp4Extractor(SubtitleParser.Factory.UNSUPPORTED, 0), durationUs)
 
-/** VP9 and Opus: WebM (Matroska) clusters. */
-class SabrMatroskaExtractor(durationUs: Long) : SabrSeekableExtractor(MatroskaExtractor(SubtitleParser.Factory.UNSUPPORTED, 0), durationUs)
+/**
+ * VP9 and Opus: WebM (Matroska) clusters. The header's SeekHead names a Cues element that SABR
+ * never delivers, so the extractor must not seek for it.
+ */
+class SabrMatroskaExtractor(durationUs: Long) :
+    SabrSeekableExtractor(MatroskaExtractor(SubtitleParser.Factory.UNSUPPORTED, MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES), durationUs)

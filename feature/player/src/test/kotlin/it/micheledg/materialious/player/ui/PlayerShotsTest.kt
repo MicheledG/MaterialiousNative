@@ -1,0 +1,121 @@
+package it.micheledg.materialious.player.ui
+
+import android.os.Looper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.captureRoboImage
+import it.micheledg.materialious.player.Phase
+import it.micheledg.materialious.player.PlayerUiState
+import it.micheledg.materialious.player.captions.CaptionEvent
+import it.micheledg.materialious.player.captions.CaptionSegment
+import it.micheledg.materialious.player.captions.CaptionTimeline
+import it.micheledg.materialious.player.captions.CaptionTrackInfo
+import it.micheledg.materialious.player.chapters.Chapter
+import it.micheledg.materialious.player.chapters.Chapters
+import it.micheledg.materialious.player.playback.PlayerFailure
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders of the player's screens, light, dark and at twice the font size. Recorded with `-Proborazzi.test.record=true`. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+class PlayerShotsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val chapters = Chapters(
+        listOf(
+            Chapter(0, "Introduction example"), Chapter(67_000, "Series preview"), Chapter(162_000, "What are neurons?"),
+            Chapter(215_000, "Introducing layers"), Chapter(331_000, "Why layers?"), Chapter(518_000, "Edge detection example"),
+        ),
+    )
+    private val tracks = listOf(
+        CaptionTrackInfo("https://t/?lang=en", "en", "English", false, true),
+        CaptionTrackInfo("https://t/?lang=en&kind=asr", "en", "English (auto-generated)", true, true),
+        CaptionTrackInfo("https://t/?lang=it", "it", "Italian", false, true),
+    )
+    private val ready = PlayerUiState(
+        videoId = "v", phase = Phase.READY, title = "But what is a neural network?", durationMs = 1_120_000, chapters = chapters,
+        heights = listOf(1080, 720, 480, 360), playingHeight = 720, captionTracks = tracks, captionsOn = true, activeCaption = tracks[1],
+    )
+
+    private enum class Look(val label: String, val dark: Boolean, val fontScale: Float) {
+        LIGHT("light", false, 1f), DARK("dark", true, 1f), LARGE("large-font", false, 2f)
+    }
+
+    private fun shoot(name: String, look: Look, content: @Composable () -> Unit) {
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, look.fontScale)) {
+                MaterialTheme(colorScheme = if (look.dark) darkColorScheme() else lightColorScheme()) {
+                    Box(Modifier.background(MaterialTheme.colorScheme.background).width(400.dp)) { content() }
+                }
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("shots/${name}-${look.label}.png")
+    }
+
+    private fun controls(look: Look, name: String, state: PlayerUiState, captions: CaptionTimeline?, position: Long, player: TestPlayer = TestPlayer(durationMs = 1_120_000, positionMs = position, playing = true)) {
+        shoot(name, look) {
+            PlayerContent(player, state, captions, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = Modifier.fillMaxWidth().height(225.dp))
+        }
+    }
+
+    private val asr = CaptionTimeline(
+        listOf(
+            CaptionEvent(4_280, 8_360, listOf("This", " is", " a", " three.", " It's", " sloppily", " written").mapIndexed { i, w -> CaptionSegment(4_280 + i * 500L, w) }),
+            CaptionEvent(6_830, 6_840, listOf(CaptionSegment(6_830, "\n"))),
+            CaptionEvent(6_840, 11_240, listOf("and", " rendered", " at", " an", " extremely", " low").mapIndexed { i, w -> CaptionSegment(6_840 + i * 400L, w) }),
+        ),
+    )
+
+    @Test fun controlsLight() = controls(Look.LIGHT, "controls", ready, null, 75_000)
+    @Test fun controlsDark() = controls(Look.DARK, "controls", ready, null, 75_000)
+    @Test fun controlsLargeFont() = controls(Look.LARGE, "controls", ready, null, 75_000)
+
+    @Test fun captionsLight() = controls(Look.LIGHT, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
+    @Test fun captionsDark() = controls(Look.DARK, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
+    @Test fun captionsLargeFont() = controls(Look.LARGE, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
+
+    @Test fun chapterSheetLight() = shoot("chapter-sheet", Look.LIGHT) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
+    @Test fun chapterSheetDark() = shoot("chapter-sheet", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
+    @Test fun chapterSheetLargeFont() = shoot("chapter-sheet", Look.LARGE) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
+
+    private fun settings(look: Look, page: Int, name: String) = shoot(name, look) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            SettingsSheetContent(ready, 1f, {}, {}, {}, {}, {}, initialPage = page)
+        }
+    }
+
+    @Test fun settingsLight() = settings(Look.LIGHT, 0, "settings-sheet")
+    @Test fun settingsDark() = settings(Look.DARK, 0, "settings-sheet")
+    @Test fun settingsLargeFont() = settings(Look.LARGE, 0, "settings-sheet")
+    @Test fun qualityLight() = settings(Look.LIGHT, 1, "quality-sheet")
+
+    @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
+    @Test fun errorDark() = controls(Look.DARK, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
+    @Test fun errorLargeFont() = controls(Look.LARGE, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "Video unavailable")), null, 0)
+}

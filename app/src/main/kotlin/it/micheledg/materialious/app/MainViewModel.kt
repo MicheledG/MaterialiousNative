@@ -4,7 +4,15 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.network.BackendClient
+import it.micheledg.materialious.player.playback.ReplayedPlayer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import it.micheledg.materialious.player.PlayerEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +58,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** What the player module needs for one video. */
-    fun environment() = PlayerEnvironment(backendClient(), log = { Log.i(TAG, it) })
+    fun environment(): PlayerEnvironment {
+        val files = getApplication<Application>().filesDir
+        if (!BuildConfig.DEBUG) return PlayerEnvironment(backendClient())
+        // Debug builds keep the answer of a live load in the app's files and replay it, so a test run
+        // spends no video load; fixtures (scrubbed) are pulled with `run-as`.
+        return PlayerEnvironment(
+            backendClient(),
+            replay = { id ->
+                val f = java.io.File(files, "player-$id.json")
+                if (!f.exists()) null else {
+                    val o = Json.parseToJsonElement(f.readText()).jsonObject
+                    fun str(k: String) = o[k]?.jsonPrimitive?.contentOrNull
+                    Log.i(TAG, "replaying a saved player response (no video load)")
+                    ReplayedPlayer(str("response")!!, str("clientVersion")!!, str("visitorData")!!, str("osName"), str("osVersion"), str("playerId")!!)
+                }
+            },
+            saveReplay = { id, r ->
+                java.io.File(files, "player-$id.json").writeText(
+                    buildJsonObject {
+                        put("response", r.responseText); put("clientVersion", r.clientVersion); put("visitorData", r.visitorData)
+                        r.osName?.let { put("osName", it) }; r.osVersion?.let { put("osVersion", it) }; put("playerId", r.playerId)
+                    }.toString(),
+                )
+            },
+            recordFixture = { name, content -> java.io.File(files, "fixtures").also { it.mkdirs() }.resolve(name).writeText(content) },
+        )
+    }
 
     fun setBackendUrl(value: String) = _state.update { it.copy(backendUrl = value) }
     fun setUsername(value: String) = _state.update { it.copy(username = value) }

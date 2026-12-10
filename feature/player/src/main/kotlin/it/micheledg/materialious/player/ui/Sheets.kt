@@ -2,6 +2,8 @@ package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,23 +36,26 @@ import it.micheledg.materialious.player.chapters.Chapters
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChapterSheet(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        val current = chapters.indexAt(positionMs)
-        val listState = rememberLazyListState()
-        LaunchedEffect(Unit) { if (current > 0) listState.scrollToItem(current) }
-        LazyColumn(state = listState) {
-            itemsIndexed(chapters.list) { index, chapter ->
-                ListItem(
-                    headlineContent = { Text(chapter.title, maxLines = 2) },
-                    supportingContent = { Text(formatClock(chapter.startMs)) },
-                    colors = if (index == current) {
-                        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                    } else {
-                        ListItemDefaults.colors()
-                    },
-                    modifier = Modifier.clickable { onSelect(chapter.startMs) },
-                )
-            }
+    ModalBottomSheet(onDismissRequest = onDismiss) { ChapterSheetContent(chapters, positionMs, onSelect) }
+}
+
+@Composable
+fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit) {
+    val current = chapters.indexAt(positionMs)
+    val listState = rememberLazyListState()
+    LaunchedEffect(Unit) { if (current > 0) listState.scrollToItem(current) }
+    LazyColumn(state = listState) {
+        itemsIndexed(chapters.list) { index, chapter ->
+            ListItem(
+                headlineContent = { Text(chapter.title, maxLines = 2) },
+                supportingContent = { Text(formatClock(chapter.startMs)) },
+                colors = if (index == current) {
+                    ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                } else {
+                    ListItemDefaults.colors()
+                },
+                modifier = Modifier.clickable { onSelect(chapter.startMs) },
+            )
         }
     }
 }
@@ -68,9 +73,25 @@ fun SettingsSheet(
     onCaptionTrack: (CaptionTrackInfo) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var page by remember { mutableStateOf(SettingsPage.MAIN) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column {
+        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss)
+    }
+}
+
+@Composable
+fun SettingsSheetContent(
+    state: PlayerUiState,
+    speed: Float,
+    onQuality: (Int?) -> Unit,
+    onSpeed: (Float) -> Unit,
+    onCaptionsOff: () -> Unit,
+    onCaptionTrack: (CaptionTrackInfo) -> Unit,
+    onDismiss: () -> Unit,
+    initialPage: Int = 0,
+) {
+    var page by remember { mutableStateOf(SettingsPage.entries[initialPage]) }
+    run {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             if (page != SettingsPage.MAIN) {
                 ListItem(
                     headlineContent = {
@@ -122,7 +143,7 @@ fun SettingsSheet(
                 SettingsPage.SPEED -> for (s in SPEEDS) RadioRow(formatSpeed(s), s == speed) { onSpeed(s); onDismiss() }
                 SettingsPage.CAPTIONS -> {
                     RadioRow("Off", !state.captionsOn) { onCaptionsOff(); onDismiss() }
-                    for (t in state.captionTracks) RadioRow(captionLabel(t), state.captionsOn && state.activeCaption?.baseUrl == t.baseUrl) {
+                    for (t in captionTracksSorted(state)) RadioRow(captionLabel(t), state.captionsOn && state.activeCaption?.baseUrl == t.baseUrl) {
                         onCaptionTrack(t)
                         onDismiss()
                     }
@@ -130,6 +151,14 @@ fun SettingsSheet(
             }
         }
     }
+}
+
+/** The language of the active or the first track first, uploaded before automatic, then the rest by name. */
+internal fun captionTracksSorted(state: PlayerUiState): List<CaptionTrackInfo> {
+    val lead = (state.activeCaption ?: state.captionTracks.firstOrNull { !it.isAuto })?.languageCode
+    return state.captionTracks.sortedWith(
+        compareBy<CaptionTrackInfo> { it.languageCode != lead }.thenBy { it.isAuto }.thenBy { it.name },
+    )
 }
 
 internal fun captionLabel(t: CaptionTrackInfo): String =

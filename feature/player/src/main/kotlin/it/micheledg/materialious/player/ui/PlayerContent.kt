@@ -58,7 +58,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,16 +176,6 @@ fun PlayerContent(
                     },
             )
 
-            if (!inPictureInPicture) {
-                val lines = captions?.linesAt(snapshot.positionMs).orEmpty()
-                CaptionOverlay(
-                    lines = lines,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = if (controlsVisible) 72.dp else 16.dp, start = 16.dp, end = 16.dp),
-                )
-            }
-
             jump?.let { Badge(it, Modifier.align(if (it.startsWith("-")) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 48.dp)) }
             if (holding) Badge("2x", Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
 
@@ -205,6 +197,17 @@ fun PlayerContent(
                     onShowSettings = { showSettings = true },
                 )
             }
+
+            if (!inPictureInPicture) {
+                val lines = captions?.linesAt(snapshot.positionMs).orEmpty()
+                CaptionOverlay(
+                    lines = lines,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = if (controlsVisible) 96.dp else 16.dp, start = 16.dp, end = 16.dp),
+                )
+            }
+
         }
     }
 
@@ -264,10 +267,13 @@ private fun Controls(
 ) {
     val chapters = state.chapters
     val scrim = Color.Black.copy(alpha = 0.45f)
-    Box(Modifier.fillMaxSize().background(scrim)) {
+    // Text over the video grows with the system font only up to 1.3x; the video area cannot grow with it.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+    Column(Modifier.fillMaxSize().background(scrim)) {
         // Top bar.
         Row(
-            Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             actions.onBack?.let { back ->
@@ -295,7 +301,8 @@ private fun Controls(
         }
 
         // Centre transport.
-        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous chapter")
@@ -340,8 +347,10 @@ private fun Controls(
             }
         }
 
+        }
+
         // Bottom: time, seekbar with chapter markers, chapter title.
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "${formatClock(snapshot.positionMs)} / ${formatClock(snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs)}",
@@ -369,6 +378,7 @@ private fun Controls(
                 }
             }
         }
+    }
     }
 }
 

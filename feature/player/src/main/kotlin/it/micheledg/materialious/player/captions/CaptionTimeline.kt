@@ -47,11 +47,11 @@ class CaptionTimeline(
                     val next = segs.drop(i + 1).firstOrNull { it.startMs > seg.startMs }
                     val end = minOf(event.endMs.takeIf { it > seg.startMs } ?: Long.MAX_VALUE, next?.startMs ?: Long.MAX_VALUE).let { if (it == Long.MAX_VALUE) seg.startMs + 1_000 else it }
                     val gap = line < 0 || seg.startMs - lastEnd > paragraphGapMs
-                    if (line < 0 || gap || chars + clean.length + 1 > maxCharsPerLine) newLine(gap)
+                    if (line < 0 || gap || (chars > 0 && chars + 1 + clean.length > maxCharsPerLine)) newLine(gap)
                     val w = Word(seg.startMs, end, clean, line)
                     words.add(w)
                     lineText[line].add(w)
-                    chars += clean.length + 1
+                    chars += if (chars == 0) clean.length else clean.length + 1
                     lastEnd = end
                 }
             }

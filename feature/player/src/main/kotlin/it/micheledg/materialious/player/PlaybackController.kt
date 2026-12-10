@@ -127,7 +127,12 @@ class PlaybackController private constructor(private val app: Application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     try {
-                        VideoLoader(environment.backend, log = ::log).load(videoId, startPositionMs, preferences = environment.formatPreferences)
+                        VideoLoader(environment.backend, log = ::log)
+                            .load(videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences)
+                            .also { v ->
+                                v.replay?.let { environment.saveReplay?.invoke(videoId, it) }
+                                environment.recordFixture?.invoke("player-$videoId.scrubbed.json", v.scrubbedResponse)
+                            }
                     } catch (t: Throwable) {
                         // A failed load is final for the video unless a fallback stream exists.
                         val failure = PlayerFailure.from(t)
@@ -303,6 +308,7 @@ class PlaybackController private constructor(private val app: Application) {
             val pot = environment.backend.poToken(videoId)
             text = get(track.json3Url() + "&pot=" + java.net.URLEncoder.encode(pot, "UTF-8") + "&c=WEB")
         }
+        environment.recordFixture?.invoke("captions-$videoId-${track.languageCode}${if (track.isAuto) "-asr" else ""}.json3", text)
         log("captions ${track.languageCode}${if (track.isAuto) " (auto)" else ""}: ${text.length} chars")
         return CaptionTimeline(CaptionParser.parse(text))
     }

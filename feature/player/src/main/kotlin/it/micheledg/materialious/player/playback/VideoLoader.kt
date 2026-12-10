@@ -54,6 +54,8 @@ class LoadedVideo(
     val throughput: ThroughputEstimator,
     /** The player response with every address and token removed, for fixtures. */
     val scrubbedResponse: String,
+    /** The live load's answer, for debug builds that replay it instead of spending another load; null when this was a replay. */
+    val replay: ReplayedPlayer? = null,
 )
 
 /** A `/player` answer saved by an earlier load, for debug runs that must not spend a video load. */
@@ -106,6 +108,11 @@ class VideoLoader(
         }
         val clientVersion = replay?.clientVersion ?: web!!.clientVersion
         val visitorData = replay?.visitorData ?: web!!.visitorData
+        val clientJson = web?.context?.get("client")?.jsonObject
+        val toReplay = if (replay != null) null else ReplayedPlayer(
+            response.raw.toString(), clientVersion, visitorData,
+            clientJson?.get("osName")?.jsonPrimitive?.contentOrNull, clientJson?.get("osVersion")?.jsonPrimitive?.contentOrNull, playerId,
+        )
         if (!response.isUsable) throw PlayerFailure.fromPlayability(response.playabilityStatus, response.playabilityReason)
         val throughput = ThroughputEstimator()
         val captionTracks = response.captionTracks
@@ -124,7 +131,7 @@ class VideoLoader(
             log("no SABR formats; playing the ${manifest.kind} manifest")
             return LoadedVideo(
                 videoId, response.title, (response.lengthSeconds ?: 0) * 1000, response.isLive, response.shortDescription,
-                captionTracks, spoken, manifest, throughput, Scrub.response(response),
+                captionTracks, spoken, manifest, throughput, Scrub.response(response), toReplay,
             )
         }
 
@@ -183,7 +190,7 @@ class VideoLoader(
         val session = SabrSession(config, transport, tokens, reloader, startPositionMs = startPositionMs, listener = listener, log = log)
         return LoadedVideo(
             videoId, response.title, durationMs, response.isLive, response.shortDescription, captionTracks, spoken,
-            Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response),
+            Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response), toReplay,
         )
     }
 
