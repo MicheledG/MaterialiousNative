@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_captions">Captions</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_content">Content</string>
+    <string name="settings_about">About</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_this_device">On this device</string>
+
+    <string name="account_profiles">Profiles</string>
+    <string name="account_current">Current profile</string>
+    <string name="account_add">Add profile</string>
+    <string name="account_pin">PIN</string>
+    <string name="account_pin_set">Set PIN</string>
+    <string name="account_pin_change">Change PIN</string>
+    <string name="account_pin_remove">Remove PIN</string>
+    <string name="account_pin_device_only">Stays on this device.</string>
+    <string name="account_has_pin">PIN set</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_confirm">The profile and its saved sign-in are removed from this device.</string>
+
+    <string name="playback_quality">Default quality</string>
+    <string name="playback_quality_auto">Auto</string>
+    <string name="playback_quality_height">%1$dp</string>
+    <string name="playback_autoplay_next">Autoplay next video</string>
+    <string name="playback_speed">Default speed</string>
+    <string name="playback_speed_value">%1$sx</string>
+    <string name="playback_resume">Resume where you left off</string>
+    <string name="playback_background">Keep playing in the background</string>
+    <string name="playback_pip">Picture in picture</string>
+
+    <string name="captions_rules">Caption rules</string>
+    <string name="captions_rule_add">Add rule</string>
+    <string name="captions_rule_edit">Edit rule</string>
+    <string name="captions_rule_delete">Delete rule</string>
+    <string name="captions_rule_up">Move up</string>
+    <string name="captions_rule_down">Move down</string>
+    <string name="captions_rule_match">Spoken language</string>
+    <string name="captions_rule_action">Captions</string>
+    <string name="captions_rule_lang">Caption language</string>
+    <string name="captions_any">Any language</string>
+    <string name="captions_row_off">%1$s: no captions</string>
+    <string name="captions_row_on">%1$s: %2$s, %3$s</string>
+    <string name="captions_action_off">No captions</string>
+    <string name="captions_action_uploaded">Uploaded first</string>
+    <string name="captions_action_auto">Automatic first</string>
+    <string name="captions_action_translate">Translate if missing</string>
+    <string name="captions_size">Size</string>
+    <string name="captions_size_small">Small</string>
+    <string name="captions_size_medium">Medium</string>
+    <string name="captions_size_large">Large</string>
+    <string name="captions_size_xl">Extra large</string>
+    <string name="captions_background">Background</string>
+    <string name="captions_background_none">None</string>
+    <string name="captions_background_light">Light</string>
+    <string name="captions_background_medium">Medium</string>
+    <string name="captions_background_solid">Solid</string>
+    <string name="captions_sample">Captions look like this</string>
+
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_theme_system">System</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_dynamic">Dynamic color</string>
+    <string name="appearance_start_tab">Start tab</string>
+    <string name="settings_tab_subscriptions">Subscriptions</string>
+    <string name="settings_tab_search">Search</string>
+    <string name="settings_tab_playlists">Playlists</string>
+    <string name="settings_tab_history">History</string>
+    <string name="settings_tab_you">You</string>
+
+    <string name="content_sponsorblock">SponsorBlock</string>
+    <string name="content_sponsorblock_toast">Show a notice when skipping</string>
+    <string name="content_dearrow">DeArrow</string>
+    <string name="content_dearrow_titles">Titles only</string>
+
+    <string name="about_version">Version</string>
+    <string name="about_licences">Open-source licences</string>
+    <string name="about_diagnostics">Copy diagnostics</string>
+    <string name="about_diagnostics_copied">Diagnostics copied</string>
+</resources>
