@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -141,8 +143,16 @@ private fun Title(d: VideoDetails) {
 @Composable
 private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () -> Unit, onSubscribe: () -> Unit) {
     val d = state.details
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clickable(onClick = onOpen), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // At large text the button takes its own line: beside the name it would leave a sliver for the words.
+    val stacked = LocalDensity.current.fontScale >= 1.5f
+    val button: (@Composable () -> Unit)? = state.subscribed?.let { subscribed ->
+        {
+            if (subscribed) FilledTonalButton(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
+            else Button(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribe), maxLines = 1) }
+        }
+    }
+    val channel: @Composable (Modifier) -> Unit = { modifier ->
+        Row(modifier.clickable(onClick = onOpen), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Thumbs.avatar(d.authorThumbnails, instance), 40.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,32 +162,40 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
                 if (d.subCountText.isNotBlank()) Text(d.subCountText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        state.subscribed?.let { subscribed ->
-            if (subscribed) FilledTonalButton(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
-            else Button(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribe), maxLines = 1) }
+    }
+    if (stacked) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            channel(Modifier.fillMaxWidth())
+            button?.invoke()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            channel(Modifier.weight(1f))
+            button?.invoke()
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) {
     val context = LocalContext.current
     val ref = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, instance).orEmpty(), d.lengthSeconds, d.viewCount)
-    LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (d.likeCount > 0) item {
+    FlowRow(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+        if (d.likeCount > 0) run {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.ThumbUp, contentDescription = null)
                 Text(stringResource(R.string.likes_count, compactCount(d.likeCount)), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
-        item {
+        run {
             TextButton(onClick = { (actions.onShare ?: { shareVideo(context, it) })(ref) }) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                 Text(stringResource(UiR.string.share), maxLines = 1)
             }
         }
         actions.onAddToPlaylist?.let { add ->
-            item {
+            run {
                 TextButton(onClick = { add(ref) }) {
                     Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text(stringResource(R.string.save), maxLines = 1)

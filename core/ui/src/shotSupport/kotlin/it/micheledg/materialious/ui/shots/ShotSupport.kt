@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -57,7 +58,7 @@ fun ComposeContentTestRule.shootAllLooks(device: String, screen: String, content
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, look.value.fontScale)) {
             MaterialTheme(colorScheme = if (look.value.dark) darkColorScheme() else lightColorScheme()) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
             }
         }
     }
