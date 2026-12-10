@@ -198,13 +198,13 @@ fun PlayerContent(
                 )
             }
 
-            if (!inPictureInPicture) {
+            if (!inPictureInPicture && !controlsVisible) {
                 val lines = captions?.linesAt(snapshot.positionMs).orEmpty()
                 CaptionOverlay(
                     lines = lines,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = if (controlsVisible) 96.dp else 16.dp, start = 16.dp, end = 16.dp),
+                        .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
                 )
             }
 

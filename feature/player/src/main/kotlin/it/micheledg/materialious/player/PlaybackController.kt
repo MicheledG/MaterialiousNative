@@ -239,6 +239,10 @@ class PlaybackController private constructor(private val app: Application) {
 
     private fun autoSwitch(sabr: Playback.Sabr, video: LoadedVideo) {
         val auto = autoQuality ?: return
+        if (player.playbackState != androidx.media3.common.Player.STATE_READY) {
+            auto.hold(System.currentTimeMillis())
+            return
+        }
         val playing = _state.value.playingHeight ?: return
         val ahead = (player.bufferedPosition - player.currentPosition).coerceAtLeast(0)
         val target = auto.decide(playing, video.throughput.bitsPerSecond, ahead, System.currentTimeMillis()) ?: return

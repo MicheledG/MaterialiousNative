@@ -60,4 +60,12 @@ class AutoQualityTest {
         e.add(10_000_000, 10)
         assertEquals((0.3 * 4_000_000 + 0.7 * 8_000_000).toLong(), e.bitsPerSecond)
     }
+
+    @Test
+    fun `no step down right after a hold even with an empty buffer`() {
+        val q = AutoQuality(ladder)
+        q.hold(100_000)
+        assertNull(q.decide(1080, 1_500_000, 0, 105_000))
+        assertEquals(480, q.decide(1080, 1_500_000, 0, 116_000))
+    }
 }

@@ -29,12 +29,19 @@ class AutoQuality(
     private val upBufferMs: Long = 20_000,
     private val minGapDownMs: Long = 10_000,
     private val minGapUpMs: Long = 30_000,
+    private val quietMs: Long = 15_000,
 ) {
     private var lastSwitchMs = Long.MIN_VALUE / 2
+    private var heldAtMs = Long.MIN_VALUE / 2
+
+    /** Playback is not steady (start, seek, rebuffer, format switch): the buffer reads empty for a reason that is not the network. */
+    fun hold(nowMs: Long) {
+        heldAtMs = nowMs
+    }
 
     /** The height to switch to now, or null to stay. */
     fun decide(currentHeight: Int, bitsPerSecond: Long, bufferedAheadMs: Long, nowMs: Long): Int? {
-        if (bitsPerSecond <= 0) return null
+        if (bitsPerSecond <= 0 || nowMs - heldAtMs < quietMs) return null
         val rungs = ladder.filter { it.height <= maxHeight }.sortedBy { it.height }
         if (rungs.size < 2) return null
         val current = rungs.indexOfFirst { it.height == currentHeight }.takeIf { it >= 0 } ?: return null
@@ -47,6 +54,7 @@ class AutoQuality(
             else -> return null
         }
         lastSwitchMs = nowMs
+        heldAtMs = nowMs
         return rungs[target].height
     }
 }

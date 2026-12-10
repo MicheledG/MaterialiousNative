@@ -78,9 +78,9 @@ class PlayerShotsTest {
         rule.onRoot().captureRoboImage("shots/${name}-${look.label}.png")
     }
 
-    private fun controls(look: Look, name: String, state: PlayerUiState, captions: CaptionTimeline?, position: Long, player: TestPlayer = TestPlayer(durationMs = 1_120_000, positionMs = position, playing = true)) {
+    private fun controls(look: Look, name: String, state: PlayerUiState, captions: CaptionTimeline?, position: Long, player: TestPlayer = TestPlayer(durationMs = 1_120_000, positionMs = position, playing = true), controlsVisible: Boolean = true) {
         shoot(name, look) {
-            PlayerContent(player, state, captions, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = Modifier.fillMaxWidth().height(225.dp))
+            PlayerContent(player, state, captions, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = Modifier.fillMaxWidth().height(225.dp), controlsInitiallyVisible = controlsVisible)
         }
     }
 
@@ -96,9 +96,9 @@ class PlayerShotsTest {
     @Test fun controlsDark() = controls(Look.DARK, "controls", ready, null, 75_000)
     @Test fun controlsLargeFont() = controls(Look.LARGE, "controls", ready, null, 75_000)
 
-    @Test fun captionsLight() = controls(Look.LIGHT, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
-    @Test fun captionsDark() = controls(Look.DARK, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
-    @Test fun captionsLargeFont() = controls(Look.LARGE, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false))
+    @Test fun captionsLight() = controls(Look.LIGHT, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
+    @Test fun captionsDark() = controls(Look.DARK, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
+    @Test fun captionsLargeFont() = controls(Look.LARGE, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
 
     @Test fun chapterSheetLight() = shoot("chapter-sheet", Look.LIGHT) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
     @Test fun chapterSheetDark() = shoot("chapter-sheet", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
