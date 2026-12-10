@@ -1,0 +1,176 @@
+package it.micheledg.materialious.data
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** What differs per profile and is read from its synced settings. */
+data class DataSettings(
+    /** The account has an Invidious link: its subscriptions and personal playlists live there. */
+    val invidiousLinked: Boolean = false,
+    val hideShorts: Boolean = false,
+    /** The `watchHistoryEnabled` setting; the web default is on. */
+    val watchHistoryEnabled: Boolean = true,
+)
+
+/**
+ * Subscriptions the way the web client chooses them: the Invidious link when the account has one
+ * (the feed reads the same list), else the Materialious account's own encrypted list.
+ */
+class SubscriptionRepository(
+    private val invidious: InvidiousApi,
+    private val account: AccountApi?,
+    private val settings: DataSettings,
+) {
+    private val useInvidious get() = settings.invidiousLinked
+
+    /** False when nothing can store a subscription (no link, no account). */
+    val available: Boolean get() = useInvidious || account != null
+
+    suspend fun isSubscribed(channelId: String): Boolean = when {
+        useInvidious -> runCatching { invidious.subscriptions().any { it.authorId == channelId } }.getOrDefault(false)
+        account != null -> account.isSubscribed(channelId)
+        else -> false
+    }
+
+    suspend fun subscribe(channelId: String, channelName: String) {
+        when {
+            useInvidious -> invidious.subscribe(channelId)
+            account != null -> account.subscribe(channelId, channelName)
+            else -> error("No place to keep subscriptions")
+        }
+    }
+
+    suspend fun unsubscribe(channelId: String) {
+        when {
+            useInvidious -> invidious.unsubscribe(channelId)
+            account != null -> account.unsubscribe(channelId)
+            else -> error("No place to keep subscriptions")
+        }
+    }
+}
+
+/** A playlist row for the library and the "add to playlist" sheet. */
+data class PlaylistSummary(val playlistId: String, val title: String, val videoCount: Int, val thumbnail: String, val backend: Boolean)
+
+/** Where a new playlist is created. */
+enum class PlaylistProvider { Invidious, Materialious }
+
+/**
+ * Personal playlists from both places the web client reads: the Materialious account (private, encrypted) and
+ * the linked Invidious account. Either may be missing.
+ */
+class PlaylistRepository(
+    private val invidious: InvidiousApi,
+    private val account: AccountApi?,
+    private val settings: DataSettings,
+    private val instance: String,
+) {
+    val providers: List<PlaylistProvider> = buildList {
+        if (account != null) add(PlaylistProvider.Materialious)
+        if (settings.invidiousLinked) add(PlaylistProvider.Invidious)
+    }
+
+    private val lock = Mutex()
+    private var cache: List<PlaylistDetails>? = null
+
+    /** Forget what was read; the next call asks again. */
+    suspend fun invalidate() = lock.withLock { cache = null }
+
+    suspend fun all(force: Boolean = false): List<PlaylistDetails> = lock.withLock {
+        if (!force) cache?.let { return it }
+        val read = coroutineScope {
+            val mine = account?.let { async { runCatching { it.playlists() } } }
+            val theirs = if (settings.invidiousLinked) async { runCatching { invidious.personalPlaylists() } } else null
+            val results = listOfNotNull(mine?.await(), theirs?.await())
+            // Both sources failing is an error; one failing shows the other, like the web client.
+            if (results.isNotEmpty() && results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+            results.flatMap { it.getOrDefault(emptyList()) }
+        }
+        cache = read
+        read
+    }
+
+    suspend fun summaries(force: Boolean = false): List<PlaylistSummary> = all(force).map {
+        PlaylistSummary(it.playlistId, it.title, if (it.videoCount > 0) it.videoCount else it.videos.size, Thumbs.absolute(it.playlistThumbnail, instance), it.isBackend)
+    }
+
+    suspend fun create(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private): String {
+        val id = when (provider) {
+            PlaylistProvider.Materialious -> (account ?: error("No Materialious account")).createPlaylist(title)
+            PlaylistProvider.Invidious -> invidious.createPlaylist(title, privacy)
+        }
+        invalidate()
+        return id
+    }
+
+    /** Only Invidious playlists can be renamed; the account's backend has no such route. */
+    suspend fun rename(playlistId: String, title: String, privacy: PlaylistPrivacy = PlaylistPrivacy.Private) {
+        require(!playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) { "Materialious playlists cannot be renamed" }
+        invidious.renamePlaylist(playlistId, title, privacy)
+        invalidate()
+    }
+
+    suspend fun delete(playlistId: String) {
+        if (playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) (account ?: error("No Materialious account")).deletePlaylist(playlistId)
+        else invidious.deletePlaylist(playlistId)
+        invalidate()
+    }
+
+    suspend fun add(playlistId: String, video: VideoRef) {
+        if (playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) (account ?: error("No Materialious account")).addToPlaylist(playlistId, video)
+        else invidious.addToPlaylist(playlistId, video.videoId)
+        invalidate()
+    }
+
+    suspend fun remove(playlistId: String, indexId: String) {
+        if (playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) (account ?: error("No Materialious account")).removeFromPlaylist(playlistId, indexId)
+        else invidious.removeFromPlaylist(playlistId, indexId)
+        invalidate()
+    }
+
+    /** The playlist page: one page of videos (100), either kind. */
+    suspend fun page(playlistId: String, page: Int): PlaylistDetails =
+        if (playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) (account ?: error("No Materialious account")).playlist(playlistId, page)
+        else invidious.playlist(playlistId, page)
+
+    /**
+     * The entries of [videoId] in a playlist, for the add or remove choice. Invidious embeds only the first
+     * 100 videos of a personal playlist, so a longer one is not searched past that here.
+     */
+    suspend fun entriesOf(playlist: PlaylistDetails, videoId: String): List<PlaylistVideo> = playlist.videos.filter { it.videoId == videoId }
+}
+
+/** The watch history of the Materialious account (encrypted on the backend). Empty and inert without an account. */
+class HistoryRepository(private val account: AccountApi?, private val settings: DataSettings) {
+    val available: Boolean get() = account != null && settings.watchHistoryEnabled
+
+    suspend fun page(page: Int): List<HistoryEntry> = if (available) account!!.history(page) else emptyList()
+    suspend fun of(videoIds: List<String>): List<HistoryEntry> = if (available) account!!.historyOf(videoIds) else emptyList()
+    suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId) }
+    suspend fun clear() { account?.clearHistory() }
+
+    /** Records that [video] was opened; a known video only has its progress and time updated. */
+    suspend fun record(video: VideoRef, progressSeconds: Int) {
+        if (!available) return
+        val known = account!!.historyOf(listOf(video.videoId)).any { it.videoId == video.videoId }
+        if (known) account.updateProgress(video.videoId, progressSeconds) else account.saveHistory(video, progressSeconds)
+    }
+}
+
+/**
+ * Everything the browsing features of one profile read and write. The app builds one per profile scope and
+ * hands it to the feature screens; a profile switch builds another.
+ */
+class DataServices(
+    val invidious: InvidiousApi,
+    val account: AccountApi?,
+    val settings: DataSettings,
+    /** The Invidious origin, for relative thumbnail addresses. */
+    val instance: String,
+) {
+    val subscriptions = SubscriptionRepository(invidious, account, settings)
+    val playlists = PlaylistRepository(invidious, account, settings, instance)
+    val history = HistoryRepository(account, settings)
+}

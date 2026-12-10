@@ -1,0 +1,76 @@
+{
+ "playlists": [
+  {
+   "type": "playlist",
+   "title": "Space Exploration",
+   "playlistId": "PLFs4vir_WsTwCrTf_-NjTgt1foROcMC18",
+   "playlistThumbnail": "https://i.ytimg.com/pl_c/PLFs4vir_WsTwCrTf_-NjTgt1foROcMC18/studio_square_thumbnail.jpg?sqp=CMeR69gG-oaymwEICKoDEPABSFqi85f_AwYIipWLwgY=&rs=AOn4CLAME_34vW1qPyth7-3OwHN5E6EzfQ",
+   "author": "Kurzgesagt – In a Nutshell",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 29,
+   "videos": []
+  },
+  {
+   "type": "playlist",
+   "title": "The Universe and Space stuff",
+   "playlistId": "PLFs4vir_WsTwEd-nJgVJCZPNL3HALHHpF",
+   "playlistThumbnail": "https://i.ytimg.com/vi/4_aOIA-vyBo/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBL_CRfqW4D0lL7ssRTt08lpKWtaQ",
+   "author": "Playlist",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 55,
+   "videos": []
+  },
+  {
+   "type": "playlist",
+   "title": "Human Stuff",
+   "playlistId": "PLFs4vir_WsTySi9F8v5pvCi6zQj7Cwneu",
+   "playlistThumbnail": "https://i.ytimg.com/vi/wJUXLqNHCaI/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCXt5bVkctu51JC7CAUgYPkhcp1-w",
+   "author": "Playlist",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 107,
+   "videos": []
+  },
+  {
+   "type": "playlist",
+   "title": "Science and other stuff explained",
+   "playlistId": "PLFs4vir_WsTyXrrpFstD64Qj95vpy-yo1",
+   "playlistThumbnail": "https://i.ytimg.com/vi/QOCaacO8wus/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA54LK460svTD18ldAufGa0bDHpZw",
+   "author": "Playlist",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 61,
+   "videos": []
+  },
+  {
+   "type": "playlist",
+   "title": "Medicine & Biology",
+   "playlistId": "PLFs4vir_WsTyY31efyHdmtp9l7DpR0Wvi",
+   "playlistThumbnail": "https://i.ytimg.com/vi/zQGOcOUBi6s/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBzD9YrTnmcdUwEjwrDQgeFbF3uZw",
+   "author": "Playlist",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 65,
+   "videos": []
+  },
+  {
+   "type": "playlist",
+   "title": "Diseases",
+   "playlistId": "PLFs4vir_WsTx30NHTMpWKqmlTmiH1DA37",
+   "playlistThumbnail": "https://i.ytimg.com/pl_c/PLFs4vir_WsTx30NHTMpWKqmlTmiH1DA37/studio_square_thumbnail.jpg?sqp=CNDy6tgG-oaymwEICKoDEPABSFqi85f_AwYI7ZCLwgY=&rs=AOn4CLAVHSXSuPyDy_QIqTmgXWhcaX5OEg",
+   "author": "Kurzgesagt – In a Nutshell",
+   "authorId": "UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorUrl": "/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+   "authorVerified": false,
+   "videoCount": 16,
+   "videos": []
+  }
+ ]
+}

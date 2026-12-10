@@ -1,0 +1,906 @@
+[
+ {
+  "type": "video",
+  "title": "Jetpack Compose Tutorial 2025 - Kotlin Composables, State Management & Layouts for Beginners",
+  "videoId": "i1lGtO1V5tY",
+  "author": "The Programming Professor",
+  "authorId": "UC5bp1dwyNlNUXMnbQcuCTaw",
+  "authorUrl": "/channel/UC5bp1dwyNlNUXMnbQcuCTaw",
+  "authorVerified": false,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/ytc/AIdro_myGRYe6kPXEjQvgHGxB59yl_IB3fG8kqhGyRyL9vgoGQ=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/i1lGtO1V5tY/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 752,
+  "viewCountText": "752 views",
+  "published": 1765383269,
+  "publishedText": "1 year ago",
+  "lengthSeconds": 665,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "Jetpack Compose in a Nutshell",
+  "videoId": "dWP2vP7eZ9I",
+  "author": "Philipp Lackner",
+  "authorId": "UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorUrl": "/channel/UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/dWP2vP7eZ9I/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 59806,
+  "viewCountText": "59K views",
+  "published": 1639152869,
+  "publishedText": "5 years ago",
+  "lengthSeconds": 166,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "The Jetpack Compose Beginner Crash Course 💻  (Android Studio Tutorial)",
+  "videoId": "6_wK_Ud8--0",
+  "author": "Philipp Lackner",
+  "authorId": "UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorUrl": "/channel/UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/6_wK_Ud8--0/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 520498,
+  "viewCountText": "520K views",
+  "published": 1702224869,
+  "publishedText": "3 years ago",
+  "lengthSeconds": 2908,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "Fundamentals of Compose Layouts and Modifiers - MAD Skills",
+  "videoId": "xc8nAcVvpxY",
+  "author": "Android Developers",
+  "authorId": "UCVHFbqXqoYvEWM1Ddxl0QDg",
+  "authorUrl": "/channel/UCVHFbqXqoYvEWM1Ddxl0QDg",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/EHeb-8tJrP7zx3CtbC_toKOJDlhQdyRKPv5CLAAP8Ep5AyxXUvQ_qpK7KgNzMr97eHj_MEuuv5w=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/xc8nAcVvpxY/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 152136,
+  "viewCountText": "152K views",
+  "published": 1702224869,
+  "publishedText": "3 years ago",
+  "lengthSeconds": 716,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "What's New in Compose Multiplatform | Sebastian Aigner and Márton Braun",
+  "videoId": "djrt5zsATtM",
+  "author": "Kotlin by JetBrains",
+  "authorId": "UCP7uiEZIqci43m22KDl0sNw",
+  "authorUrl": "/channel/UCP7uiEZIqci43m22KDl0sNw",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/djrt5zsATtM/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 15670,
+  "viewCountText": "15K views",
+  "published": 1783700069,
+  "publishedText": "5 months ago",
+  "lengthSeconds": 2248,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "Why I'm Not Much Using Compose Multiplatform Anymore",
+  "videoId": "uEGT1qVeHZM",
+  "author": "Philipp Lackner",
+  "authorId": "UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorUrl": "/channel/UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/uEGT1qVeHZM/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 27513,
+  "viewCountText": "27K views",
+  "published": 1786378469,
+  "publishedText": "4 months ago",
+  "lengthSeconds": 938,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "Creative UIs with Compose | Chris Horner",
+  "videoId": "9KdP2idt6LE",
+  "author": "Kotlin by JetBrains",
+  "authorId": "UCP7uiEZIqci43m22KDl0sNw",
+  "authorUrl": "/channel/UCP7uiEZIqci43m22KDl0sNw",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/TTzoNteRV1ZPudFs4BMuSsfgIW4qZm9z3k7qI9hXdeKPShb5e57823NQcJFL9kKfxesb0mkXEWA=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/9KdP2idt6LE/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 103650,
+  "viewCountText": "103K views",
+  "published": 1765383269,
+  "publishedText": "1 year ago",
+  "lengthSeconds": 2439,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ },
+ {
+  "type": "video",
+  "title": "The Compose Multiplatform Crash Course for 2025 - Build a Clean Code Book App",
+  "videoId": "WT9-4DXUqsM",
+  "author": "Philipp Lackner",
+  "authorId": "UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorUrl": "/channel/UCKNTZMRHPLXfqlbdOI7mCkg",
+  "authorVerified": true,
+  "authorThumbnails": [
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s32-c-k-c0x00ffffff-no-rj",
+    "width": 32,
+    "height": 32
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s48-c-k-c0x00ffffff-no-rj",
+    "width": 48,
+    "height": 48
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s76-c-k-c0x00ffffff-no-rj",
+    "width": 76,
+    "height": 76
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s100-c-k-c0x00ffffff-no-rj",
+    "width": 100,
+    "height": 100
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s176-c-k-c0x00ffffff-no-rj",
+    "width": 176,
+    "height": 176
+   },
+   {
+    "url": "https://yt3.ggpht.com/Wh8WUx742dJgkzsK0reBcM2h7ABiSQGtVYVQN8wMdDHTpvLqUzzxwHwqS5tBOOC5kgiMtCvCxAU=s512-c-k-c0x00ffffff-no-rj",
+    "width": 512,
+    "height": 512
+   }
+  ],
+  "videoThumbnails": [
+   {
+    "quality": "maxres",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/maxres.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "maxresdefault",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/maxresdefault.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   {
+    "quality": "sddefault",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/sddefault.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "quality": "high",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/hqdefault.jpg",
+    "width": 480,
+    "height": 360
+   },
+   {
+    "quality": "medium",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/mqdefault.jpg",
+    "width": 320,
+    "height": 180
+   },
+   {
+    "quality": "default",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/default.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "start",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/1.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "middle",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/2.jpg",
+    "width": 120,
+    "height": 90
+   },
+   {
+    "quality": "end",
+    "url": "https://yt.miro.micheledg.it/vi/WT9-4DXUqsM/3.jpg",
+    "width": 120,
+    "height": 90
+   }
+  ],
+  "description": "",
+  "viewCount": 200079,
+  "viewCountText": "200K views",
+  "published": 1733847269,
+  "publishedText": "2 years ago",
+  "lengthSeconds": 19384,
+  "liveNow": false,
+  "premium": false,
+  "isUpcoming": false,
+  "isNew": false,
+  "is4k": false,
+  "is8k": false,
+  "isVr180": false,
+  "isVr360": false,
+  "is3d": false,
+  "hasCaptions": false
+ }
+]
