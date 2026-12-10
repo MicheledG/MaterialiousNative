@@ -133,6 +133,18 @@ class AccountClient(
         return EncryptedValue(o.getValue("valueCipher").jsonPrimitive.content, o.getValue("valueNonce").jsonPrimitive.content)
     }
 
+    /** `POST /api/user/keyValue/<key>`: stores [value] (sealed with the master key) under [key], like the web client. */
+    fun setKeyValue(key: String, value: EncryptedValue) {
+        val body = buildJsonObject { put("valueCipher", value.cipher); put("valueNonce", value.nonce) }.toString()
+        val (code, _) = call("/api/user/keyValue/${enc(key)}", "POST", body)
+        if (code !in 200..299) fail("POST keyValue/$key", code)
+    }
+
+    fun deleteKeyValue(key: String) {
+        val (code, _) = call("/api/user/keyValue/${enc(key)}", "DELETE")
+        if (code !in 200..299 && code != 404) fail("DELETE keyValue/$key", code)
+    }
+
     fun logout() {
         runCatching { call("/api/user/logout", "DELETE") }
     }

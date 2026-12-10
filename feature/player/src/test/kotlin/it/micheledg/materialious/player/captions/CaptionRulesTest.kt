@@ -28,7 +28,8 @@ class CaptionRulesTest {
 
     @Test
     fun `a video without English is machine translated from an uploaded track first`() {
-        val choice = CaptionRules.DEFAULT.choose("de", listOf(track("de", auto = true), deUploaded)) as CaptionChoice.Track
+        val rules = CaptionRules(rules = listOf(CaptionRule(videoLanguage = "*", captions = "on", language = "en", prefer = "uploaded", translate = true)))
+        val choice = rules.choose("de", listOf(track("de", auto = true), deUploaded)) as CaptionChoice.Track
         assertEquals("de", choice.track.languageCode)
         assertEquals(false, choice.track.isAuto)
         assertEquals("en", choice.track.translatedTo)
@@ -39,6 +40,8 @@ class CaptionRulesTest {
         val noTranslate = CaptionRules(rules = listOf(CaptionRule(translate = false)))
         assertEquals(CaptionChoice.Off, noTranslate.choose("de", listOf(deUploaded)))
         assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose("de", listOf(track("de", translatable = false))))
+        // The web's default does not translate.
+        assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose("de", listOf(deUploaded)))
     }
 
     @Test
@@ -71,11 +74,11 @@ class CaptionRulesTest {
     @Test
     fun `the keyValue JSON round trips and bad input falls back to the defaults`() {
         val json = CaptionRules.DEFAULT.toJson()
-        assertTrue(json.contains("\"videoLanguage\":\"it\""))
+        assertEquals("""{"v":1,"rules":[{"match":"it","action":"off"},{"match":"*","action":"uploaded","lang":"en"}]}""", json)
         assertEquals(CaptionRules.DEFAULT, CaptionRules.fromJson(json))
         assertEquals(CaptionRules.DEFAULT, CaptionRules.fromJson("not json"))
         assertEquals(CaptionRules.DEFAULT, CaptionRules.fromJson(null))
-        val custom = """{"version":1,"rules":[{"videoLanguage":"*","captions":"off"}]}"""
+        val custom = """{"v":1,"rules":[{"match":"*","action":"off"}]}"""
         assertEquals(CaptionChoice.Off, CaptionRules.fromJson(custom).choose("en", listOf(enUploaded)))
         assertEquals("captionRules", CaptionRules.KEY)
     }
