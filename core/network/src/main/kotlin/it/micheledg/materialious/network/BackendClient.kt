@@ -17,6 +17,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
+/** What `/api/nsig` answers: each asked value with its solution, and the player's signature timestamp. */
+class NsigResult(val solved: Map<String, String>, val signatureTimestamp: Int?)
+
+/** Solves the `n` challenge of one player script; the backend does it for the phone. */
+fun interface NsigSolver {
+    fun solve(playerId: String, values: List<String>): NsigResult
+}
+
 class BackendException(message: String, val code: Int = 0) : IOException(message)
 
 /** libsodium's `to_base64`/`from_base64` default alphabet: URL-safe, no padding. */
@@ -115,6 +123,27 @@ class BackendClient(
         }
         if (text.isEmpty()) throw BackendException("The backend returned an empty playback token")
         return text
+    }
+
+    /**
+     * `POST /api/nsig`: YouTube's `n` challenge solved by the backend, which already carries the
+     * JavaScript stack a phone lacks. [values] may be empty to learn only the signature timestamp.
+     */
+    fun nsig(playerId: String, values: List<String>): NsigResult {
+        val body = buildJsonObject {
+            put("playerId", playerId)
+            put("n", kotlinx.serialization.json.JsonArray(values.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        }.toString()
+        val client = http.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
+        val request = builder("/api/nsig").post(body.toRequestBody("application/json".toMediaType())).build()
+        val text = client.newCall(request).execute().use { r ->
+            val t = r.body.string()
+            if (!r.isSuccessful) throw BackendException("POST /api/nsig answered ${r.code}", r.code)
+            t
+        }
+        val o = json.parseToJsonElement(text).jsonObject
+        val solved = o.getValue("solved").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        return NsigResult(solved, o["signatureTimestamp"]?.jsonPrimitive?.contentOrNull?.toIntOrNull())
     }
 
     /** The address a request to [target] has through `/api/proxy`: the target percent-encoded as one path segment. */

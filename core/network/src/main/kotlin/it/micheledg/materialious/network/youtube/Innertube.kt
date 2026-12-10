@@ -164,7 +164,14 @@ class Innertube(
         }
     }
 
-    /** The player script's id (from `/iframe_api`) and its `signatureTimestamp`. */
+    /** The current player script's id, from `/iframe_api` (a few hundred bytes, not the script). */
+    fun playerId(): String {
+        val iframe = getText("$base/iframe_api", mapOf("User-Agent" to userAgent))
+        return Regex("""player\\?/([0-9a-fA-F]{8})\\?/""").find(iframe)?.groupValues?.get(1)
+            ?: throw YouTubeException("No player id in /iframe_api")
+    }
+
+    /** The player script's id (from `/iframe_api`) and its `signatureTimestamp`; downloads the whole script. */
     fun playerScript(): PlayerScript {
         val iframe = getText("$base/iframe_api", mapOf("User-Agent" to userAgent))
         val id = Regex("""player\\?/([0-9a-fA-F]{8})\\?/""").find(iframe)?.groupValues?.get(1)
