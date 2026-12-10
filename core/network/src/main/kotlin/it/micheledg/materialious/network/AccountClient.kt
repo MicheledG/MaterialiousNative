@@ -3,6 +3,7 @@ package it.micheledg.materialious.network
 import java.net.URLEncoder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -50,6 +51,28 @@ class QuickConnectPairing(val code: String, val expiresAtMillis: Long, val keyPa
 data class QuickConnectCredentials(val token: String, val masterKey: String, val username: String? = null)
 
 class EncryptedValue(val cipher: String, val nonce: String)
+
+/** What a password account's two Argon2id derivations produce; kept only while a sign-in is under way. */
+class PasswordKeys(val username: String, val loginHash: ByteArray, val decryptionKey: ByteArray) {
+    fun wipe() {
+        loginHash.fill(0)
+        decryptionKey.fill(0)
+    }
+}
+
+sealed interface PasswordSignIn {
+    /** [masterKey] is what the profile stores next to [token]: the account's master key in the web client's base64. */
+    class Success(val token: String, val masterKey: String) : PasswordSignIn
+
+    /** The password was right and a six digit code is needed; ask for it and call again. */
+    data object TwoFactorRequired : PasswordSignIn
+
+    /** Wrong user name, password or two factor code. */
+    data object Rejected : PasswordSignIn
+
+    /** The sign-in proof of work was refused; a new attempt gets a new challenge. */
+    data object CaptchaRefused : PasswordSignIn
+}
 
 /**
  * The Materialious account routes one profile uses: Quick Connect (receiving side), who am I,
@@ -114,6 +137,56 @@ class AccountClient(
 
     fun cancelQuickConnect(code: String) {
         runCatching { call("/api/user/quickConnect/${enc(code)}", "DELETE", bearer = false) }
+    }
+
+    /**
+     * The two Argon2id derivations of a password sign-in (the account's salts come from
+     * `GET /api/user/<name>/public`). Heavy: [argon] decides where the memory comes from.
+     */
+    fun deriveKeys(username: String, password: CharArray, argon: Argon2 = BouncyArgon2): PasswordKeys {
+        val (code, text) = call("/api/user/${enc(username)}/public", bearer = false)
+        if (code != 200) fail("GET user salts", code)
+        val salts = json.parseToJsonElement(text).jsonObject
+        val loginSalt = SodiumBase64.decode(salts.getValue("passwordSalt").jsonPrimitive.content)
+        val keySalt = SodiumBase64.decode(salts.getValue("decryptionKeySalt").jsonPrimitive.content)
+        return PasswordKeys(
+            username,
+            LoginCrypto.derivePasswordHash(password, loginSalt, argon = argon),
+            LoginCrypto.deriveDecryptionKey(password, keySalt, argon),
+        )
+    }
+
+    /** `POST /api/user/login` with the derived keys; solves the sign-in proof of work first unless [captchaDisabled]. */
+    fun passwordLogin(keys: PasswordKeys, captchaDisabled: Boolean, twoFactorToken: String? = null): PasswordSignIn {
+        val captcha = if (captchaDisabled) null else solveCaptcha()
+        val body = buildJsonObject {
+            put("username", keys.username)
+            put("passwordHash", SodiumBase64.encode(keys.loginHash))
+            put("captchaPayload", captcha ?: kotlinx.serialization.json.JsonNull)
+            if (twoFactorToken != null) put("twoFactorToken", twoFactorToken)
+        }.toString()
+        val (code, text) = call("/api/user/login", "POST", body, bearer = false)
+        when {
+            code == 401 && runCatching { json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.contentOrNull }.getOrNull() == "two_factor_required" ->
+                return PasswordSignIn.TwoFactorRequired
+            code == 400 -> return PasswordSignIn.CaptchaRefused
+            code == 401 || code == 403 || code == 404 -> return PasswordSignIn.Rejected
+            code != 200 -> fail("POST /api/user/login", code)
+        }
+        val o = json.parseToJsonElement(text).jsonObject
+        val token = o["token"]?.jsonPrimitive?.contentOrNull ?: fail("POST /api/user/login (no token)", code)
+        val cipher = SodiumBase64.decode(o.getValue("masterKeyCipher").jsonPrimitive.content)
+        val nonce = SodiumBase64.decode(o.getValue("masterKeyNonce").jsonPrimitive.content)
+        val master = Sodium.secretBoxOpen(cipher, nonce, keys.decryptionKey) ?: throw BackendException("The master key did not open with this password", 0)
+        return PasswordSignIn.Success(token, SodiumBase64.encode(master).also { master.fill(0) })
+    }
+
+    private fun solveCaptcha(): kotlinx.serialization.json.JsonObject? {
+        val (code, text) = call("/api/captcha", bearer = false)
+        if (code != 200) fail("GET /api/captcha", code)
+        val challenge = json.parseToJsonElement(text).jsonObject
+        if (challenge.isEmpty()) return null
+        return Altcha.payload(challenge, Altcha.solve(challenge))
     }
 
     /** The signed-in username, or null when the session is not accepted. */

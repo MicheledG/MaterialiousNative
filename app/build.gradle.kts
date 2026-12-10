@@ -94,6 +94,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
+    // Native libsodium for the login hash: 1 GiB of Argon2id memory lives outside the Java heap.
+    implementation(libs.lazysodium.android) {
+        artifact { type = "aar" }
+        exclude(group = "net.java.dev.jna")
+    }
+    implementation(libs.jna) { artifact { type = "aar" } }
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

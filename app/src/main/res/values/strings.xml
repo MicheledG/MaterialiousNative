@@ -20,12 +20,10 @@
     <string name="connect">Connect</string>
     <string name="add_profile">Add profile</string>
     <string name="profiles">Profiles</string>
-    <string name="sign_in_code_hint">Enter this code under Settings, Account, Quick connect on a device that is signed in.</string>
     <string name="code_expired_new">New code</string>
     <string name="problem_bad_address">Not a valid address</string>
     <string name="problem_unreachable">Cannot reach the server</string>
     <string name="problem_not_materialious">Not a Materialious server</string>
-    <string name="problem_no_quick_connect">This server has Quick connect turned off</string>
     <string name="problem_network">Could not get a code</string>
 
     <string name="pin">PIN</string>
@@ -58,4 +56,19 @@
     <string name="live_now">Live</string>
     <string name="upcoming">Upcoming</string>
     <string name="open_video">Open %1$s</string>
+    <string name="sign_in_code">Code</string>
+    <string name="sign_in_password">Password</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="verify">Verify</string>
+    <string name="two_factor_code">Authentication code</string>
+    <string name="share">Share</string>
+    <string name="problem_no_sign_in">This server does not allow signing in</string>
+    <string name="problem_wrong_password">Wrong username or password</string>
+    <string name="problem_wrong_code">Wrong code</string>
+    <string name="problem_captcha">The check was refused, try again</string>
+    <string name="problem_sign_in_network">Could not sign in</string>
 </resources>

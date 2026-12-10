@@ -4,6 +4,8 @@ import it.micheledg.materialious.app.profiles.MemorySecrets
 import it.micheledg.materialious.app.profiles.MemoryStorage
 import it.micheledg.materialious.app.profiles.ProfileRegistry
 import it.micheledg.materialious.network.AccountClient
+import it.micheledg.materialious.network.Argon2
+import it.micheledg.materialious.network.BouncyArgon2
 import it.micheledg.materialious.network.Sodium
 import it.micheledg.materialious.network.SodiumBase64
 import kotlinx.coroutines.CoroutineScope
@@ -34,31 +36,39 @@ class AddProfileControllerTest {
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("x")
             .body(body.toResponseBody("application/json".toMediaType())).build()
 
-    private fun controller(route: (path: String, body: String) -> Pair<Int, String>): AddProfileController {
+    private fun controller(argon: Argon2 = BouncyArgon2, route: (path: String, body: String) -> Pair<Int, String>): AddProfileController {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             val buffer = okio.Buffer().also { b -> chain.request().body?.writeTo(b) }
             val (code, text) = route(chain.request().url.encodedPath, buffer.readUtf8())
             reply(chain, code, text)
         }.build()
-        return AddProfileController(scope, registry, http, pollMillis = 20, client = { AccountClient(it, null, http) })
+        return AddProfileController(scope, registry, http, pollMillis = 20, argon = argon, client = { AccountClient(it, null, http) })
     }
 
     private suspend fun AddProfileController.until(check: (AddState) -> Boolean): AddState {
-        withTimeout(10_000) { while (!check(state.value)) delay(10) }
+        try { withTimeout(10_000) { while (!check(state.value)) delay(10) } } catch (e: kotlinx.coroutines.TimeoutCancellationException) { throw AssertionError("stuck at ${state.value}") }
         return state.value
     }
 
     @Test
-    fun `a server that is not Materialious or has no quick connect is refused`() = runBlocking {
+    fun `a server that is not Materialious or allows no sign-in is refused`() = runBlocking {
         var config = """{"backend":"invidious"}"""
         val c = controller { _, _ -> 200 to config }
         c.connect("https://other.example.org")
         assertEquals(AddProblem.NotMaterialious, (c.until { it is AddState.Server && it.problem != null } as AddState.Server).problem)
-        config = """{"backend":"materialious","internalAuth":true,"quickConnect":false}"""
+        config = """{"backend":"materialious","internalAuth":false,"quickConnect":false}"""
         c.connect("https://other.example.org")
-        assertEquals(AddProblem.NoQuickConnect, (c.until { it is AddState.Server && it.problem == AddProblem.NoQuickConnect } as AddState.Server).problem)
+        assertEquals(AddProblem.NoSignIn, (c.until { it is AddState.Server && it.problem == AddProblem.NoSignIn } as AddState.Server).problem)
         c.connect("not a url")
         assertEquals(AddProblem.BadAddress, (c.state.value as AddState.Server).problem)
+    }
+
+    @Test
+    fun `a server without quick connect goes straight to the password form`() = runBlocking {
+        val c = controller { _, _ -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":false}""" }
+        c.connect("https://yt.example.org")
+        val form = c.until { it is AddState.Password } as AddState.Password
+        assertEquals(false, form.canUseCode)
     }
 
     @Test
@@ -87,5 +97,130 @@ class AddProfileControllerTest {
         assertEquals("alice", added.profile.username)
         assertEquals("session-1", registry.credentials(added.profile.id)!!.token)
         assertTrue(registry.state.value.activeId == added.profile.id)
+    }
+
+    /** A cheap stand-in for Argon2id that remembers what it was asked, so the test sees the limits without 1 GiB. */
+    private class FakeArgon : Argon2 {
+        val calls = java.util.Collections.synchronizedList(mutableListOf<Triple<Int, Int, String>>())
+        override fun hash(password: ByteArray, salt: ByteArray, passes: Int, memoryKiB: Int, length: Int): ByteArray {
+            calls += Triple(passes, memoryKiB, password.toString(Charsets.UTF_8))
+            return java.security.MessageDigest.getInstance("SHA-256").digest(salt + passes.toByte() + password)
+        }
+    }
+
+    private class PasswordServer(val twoFactor: Boolean) {
+        /** The server's own copy of the derivation, so the test's recording sees the client's calls only. */
+        val argon = FakeArgon()
+        val loginSalt = ByteArray(16) { 1 }
+        val keySalt = ByteArray(16) { 2 }
+        val master = ByteArray(32) { it.toByte() }
+        val nonce = ByteArray(24) { 7 }
+        var logins = 0
+        var captchaFetches = 0
+
+        fun route(path: String, body: String): Pair<Int, String> = when {
+            path == "/api/config" -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true,"captchaDisabled":false}"""
+            path == "/api/user/alice/public" ->
+                200 to """{"passwordSalt":"${SodiumBase64.encode(loginSalt)}","decryptionKeySalt":"${SodiumBase64.encode(keySalt)}"}"""
+            path == "/api/captcha" -> { captchaFetches++; 200 to "{}" }
+            path == "/api/user/quickConnect/pair" -> 200 to """{"code":"K7M2Q9XA","expires":"${java.time.Instant.now().plusSeconds(300)}"}"""
+            path.endsWith("/credentials") -> 404 to ""
+            path.startsWith("/api/user/quickConnect/") -> 200 to "{}"
+            path == "/api/user/login" -> {
+                logins++
+                val expected = SodiumBase64.encode(argon.hash("hunter2".toByteArray(), loginSalt, 4, 1048576, 32))
+                val sent = Regex("\"passwordHash\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)
+                when {
+                    sent != expected -> 404 to ""
+                    twoFactor && !body.contains("\"twoFactorToken\":\"123456\"") ->
+                        if (body.contains("twoFactorToken")) 401 to """{"message":"Invalid authentication code"}""" else 401 to """{"error":"two_factor_required"}"""
+                    else -> {
+                        val key = argon.hash("hunter2".toByteArray(), keySalt, 2, 65536, 32)
+                        200 to """{"token":"session-9","masterKeyCipher":"${SodiumBase64.encode(Sodium.secretBox(master, nonce, key))}","masterKeyNonce":"${SodiumBase64.encode(nonce)}"}"""
+                    }
+                }
+            }
+            else -> 404 to ""
+        }
+    }
+
+    @Test
+    fun `password sign-in derives both keys with the web client's limits and stores the master key`() = runBlocking {
+        val argon = FakeArgon()
+        val server = PasswordServer(twoFactor = false)
+        val c = controller(argon, server::route)
+        c.connect("https://yt.example.org")
+        c.until { it is AddState.Code }
+        c.select(SignInMethod.Password)
+        assertTrue((c.until { it is AddState.Password } as AddState.Password).canUseCode)
+        argon.calls.clear()
+        c.signIn("alice", "hunter2".toCharArray())
+        val added = c.until { it is AddState.Added } as AddState.Added
+        assertEquals("alice", added.profile.username)
+        val stored = registry.credentials(added.profile.id)!!
+        assertEquals("session-9", stored.token)
+        assertEquals(SodiumBase64.encode(server.master), stored.masterKey)
+        // The sensitive set for the login hash (4 passes, 1 GiB), the interactive set for the key (2 passes, 64 MiB).
+        assertEquals(listOf(4 to 1048576, 2 to 65536), argon.calls.map { it.first to it.second }.sortedByDescending { it.first })
+        assertEquals(1, server.captchaFetches)
+    }
+
+    @Test
+    fun `a wrong password reports it and asks nothing else`() = runBlocking {
+        val argon = FakeArgon()
+        val c = controller(argon, PasswordServer(twoFactor = false)::route)
+        c.connect("https://yt.example.org")
+        c.until { it is AddState.Code }
+        c.select(SignInMethod.Password)
+        c.until { it is AddState.Password }
+        c.signIn("alice", "wrong".toCharArray())
+        val form = c.until { it is AddState.Password && it.problem != null } as AddState.Password
+        assertEquals(PasswordProblem.Wrong, form.problem)
+        assertEquals(false, form.needsTwoFactor)
+        assertEquals(0, registry.profiles.size)
+    }
+
+    @Test
+    fun `two factor is asked after the password and the keys are derived only once`() = runBlocking {
+        val argon = FakeArgon()
+        val server = PasswordServer(twoFactor = true)
+        val c = controller(argon, server::route)
+        c.connect("https://yt.example.org")
+        c.until { it is AddState.Code }
+        c.select(SignInMethod.Password)
+        c.until { it is AddState.Password }
+        argon.calls.clear()
+        c.signIn("alice", "hunter2".toCharArray())
+        c.until { it is AddState.Password && it.needsTwoFactor && !it.busy }
+        val derivations = argon.calls.size
+        c.submitTwoFactor("654321")
+        assertEquals(PasswordProblem.WrongCode, (c.until { it is AddState.Password && it.problem != null } as AddState.Password).problem)
+        c.submitTwoFactor("123456")
+        val added = c.until { it is AddState.Added } as AddState.Added
+        assertEquals("alice", added.profile.username)
+        assertEquals(derivations, argon.calls.size)
+        assertEquals(3, server.logins)
+    }
+
+    @Test
+    fun `switching to the password form forgets the code and back asks for a new one`() = runBlocking {
+        var cancelled = 0
+        var pairs = 0
+        val c = controller { path, _ ->
+            when {
+                path == "/api/config" -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true}"""
+                path == "/api/user/quickConnect/pair" -> { pairs++; 200 to """{"code":"AAAA000$pairs","expires":"${java.time.Instant.now().plusSeconds(300)}"}""" }
+                path.endsWith("/credentials") -> 404 to ""
+                path.startsWith("/api/user/quickConnect/") -> { cancelled++; 200 to "{}" }
+                else -> 404 to ""
+            }
+        }
+        c.connect("https://yt.example.org")
+        c.until { it is AddState.Code }
+        c.select(SignInMethod.Password)
+        c.until { it is AddState.Password }
+        c.select(SignInMethod.Code)
+        assertEquals("AAAA0002", (c.until { it is AddState.Code && it.code == "AAAA0002" } as AddState.Code).code)
+        assertTrue(cancelled >= 1)
     }
 }
