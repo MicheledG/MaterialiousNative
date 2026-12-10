@@ -13,6 +13,8 @@ import okhttp3.OkHttpClient
 class AppContainer(
     val registry: ProfileRegistry,
     val http: OkHttpClient,
+    /** A profile's device-only settings; tests leave it out and get a throwaway store. */
+    private val openPrefs: ((profileId: String) -> LocalPrefs)? = null,
     private val openDatabase: (profileId: String) -> ProfileDatabase,
 ) {
     private val _scope = MutableStateFlow<ProfileScope?>(null)
@@ -24,7 +26,7 @@ class AppContainer(
         val credentials = registry.credentials(id) ?: return null
         _scope.value?.takeIf { it.profile.id == id }?.let { return it }
         _scope.value?.close()
-        val scope = ProfileScope(profile, credentials, openDatabase(id), http)
+        val scope = ProfileScope(profile, credentials, openDatabase(id), http, localPrefs = openPrefs?.invoke(id))
         _scope.value = scope
         registry.setActive(id)
         return scope

@@ -3,7 +3,11 @@ package it.micheledg.materialious.app
 import android.app.Application
 import androidx.room.Room
 import it.micheledg.materialious.app.data.AppContainer
+import it.micheledg.materialious.app.data.LocalPrefsRegistry
 import it.micheledg.materialious.app.data.ProfileDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import it.micheledg.materialious.app.profiles.FileRegistryStorage
 import it.micheledg.materialious.app.profiles.KeystoreSecretStore
 import it.micheledg.materialious.app.profiles.ProfileRegistry
@@ -11,6 +15,10 @@ import it.micheledg.materialious.network.BackendClient
 import java.io.File
 
 class MaterialiousApplication : Application() {
+    private val prefs: LocalPrefsRegistry by lazy {
+        LocalPrefsRegistry(File(filesDir, "local-settings"), CoroutineScope(SupervisorJob() + Dispatchers.IO))
+    }
+
     val container: AppContainer by lazy {
         val registry = ProfileRegistry(
             FileRegistryStorage(File(filesDir, "profiles.json")),
@@ -20,10 +28,11 @@ class MaterialiousApplication : Application() {
             registry,
             BackendClient.defaultHttpClient(),
             openDatabase = { id -> Room.databaseBuilder(this, ProfileDatabase::class.java, ProfileDatabase.fileName(id)).build() },
+            openPrefs = prefs::get,
         )
     }
 
     val controller: AppController by lazy {
-        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)) })
+        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)); prefs.delete(it) })
     }
 }

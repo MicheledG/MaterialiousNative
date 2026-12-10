@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
@@ -86,6 +87,7 @@ class ShellActions(
     val onSelectTab: (Tab) -> Unit = {},
     val onOpenChannel: (String) -> Unit = {},
     val onOpenPlaylist: (String) -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
 ) {
@@ -152,6 +154,11 @@ fun AvatarMenu(profile: Profile, profiles: List<Profile>, actions: ShellActions,
                 )
             }
             HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings)) },
+                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                onClick = { expanded = false; actions.onOpenSettings() },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.add_profile)) },
                 leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },

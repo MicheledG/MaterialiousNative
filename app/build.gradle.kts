@@ -79,6 +79,7 @@ dependencies {
     implementation(project(":feature:playlists"))
     implementation(project(":feature:history"))
     implementation(project(":feature:watch"))
+    implementation(project(":feature:settings"))
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
@@ -96,6 +97,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
@@ -103,6 +105,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.media3.test.utils)

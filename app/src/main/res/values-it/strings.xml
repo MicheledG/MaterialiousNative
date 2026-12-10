@@ -18,6 +18,7 @@
 
     <string name="server">Server</string>
     <string name="connect">Connetti</string>
+    <string name="settings">Impostazioni</string>
     <string name="add_profile">Aggiungi profilo</string>
     <string name="profiles">Profili</string>
     <string name="sign_in_code_hint">Inserisci questo codice in Impostazioni, Account, Connessione rapida su un dispositivo già connesso.</string>
