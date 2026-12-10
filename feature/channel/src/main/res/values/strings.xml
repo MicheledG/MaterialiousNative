@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_videos">Videos</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_about">About</string>
+    <string name="subscribe">Subscribe</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="sort_newest">Latest</string>
+    <string name="sort_popular">Popular</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="stat_total_views">%1$s views</string>
+    <string name="stat_joined">Joined %1$s</string>
+    <string name="verified">Verified</string>
+    <string name="channel_banner">Channel banner</string>
+</resources>
