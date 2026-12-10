@@ -17,6 +17,9 @@ object SabrMediaSource {
         fun track(type: TrackType): MediaSource {
             val extractors = ExtractorsFactory { arrayOf(SabrMp4Extractor(durationMs * 1000)) }
             return ProgressiveMediaSource.Factory(SabrDataSource.Factory(session, type, generation), extractors)
+                // The session paces the download by the playhead, so the loader is never paused half way
+                // through a segment to wait for the player's load control.
+                .setContinueLoadingCheckIntervalBytes(Int.MAX_VALUE)
                 .createMediaSource(MediaItem.fromUri("sabr://$videoId/${type.name.lowercase()}"))
         }
         return MergingMediaSource(track(TrackType.AUDIO), track(TrackType.VIDEO))

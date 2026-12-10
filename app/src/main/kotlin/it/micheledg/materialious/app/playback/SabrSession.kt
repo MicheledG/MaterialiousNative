@@ -43,6 +43,7 @@ class SabrSession(
     private val maxQueuedBytes: Long = 64L * 1024 * 1024,
     private val clock: SabrClock = SabrClock.System,
     listener: SabrListener = object : SabrListener {},
+    private val log: (String) -> Unit = {},
 ) : Closeable {
     private class Queue {
         val segments = ArrayDeque<SabrSegment>()
@@ -80,6 +81,8 @@ class SabrSession(
     var requests = 0
         private set
 
+    fun note(message: String) = log(message)
+
     fun start() {
         thread.start()
     }
@@ -113,6 +116,7 @@ class SabrSession(
     /** Starts a new epoch at [ms]: what was queued belongs to the old one. */
     private fun startEpoch(ms: Long) {
         epoch++
+        log("epoch $epoch at $ms ms")
         epochTargetMs = ms
         epochOpened = HashSet()
         queues.values.forEach { it.segments.clear(); it.queuedBytes = 0; it.lastEndMs = 0 }
@@ -148,14 +152,17 @@ class SabrSession(
     /** The next media segment of [track] for this epoch, or null at the end of the stream. */
     fun awaitSegment(track: TrackType, epoch: Int): SabrSegment? = synchronized(lock) {
         val q = queues.getValue(track)
+        var waited = false
         while (true) {
             check(epoch)
             q.segments.pollFirst()?.let {
                 q.queuedBytes -= it.data.size
+                log("hand $track segment at ${it.startMs} ms (${it.data.size} B), ${q.segments.size} queued")
                 lock.notifyAll()
                 return it
             }
             if (streamEnded) return null
+            if (!waited) { waited = true; log("$track reader waits for a segment") }
             waitLocked()
         }
         @Suppress("UNREACHABLE_CODE") error("unreachable")
@@ -188,6 +195,7 @@ class SabrSession(
             } else {
                 // A seek is waiting to be applied: this answer is for the old position.
                 if (pendingSeekMs != null) return
+                log("got $track segment at $startMs ms (${data.size} B)")
                 q.segments.addLast(SabrSegment(startMs, durationMs, data))
                 q.queuedBytes += data.size
                 q.lastEndMs = startMs + durationMs
@@ -240,7 +248,10 @@ class SabrSession(
             // closed
         } catch (t: Throwable) {
             synchronized(lock) {
-                if (!closed) failure = t
+                if (!closed) {
+                    failure = t
+                    log("pump failed: ${t.javaClass.simpleName}: ${t.message}")
+                }
                 lock.notifyAll()
             }
         }

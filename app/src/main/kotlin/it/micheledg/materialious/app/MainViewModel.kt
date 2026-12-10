@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.playback.LoadedVideo
 import it.micheledg.materialious.app.playback.SabrMediaSource
+import it.micheledg.materialious.app.playback.ReplayedPlayer
 import it.micheledg.materialious.app.playback.VideoLoader
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.sabr.SabrFormat
@@ -149,7 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val started = System.currentTimeMillis()
             val result = withContext(Dispatchers.IO) {
-                runCatching { VideoLoader(backendClient(), log = { Log.i(TAG, it) }).load(id) }
+                runCatching { VideoLoader(backendClient(), log = { Log.i(TAG, it) }).load(id, debugReplay(id)) }
             }
             result.onSuccess { video ->
                 Log.i(TAG, "loaded ${video.videoId} in ${System.currentTimeMillis() - started} ms: ${video.video.height}p itag ${video.video.itag}, audio itag ${video.audio.itag}")
@@ -173,6 +174,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(busy = false, message = e.message ?: e.javaClass.simpleName) }
             }
         }
+    }
+
+    /**
+     * Debug builds only: a player response saved by the probe (`player-<id>.json` in the app's files,
+     * pushed with `run-as`) stands in for `/player`, so a test run spends no video load.
+     */
+    private fun debugReplay(videoId: String): ReplayedPlayer? {
+        if (!BuildConfig.DEBUG) return null
+        val file = java.io.File(getApplication<Application>().filesDir, "player-$videoId.json")
+        if (!file.exists()) return null
+        val o = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).let { it as kotlinx.serialization.json.JsonObject }
+        fun str(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
+        Log.i(TAG, "replaying a saved player response (no video load)")
+        return ReplayedPlayer(str("response")!!, str("clientVersion")!!, str("visitorData")!!, str("osName"), str("osVersion"), str("playerId")!!)
     }
 
     private fun startPolling(video: LoadedVideo) {

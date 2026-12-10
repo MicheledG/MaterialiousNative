@@ -37,6 +37,16 @@ class LoadedVideo(
     val videoFormats: List<SabrFormat>,
 )
 
+/** A `/player` answer saved by an earlier load, for debug runs that must not spend a video load. */
+class ReplayedPlayer(
+    val responseText: String,
+    val clientVersion: String,
+    val visitorData: String,
+    val osName: String?,
+    val osVersion: String?,
+    val playerId: String,
+)
+
 /**
  * Turns a video id into a [SabrSession]: the web session and player response through the backend's
  * proxy (one egress for `/player`, the signed address and every SABR request), the `n` challenge
@@ -50,15 +60,28 @@ class VideoLoader(
     private val nsig: NsigSolver = NsigSolver { id, values -> backend.nsig(id, values) },
     private val log: (String) -> Unit = {},
 ) {
-    fun load(videoId: String, preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1"), audioCodecPrefixes = listOf("mp4a"))): LoadedVideo {
+    fun load(videoId: String, replay: ReplayedPlayer? = null, preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1"), audioCodecPrefixes = listOf("mp4a"))): LoadedVideo {
         val yt = Innertube(fetcher)
-        val web = yt.createSession()
-        val playerId = yt.playerId()
-        val timestamp = nsig.solve(playerId, emptyList()).signatureTimestamp
-            ?: error("The backend gave no signature timestamp")
-        val response = PlayerResponse.fetchWithRetry(attempts = 2) {
-            PlayerResponse.parse(yt.playerResponseText(web, videoId, timestamp))
+        val web: WebSession?
+        val playerId: String
+        val timestamp: Int
+        val response: PlayerResponse
+        if (replay != null) {
+            web = null
+            playerId = replay.playerId
+            timestamp = 0
+            response = PlayerResponse.parse(replay.responseText)
+        } else {
+            web = yt.createSession()
+            playerId = yt.playerId()
+            timestamp = nsig.solve(playerId, emptyList()).signatureTimestamp
+                ?: error("The backend gave no signature timestamp")
+            response = PlayerResponse.fetchWithRetry(attempts = 2) {
+                PlayerResponse.parse(yt.playerResponseText(web, videoId, timestamp))
+            }
         }
+        val clientVersion = replay?.clientVersion ?: web!!.clientVersion
+        val visitorData = replay?.visitorData ?: web!!.visitorData
         if (!response.isUsable) {
             error("YouTube would not play this video (${response.playabilityStatus}: ${response.playabilityReason ?: "no reason given"})")
         }
@@ -75,15 +98,14 @@ class VideoLoader(
         val ladder = mp4.filter { it.mimeType.startsWith("video") && it.codec.startsWith("avc1") }
             .sortedByDescending { it.height }
 
-        val client = web.context["client"]!!.jsonObject
-        val clientVersion = web.clientVersion
+        val client = web?.context?.get("client")?.jsonObject
         val tokens = PoTokenSession(videoId, { id, force -> backend.poToken(id, force) }, log = log)
         val transport = SabrTransport { url, body, headers ->
             val r = fetcher.open(url, headers, body, "POST")
             SabrHttpResponse(r.code, r.header("content-type"), r.body.byteStream(), r)
         }
         val reloader = PlayerReloader { context ->
-            val text = yt.playerResponseText(web, videoId, timestamp, context.token)
+            val text = yt.playerResponseText(web ?: error("A replayed response cannot be reloaded"), videoId, timestamp, context.token)
             val reloaded = PlayerResponse.parse(text)
             val url = reloaded.serverAbrStreamingUrl ?: error("Reloaded player response has no SABR address")
             val config = reloaded.ustreamerConfig ?: ustreamer
@@ -96,20 +118,26 @@ class VideoLoader(
             clientInfo = ClientInfo(
                 clientName = 1,
                 clientVersion = clientVersion,
-                osName = client["osName"]?.jsonPrimitive?.contentOrNull,
-                osVersion = client["osVersion"]?.jsonPrimitive?.contentOrNull,
+                osName = replay?.osName ?: client?.get("osName")?.jsonPrimitive?.contentOrNull,
+                osVersion = replay?.osVersion ?: client?.get("osVersion")?.jsonPrimitive?.contentOrNull,
             ),
             audio = audio,
             video = video,
             requestHeaders = mapOf(
                 "X-Youtube-Client-Name" to "1",
                 "X-Youtube-Client-Version" to clientVersion,
-                "X-Goog-Visitor-Id" to web.visitorData,
+                "X-Goog-Visitor-Id" to visitorData,
             ),
         )
         val durationMs = (response.lengthSeconds ?: (maxOf(audio.approxDurationMs, video.approxDurationMs) / 1000)) * 1000
         val title = (response.raw["videoDetails"] as? kotlinx.serialization.json.JsonObject)?.get("title")?.jsonPrimitive?.contentOrNull
-        val session = SabrSession(config, transport, tokens, reloader)
+        val listener = object : it.micheledg.materialious.sabr.SabrListener {
+            override fun onResponse(summary: it.micheledg.materialious.sabr.ResponseSummary) =
+                log("sabr rn=${summary.requestNumber} http=${summary.httpStatus} ${summary.bytes / 1024} KB ${summary.durationMs} ms segments=${summary.segments} buffered=${summary.bufferedMs} backoff=${summary.backoffMs} status=${summary.protectionStatuses}")
+            override fun onRetry(attempt: Int, error: Throwable, waitMs: Long) = log("sabr retry $attempt in $waitMs ms: ${error.message}")
+            override fun onLog(message: String) = log("sabr $message")
+        }
+        val session = SabrSession(config, transport, tokens, reloader, listener = listener, log = log)
         return LoadedVideo(videoId, title, durationMs, session, video, audio, ladder)
     }
 

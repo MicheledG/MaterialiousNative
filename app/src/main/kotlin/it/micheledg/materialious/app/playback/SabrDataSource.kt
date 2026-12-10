@@ -89,7 +89,11 @@ class SabrDataSource(
                 headerServed.value = true
                 continue
             }
-            val segment = session.awaitSegment(track, epoch) ?: return C.RESULT_END_OF_INPUT
+            val segment = session.awaitSegment(track, epoch)
+            if (segment == null) {
+                session.note("$track reader hit the end of the stream")
+                return C.RESULT_END_OF_INPUT
+            }
             current = segment.data
             currentPos = 0
         }
