@@ -24,7 +24,7 @@ data class AltchaSolution(val counter: Long, val derivedKeyHex: String, val time
 object Altcha {
     private fun hex(text: String) = ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
-    fun solve(challenge: JsonObject, threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 16), timeoutMs: Long = 90_000): AltchaSolution {
+    fun solve(challenge: JsonObject, threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 16), timeoutMs: Long = 240_000): AltchaSolution {
         val p = challenge.getValue("parameters").jsonObject
         val algorithm = p.getValue("algorithm").jsonPrimitive.content
         require(algorithm == "PBKDF2/SHA-256") { "Unsupported captcha algorithm $algorithm" }

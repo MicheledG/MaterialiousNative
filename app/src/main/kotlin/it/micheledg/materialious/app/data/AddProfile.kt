@@ -69,6 +69,8 @@ class AddProfileController(
     private val argon: Argon2 = BouncyArgon2,
     /** Called with what stopped a sign-in, for the debug log; never with a password. */
     private val onProblem: (String, Throwable) -> Unit = { _, _ -> },
+    /** Timings of the steps, for the debug log. */
+    private val onStep: (String) -> Unit = {},
     private val client: (String) -> AccountClient = { AccountClient(it, null, http) },
 ) {
     private val _state = MutableStateFlow<AddState>(AddState.Server())
@@ -145,7 +147,9 @@ class AddProfileController(
         job = scope.launch {
             val account = client(s)
             try {
+                val t0 = System.nanoTime()
                 val derived = withContext(Dispatchers.Default) { account.deriveKeys(name, password, argon) }
+                onStep("keys derived in ${(System.nanoTime() - t0) / 1_000_000} ms")
                 keys = derived
                 attempt(account, derived, null)
             } catch (e: Exception) {
@@ -177,7 +181,9 @@ class AddProfileController(
 
     private suspend fun attempt(account: AccountClient, derived: PasswordKeys, twoFactor: String?) {
         val s = server ?: return
+        val t0 = System.nanoTime()
         val result = withContext(Dispatchers.IO) { account.passwordLogin(derived, config?.captchaDisabled == true, twoFactor) }
+        onStep("login answered in ${(System.nanoTime() - t0) / 1_000_000} ms (captcha included)")
         when (result) {
             is PasswordSignIn.Success -> {
                 wipeKeys()
