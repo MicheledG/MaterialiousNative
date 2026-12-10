@@ -1,0 +1,92 @@
+package it.micheledg.materialious.app.ui
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import it.micheledg.materialious.app.design.Samples
+import it.micheledg.materialious.app.data.FeedError
+import it.micheledg.materialious.app.data.FeedState
+import it.micheledg.materialious.app.design.PHONE
+import it.micheledg.materialious.network.SyncedSettings
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = PHONE)
+class ScreensTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `the picker lists every profile and reports the one tapped`() {
+        var picked: String? = null
+        compose.setContent { MaterialiousTheme(dynamic = false) { ProfilePickerScreen(Samples.profiles, { picked = it.id }, {}) } }
+        compose.onNodeWithText("Michele").assertExists()
+        compose.onNodeWithText("Ro").performClick()
+        assertEquals("p2", picked)
+    }
+
+    @Test
+    fun `the avatar menu lists the profiles and switches with one tap`() {
+        var switched: String? = null
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) { AvatarMenu(Samples.michele, Samples.profiles, ShellActions(onSwitchProfile = { switched = it.id })) }
+        }
+        compose.onNodeWithText("Ro").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Profile menu").assertDoesNotExist()
+        compose.onNodeWithText("M").performClick()
+        compose.onNodeWithText("Ro").performClick()
+        assertEquals("p2", switched)
+    }
+
+    @Test
+    fun `the PIN screen unlocks only with four digits and hands them over`() {
+        var submitted: String? = null
+        compose.setContent { MaterialiousTheme(dynamic = false) { PinScreen(Samples.tablet, null, { submitted = it }, {}) } }
+        compose.onNodeWithText("Unlock").assertIsNotEnabled()
+        compose.onNodeWithText("Enter PIN").performTextInput("48a21")
+        compose.onNodeWithText("Unlock").assertIsNotEnabled()
+        compose.onNodeWithText("Enter PIN").performTextInput("4821")
+        compose.onNodeWithText("Unlock").assertIsEnabled()
+        compose.onNodeWithText("Unlock").performClick()
+        assertEquals("4821", submitted)
+    }
+
+    @Test
+    fun `tapping a card opens its video`() {
+        var opened: String? = null
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
+            }
+        }
+        compose.onNodeWithContentDescription("Open ${Samples.videos[1].title}").performClick()
+        assertEquals("sample1", opened)
+    }
+
+    @Test
+    fun `an account with no Invidious link says so and offers no retry`() {
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
+            }
+        }
+        compose.onNodeWithText("No Invidious account is linked to this profile").assertExists()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the code is shown character by character`() {
+        compose.setContent { MaterialiousTheme(dynamic = false) { QuickConnectCodeScreen("https://yt.example.org", "K7M2Q9XA", {}) } }
+        "K7M2Q9XA".toSet().forEach { compose.onNodeWithText(it.toString()).assertExists() }
+    }
+}

@@ -1,0 +1,133 @@
+package it.micheledg.materialious.app
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import it.micheledg.materialious.app.data.AppContainer
+import it.micheledg.materialious.app.data.ProfileDatabase
+import it.micheledg.materialious.app.profiles.Credentials
+import it.micheledg.materialious.app.profiles.MemorySecrets
+import it.micheledg.materialious.app.profiles.MemoryStorage
+import it.micheledg.materialious.app.profiles.PinResult
+import it.micheledg.materialious.app.profiles.ProfileRegistry
+import it.micheledg.materialious.network.BackendClient
+import it.micheledg.materialious.network.Sodium
+import it.micheledg.materialious.network.SodiumBase64
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class AppControllerTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val storage = MemoryStorage()
+    private val secrets = MemorySecrets()
+    private val opened = mutableListOf<String>()
+    private val removedDbs = mutableListOf<String>()
+    private val key = SodiumBase64.encode(Sodium.randomBytes(32))
+    private var counter = 0
+
+    private fun registry() = ProfileRegistry(storage, secrets, newId = { "p${++counter}" })
+    private fun container(r: ProfileRegistry = registry()) = AppContainer(r, BackendClient.defaultHttpClient()) { id ->
+        opened += id
+        Room.inMemoryDatabaseBuilder(context, ProfileDatabase::class.java).allowMainThreadQueries().build()
+    }
+
+    private val toClose = mutableListOf<AppContainer>()
+    private fun controller(c: AppContainer) = AppController(c) { removedDbs += it }.also { toClose += c }
+
+    @After fun close() = toClose.forEach { it.deactivate() }
+
+    private fun add(r: ProfileRegistry, name: String) = r.add("https://yt.example.org", name, Credentials("tok-$name", key))
+
+    @Test
+    fun `no profile asks to add the first`() {
+        assertEquals(Screen.Add(first = true), controller(container()).screen.value)
+    }
+
+    @Test
+    fun `one profile opens at once`() {
+        val r = registry(); val p = add(r, "alice")
+        val c = container(r)
+        assertEquals(Screen.Main, controller(c).screen.value)
+        assertEquals(p.id, c.scope.value!!.profile.id)
+    }
+
+    @Test
+    fun `one profile with a PIN waits for it`() {
+        val r = registry(); val p = add(r, "alice"); r.setPin(p.id, "4821")
+        val c = container(r); val ctl = controller(c)
+        assertEquals(Screen.Pin(p.id), ctl.screen.value)
+        assertNull(c.scope.value)
+        assertTrue(ctl.submitPin(p.id, "0000") is PinResult.Wrong)
+        assertEquals(Screen.Pin(p.id), ctl.screen.value)
+        assertEquals(PinResult.Ok, ctl.submitPin(p.id, "4821"))
+        assertEquals(Screen.Main, ctl.screen.value)
+        assertNotNull(c.scope.value)
+    }
+
+    @Test
+    fun `several profiles ask which, and switching never asks for credentials`() {
+        val r = registry(); val a = add(r, "alice"); val b = add(r, "bob")
+        val c = container(r); val ctl = controller(c)
+        assertEquals(Screen.Picker, ctl.screen.value)
+        ctl.choose(a.id)
+        val first = c.scope.value!!
+        assertEquals(a.id, first.profile.id)
+        ctl.choose(b.id)
+        val second = c.scope.value!!
+        assertEquals(b.id, second.profile.id)
+        assertNotSame(first, second)
+        assertEquals(Screen.Main, ctl.screen.value)
+        // Each profile got its own database and its own bearer.
+        assertEquals(listOf(a.id, b.id), opened)
+        assertEquals("tok-alice", first.credentials.token)
+        assertEquals("tok-bob", second.credentials.token)
+        assertEquals("tok-bob", second.account.sessionToken)
+        ctl.choose(a.id)
+        assertEquals(a.id, c.scope.value!!.profile.id)
+    }
+
+    @Test
+    fun `switching to a profile with a PIN asks for it`() {
+        val r = registry(); val a = add(r, "alice"); val b = add(r, "bob"); r.setPin(b.id, "1234")
+        val c = container(r); val ctl = controller(c)
+        ctl.choose(a.id)
+        ctl.choose(b.id)
+        assertEquals(Screen.Pin(b.id), ctl.screen.value)
+        assertEquals(a.id, c.scope.value!!.profile.id)
+    }
+
+    @Test
+    fun `removing the profile in use leaves the others and erases its database`() {
+        val r = registry(); val a = add(r, "alice"); val b = add(r, "bob")
+        val c = container(r); val ctl = controller(c)
+        ctl.choose(a.id)
+        ctl.remove(a.id)
+        assertNull(c.scope.value)
+        assertEquals(Screen.Picker, ctl.screen.value)
+        assertEquals(listOf(a.id), removedDbs)
+        assertNull(secrets.get(a.id))
+        ctl.remove(b.id)
+        assertEquals(Screen.Add(first = true), ctl.screen.value)
+    }
+
+    @Test
+    fun `adding a profile from the menu returns to the one in use when cancelled`() {
+        val r = registry(); val a = add(r, "alice")
+        val c = container(r); val ctl = controller(c)
+        ctl.startAdd()
+        assertEquals(Screen.Add(first = false), ctl.screen.value)
+        ctl.cancel()
+        assertEquals(Screen.Main, ctl.screen.value)
+        assertEquals(a.id, c.scope.value!!.profile.id)
+    }
+}

@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -19,13 +21,16 @@ android {
         debug {
             // A separate app next to a future release build.
             applicationIdSuffix = ".debug"
-            // Where /api/nsig lives until the backend is deployed with it (a dev stand-in, see tools/sabr-probe/support/nsig-server.mjs).
-            buildConfigField("String", "NSIG_URL", "\"${providers.gradleProperty("nsigUrl").getOrElse("")}\"")
         }
         release {
-            buildConfigField("String", "NSIG_URL", "\"\"")
+            // Unsigned until the release workflow exists; nothing here signs or publishes.
         }
     }
+    // English is the default, Italian sits in values-it/.
+    androidResources {
+        generateLocaleConfig = true
+    }
+    ksp { arg("room.schemaLocation", "$projectDir/schemas") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -53,6 +58,11 @@ android {
     }
 }
 
+// `./gradlew :app:recordRoborazziDebug` writes the design shots into android-native/design/shots/.
+roborazzi {
+    outputDir.set(rootProject.file("design/shots"))
+}
+
 kotlin { jvmToolchain(21) }
 
 dependencies {
@@ -67,6 +77,17 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
 
@@ -80,4 +101,12 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.media3.test.utils)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.coil.test)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
 }

@@ -1,0 +1,75 @@
+package it.micheledg.materialious.app.data
+
+import it.micheledg.materialious.network.BackendException
+import it.micheledg.materialious.network.FeedVideo
+import it.micheledg.materialious.network.SyncedSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class FeedControllerTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun video(id: String, type: String = "video", length: Int = 0) = FeedVideo(type = type, videoId = id, title = id, lengthSeconds = length)
+
+    @Test
+    fun `pages append in order, repeats are dropped and an empty page ends the feed`() = runTest(dispatcher) {
+        val pages = mapOf(1 to listOf(video("a"), video("b")), 2 to listOf(video("b"), video("c")), 3 to emptyList())
+        val asked = mutableListOf<Int>()
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> asked += n; pages.getValue(n) } }, dispatcher)
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("a", "b"), c.state.value.videos.map { it.videoId })
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("a", "b", "c"), c.state.value.videos.map { it.videoId })
+        c.loadMore(); advanceUntilIdle()
+        assertTrue(c.state.value.endReached)
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf(1, 2, 3), asked)
+    }
+
+    @Test
+    fun `refresh starts again from page one`() = runTest(dispatcher) {
+        var round = 0
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> listOf(video("r$round-p$n")) } }, dispatcher)
+        c.refresh(); advanceUntilIdle()
+        c.loadMore(); advanceUntilIdle()
+        round = 1
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("r1-p1"), c.state.value.videos.map { it.videoId })
+        assertFalse(c.state.value.refreshing)
+    }
+
+    @Test
+    fun `shorts are hidden when the account says so`() = runTest(dispatcher) {
+        val c = FeedController(this, { SyncedSettings(hideShorts = true) }, { FeedSource { listOf(video("a"), video("s", "shortVideo", 30), video("l", "shortVideo", 417)) } }, dispatcher)
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("a", "l"), c.state.value.videos.map { it.videoId })
+    }
+
+    @Test
+    fun `no linked account, a refused session and a network failure are told apart`() = runTest(dispatcher) {
+        var failure: Exception? = null
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { throw failure!! } }, dispatcher)
+        failure = BackendException("403", 403); c.refresh(); advanceUntilIdle()
+        assertEquals(FeedError.Unauthorized, c.state.value.error)
+        failure = java.io.IOException("down"); c.refresh(); advanceUntilIdle()
+        assertEquals(FeedError.Network, c.state.value.error)
+        val none = FeedController(this, { SyncedSettings() }, { null }, dispatcher)
+        none.refresh(); advanceUntilIdle()
+        assertEquals(FeedError.NotLinked, none.state.value.error)
+    }
+}

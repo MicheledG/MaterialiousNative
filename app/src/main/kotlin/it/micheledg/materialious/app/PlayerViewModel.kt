@@ -26,10 +26,7 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "SabrPlayer"
 
-data class UiState(
-    val backendUrl: String = "",
-    val username: String = "",
-    val signedIn: Boolean = false,
+data class PlayerUiState(
     val busy: Boolean = false,
     val videoId: String = "",
     val title: String? = null,
@@ -43,16 +40,13 @@ data class UiState(
     val playerState: String = "",
 )
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val prefs = application.getSharedPreferences("session", 0)
-    private val _state = MutableStateFlow(
-        UiState(
-            backendUrl = prefs.getString("backendUrl", "") ?: "",
-            username = prefs.getString("username", "") ?: "",
-            signedIn = prefs.getString("token", null) != null,
-        ),
-    )
-    val state: StateFlow<UiState> = _state.asStateFlow()
+class PlayerViewModel(
+    application: Application,
+    private val backend: BackendClient,
+    videoId: String,
+) : AndroidViewModel(application) {
+    private val _state = MutableStateFlow(PlayerUiState(videoId = videoId))
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     val player: ExoPlayer = ExoPlayer.Builder(application).build().also { exo ->
         exo.addListener(object : Player.Listener {
@@ -82,65 +76,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         })
     }
 
-    private var backend: BackendClient? = null
     private var loaded: LoadedVideo? = null
     private var poll: Job? = null
 
-    private fun backendClient(): BackendClient {
-        val url = _state.value.backendUrl.trim()
-        val client = backend?.takeIf { it.baseUrl == url.trimEnd('/') } ?: BackendClient(
-            url,
-            nsigBaseUrl = BuildConfig.NSIG_URL.ifEmpty { null },
-        )
-        client.sessionToken = prefs.getString("token", null) ?: client.sessionToken
-        backend = client
-        return client
-    }
-
-    fun setBackendUrl(value: String) = _state.update { it.copy(backendUrl = value) }
-    fun setUsername(value: String) = _state.update { it.copy(username = value) }
     fun setVideoId(value: String) = _state.update { it.copy(videoId = value) }
-
-    /** Debug builds can start with a session token already issued (the 1 GiB sign-in is measured separately). */
-    fun adoptToken(url: String, token: String) {
-        prefs.edit().putString("backendUrl", url).putString("token", token).apply()
-        _state.update { it.copy(backendUrl = url, signedIn = true) }
-    }
-
-    fun signIn(password: CharArray) {
-        val s = _state.value
-        _state.update { it.copy(busy = true, message = null) }
-        viewModelScope.launch {
-            val started = System.currentTimeMillis()
-            val result = withContext(Dispatchers.IO) {
-                try {
-                    val client = BackendClient(s.backendUrl.trim(), nsigBaseUrl = BuildConfig.NSIG_URL.ifEmpty { null })
-                    client.login(s.username.trim(), password)
-                    backend = client
-                    Result.success(client.sessionToken!!)
-                } catch (t: Throwable) {
-                    Result.failure(t)
-                } finally {
-                    password.fill('\u0000')
-                }
-            }
-            val took = System.currentTimeMillis() - started
-            result.onSuccess { token ->
-                Log.i(TAG, "signed in in $took ms")
-                prefs.edit().putString("backendUrl", s.backendUrl.trim()).putString("username", s.username.trim()).putString("token", token).apply()
-                _state.update { it.copy(busy = false, signedIn = true) }
-            }.onFailure { e ->
-                Log.e(TAG, "sign-in failed after $took ms: ${e.javaClass.simpleName}")
-                _state.update { it.copy(busy = false, message = "${e.javaClass.simpleName}: ${e.message ?: "sign-in failed"}") }
-            }
-        }
-    }
-
-    fun signOut() {
-        stop()
-        prefs.edit().remove("token").apply()
-        _state.update { it.copy(signedIn = false) }
-    }
 
     fun play() {
         val id = _state.value.videoId.trim()
@@ -150,7 +89,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val started = System.currentTimeMillis()
             val result = withContext(Dispatchers.IO) {
-                runCatching { VideoLoader(backendClient(), log = { Log.i(TAG, it) }).load(id, debugReplay(id)) }
+                runCatching { VideoLoader(backend, log = { Log.i(TAG, it) }).load(id, debugReplay(id)) }
             }
             result.onSuccess { video ->
                 Log.i(TAG, "loaded ${video.videoId} in ${System.currentTimeMillis() - started} ms: ${video.video.height}p itag ${video.video.itag}, audio itag ${video.audio.itag}")

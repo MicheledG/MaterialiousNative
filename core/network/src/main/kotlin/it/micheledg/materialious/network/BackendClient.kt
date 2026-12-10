@@ -28,7 +28,7 @@ fun interface NsigSolver {
 class BackendException(message: String, val code: Int = 0) : IOException(message)
 
 /** libsodium's `to_base64`/`from_base64` default alphabet: URL-safe, no padding. */
-internal object SodiumBase64 {
+object SodiumBase64 {
     fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     fun decode(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
 }

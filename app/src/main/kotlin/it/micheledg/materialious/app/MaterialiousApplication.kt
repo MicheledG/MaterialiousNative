@@ -1,0 +1,29 @@
+package it.micheledg.materialious.app
+
+import android.app.Application
+import androidx.room.Room
+import it.micheledg.materialious.app.data.AppContainer
+import it.micheledg.materialious.app.data.ProfileDatabase
+import it.micheledg.materialious.app.profiles.FileRegistryStorage
+import it.micheledg.materialious.app.profiles.KeystoreSecretStore
+import it.micheledg.materialious.app.profiles.ProfileRegistry
+import it.micheledg.materialious.network.BackendClient
+import java.io.File
+
+class MaterialiousApplication : Application() {
+    val container: AppContainer by lazy {
+        val registry = ProfileRegistry(
+            FileRegistryStorage(File(filesDir, "profiles.json")),
+            KeystoreSecretStore(this),
+        )
+        AppContainer(
+            registry,
+            BackendClient.defaultHttpClient(),
+            openDatabase = { id -> Room.databaseBuilder(this, ProfileDatabase::class.java, ProfileDatabase.fileName(id)).build() },
+        )
+    }
+
+    val controller: AppController by lazy {
+        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)) })
+    }
+}
