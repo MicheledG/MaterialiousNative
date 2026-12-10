@@ -20,12 +20,14 @@ data class SyncedSettings(
     val defaultQuality: Int? = null,
     /** The `captionRules` key as stored (JSON text); null when never set. */
     val captionRules: String? = null,
+    /** The `watchHistoryEnabled` key; on unless set to false, like the web default. */
+    val watchHistoryEnabled: Boolean = true,
 ) {
     /** The Invidious origin feed calls go to: the link's own, else the configured instance. */
     val feedInstance: String? get() = (invidiousLink?.instance?.takeIf { it.isNotBlank() } ?: invidiousInstance?.takeIf { it.isNotBlank() })?.trimEnd('/')
 
     companion object {
-        val KEYS = listOf("authToken", "invidiousInstance", "darkMode", "hideShorts", "region", "displayThumbnailAvatars", "defaultQuality", "captionRules")
+        val KEYS = listOf("authToken", "invidiousInstance", "darkMode", "hideShorts", "region", "displayThumbnailAvatars", "defaultQuality", "captionRules", "watchHistoryEnabled")
 
         /** [raw] holds each key's decrypted text, absent when the key was never set (a 404). */
         fun fromRaw(raw: Map<String, String?>): SyncedSettings {
@@ -39,6 +41,7 @@ data class SyncedSettings(
                 displayThumbnailAvatars = bool("displayThumbnailAvatars") ?: true,
                 defaultQuality = raw["defaultQuality"]?.trim()?.trim('"')?.removeSuffix("p")?.toIntOrNull(),
                 captionRules = raw["captionRules"]?.takeIf { it.isNotBlank() },
+                watchHistoryEnabled = bool("watchHistoryEnabled") ?: true,
             )
         }
 

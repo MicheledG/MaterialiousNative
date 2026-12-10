@@ -21,6 +21,13 @@ object Sodium {
 
     fun randomBytes(n: Int): ByteArray = ByteArray(n).also(random::nextBytes)
 
+    /** `crypto_generichash` with a key: BLAKE2b, [outLength] bytes (32 by default, libsodium's own default). */
+    fun genericHash(message: ByteArray, key: ByteArray, outLength: Int = 32): ByteArray {
+        val digest = Blake2bDigest(key, outLength, null, null)
+        digest.update(message, 0, message.size)
+        return ByteArray(outLength).also { digest.doFinal(it, 0) }
+    }
+
     fun boxKeyPair(): KeyPair {
         val priv = randomBytes(32)
         val pub = ByteArray(32)
