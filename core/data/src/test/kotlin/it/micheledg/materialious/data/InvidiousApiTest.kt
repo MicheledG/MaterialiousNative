@@ -172,6 +172,14 @@ class InvidiousApiTest {
         assertFalse(v.description.isEmpty())
     }
 
+    @Test fun anUnreadableRelatedItemDoesNotFailTheVideoPage() = runTest {
+        val broken = Fixtures.text("video-details.json").replaceFirst("\"recommendedVideos\": [", "\"recommendedVideos\": [{\"videoId\": 5, \"lengthSeconds\": \"x\", \"title\": {\"a\": 1}},")
+        server.enqueue(MockResponse().setBody(broken).setHeader("Content-Type", "application/json"))
+        val v = api().video("aircAruvnKk")
+        assertEquals("aircAruvnKk", v.videoId)
+        assertEquals(8, v.recommendedVideos.size)
+    }
+
     @Test fun fixturesParseIntoEveryKind() {
         assertEquals(9, Fixtures.searchAll.size)
         assertTrue(Fixtures.channel.tabs.contains("playlists"))

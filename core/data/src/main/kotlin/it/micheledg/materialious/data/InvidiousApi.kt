@@ -136,9 +136,9 @@ class HttpInvidiousApi(
 
     override suspend fun video(videoId: String): VideoDetails {
         val o = element(request("videos/$videoId", listOf("local" to "false"))).jsonObject
-        val details = json.decodeFromJsonElement(VideoDetails.serializer(), o)
-        // Invidious omits `type` on related videos; the parser defaults it to "video".
-        return details
+        // One unreadable related item must not take the whole page down: read them one by one, like every list.
+        val details = json.decodeFromJsonElement(VideoDetails.serializer(), JsonObject(o - "recommendedVideos"))
+        return details.copy(recommendedVideos = parseVideos(o["recommendedVideos"]))
     }
 
     override suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): CommentsPage {
