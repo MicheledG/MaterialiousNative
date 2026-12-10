@@ -1,0 +1,83 @@
+package it.micheledg.materialious.data
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RepositoryTest {
+    private val ref = VideoRef("v1", "Title", "Author", "UC1", "https://t", 60)
+
+    @Test fun subscriptionsGoToInvidiousWhenLinked() = runTest {
+        val inv = FakeInvidiousApi(); val acc = FakeAccountApi()
+        val repo = SubscriptionRepository(inv, acc, DataSettings(invidiousLinked = true))
+        repo.subscribe("UC1", "A")
+        assertTrue(repo.isSubscribed("UC1"))
+        repo.unsubscribe("UC1")
+        assertFalse(repo.isSubscribed("UC1"))
+        assertTrue(acc.calls.isEmpty())
+    }
+
+    @Test fun subscriptionsGoToTheAccountWithoutALink() = runTest {
+        val inv = FakeInvidiousApi(); val acc = FakeAccountApi()
+        val repo = SubscriptionRepository(inv, acc, DataSettings())
+        repo.subscribe("UC1", "A")
+        assertTrue(repo.isSubscribed("UC1"))
+        assertEquals(listOf("subscribe UC1", "isSubscribed UC1"), acc.calls)
+        assertTrue(inv.calls.isEmpty())
+    }
+
+    @Test fun noPlaceMeansNotAvailable() = runTest {
+        val repo = SubscriptionRepository(FakeInvidiousApi(), null, DataSettings())
+        assertFalse(repo.available)
+        assertFalse(repo.isSubscribed("UC1"))
+    }
+
+    @Test fun playlistsMergeBothSourcesAndSurviveOneFailing() = runTest {
+        val inv = FakeInvidiousApi().apply { personal = listOf(PlaylistDetails("PL1", "Invidious one", videoCount = 3)) }
+        val acc = FakeAccountApi().apply { lists += PlaylistDetails("materialious-a", "Mine", isListed = false) }
+        val repo = PlaylistRepository(inv, acc, DataSettings(invidiousLinked = true), "https://yt")
+        assertEquals(listOf("Mine", "Invidious one"), repo.summaries().map { it.title })
+        assertEquals(listOf(PlaylistProvider.Materialious, PlaylistProvider.Invidious), repo.providers)
+
+        acc.failWith = java.io.IOException("down")
+        assertEquals(listOf("Invidious one"), repo.summaries(force = true).map { it.title })
+        inv.failWith = java.io.IOException("down")
+        try { repo.all(force = true); org.junit.Assert.fail() } catch (_: java.io.IOException) {}
+    }
+
+    @Test fun playlistWritesRouteByIdPrefixAndDropTheCache() = runTest {
+        val inv = FakeInvidiousApi(); val acc = FakeAccountApi()
+        val repo = PlaylistRepository(inv, acc, DataSettings(invidiousLinked = true), "https://yt")
+        val id = repo.create("Mix", PlaylistProvider.Materialious)
+        assertTrue(id.startsWith(BACKEND_PLAYLIST_PREFIX))
+        repo.add(id, ref)
+        assertEquals(1, repo.all().first { it.playlistId == id }.videos.size)
+        repo.add("PL9", ref)
+        assertTrue("addToPlaylist PL9 v1" in inv.calls)
+        repo.remove(id, "idx0")
+        assertEquals(0, repo.all().first { it.playlistId == id }.videos.size)
+        repo.delete(id)
+        assertTrue(repo.all().none { it.playlistId == id })
+        try { repo.rename(id, "x"); org.junit.Assert.fail() } catch (_: IllegalArgumentException) {}
+    }
+
+    @Test fun historyIsInertWithoutAnAccountOrWhenOff() = runTest {
+        assertTrue(HistoryRepository(null, DataSettings()).page(0).isEmpty())
+        val acc = FakeAccountApi()
+        val off = HistoryRepository(acc, DataSettings(watchHistoryEnabled = false))
+        off.record(ref, 3)
+        assertTrue(acc.calls.isEmpty())
+    }
+
+    @Test fun recordingSavesOnceThenUpdatesProgress() = runTest {
+        val acc = FakeAccountApi(); val repo = HistoryRepository(acc, DataSettings())
+        repo.record(ref, 3)
+        repo.record(ref, 30)
+        assertEquals(1, acc.entries.size)
+        assertEquals(30, acc.entries.single().progress)
+        repo.delete("v1")
+        assertTrue(acc.entries.isEmpty())
+    }
+}

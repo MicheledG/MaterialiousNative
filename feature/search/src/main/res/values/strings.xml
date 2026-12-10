@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Search</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_submit">Search</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_date">Upload date</string>
+    <string name="filter_duration">Duration</string>
+    <string name="filter_sort">Sort by</string>
+    <string name="type_all">All</string>
+    <string name="type_video">Videos</string>
+    <string name="type_channel">Channels</string>
+    <string name="type_playlist">Playlists</string>
+    <string name="date_any">Any time</string>
+    <string name="date_today">Today</string>
+    <string name="date_week">This week</string>
+    <string name="date_month">This month</string>
+    <string name="date_year">This year</string>
+    <string name="duration_any">Any length</string>
+    <string name="duration_short">Under 4 minutes</string>
+    <string name="duration_medium">4 to 20 minutes</string>
+    <string name="duration_long">Over 20 minutes</string>
+    <string name="sort_relevance">Relevance</string>
+    <string name="sort_rating">Rating</string>
+    <string name="sort_upload_date">Upload date</string>
+    <string name="sort_view_count">View count</string>
+    <string name="no_results">No results</string>
+</resources>

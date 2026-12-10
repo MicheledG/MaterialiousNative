@@ -1,0 +1,585 @@
+{
+ "type": "playlist",
+ "title": "Essence of calculus",
+ "playlistId": "PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr",
+ "playlistThumbnail": "https://i9.ytimg.com/s_p/PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr/landscape_mqdefault.jpg?sqp=CNid69gGir7X7AMICIuyiNsFEAE=&rs=AOn4CLAgQxOPfRwIfl4ukncU16g2QFrkrA&v=1533155595",
+ "author": "3Blue1Brown",
+ "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+ "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+ "subtitle": null,
+ "authorThumbnails": [
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 32,
+   "height": 32
+  },
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 48,
+   "height": 48
+  },
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 76,
+   "height": 76
+  },
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 100,
+   "height": 100
+  },
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 176,
+   "height": 176
+  },
+  {
+   "url": "https://yt3.ggpht.com/ytc/AIdro_nFzZFPLxPZRHcE3SSwzdrbuWqfoWYwLAu0_2iO6blQYAU=s48-c-k-c0x00ffffff-no-rj",
+   "width": 512,
+   "height": 512
+  }
+ ],
+ "description": "A free course offering the core concept of Calculus, with a visuals-first approach aimed at making you feel like you could have discovered the subject yourself.",
+ "videoCount": 12,
+ "viewCount": 12749410,
+ "updated": 1739836800,
+ "isListed": true,
+ "videos": [
+  {
+   "type": "video",
+   "title": "The essence of calculus",
+   "videoId": "WUvTyaaNkzM",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/WUvTyaaNkzM/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 0,
+   "lengthSeconds": 1025,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "The paradox of the derivative | Chapter 2, Essence of calculus",
+   "videoId": "9vKqVkMQHKk",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/9vKqVkMQHKk/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 1,
+   "lengthSeconds": 1010,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "Derivative formulas through geometry | Chapter 3, Essence of calculus",
+   "videoId": "S0_qX4VJhMQ",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/S0_qX4VJhMQ/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 2,
+   "lengthSeconds": 1054,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "Visualizing the chain rule and product rule | Chapter 4, Essence of calculus",
+   "videoId": "YG15m2VwSjA",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/YG15m2VwSjA/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 3,
+   "lengthSeconds": 956,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "What's so special about Euler's number e? | Chapter 5, Essence of calculus",
+   "videoId": "m2MIpDrF7Es",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/m2MIpDrF7Es/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 4,
+   "lengthSeconds": 830,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "Implicit differentiation, what's going on here? | Chapter 6, Essence of calculus",
+   "videoId": "qb40J4N1fa4",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/qb40J4N1fa4/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 5,
+   "lengthSeconds": 934,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "Limits, L'Hôpital's rule, and epsilon delta definitions | Chapter 7, Essence of calculus",
+   "videoId": "kfF40MiS7zA",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/kfF40MiS7zA/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 6,
+   "lengthSeconds": 1107,
+   "liveNow": false
+  },
+  {
+   "type": "video",
+   "title": "Integration and the fundamental theorem of calculus | Chapter 8, Essence of calculus",
+   "videoId": "rfG8ce4nNh0",
+   "author": "",
+   "authorId": "",
+   "authorUrl": "/channel/",
+   "videoThumbnails": [
+    {
+     "quality": "maxres",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/maxres.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "maxresdefault",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/maxresdefault.jpg",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "quality": "sddefault",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    },
+    {
+     "quality": "high",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "quality": "medium",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "default",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/default.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "start",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/1.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "middle",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/2.jpg",
+     "width": 120,
+     "height": 90
+    },
+    {
+     "quality": "end",
+     "url": "https://yt.miro.micheledg.it/vi/rfG8ce4nNh0/3.jpg",
+     "width": 120,
+     "height": 90
+    }
+   ],
+   "index": 7,
+   "lengthSeconds": 1246,
+   "liveNow": false
+  }
+ ]
+}

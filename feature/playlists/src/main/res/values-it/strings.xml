@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlists_title">Playlist</string>
+    <string name="new_playlist">Nuova playlist</string>
+    <string name="playlist_name">Nome</string>
+    <string name="create">Crea</string>
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+    <string name="delete">Elimina</string>
+    <string name="rename">Rinomina</string>
+    <string name="delete_playlist_title">Eliminare questa playlist?</string>
+    <string name="delete_playlist_body">I video restano dove sono. L\'azione non si può annullare.</string>
+    <string name="remove_from_playlist">Rimuovi dalla playlist</string>
+    <string name="provider_materialious">Privata</string>
+    <string name="provider_invidious">Invidious</string>
+    <string name="privacy_private">Privata</string>
+    <string name="privacy_unlisted">Non in elenco</string>
+    <string name="privacy_public">Pubblica</string>
+    <string name="no_playlists">Ancora nessuna playlist</string>
+    <string name="playlist_empty">Nessun video in questa playlist</string>
+    <string name="playlist_meta">%1$s · %2$s</string>
+    <string name="add_to_playlist_title">Salva in</string>
+    <string name="saved_in">Salvato in %1$s</string>
+</resources>

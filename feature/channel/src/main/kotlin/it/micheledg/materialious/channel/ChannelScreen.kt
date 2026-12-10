@@ -1,0 +1,191 @@
+package it.micheledg.materialious.channel
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import it.micheledg.materialious.data.ChannelDetails
+import it.micheledg.materialious.data.ChannelSort
+import it.micheledg.materialious.data.ChannelTab
+import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.PlaylistItem
+import it.micheledg.materialious.data.Thumbs
+import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.ui.Avatar
+import it.micheledg.materialious.ui.Loading
+import it.micheledg.materialious.ui.PagedGrid
+import it.micheledg.materialious.ui.PlaylistListItem
+import it.micheledg.materialious.ui.PlaylistRowModel
+import it.micheledg.materialious.ui.Problem
+import it.micheledg.materialious.ui.R as UiR
+import it.micheledg.materialious.ui.Thumbnail
+import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.VideoCard
+import it.micheledg.materialious.ui.VideoCardModel
+import it.micheledg.materialious.ui.VideoListItem
+import it.micheledg.materialious.ui.compactCount
+import it.micheledg.materialious.ui.problemOf
+import java.text.DateFormat
+import java.util.Date
+
+class ChannelActions(
+    val video: VideoActions,
+    val onOpenPlaylist: (playlistId: String) -> Unit,
+)
+
+/** The channel page of [channelId]: banner, identity, subscribe, tabs and the paged lists. */
+@Composable
+fun ChannelRoute(
+    services: DataServices,
+    channelId: String,
+    actions: ChannelActions,
+    modifier: Modifier = Modifier,
+    viewModel: ChannelViewModel = viewModel(key = "channel:$channelId", factory = ChannelViewModel.factory(services, channelId)),
+) {
+    val header = viewModel.header.collectAsStateWithLifecycle().value
+    val tab = viewModel.tab.collectAsStateWithLifecycle().value
+    val sort = viewModel.sort.collectAsStateWithLifecycle().value
+    ChannelContent(
+        header = header, tab = tab, sort = sort,
+        videos = viewModel.videos.collectAsLazyPagingItems(), playlists = viewModel.playlists.collectAsLazyPagingItems(),
+        instance = services.instance, actions = actions,
+        onTab = viewModel::selectTab, onSort = viewModel::setSort, onToggleSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun ChannelContent(
+    header: ChannelHeader,
+    tab: ChannelTab,
+    sort: ChannelSort,
+    videos: LazyPagingItems<VideoItem>,
+    playlists: LazyPagingItems<PlaylistItem>,
+    instance: String,
+    actions: ChannelActions,
+    onTab: (ChannelTab) -> Unit,
+    onSort: (ChannelSort) -> Unit,
+    onToggleSubscribe: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (header) {
+        ChannelHeader.Loading -> Loading(modifier)
+        is ChannelHeader.Failed -> Problem(problemOf(header.error), onRetry, modifier)
+        is ChannelHeader.Loaded -> {
+            val top: @Composable () -> Unit = { ChannelTop(header, tab, instance, onTab, onToggleSubscribe) }
+            when (tab) {
+                ChannelTab.About -> LazyColumn(modifier.fillMaxSize()) {
+                    item { top() }
+                    item { About(header.details) }
+                }
+                ChannelTab.Playlists -> PagedGrid(
+                    items = playlists, modifier = modifier, fullSpan = { true },
+                    header = { item(span = { GridItemSpan(maxLineSpan) }) { top() } },
+                ) { p, _ -> PlaylistListItem(PlaylistRowModel.from(p, instance), onClick = { actions.onOpenPlaylist(p.playlistId) }) }
+                else -> PagedGrid(
+                    items = videos, modifier = modifier,
+                    header = {
+                        item(span = { GridItemSpan(maxLineSpan) }) { top() }
+                        item(span = { GridItemSpan(maxLineSpan) }) { SortRow(sort, onSort) }
+                    },
+                ) { v, mode ->
+                    val model = VideoCardModel.from(v, instance)
+                    if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelTop(header: ChannelHeader.Loaded, tab: ChannelTab, instance: String, onTab: (ChannelTab) -> Unit, onToggleSubscribe: () -> Unit) {
+    val d = header.details
+    Column(Modifier.fillMaxWidth()) {
+        Thumbnail(Thumbs.banner(d.authorBanners, instance), Modifier.fillMaxWidth().aspectRatio(16f / 4f))
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(Thumbs.avatar(d.authorThumbnails, instance), 72.dp)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(d.author, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (d.authorVerified) Icon(Icons.Filled.Verified, contentDescription = stringResource(R.string.verified), modifier = Modifier.padding(start = 4.dp))
+                }
+                if (d.subCount > 0) Text(stringResource(UiR.string.subscribers_count, compactCount(d.subCount)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        header.subscribed?.let { subscribed ->
+            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                if (subscribed) FilledTonalButton(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribed)) }
+                else Button(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribe)) }
+            }
+        }
+        val tabs = tabsOf(d)
+        PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
+            tabs.forEach { t -> Tab(selected = t == tab, onClick = { onTab(t) }, text = { Text(stringResource(tabLabel(t)), maxLines = 1) }) }
+        }
+    }
+}
+
+@Composable
+private fun SortRow(sort: ChannelSort, onSort: (ChannelSort) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        items(ChannelSort.entries.size) { i ->
+            val s = ChannelSort.entries[i]
+            FilterChip(selected = s == sort, onClick = { onSort(s) }, label = { Text(stringResource(sortLabel(s))) })
+        }
+    }
+}
+
+@Composable
+private fun About(d: ChannelDetails) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val facts = listOfNotNull(
+            d.subCount.takeIf { it > 0 }?.let { stringResource(UiR.string.subscribers_count, compactCount(it)) },
+            d.totalViews.takeIf { it > 0 }?.let { stringResource(R.string.stat_total_views, compactCount(it)) },
+            d.joined.takeIf { it > 0 }?.let { stringResource(R.string.stat_joined, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it * 1000))) },
+        )
+        facts.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (d.description.isNotBlank()) Text(d.description, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+private fun tabLabel(t: ChannelTab) = when (t) {
+    ChannelTab.Videos -> R.string.tab_videos
+    ChannelTab.Shorts -> R.string.tab_shorts
+    ChannelTab.Live -> R.string.tab_live
+    ChannelTab.Playlists -> R.string.tab_playlists
+    ChannelTab.About -> R.string.tab_about
+}
+
+private fun sortLabel(s: ChannelSort) = when (s) {
+    ChannelSort.Newest -> R.string.sort_newest
+    ChannelSort.Popular -> R.string.sort_popular
+    ChannelSort.Oldest -> R.string.sort_oldest
+}

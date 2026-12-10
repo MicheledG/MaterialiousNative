@@ -1,0 +1,252 @@
+{
+ "type": "video",
+ "title": "But what is a neural network? | Deep learning chapter 1",
+ "videoId": "aircAruvnKk",
+ "videoThumbnails": [
+  {
+   "quality": "medium",
+   "url": "https://i.ytimg.com/vi/aircAruvnKk/mqdefault.jpg",
+   "width": 320,
+   "height": 180
+  },
+  {
+   "quality": "high",
+   "url": "https://i.ytimg.com/vi/aircAruvnKk/hqdefault.jpg",
+   "width": 480,
+   "height": 360
+  }
+ ],
+ "description": "What are the neurons, why are there layers, and what is the math underlying it?\nHelp fund future projects: https://www.patreon.com/3blue1brown\n\nTimestamps:\n0:00 - Introduction example\n1:07 - Series preview\n2:42 - What are neurons?\n3:35 - Introducing layers\n5:31 - Why layers?\n8:38 - Edge detection example\n\nThis one is about the structure of a neural network. The next one is about how it learns.",
+ "published": 1508803200,
+ "publishedText": "9 years ago",
+ "keywords": [
+  "neural network"
+ ],
+ "viewCount": 19000000,
+ "likeCount": 425000,
+ "dislikeCount": 0,
+ "paid": false,
+ "premium": false,
+ "isFamilyFriendly": true,
+ "author": "3Blue1Brown",
+ "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+ "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+ "authorVerified": true,
+ "authorThumbnails": [
+  {
+   "url": "https://yt3.ggpht.com/ytc/avatar=s88-c-k-c0x00ffffff-no-rj",
+   "width": 100,
+   "height": 100
+  }
+ ],
+ "subCountText": "7.5M",
+ "lengthSeconds": 1120,
+ "allowRatings": true,
+ "rating": 0,
+ "isListed": true,
+ "liveNow": false,
+ "isPostLiveDvr": false,
+ "isUpcoming": false,
+ "recommendedVideos": [
+  {
+   "videoId": "relvid00000",
+   "title": "Neural networks, chapter 2",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00000/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00000/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "3Blue1Brown",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 1105,
+   "viewCountText": "4.1M views",
+   "viewCount": 4123456
+  },
+  {
+   "videoId": "relvid00001",
+   "title": "Gradient descent, how neural networks learn",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00001/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00001/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "3Blue1Brown",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 1268,
+   "viewCountText": "7.9M views",
+   "viewCount": 7900000
+  },
+  {
+   "videoId": "relvid00002",
+   "title": "But what is the Fourier Transform?",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00002/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00002/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "3Blue1Brown",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 1241,
+   "viewCountText": "11M views",
+   "viewCount": 11000000
+  },
+  {
+   "videoId": "relvid00003",
+   "title": "Transformers, the tech behind LLMs",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00003/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00003/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "3Blue1Brown",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 1650,
+   "viewCountText": "6.2M views",
+   "viewCount": 6200000
+  },
+  {
+   "videoId": "relvid00004",
+   "title": "How I learned to read machine code in one afternoon with only a hex editor and a very long title that wraps",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00004/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00004/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "A channel with a rather long name",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 845,
+   "viewCountText": "312K views",
+   "viewCount": 312000
+  },
+  {
+   "videoId": "relvid00005",
+   "title": "Live: a long coding stream",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00005/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00005/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "Streamer",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 0,
+   "viewCountText": "1.2K watching",
+   "viewCount": 1200
+  },
+  {
+   "videoId": "relvid00006",
+   "title": "The map of mathematics",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00006/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00006/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "Domain of Science",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 701,
+   "viewCountText": "15M views",
+   "viewCount": 15000000
+  },
+  {
+   "videoId": "relvid00007",
+   "title": "Backpropagation, intuitively",
+   "videoThumbnails": [
+    {
+     "quality": "medium",
+     "url": "https://i.ytimg.com/vi/relvid00007/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "quality": "high",
+     "url": "https://i.ytimg.com/vi/relvid00007/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "author": "3Blue1Brown",
+   "authorUrl": "/channel/UCYO_jab_esuFRV4b17AJtAw",
+   "authorId": "UCYO_jab_esuFRV4b17AJtAw",
+   "authorVerified": true,
+   "lengthSeconds": 754,
+   "viewCountText": "5.3M views",
+   "viewCount": 5300000
+  }
+ ]
+}

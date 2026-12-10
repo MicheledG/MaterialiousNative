@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Cerca</string>
+    <string name="search_clear">Cancella</string>
+    <string name="search_submit">Cerca</string>
+    <string name="filter_type">Tipo</string>
+    <string name="filter_date">Data di caricamento</string>
+    <string name="filter_duration">Durata</string>
+    <string name="filter_sort">Ordina per</string>
+    <string name="type_all">Tutti</string>
+    <string name="type_video">Video</string>
+    <string name="type_channel">Canali</string>
+    <string name="type_playlist">Playlist</string>
+    <string name="date_any">In qualsiasi momento</string>
+    <string name="date_today">Oggi</string>
+    <string name="date_week">Questa settimana</string>
+    <string name="date_month">Questo mese</string>
+    <string name="date_year">Quest\'anno</string>
+    <string name="duration_any">Qualsiasi durata</string>
+    <string name="duration_short">Meno di 4 minuti</string>
+    <string name="duration_medium">Da 4 a 20 minuti</string>
+    <string name="duration_long">Più di 20 minuti</string>
+    <string name="sort_relevance">Pertinenza</string>
+    <string name="sort_rating">Valutazione</string>
+    <string name="sort_upload_date">Data di caricamento</string>
+    <string name="sort_view_count">Visualizzazioni</string>
+    <string name="no_results">Nessun risultato</string>
+</resources>

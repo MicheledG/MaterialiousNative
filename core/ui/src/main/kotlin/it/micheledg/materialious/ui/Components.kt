@@ -1,0 +1,261 @@
+package it.micheledg.materialious.ui
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import it.micheledg.materialious.data.VideoRef
+
+/**
+ * What the shell does with a video the user picks from any list. [onAddToPlaylist] null hides the entry
+ * (no playlist store on this profile); [onShare] null uses the system share sheet.
+ */
+class VideoActions(
+    val onOpen: (videoId: String) -> Unit,
+    val onOpenChannel: (channelId: String) -> Unit,
+    val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
+    val onShare: ((VideoRef) -> Unit)? = null,
+    /** Entries a screen adds to the menu (remove from the playlist, from the history). */
+    val extras: List<VideoMenuEntry> = emptyList(),
+)
+
+data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
+
+/** Opens the system share sheet with the video's watch address. */
+fun shareVideo(context: Context, ref: VideoRef) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, ref.title)
+        .putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=${ref.videoId}")
+    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+@Composable
+fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
+    val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        placeholder = placeholder,
+        error = placeholder,
+        fallback = placeholder,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun Avatar(url: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        placeholder = placeholder,
+        error = placeholder,
+        fallback = placeholder,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.size(size).clip(CircleShape),
+    )
+}
+
+/** The length, "Live" or "Upcoming" chip drawn over a thumbnail. */
+@Composable
+private fun DurationBadge(model: VideoCardModel, modifier: Modifier = Modifier) {
+    val text = when {
+        model.live -> stringResource(R.string.live_now)
+        model.upcoming -> stringResource(R.string.upcoming)
+        model.short && model.duration == null -> stringResource(R.string.short_label)
+        else -> model.duration
+    } ?: return
+    Surface(
+        modifier = modifier.padding(6.dp),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = if (model.live) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.scrim.copy(alpha = 0.8f),
+        contentColor = if (model.live) MaterialTheme.colorScheme.onError else Color.White,
+    ) { Text(text, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall) }
+}
+
+/** `4.1M views · 3 days ago`; the pieces a list does not carry are left out. */
+@Composable
+fun metaLine(model: VideoCardModel): String {
+    val views = when {
+        model.views != null -> stringResource(R.string.views_count, compactCount(model.views))
+        model.viewsText.isNotBlank() -> model.viewsText
+        else -> null
+    }
+    // Non-breaking spaces inside each part: a long line wraps at the dot, never inside "1 year ago".
+    val date = model.published.takeIf { it.isNotBlank() }?.let { if (model.watched) stringResource(R.string.watched_at, it) else it }
+    return listOfNotNull(views, date).joinToString(" · ") { it.replace(' ', '\u00A0') }
+}
+
+/** How much of the video was watched, along the foot of the thumbnail; nothing outside the history. */
+@Composable
+private fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
+    if (model.progress <= 0f) return
+    LinearProgressIndicator(progress = { model.progress }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
+}
+
+@Composable
+fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    Box(modifier) {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.onAddToPlaylist?.let { add ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_to_playlist)) },
+                    leadingIcon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = null) },
+                    onClick = { open = false; add(model.ref) },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share)) },
+                onClick = { open = false; (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
+            )
+            actions.extras.forEach { entry ->
+                DropdownMenuItem(text = { Text(entry.label) }, onClick = { open = false; entry.onClick(model.ref) })
+            }
+            if (model.channelId.isNotBlank()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.go_to_channel)) },
+                    onClick = { open = false; actions.onOpenChannel(model.channelId) },
+                )
+            }
+        }
+    }
+}
+
+/** The vertical card: thumbnail with its length, channel picture, title, channel, views and publish date. */
+@Composable
+fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+    val open = stringResource(R.string.open_video, model.title)
+    Card(onClick = { actions.onOpen(model.videoId) }, modifier = modifier.fillMaxWidth().semantics { contentDescription = open }) {
+        Box {
+            Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            DurationBadge(model, Modifier.align(Alignment.BottomEnd))
+            WatchedBar(model, Modifier.align(Alignment.BottomCenter))
+        }
+        Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (model.avatarUrl != null) Avatar(model.avatarUrl, 36.dp)
+            Column(Modifier.weight(1f)) {
+                Text(model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(model.channel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val meta = metaLine(model)
+                if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            VideoOverflowMenu(model, actions)
+        }
+    }
+}
+
+/** The row: the stock list item with the thumbnail leading and the menu trailing. */
+@Composable
+fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+    val open = stringResource(R.string.open_video, model.title)
+    ListItem(
+        modifier = modifier.clickable { actions.onOpen(model.videoId) }.semantics { contentDescription = open },
+        leadingContent = {
+            Box(Modifier.width(144.dp)) {
+                Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
+                DurationBadge(model, Modifier.align(Alignment.BottomEnd))
+                WatchedBar(model, Modifier.align(Alignment.BottomCenter))
+            }
+        },
+        headlineContent = { Text(model.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Column {
+                if (model.channel.isNotBlank()) Text(model.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val meta = metaLine(model)
+                if (meta.isNotEmpty()) Text(meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        trailingContent = { VideoOverflowMenu(model, actions) },
+    )
+}
+
+/** A channel search result: picture, name, subscriber count. */
+@Composable
+fun ChannelListItem(name: String, avatarUrl: String?, subscribers: Long, onClick: () -> Unit, modifier: Modifier = Modifier, handle: String? = null) {
+    ListItem(
+        modifier = modifier.clickable(onClick = onClick),
+        leadingContent = { Avatar(avatarUrl, 56.dp) },
+        headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            val parts = listOfNotNull(handle, subscribers.takeIf { it > 0 }?.let { stringResource(R.string.subscribers_count, compactCount(it)) })
+            if (parts.isNotEmpty()) Text(parts.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+    )
+}
+
+/** A playlist result or tab item: cover, title, owner and size. */
+@Composable
+fun PlaylistListItem(model: PlaylistRowModel, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    ListItem(
+        modifier = modifier.clickable(onClick = onClick),
+        leadingContent = {
+            Box(Modifier.width(144.dp)) {
+                Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.8f),
+                    contentColor = Color.White,
+                ) {
+                    Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlaylistPlay, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Text(model.videoCount.toString(), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        },
+        headlineContent = { Text(model.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Column {
+                if (model.author.isNotBlank()) Text(model.author, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pluralStringResource(R.plurals.videos_count, model.videoCount, model.videoCount), maxLines = 1)
+            }
+        },
+        trailingContent = trailing,
+    )
+}
