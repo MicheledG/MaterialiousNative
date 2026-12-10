@@ -19,6 +19,11 @@ android {
         debug {
             // A separate app next to a future release build.
             applicationIdSuffix = ".debug"
+            // Where /api/nsig lives until the backend is deployed with it (a dev stand-in, see tools/sabr-probe/support/nsig-server.mjs).
+            buildConfigField("String", "NSIG_URL", "\"${providers.gradleProperty("nsigUrl").getOrElse("")}\"")
+        }
+        release {
+            buildConfigField("String", "NSIG_URL", "\"\"")
         }
     }
     compileOptions {

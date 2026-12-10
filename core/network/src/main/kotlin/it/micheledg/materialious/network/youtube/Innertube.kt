@@ -187,13 +187,17 @@ class Innertube(
      * `POST /youtubei/v1/player` for a watch page, as YouTube.js sends it. Returns the raw text so
      * a caller can record it.
      */
-    fun playerResponseText(session: WebSession, videoId: String, signatureTimestamp: Int): String {
+    fun playerResponseText(session: WebSession, videoId: String, signatureTimestamp: Int, reloadToken: String? = null): String {
         val body = buildJsonObject {
             put("videoId", videoId)
             put("racyCheckOk", true)
             put("contentCheckOk", true)
             putJsonObject("playbackContext") {
                 putJsonObject("contentPlaybackContext") { put("signatureTimestamp", signatureTimestamp) }
+                // A server-requested reload carries back the token it asked with.
+                if (reloadToken != null) {
+                    putJsonObject("reloadPlaybackContext") { putJsonObject("reloadPlaybackParams") { put("token", reloadToken) } }
+                }
             }
             put("context", session.context)
         }.toString().toByteArray(Charsets.UTF_8)
