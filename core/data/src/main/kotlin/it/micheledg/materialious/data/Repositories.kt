@@ -151,7 +151,13 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
     suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId) }
     suspend fun clear() { account?.clearHistory() }
 
-    /** Records that [video] was opened; a known video only has its progress and time updated. */
+    /** Adds [video] to the history when it is new; a known video keeps its progress. */
+    suspend fun recordOpened(video: VideoRef) {
+        if (!available) return
+        if (account!!.historyOf(listOf(video.videoId)).none { it.videoId == video.videoId }) account.saveHistory(video, 0)
+    }
+
+    /** Records progress for [video]: saved when new, else its progress and time updated. */
     suspend fun record(video: VideoRef, progressSeconds: Int) {
         if (!available) return
         val known = account!!.historyOf(listOf(video.videoId)).any { it.videoId == video.videoId }

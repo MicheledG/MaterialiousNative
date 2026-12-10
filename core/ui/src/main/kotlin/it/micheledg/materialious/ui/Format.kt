@@ -1,6 +1,7 @@
 package it.micheledg.materialious.ui
 
 import android.text.format.DateUtils
+import it.micheledg.materialious.data.HistoryEntry
 import it.micheledg.materialious.data.PlaylistItem
 import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.data.Thumbs
@@ -29,6 +30,10 @@ data class VideoCardModel(
     val upcoming: Boolean,
     val short: Boolean,
     val ref: VideoRef,
+    /** 0..1 of the video already watched; 0 outside the history. */
+    val progress: Float = 0f,
+    /** True when [published] is the time it was watched, not the publish date. */
+    val watched: Boolean = false,
 ) {
     companion object {
         fun from(video: VideoItem, instance: String, now: Long = System.currentTimeMillis()): VideoCardModel {
@@ -51,6 +56,18 @@ data class VideoCardModel(
                 ref = VideoRef.of(video, instance),
             )
         }
+
+        /** A history row: the length, how far it was watched, and when, in place of a publish date. */
+        fun from(entry: HistoryEntry, now: Long = System.currentTimeMillis()): VideoCardModel = VideoCardModel(
+            videoId = entry.videoId, title = entry.title, channel = entry.author, channelId = entry.authorId.orEmpty(),
+            thumbnailUrl = entry.thumbnail.takeIf { it.isNotBlank() }, avatarUrl = null,
+            duration = entry.lengthSeconds.takeIf { it > 0 }?.let(::clock), views = null, viewsText = "",
+            published = if (entry.watched > 0) DateUtils.getRelativeTimeSpanString(entry.watched, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString() else "",
+            live = false, upcoming = false, short = false,
+            watched = true,
+            progress = if (entry.lengthSeconds > 0) (entry.progress.toFloat() / entry.lengthSeconds).coerceIn(0f, 1f) else 0f,
+            ref = VideoRef(entry.videoId, entry.title, entry.author, entry.authorId.orEmpty(), entry.thumbnail, entry.lengthSeconds),
+        )
 
         fun from(video: PlaylistVideo, instance: String): VideoCardModel = VideoCardModel(
             videoId = video.videoId, title = video.title, channel = video.author, channelId = video.authorId,

@@ -1,6 +1,9 @@
 package it.micheledg.materialious.data
 
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 
@@ -56,3 +59,9 @@ val DefaultPaging = PagingConfig(pageSize = 20, prefetchDistance = 6, enablePlac
 
 /** Removes repeats while keeping the first: Invidious sometimes repeats a video across pages. */
 fun <V : Any, K> List<V>.distinctBy(seen: MutableSet<K>, key: (V) -> K): List<V> = filter { seen.add(key(it)) }
+
+/** An already-finished empty list: unlike `PagingData.empty()` it reports its load states, so a collector sees it as done. */
+fun <V : Any> donePagingData(): PagingData<V> {
+    val done = LoadState.NotLoading(endOfPaginationReached = true)
+    return PagingData.from(emptyList(), sourceLoadStates = LoadStates(done, done, done))
+}

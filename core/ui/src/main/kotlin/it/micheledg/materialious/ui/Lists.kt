@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.paging.LoadState
@@ -61,7 +62,8 @@ fun <T : Any> PagedGrid(
     items: LazyPagingItems<T>,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
+    /** Space above the first and below the last item; the sides are the grid's own (rows run edge to edge, cards sit in 16 dp). */
+    vertical: Dp = 8.dp,
     header: (LazyGridScope.(GridMode) -> Unit)? = null,
     fullSpan: (T) -> Boolean = { false },
     empty: @Composable () -> Unit = { Placeholder(stringResource(R.string.nothing_here)) },
@@ -73,7 +75,7 @@ fun <T : Any> PagedGrid(
     LazyVerticalGrid(
         state = state,
         columns = mode.cells,
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(horizontal = if (mode.rows) 0.dp else 16.dp, vertical = vertical),
         horizontalArrangement = Arrangement.spacedBy(cardPadding),
         verticalArrangement = Arrangement.spacedBy(cardPadding),
         modifier = modifier.fillMaxSize(),

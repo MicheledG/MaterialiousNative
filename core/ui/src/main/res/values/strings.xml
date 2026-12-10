@@ -22,4 +22,5 @@
     </plurals>
     <string name="back">Back</string>
     <string name="channel_avatar">Channel picture</string>
+    <string name="watched_at">Watched %1$s</string>
 </resources>

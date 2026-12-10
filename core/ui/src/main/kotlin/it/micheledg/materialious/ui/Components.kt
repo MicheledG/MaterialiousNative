@@ -21,6 +21,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,7 +56,11 @@ class VideoActions(
     val onOpenChannel: (channelId: String) -> Unit,
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
     val onShare: ((VideoRef) -> Unit)? = null,
+    /** Entries a screen adds to the menu (remove from the playlist, from the history). */
+    val extras: List<VideoMenuEntry> = emptyList(),
 )
+
+data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
 
 /** Opens the system share sheet with the video's watch address. */
 fun shareVideo(context: Context, ref: VideoRef) {
@@ -119,7 +124,15 @@ fun metaLine(model: VideoCardModel): String {
         else -> null
     }
     // Non-breaking spaces inside each part: a long line wraps at the dot, never inside "1 year ago".
-    return listOfNotNull(views, model.published.takeIf { it.isNotBlank() }).joinToString(" · ") { it.replace(' ', '\u00A0') }
+    val date = model.published.takeIf { it.isNotBlank() }?.let { if (model.watched) stringResource(R.string.watched_at, it) else it }
+    return listOfNotNull(views, date).joinToString(" · ") { it.replace(' ', '\u00A0') }
+}
+
+/** How much of the video was watched, along the foot of the thumbnail; nothing outside the history. */
+@Composable
+private fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
+    if (model.progress <= 0f) return
+    LinearProgressIndicator(progress = { model.progress }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
 }
 
 @Composable
@@ -140,6 +153,9 @@ fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Mo
                 text = { Text(stringResource(R.string.share)) },
                 onClick = { open = false; (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
             )
+            actions.extras.forEach { entry ->
+                DropdownMenuItem(text = { Text(entry.label) }, onClick = { open = false; entry.onClick(model.ref) })
+            }
             if (model.channelId.isNotBlank()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.go_to_channel)) },
@@ -158,6 +174,7 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
         Box {
             Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             DurationBadge(model, Modifier.align(Alignment.BottomEnd))
+            WatchedBar(model, Modifier.align(Alignment.BottomCenter))
         }
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (model.avatarUrl != null) Avatar(model.avatarUrl, 36.dp)
@@ -182,6 +199,7 @@ fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifi
             Box(Modifier.width(144.dp)) {
                 Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
                 DurationBadge(model, Modifier.align(Alignment.BottomEnd))
+                WatchedBar(model, Modifier.align(Alignment.BottomCenter))
             }
         },
         headlineContent = { Text(model.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
