@@ -160,8 +160,10 @@ class SabrClient(
     private val activeContextTypes = HashSet<Int>()
     private val initialized = LinkedHashMap<String, Track>()
     private val audioTrack = Track(TrackType.AUDIO, config.audio.formatId, config.audio.mimeType)
-    private val videoTrack = config.video?.let { Track(TrackType.VIDEO, it.formatId, it.mimeType) }
-    private val trackByType = mapOf(TrackType.AUDIO to audioTrack, TrackType.VIDEO to videoTrack)
+    private var video: SabrFormat? = config.video
+    private var videoTrack: Track? = video?.let { Track(TrackType.VIDEO, it.formatId, it.mimeType) }
+    private fun trackOf(type: TrackType): Track? = if (type == TrackType.AUDIO) audioTrack else videoTrack
+    private var lastSeekAt = 0L
 
     private var playerTimeMs = config.startTimeMs
     private var requestNumber = 0
@@ -182,6 +184,42 @@ class SabrClient(
      */
     @Volatile
     var playheadMs: Long? = null
+
+    /** Set from another thread to cut the response being read short; [step] then throws a non-retryable [SabrException]. */
+    @Volatile
+    var abortRequested: Boolean = false
+
+    /**
+     * The player moved to [timeMs] outside what is buffered: forget what was received, so the server
+     * sends media from there. Session state (token, cookie, initialized formats) is kept, as a
+     * player's own seek does. Call from the thread that calls [step].
+     */
+    fun seekTo(timeMs: Long) {
+        for (t in listOfNotNull(audioTrack, videoTrack)) {
+            t.tracked.clear()
+            t.summary = null
+        }
+        playerTimeMs = timeMs
+        playheadMs = timeMs
+        lastSeekAt = clock.nowMs()
+        lastProgressAt = lastSeekAt
+        lastBufferedMs = 0
+        stallCount = 0
+        finished = false
+        abortRequested = false
+    }
+
+    /**
+     * Quality switch: ask for [format] instead of the current video format from [timeMs] on. The
+     * server answers with the new format's initialization segment and media.
+     */
+    fun switchVideo(format: SabrFormat, timeMs: Long) {
+        require(format.type == TrackType.VIDEO) { "Not a video format: ${format.itag}" }
+        videoTrack?.let { initialized.remove(it.formatId.key) }
+        video = format
+        videoTrack = Track(TrackType.VIDEO, format.formatId, format.mimeType)
+        seekTo(timeMs)
+    }
 
     /** Media time buffered on every initialized track, in ms (the shorter of audio and video). */
     val bufferedMs: Long get() = buffered().let { if (it == Long.MAX_VALUE) 0 else it }
@@ -269,11 +307,11 @@ class SabrClient(
             if (type in activeContextTypes) contexts += SabrContext(type, update.value) else unsent += type
         }
         val audio = config.audio
-        val video = config.video
+        val video = video
         val abr = ClientAbrState(
             playerTimeMs = playheadMs ?: playerTimeMs,
             elapsedWallTimeMs = elapsed,
-            timeSinceLastSeekMs = elapsed,
+            timeSinceLastSeekMs = now - maxOf(lastSeekAt, startedAt),
             timeSinceLastActionMs = elapsed,
             bandwidthEstimate = bandwidthBytesPerSec.toLong(),
             stickyResolution = video?.height,
@@ -367,7 +405,7 @@ class SabrClient(
                     val id = m.formatId ?: return
                     if (initialized.containsKey(id.key)) return
                     val type = if (m.mimeType.contains("audio")) TrackType.AUDIO else TrackType.VIDEO
-                    val track = trackByType[type] ?: return
+                    val track = trackOf(type) ?: return
                     track.formatId = id.copy(lastModified = if (id.lastModified != 0L) id.lastModified else track.formatId.lastModified)
                     track.mimeType = m.mimeType
                     track.endSegmentNum = m.endSegmentNum
@@ -472,6 +510,7 @@ class SabrClient(
         var failure: Throwable? = null
         try {
             while (true) {
+                if (abortRequested) throw SabrException("Response abandoned", false)
                 val n = stream.read(buf)
                 if (n < 0) break
                 if (n == 0) continue

@@ -196,6 +196,61 @@ class SabrClientTest {
     }
 
     @Test
+    fun `a seek forgets the buffered ranges, keeps the session and asks from the target`() {
+        transport.answers += ok(firstAnswer())
+        transport.answers += ok(ump(status(1)))
+        val c = client()
+        c.step()
+        c.seekTo(120_000)
+        assertEquals(0, c.bufferedMs)
+        c.step()
+
+        val top = fields(transport.requests[1].body)
+        assertEquals(0, top.count { it.number == 3 }) // nothing buffered after the seek
+        assertEquals(2, top.count { it.number == 2 }) // formats stay initialized: no new init segments
+        val abr = readFields(top.first { it.number == 1 }.asBytes())
+        assertEquals(120_000, abr.first { it.number == 28 }.asLong())
+        val ctx = streamerContext(transport.requests[1].body)
+        assertArrayEquals(byteArrayOf(5, 5), ctx.first { it.number == 3 }.asBytes()) // cookie kept
+        assertFalse(c.endOfStream)
+    }
+
+    @Test
+    fun `switching video asks for the new format and drops the old one's ranges`() {
+        transport.answers += ok(firstAnswer())
+        transport.answers += ok(ump(status(1)))
+        val c = client()
+        c.step()
+        val low = SabrFormat(135, LMT, null, "video/mp4; codecs=\"avc1.4d401e\"", 500_000, 450_000, 854, 480, 30, 0, null, 20_000, false, false, true)
+        c.switchVideo(low, 5_000)
+        c.step()
+
+        val top = fields(transport.requests[1].body)
+        val selectedVideo = top.filter { it.number == 17 }.map { readFields(it.asBytes()).first { f -> f.number == 1 }.asInt() }
+        assertEquals(listOf(135), selectedVideo)
+        val ranges = top.filter { it.number == 3 }.map { readFields(it.asBytes()) }
+        assertEquals(0, ranges.size)
+        // Only the audio format is still initialized.
+        assertEquals(1, top.count { it.number == 2 })
+    }
+
+    @Test
+    fun `an abort cuts the response short without a retry`() {
+        transport.answers += ok(firstAnswer())
+        val c = client()
+        c.abortRequested = true
+        try {
+            c.step()
+            fail("expected an abort")
+        } catch (e: SabrException) {
+            assertFalse(e.retryable)
+        }
+        assertEquals(1, transport.requests.size)
+        c.seekTo(0)
+        assertFalse(c.abortRequested)
+    }
+
+    @Test
     fun `the next-request backoff is waited out before the next request`() {
         transport.answers += ok(ump(status(1), policy(backoff = 1800)))
         transport.answers += ok(ump(status(1)))
