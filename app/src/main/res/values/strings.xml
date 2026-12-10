@@ -1,4 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Materialious</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="video_id">Video ID</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+
+    <string name="tab_subscriptions">Subscriptions</string>
+    <string name="nav_feed">Feed</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_history">History</string>
+    <string name="tab_you">You</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <string name="server">Server</string>
+    <string name="connect">Connect</string>
+    <string name="add_profile">Add profile</string>
+    <string name="profiles">Profiles</string>
+    <string name="sign_in_code_hint">Enter this code under Settings, Account, Quick connect on a device that is signed in.</string>
+    <string name="code_expired_new">New code</string>
+    <string name="problem_bad_address">Not a valid address</string>
+    <string name="problem_unreachable">Cannot reach the server</string>
+    <string name="problem_not_materialious">Not a Materialious server</string>
+    <string name="problem_no_quick_connect">This server has Quick connect turned off</string>
+    <string name="problem_network">Could not get a code</string>
+
+    <string name="pin">PIN</string>
+    <string name="enter_pin">Enter PIN</string>
+    <string name="set_pin">Set PIN</string>
+    <string name="remove_pin">Remove PIN</string>
+    <string name="pin_device_only">The PIN applies to this device only.</string>
+    <string name="pin_wrong">Wrong PIN, %1$d tries left</string>
+    <string name="pin_locked">Try again in %1$d s</string>
+    <string name="unlock">Unlock</string>
+    <string name="save">Save</string>
+
+    <string name="you_account">Account</string>
+    <string name="you_server">Server</string>
+    <string name="you_invidious">Invidious</string>
+    <string name="you_invidious_not_linked">Not linked</string>
+    <string name="remove_profile">Remove profile</string>
+    <string name="remove_profile_confirm">This signs the profile out and erases it from this device.</string>
+    <string name="remove">Remove</string>
+    <string name="switch_profile">Switch profile</string>
+    <string name="profile_menu">Profile menu</string>
+    <string name="current_profile">Current profile</string>
+
+    <string name="feed_empty">Nothing new from your subscriptions</string>
+    <string name="feed_not_linked">No Invidious account is linked to this profile</string>
+    <string name="feed_unauthorized">Invidious did not accept this profile</string>
+    <string name="feed_network">Could not load the feed</string>
+    <string name="retry">Retry</string>
+    <string name="views_count">%1$s views</string>
+    <string name="live_now">Live</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="open_video">Open %1$s</string>
 </resources>

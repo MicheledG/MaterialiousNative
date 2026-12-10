@@ -1,0 +1,14 @@
+{
+ "sealed": {
+  "publicKey": "8Yjla1AAix9c8l0kxqZsaLxkkRGm2nxBgs04r10n7zI",
+  "privateKey": "HJeXXLiWDkbxAlXUKLEPxgyV4g1mj5aNFDj7IYUcsBM",
+  "cipher": "RNV-tIB08zpSKYAyJR0m9yL1g_a5olO-Keje0ns1byg_m1GsTv8Wi3tJRSHy775V4ri7bQt34nKz6XwULLtKGexR_0f-i9eM9Rcx2PArNahMvDhvENQfHKB_FzBiUBK4shAH574H3w",
+  "plain": "{\"token\":\"tok-abc\",\"masterKey\":\"mk\",\"username\":\"alice\"}"
+ },
+ "secretbox": {
+  "key": "lJYJ718TB0LtFNEXRtqIUhFCszqtsfdo4mBxINKYxPE",
+  "nonce": "pk8-ok6r-9k5TUSDjBgg926WJjqF_bYQ",
+  "cipher": "2vVtqTdXscrsNbDOSOl_IYQDW60ncHJz_je-gVKtt2sJIV0xe6hXYe4ff5Ckqg-5",
+  "plain": "{\"username\":\"u\",\"token\":\"SID=x\"}"
+ }
+}

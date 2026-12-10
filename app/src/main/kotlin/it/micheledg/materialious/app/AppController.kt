@@ -1,0 +1,80 @@
+package it.micheledg.materialious.app
+
+import it.micheledg.materialious.app.data.AppContainer
+import it.micheledg.materialious.app.profiles.PinResult
+
+/** Which full-screen step the app is on. */
+sealed interface Screen {
+    data object Picker : Screen
+    data class Pin(val profileId: String) : Screen
+    data class Add(val first: Boolean) : Screen
+    data object Main : Screen
+}
+
+/**
+ * The launch rules and the switching rules, free of any UI: no profile asks for one, one opens
+ * (behind its PIN when it has one), several ask which; a switch never asks for credentials.
+ */
+class AppController(private val container: AppContainer, private val onRemoved: (String) -> Unit = {}) {
+    private val registry = container.registry
+    private val _screen = kotlinx.coroutines.flow.MutableStateFlow(initial())
+    val screen: kotlinx.coroutines.flow.StateFlow<Screen> = _screen
+
+    private fun initial(): Screen {
+        val profiles = registry.profiles
+        return when {
+            profiles.isEmpty() -> Screen.Add(first = true)
+            profiles.size == 1 -> open(profiles.single().id)
+            else -> Screen.Picker
+        }
+    }
+
+    private fun open(id: String): Screen {
+        val profile = registry.profile(id) ?: return Screen.Picker
+        if (profile.hasPin) return Screen.Pin(id)
+        return if (container.activate(id) != null) Screen.Main else Screen.Picker
+    }
+
+    /** A profile chosen from the picker or the avatar menu. */
+    fun choose(id: String) {
+        if (container.scope.value?.profile?.id == id && _screen.value == Screen.Main) return
+        _screen.value = open(id)
+    }
+
+    fun submitPin(id: String, pin: String): PinResult {
+        val result = registry.checkPin(id, pin)
+        if (result == PinResult.Ok) _screen.value = if (container.activate(id) != null) Screen.Main else Screen.Picker
+        return result
+    }
+
+    fun startAdd() {
+        _screen.value = Screen.Add(first = registry.profiles.isEmpty())
+    }
+
+    /** Leaves a step without choosing: back to the profile in use, else to the picker. */
+    fun cancel() {
+        _screen.value = when {
+            container.scope.value != null -> Screen.Main
+            registry.profiles.isEmpty() -> Screen.Add(first = true)
+            else -> Screen.Picker
+        }
+    }
+
+    fun added(id: String) {
+        _screen.value = if (container.activate(id) != null) Screen.Main else Screen.Picker
+    }
+
+    fun picker() {
+        _screen.value = if (registry.profiles.isEmpty()) Screen.Add(first = true) else Screen.Picker
+    }
+
+    /** Signs the profile out of this device: the server session, then everything stored for it. */
+    fun remove(id: String) {
+        val scope = container.scope.value?.takeIf { it.profile.id == id }
+        scope?.let { runCatching { it.account.logout() } }
+        if (scope != null) container.deactivate()
+        registry.remove(id)
+        onRemoved(id)
+        _screen.value = if (registry.profiles.isEmpty()) Screen.Add(first = true) else Screen.Picker
+    }
+}

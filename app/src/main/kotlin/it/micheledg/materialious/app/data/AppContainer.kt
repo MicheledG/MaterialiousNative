@@ -1,0 +1,37 @@
+package it.micheledg.materialious.app.data
+
+import it.micheledg.materialious.app.profiles.ProfileRegistry
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.OkHttpClient
+
+/**
+ * What lives as long as the process: the registry and the scope of the profile in use. A switch
+ * replaces the scope here, in place, with no restart and no sign-in.
+ */
+class AppContainer(
+    val registry: ProfileRegistry,
+    val http: OkHttpClient,
+    private val openDatabase: (profileId: String) -> ProfileDatabase,
+) {
+    private val _scope = MutableStateFlow<ProfileScope?>(null)
+    val scope: StateFlow<ProfileScope?> = _scope.asStateFlow()
+
+    /** Makes [id] the profile in use; null when it has no credentials. */
+    fun activate(id: String): ProfileScope? {
+        val profile = registry.profile(id) ?: return null
+        val credentials = registry.credentials(id) ?: return null
+        _scope.value?.takeIf { it.profile.id == id }?.let { return it }
+        _scope.value?.close()
+        val scope = ProfileScope(profile, credentials, openDatabase(id), http)
+        _scope.value = scope
+        registry.setActive(id)
+        return scope
+    }
+
+    fun deactivate() {
+        _scope.value?.close()
+        _scope.value = null
+    }
+}

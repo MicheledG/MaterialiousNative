@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Materialious</string>
+    <string name="back">Indietro</string>
+    <string name="cancel">Annulla</string>
+    <string name="video_id">ID video</string>
+    <string name="play">Riproduci</string>
+    <string name="pause">Pausa</string>
+    <string name="resume">Riprendi</string>
+
+    <string name="tab_subscriptions">Iscrizioni</string>
+    <string name="nav_feed">Feed</string>
+    <string name="tab_search">Cerca</string>
+    <string name="tab_playlists">Playlist</string>
+    <string name="tab_history">Cronologia</string>
+    <string name="tab_you">Tu</string>
+    <string name="coming_soon">In arrivo</string>
+
+    <string name="server">Server</string>
+    <string name="connect">Connetti</string>
+    <string name="add_profile">Aggiungi profilo</string>
+    <string name="profiles">Profili</string>
+    <string name="sign_in_code_hint">Inserisci questo codice in Impostazioni, Account, Connessione rapida su un dispositivo già connesso.</string>
+    <string name="code_expired_new">Nuovo codice</string>
+    <string name="problem_bad_address">Indirizzo non valido</string>
+    <string name="problem_unreachable">Il server non risponde</string>
+    <string name="problem_not_materialious">Non è un server Materialious</string>
+    <string name="problem_no_quick_connect">Questo server ha la connessione rapida disattivata</string>
+    <string name="problem_network">Impossibile ottenere un codice</string>
+
+    <string name="pin">PIN</string>
+    <string name="enter_pin">Inserisci il PIN</string>
+    <string name="set_pin">Imposta PIN</string>
+    <string name="remove_pin">Rimuovi PIN</string>
+    <string name="pin_device_only">Il PIN vale solo su questo dispositivo.</string>
+    <string name="pin_wrong">PIN errato, %1$d tentativi rimasti</string>
+    <string name="pin_locked">Riprova tra %1$d s</string>
+    <string name="unlock">Sblocca</string>
+    <string name="save">Salva</string>
+
+    <string name="you_account">Account</string>
+    <string name="you_server">Server</string>
+    <string name="you_invidious">Invidious</string>
+    <string name="you_invidious_not_linked">Non collegato</string>
+    <string name="remove_profile">Rimuovi profilo</string>
+    <string name="remove_profile_confirm">Il profilo viene disconnesso e cancellato da questo dispositivo.</string>
+    <string name="remove">Rimuovi</string>
+    <string name="switch_profile">Cambia profilo</string>
+    <string name="profile_menu">Menu del profilo</string>
+    <string name="current_profile">Profilo attuale</string>
+
+    <string name="feed_empty">Niente di nuovo dalle tue iscrizioni</string>
+    <string name="feed_not_linked">Nessun account Invidious è collegato a questo profilo</string>
+    <string name="feed_unauthorized">Invidious non ha accettato questo profilo</string>
+    <string name="feed_network">Impossibile caricare il feed</string>
+    <string name="retry">Riprova</string>
+    <string name="views_count">%1$s visualizzazioni</string>
+    <string name="live_now">Diretta</string>
+    <string name="upcoming">In programma</string>
+    <string name="open_video">Apri %1$s</string>
+</resources>

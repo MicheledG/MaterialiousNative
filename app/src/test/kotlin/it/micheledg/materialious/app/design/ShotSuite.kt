@@ -1,0 +1,63 @@
+package it.micheledg.materialious.app.design
+
+import android.content.Context
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import it.micheledg.materialious.app.data.AddProblem
+import it.micheledg.materialious.app.data.FeedError
+import it.micheledg.materialious.app.ui.AddServerScreen
+import it.micheledg.materialious.app.ui.AvatarMenu
+import it.micheledg.materialious.app.ui.PinScreen
+import it.micheledg.materialious.app.ui.ProfilePickerScreen
+import it.micheledg.materialious.app.ui.QuickConnectCodeScreen
+import it.micheledg.materialious.app.ui.ShellActions
+import it.micheledg.materialious.app.ui.Tab
+import it.micheledg.materialious.app.ui.TabScreen
+import it.micheledg.materialious.app.ui.TabSuite
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** Every screen of M1 in every variant; the two subclasses give it a phone and a tablet. */
+abstract class ShotSuite(private val device: String) {
+    @get:Rule val compose = createComposeRule()
+
+    @Before fun images() = Samples.fakeImages(ApplicationProvider.getApplicationContext<Context>())
+
+    private fun shot(name: String, screen: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) =
+        compose.designShot(device, "m1", name, screen = screen, content = content)
+
+    @Test fun picker() = shot("picker") { ProfilePickerScreen(Samples.profiles, {}, {}) }
+
+    @Test fun addServer() = shot("add-server") { AddServerScreen(busy = false, problem = null, first = true, onConnect = {}, onCancel = {}) }
+
+    @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoQuickConnect, first = false, onConnect = {}, onCancel = {}) }
+
+    @Test fun quickConnectCode() = shot("quick-connect-code") { QuickConnectCodeScreen("https://yt.miro.micheledg.it", "K7M2Q9XA", onBack = {}) }
+
+    @Test fun pin() = shot("pin") { PinScreen(Samples.tablet, "Wrong PIN, 2 tries left", {}, {}) }
+
+    @Test fun feed() = shot("feed") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+        }
+    }
+
+    @Test fun feedNotLinked() = shot("feed-not-linked") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
+        }
+    }
+
+    @Test fun avatarMenu() = shot("avatar-menu", screen = true) {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
+        }
+    }
+
+    @Test fun you() = shot("you") {
+        TabSuite(Tab.You, onSelect = {}) {
+            TabScreen(Tab.You, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+        }
+    }
+}
