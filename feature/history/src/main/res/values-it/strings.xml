@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_empty">Ancora niente di guardato</string>
+    <string name="history_unavailable">La cronologia è disattivata per questo profilo</string>
+    <string name="clear_history">Svuota la cronologia</string>
+    <string name="clear_history_title">Svuotare tutta la cronologia?</string>
+    <string name="clear_history_body">Non si può annullare.</string>
+    <string name="clear">Svuota</string>
+    <string name="cancel">Annulla</string>
+    <string name="remove_from_history">Rimuovi dalla cronologia</string>
+</resources>

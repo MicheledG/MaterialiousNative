@@ -1,0 +1,59 @@
+package it.micheledg.materialious.history
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import it.micheledg.materialious.data.HistoryEntry
+import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.shots.installFakeImages
+import it.micheledg.materialious.ui.shots.shootAllLooks
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private val now = System.currentTimeMillis()
+private val entries = listOf(
+    HistoryEntry("a1", "Why the sky is blue, in one long title that wraps onto a second line", "Kurzgesagt", "UC1", "https://i/a1", 612, 480, now - 3_600_000),
+    HistoryEntry("a2", "Tiny house tour", "Home Channel", "UC2", "https://i/a2", 1450, 120, now - 86_400_000),
+    HistoryEntry("a3", "Short documentary", "Docs", "UC3", "https://i/a3", 300, 300, now - 3 * 86_400_000),
+    HistoryEntry("a4", "Live set recording", "Music", "UC4", "https://i/a4", 5400, 10, now - 9 * 86_400_000),
+)
+
+@Composable
+private fun Screen(list: List<HistoryEntry>, available: Boolean = true) {
+    HistoryContent(
+        available = available, entries = flowOf(PagingData.from(list)).collectAsLazyPagingItems(),
+        actions = VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onDelete = {}, onClear = {},
+    )
+}
+
+private fun ComposeContentTestRule.list(d: String) = shootAllLooks(d, "list") { Screen(entries) }
+private fun ComposeContentTestRule.empty(d: String) = shootAllLooks(d, "empty") { Screen(emptyList()) }
+private fun ComposeContentTestRule.off(d: String) = shootAllLooks(d, "off") { Screen(emptyList(), available = false) }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+class PhoneHistoryShots {
+    @get:Rule val rule = createComposeRule()
+    @Before fun images() = installFakeImages()
+    @Test fun list() = rule.list("phone")
+    @Test fun empty() = rule.empty("phone")
+    @Test fun off() = rule.off("phone")
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w900dp-h1200dp-xxhdpi")
+class TabletHistoryShots {
+    @get:Rule val rule = createComposeRule()
+    @Before fun images() = installFakeImages()
+    @Test fun list() = rule.list("tablet")
+}
