@@ -36,7 +36,7 @@ abstract class ShotSuite(private val device: String) {
     @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoSignIn, first = false, onConnect = {}, onCancel = {}) }
 
     private val server = "https://yt.miro.micheledg.it"
-    private fun signIn(state: AddState) = SignInScreen(state, {}, {}, {}, { _, _ -> }, {})
+    @androidx.compose.runtime.Composable private fun signIn(state: AddState) = SignInScreen(state, {}, {}, {}, { _, _ -> }, {})
 
     @Test fun signInCode() = shot("sign-in-code") { signIn(AddState.Code(server, "K7M2Q9XA", 0, canUsePassword = true)) }
 
