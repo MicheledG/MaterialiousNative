@@ -49,7 +49,9 @@ options:
   --max-height N    video height cap (default 720)
   --audio-itag N / --video-itag N
   --no-nsig         do not solve the n challenge (to measure whether it is needed)
-  --web-dir DIR     checkout of materialious/ with node_modules (the n solver crutch)
+  --nsig-node       solve n with the node crutch instead of the backend's /api/nsig (for comparison)
+  --web-dir DIR     checkout of materialious/ with node_modules (only for --nsig-node)
+env MATERIALIOUS_NSIG_URL  origin serving /api/nsig when the backend is not deployed with it yet
   --paced           behave like a player: playhead follows the wall clock, keep ~20 s buffered ahead
   --report FILE     write the run report as JSON
 """
@@ -114,7 +116,8 @@ object Commands {
     private fun backend(): BackendClient {
         val e = env()
         val url = e["MATERIALIOUS_E2E_URL"] ?: error("MATERIALIOUS_E2E_URL is missing from ~/.materialious/e2e.env")
-        val client = BackendClient(url)
+        // MATERIALIOUS_NSIG_URL points /api/nsig at a dev stand-in until the backend is deployed with it.
+        val client = BackendClient(url, nsigBaseUrl = System.getenv("MATERIALIOUS_NSIG_URL"))
         client.sessionToken = sessionStore.load(url)
         return client
     }
@@ -175,7 +178,7 @@ object Commands {
                 put("response", text)
             }.toString(),
         )
-        if (script != null) File(scratch(), "base-${script.id}.js").writeText(script.source)
+        if (script != null && script.source.isNotEmpty()) File(scratch(), "base-${script.id}.js").writeText(script.source)
     }
 
     private fun loadSaved(videoId: String): SavedPlayer? {
@@ -215,6 +218,14 @@ object Commands {
         println("  video: " + fmts.filter { it.type == TrackType.VIDEO }.joinToString { "${it.itag}(${it.height}p,${it.codec.take(4)})" })
     }
 
+    /** The player id and signature timestamp: from the backend (no script download), or by downloading the script for the node crutch. */
+    private fun playerScript(o: Options, b: BackendClient, yt: Innertube): PlayerScript {
+        if (o.has("--nsig-node")) return yt.playerScript()
+        val id = yt.playerId()
+        val sts = b.nsig(id, emptyList()).signatureTimestamp ?: error("The backend gave no signature timestamp")
+        return PlayerScript(id, "", sts, "")
+    }
+
     fun player(o: Options) {
         val b = signedIn()
         budget.check()
@@ -222,7 +233,7 @@ object Commands {
         val fetcher = fetcherFor(o, b)
         val yt = Innertube(fetcher)
         val session = yt.createSession()
-        val script = yt.playerScript()
+        val script = playerScript(o, b, yt)
         println("player script ${script.id} signatureTimestamp=${script.signatureTimestamp} client WEB ${session.clientVersion}")
         val response = PlayerResponse.fetchWithRetry { PlayerResponse.parse(yt.playerResponseText(session, o.videoId, script.signatureTimestamp)) }
         describe(response)
@@ -313,7 +324,7 @@ object Commands {
             budget.record("run ${videoId}")
             val yt = Innertube(fetcher)
             val session = yt.createSession()
-            val script = yt.playerScript()
+            val script = playerScript(o, b, yt)
             response = PlayerResponse.fetchWithRetry { PlayerResponse.parse(yt.playerResponseText(session, videoId, script.signatureTimestamp)) }
             savePlayer(videoId, response.raw.toString(), session, script)
             val client = session.context["client"]!!.jsonObject
@@ -338,9 +349,11 @@ object Commands {
         var serverUrl = serverUrl0
         val n = SabrUrl.param(serverUrl, "n")
         if (n != null && !o.has("--no-nsig")) {
-            val solved = nsigSolve(o, playerId, java.net.URLDecoder.decode(n, Charsets.UTF_8))
+            val raw = java.net.URLDecoder.decode(n, Charsets.UTF_8)
+            val solved = if (o.has("--nsig-node")) nsigSolve(o, playerId, raw)
+            else b.nsig(playerId ?: error("No player script id saved; run `player` first"), listOf(raw)).solved.getValue(raw)
             serverUrl = SabrUrl.withParam(serverUrl, "n", java.net.URLEncoder.encode(solved, Charsets.UTF_8))
-            println("n challenge solved with the node crutch (${n.length} -> ${solved.length} chars)")
+            println("n challenge solved with ${if (o.has("--nsig-node")) "the node crutch" else "the backend /api/nsig"} (${n.length} -> ${solved.length} chars)")
         } else if (n != null) println("n challenge present and NOT solved (--no-nsig)")
         else println("no n parameter in the SABR URL")
 
