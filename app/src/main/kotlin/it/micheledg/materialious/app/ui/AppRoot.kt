@@ -27,6 +27,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.AppController
+import it.micheledg.materialious.app.NativeArgon2
 import it.micheledg.materialious.app.Screen
 import it.micheledg.materialious.app.data.AddProfileController
 import it.micheledg.materialious.app.data.AddState
@@ -103,16 +104,20 @@ private fun PinHost(profile: it.micheledg.materialious.app.profiles.Profile, onS
 @Composable
 private fun AddProfileHost(container: AppContainer, controller: AppController, first: Boolean) {
     val coroutines = rememberCoroutineScope()
-    val add = remember { AddProfileController(coroutines, container.registry, container.http) }
+    val add = remember { AddProfileController(coroutines, container.registry, container.http, argon = NativeArgon2(), onStep = { android.util.Log.i("MatSignIn", it) }, onProblem = { what, e -> android.util.Log.w("MatSignIn", "$what: ${e.javaClass.simpleName}: ${e.message?.take(120)}") }) }
+    val context = LocalContext.current
     val state by add.state.collectAsState()
     DisposableEffect(Unit) { onDispose { add.stop() } }
     LaunchedEffect(state) { (state as? AddState.Added)?.let { controller.added(it.profile.id) } }
-    BackHandler(enabled = !first || state is AddState.Code) {
-        if (state is AddState.Code) add.back() else controller.cancel()
+    BackHandler(enabled = !first || state !is AddState.Server) {
+        if (state !is AddState.Server) add.back() else controller.cancel()
     }
     when (val s = state) {
         is AddState.Server -> AddServerScreen(s.busy, s.problem, first, onConnect = add::connect, onCancel = controller::cancel)
-        is AddState.Code -> QuickConnectCodeScreen(s.server, s.code, onBack = add::back)
+        is AddState.Code, is AddState.Password -> SignInScreen(
+            s, onMethod = add::select, onBack = add::back,
+            onShare = { shareCode(context, it) }, onSignIn = add::signIn, onTwoFactor = add::submitTwoFactor,
+        )
         is AddState.Added -> Unit
     }
 }
@@ -153,6 +158,7 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
             onSetPin = { container.registry.setPin(profile.id, it) },
             onClearPin = { container.registry.clearPin(profile.id) },
             onRemoveProfile = { controller.remove(profile.id) },
+            onSelectTab = ::selectTab,
         )
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         TabSuite(currentTab, onSelect = ::selectTab) {
@@ -215,4 +221,12 @@ fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, content: @Composable () -> 
             }
         },
     ) { content() }
+}
+
+/** The Android share sheet with the code as plain text. */
+private fun shareCode(context: android.content.Context, code: String) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, code)
+    context.startActivity(android.content.Intent.createChooser(send, null))
 }

@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +28,11 @@ import it.micheledg.materialious.player.captions.CaptionTimeline
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 import it.micheledg.materialious.player.chapters.Chapters
 import it.micheledg.materialious.player.playback.AutoQuality
+import it.micheledg.materialious.player.playback.LoadRetryPolicy
+import it.micheledg.materialious.player.playback.NetworkSwitchGuard
+import it.micheledg.materialious.player.playback.Recovery
+import it.micheledg.materialious.player.playback.RecoveryPolicy
+import it.micheledg.materialious.player.playback.loadWithRetry
 import it.micheledg.materialious.player.playback.LoadedVideo
 import it.micheledg.materialious.player.playback.ManifestKind
 import it.micheledg.materialious.player.playback.Playback
@@ -80,17 +87,41 @@ class PlaybackController private constructor(private val app: Application) {
     private var loading: Job? = null
     private var poll: Job? = null
     private var autoQuality: AutoQuality? = null
-    private var lastRecoveryMs = 0L
     private var lastProgressMs = 0L
     private var resumeAfterLoadMs = 0L
+    private val loadRetry = LoadRetryPolicy()
+    private val recovery = RecoveryPolicy()
+    private var resumeJob: Job? = null
+    private var networkWatch: ConnectivityManager.NetworkCallback? = null
 
     init {
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (!isPlaying) reportProgress(force = true)
+                if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
         })
+        watchNetwork()
+    }
+
+    /**
+     * Wifi to mobile and back: the old connection's sockets are dead, so the backend client drops
+     * them and the proxied requests under way are retried on the new network at once. Playback goes
+     * on from its buffer meanwhile.
+     */
+    private fun watchNetwork() {
+        val manager = app.getSystemService(ConnectivityManager::class.java) ?: return
+        val guard = NetworkSwitchGuard {
+            log("default network changed")
+            env?.backend?.onNetworkChanged()
+        }
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = guard.onAvailable(network)
+            override fun onLost(network: Network) = guard.onLost(network)
+        }
+        runCatching { manager.registerDefaultNetworkCallback(callback, main) }
+            .onSuccess { networkWatch = callback }
+            .onFailure { log("could not watch the network: ${it.message}") }
     }
 
     private fun log(message: String) {
@@ -124,25 +155,35 @@ class PlaybackController private constructor(private val app: Application) {
         _captions.value = null
         ensureService()
         loading = scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    try {
-                        VideoLoader(environment.backend, log = ::log)
-                            .load(videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences)
-                            .also { v ->
-                                v.replay?.let { environment.saveReplay?.invoke(videoId, it) }
-                                environment.recordFixture?.invoke("player-$videoId.scrubbed.json", v.scrubbedResponse)
-                            }
-                    } catch (t: Throwable) {
-                        // A failed load is final for the video unless a fallback stream exists.
-                        val failure = PlayerFailure.from(t)
-                        val fallback = environment.fallback?.resolve(videoId)
-                        if (fallback != null && failure.kind != PlayerFailure.Kind.SIGN_IN) {
-                            log("falling back to ${fallback.kind} after ${failure.kind}: ${failure.message}")
-                            fallbackVideo(videoId, fallback)
-                        } else {
-                            throw failure
+            val result = runCatching {
+                try {
+                    // A bot check or a dropped connection is asked again, with a fresh session and a
+                    // fresh playback token, before the viewer sees it; the position is kept throughout.
+                    loadWithRetry(
+                        loadRetry,
+                        onRetry = { next, failure, wait ->
+                            log("load try ${next - 1} failed (${failure.kind}: ${failure.message}); try $next in $wait ms")
+                            _state.update { it.copy(phase = Phase.LOADING, attempt = next, failure = null) }
+                        },
+                    ) { attempt ->
+                        withContext(Dispatchers.IO) {
+                            VideoLoader(environment.backend, log = ::log)
+                                .load(videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences, freshToken = attempt > 1)
+                                .also { v ->
+                                    v.replay?.let { environment.saveReplay?.invoke(videoId, it) }
+                                    environment.recordFixture?.invoke("player-$videoId.scrubbed.json", v.scrubbedResponse)
+                                }
                         }
+                    }
+                } catch (t: Throwable) {
+                    // The tries ran out: final for the video unless a fallback stream exists.
+                    val failure = PlayerFailure.from(t)
+                    val fallback = withContext(Dispatchers.IO) { environment.fallback?.resolve(videoId) }
+                    if (fallback != null && failure.kind != PlayerFailure.Kind.SIGN_IN) {
+                        log("falling back to ${fallback.kind} after ${failure.kind}: ${failure.message}")
+                        fallbackVideo(videoId, fallback)
+                    } else {
+                        throw failure
                     }
                 }
             }
@@ -320,14 +361,29 @@ class PlaybackController private constructor(private val app: Application) {
     private fun onPlayerError(error: PlaybackException) {
         val video = loaded
         log("player error ${error.errorCodeName}: ${error.cause?.message ?: error.message}")
-        val now = System.currentTimeMillis()
         val position = player.currentPosition
-        if (video != null && now - lastRecoveryMs > 120_000) {
-            // One automatic reload per two minutes: new addresses, a new session, the same position.
-            lastRecoveryMs = now
-            log("recovering at $position ms")
-            start(video.videoId, position)
-            return
+        if (video != null) {
+            val sessionAlive = (video.playback as? Playback.Sabr)?.session?.hasFailed != true
+            when (val action = recovery.onError(RecoveryPolicy.isNetworkError(error.errorCode) && sessionAlive, System.currentTimeMillis())) {
+                is Recovery.Resume -> {
+                    // The connection dropped or switched: the session is intact, prepare the player again.
+                    log("resuming at $position ms in ${action.waitMs} ms")
+                    resumeJob?.cancel()
+                    resumeJob = scope.launch {
+                        delay(action.waitMs)
+                        player.seekTo(position)
+                        player.prepare()
+                    }
+                    return
+                }
+                Recovery.Reload -> {
+                    // New addresses, a new session, the same position.
+                    log("recovering at $position ms")
+                    start(video.videoId, position)
+                    return
+                }
+                Recovery.GiveUp -> Unit
+            }
         }
         val failure = PlayerFailure.from(error.cause ?: error)
         _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
@@ -349,6 +405,7 @@ class PlaybackController private constructor(private val app: Application) {
     private fun release() {
         loading?.cancel()
         poll?.cancel()
+        resumeJob?.cancel()
         (loaded?.playback as? Playback.Sabr)?.session?.close()
         loaded = null
         player.stop()

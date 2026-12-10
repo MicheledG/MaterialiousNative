@@ -2,11 +2,17 @@ package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,10 +60,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Density
@@ -67,6 +77,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.modifiers.resizeWithContentScale
+import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlayerUiState
@@ -91,6 +103,8 @@ class PlayerActions(
 private const val SEEK_STEP_MS = 10_000L
 private const val HIDE_AFTER_MS = 3_500L
 private const val HOLD_SPEED = 2f
+private const val PINCH_FILL = 1.15f
+private const val PINCH_FIT = 0.87f
 
 /**
  * The video, YouTube-style controls over it, and the caption lines. Stateless apart from what the
@@ -118,6 +132,7 @@ fun PlayerContent(
     var showSettings by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf<String?>(null) }
     var holding by remember { mutableStateOf(false) }
+    var fillFrame by rememberSaveable { mutableStateOf(false) }
     val sheetOpen = showChapters || showSettings
 
     fun touched() { interaction++ }
@@ -141,12 +156,35 @@ fun PlayerContent(
 
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Box(modifier = modifier.background(Color.Black).semantics { contentDescription = "Video player" }) {
-            PlayerSurface(player = player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
+            // Fit keeps the video's own shape and letterboxes the rest; pinching out fills the frame
+            // (cropping the edges), pinching in fits again.
+            val presentation = rememberPresentationState(player)
+            Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+                PlayerSurface(
+                    player = player,
+                    surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+                    modifier = Modifier.resizeWithContentScale(if (fillFrame) ContentScale.Crop else ContentScale.Fit, presentation.videoSizeDp),
+                )
+                // Black until the first frame, so the surface never shows what was there before.
+                if (presentation.coverSurface) Box(Modifier.matchParentSize().background(Color.Black))
+            }
 
             val viewConfig = LocalViewConfiguration.current
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pointerInput(Unit) {
+                        // Watches two fingers without consuming anything, so taps and holds still work.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            var zoom = 1f
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.size >= 2) zoom *= event.calculateZoom()
+                            } while (event.changes.any { it.pressed })
+                            if (zoom > PINCH_FILL) fillFrame = true else if (zoom < PINCH_FIT) fillFrame = false
+                        }
+                    }
                     .pointerInput(player) {
                         detectTapGestures(
                             onTap = { controlsVisible = !controlsVisible; touched() },
@@ -270,7 +308,7 @@ private fun Controls(
     // Text over the video grows with the system font only up to 1.3x; the video area cannot grow with it.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
-    Column(Modifier.fillMaxSize().background(scrim)) {
+    Column(Modifier.fillMaxSize().background(scrim).then(if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier)) {
         // Top bar.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp),

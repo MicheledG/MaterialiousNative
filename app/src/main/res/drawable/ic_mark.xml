@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Materialious mark (materialious/static/logo.svg), white: tint it where it is drawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="109.67dp"
+    android:height="88.27dp"
+    android:viewportWidth="109.67"
+    android:viewportHeight="88.27">
+    <group android:translateX="-50.17" android:translateY="-104.37">
+        <group
+            android:scaleX="1.0140222"
+            android:scaleY="1.0140222"
+            android:translateX="-1.4722742"
+            android:translateY="-56.323482">
+            <group android:scaleX="-1" android:translateX="201.63735">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="m 114.65661,173.40906 -1.29294,4.82606 h -5.2e-4 l -44.404523,11.89798 32.504993,32.50551 10e-4,0.001 -6.12107,22.84563 -26.381853,-26.38185 -26.381335,-26.38134 36.03811,-9.65625 z m -4.28191,15.97939 -5.37486,20.05872 -0.54622,2.03915 -16.176276,-16.17679 z" />
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M 131.38171,245.48534 105,219.10365 l -26.381696,-26.3817 36.038076,-9.65637 36.03807,-9.65638 -9.65637,36.03807 z" />
+            </group>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M 82.071038,163.40662 a 4.9097047,4.9097047 0 1,0 9.8194094,0 a 4.9097047,4.9097047 0 1,0 -9.8194094,0 z" />
+        </group>
+    </group>
+</vector>

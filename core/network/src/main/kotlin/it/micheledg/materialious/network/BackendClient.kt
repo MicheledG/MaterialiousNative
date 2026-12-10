@@ -66,6 +66,18 @@ class BackendClient(
     /** `GET /api/config`: the first-run probe. */
     fun config(): JsonObject = json.parseToJsonElement(send(builder("/api/config").get().build())).jsonObject
 
+    /**
+     * The device's default network changed (wifi to mobile and back): sockets opened on the old one
+     * are dead but look alive, so a request on one would wait for its timeout. Drops them and
+     * cancels the proxied requests under way; their callers retry on the new network at once.
+     */
+    fun onNetworkChanged() {
+        http.connectionPool.evictAll()
+        http.dispatcher.runningCalls()
+            .filter { call -> call.request().url.encodedPath.startsWith("/api/proxy") && sameOrigin(call.request().url.toString(), baseUrl) }
+            .forEach { it.cancel() }
+    }
+
     /** Whether the session token is still accepted. */
     fun isLoggedIn(): Boolean = try {
         send(builder("/api/user/isLoggedIn").get().build())

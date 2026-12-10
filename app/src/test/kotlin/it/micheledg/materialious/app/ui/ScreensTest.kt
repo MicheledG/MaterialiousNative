@@ -83,10 +83,4 @@ class ScreensTest {
         compose.onNodeWithText("No Invidious account is linked to this profile").assertExists()
         compose.onNodeWithText("Retry").assertDoesNotExist()
     }
-
-    @Test
-    fun `the code is shown character by character`() {
-        compose.setContent { MaterialiousTheme(dynamic = false) { QuickConnectCodeScreen("https://yt.example.org", "K7M2Q9XA", {}) } }
-        "K7M2Q9XA".toSet().forEach { compose.onNodeWithText(it.toString()).assertExists() }
-    }
 }

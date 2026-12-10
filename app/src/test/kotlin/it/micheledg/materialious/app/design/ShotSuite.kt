@@ -9,7 +9,9 @@ import it.micheledg.materialious.app.ui.AddServerScreen
 import it.micheledg.materialious.app.ui.AvatarMenu
 import it.micheledg.materialious.app.ui.PinScreen
 import it.micheledg.materialious.app.ui.ProfilePickerScreen
-import it.micheledg.materialious.app.ui.QuickConnectCodeScreen
+import it.micheledg.materialious.app.ui.SignInScreen
+import it.micheledg.materialious.app.data.AddState
+import it.micheledg.materialious.app.data.PasswordProblem
 import it.micheledg.materialious.app.ui.ShellActions
 import it.micheledg.materialious.app.ui.Tab
 import it.micheledg.materialious.app.ui.TabScreen
@@ -31,9 +33,20 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun addServer() = shot("add-server") { AddServerScreen(busy = false, problem = null, first = true, onConnect = {}, onCancel = {}) }
 
-    @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoQuickConnect, first = false, onConnect = {}, onCancel = {}) }
+    @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoSignIn, first = false, onConnect = {}, onCancel = {}) }
 
-    @Test fun quickConnectCode() = shot("quick-connect-code") { QuickConnectCodeScreen("https://yt.miro.micheledg.it", "K7M2Q9XA", onBack = {}) }
+    private val server = "https://yt.miro.micheledg.it"
+    @androidx.compose.runtime.Composable private fun signIn(state: AddState) = SignInScreen(state, {}, {}, {}, { _, _ -> }, {})
+
+    @Test fun signInCode() = shot("sign-in-code") { signIn(AddState.Code(server, "K7M2Q9XA", 0, canUsePassword = true)) }
+
+    @Test fun signInPassword() = shot("sign-in-password") { signIn(AddState.Password(server, canUseCode = true)) }
+
+    @Test fun signInPasswordBusy() = shot("sign-in-password-busy") { signIn(AddState.Password(server, busy = true, canUseCode = true)) }
+
+    @Test fun signInPasswordWrong() = shot("sign-in-password-wrong") { signIn(AddState.Password(server, problem = PasswordProblem.Wrong, canUseCode = true)) }
+
+    @Test fun signInTwoFactor() = shot("sign-in-two-factor") { signIn(AddState.Password(server, needsTwoFactor = true, canUseCode = true)) }
 
     @Test fun pin() = shot("pin") { PinScreen(Samples.tablet, "Wrong PIN, 2 tries left", {}, {}) }
 

@@ -20,12 +20,10 @@
     <string name="connect">Connetti</string>
     <string name="add_profile">Aggiungi profilo</string>
     <string name="profiles">Profili</string>
-    <string name="sign_in_code_hint">Inserisci questo codice in Impostazioni, Account, Connessione rapida su un dispositivo già connesso.</string>
     <string name="code_expired_new">Nuovo codice</string>
     <string name="problem_bad_address">Indirizzo non valido</string>
     <string name="problem_unreachable">Il server non risponde</string>
     <string name="problem_not_materialious">Non è un server Materialious</string>
-    <string name="problem_no_quick_connect">Questo server ha la connessione rapida disattivata</string>
     <string name="problem_network">Impossibile ottenere un codice</string>
 
     <string name="pin">PIN</string>
@@ -58,4 +56,19 @@
     <string name="live_now">Diretta</string>
     <string name="upcoming">In programma</string>
     <string name="open_video">Apri %1$s</string>
+    <string name="sign_in_code">Codice</string>
+    <string name="sign_in_password">Password</string>
+    <string name="username">Nome utente</string>
+    <string name="password">Password</string>
+    <string name="show_password">Mostra password</string>
+    <string name="hide_password">Nascondi password</string>
+    <string name="sign_in">Accedi</string>
+    <string name="verify">Verifica</string>
+    <string name="two_factor_code">Codice di autenticazione</string>
+    <string name="share">Condividi</string>
+    <string name="problem_no_sign_in">Questo server non permette di accedere</string>
+    <string name="problem_wrong_password">Nome utente o password errati</string>
+    <string name="problem_wrong_code">Codice errato</string>
+    <string name="problem_captcha">Verifica rifiutata, riprova</string>
+    <string name="problem_sign_in_network">Accesso non riuscito</string>
 </resources>

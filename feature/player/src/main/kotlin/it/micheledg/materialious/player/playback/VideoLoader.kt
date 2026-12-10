@@ -86,6 +86,8 @@ class VideoLoader(
         startPositionMs: Long = 0,
         replay: ReplayedPlayer? = null,
         preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1", "vp09"), audioCodecPrefixes = listOf("mp4a", "opus")),
+        /** True on a retry: the playback token is minted again instead of reused. */
+        freshToken: Boolean = false,
     ): LoadedVideo {
         val yt = Innertube(fetcher)
         val web: WebSession?
@@ -148,7 +150,7 @@ class VideoLoader(
         val ladder = ladderOf(playable, preferences)
 
         val client = web?.context?.get("client")?.jsonObject
-        val tokens = PoTokenSession(videoId, { id, force -> backend.poToken(id, force) }, log = log)
+        val tokens = PoTokenSession(videoId, { id, force -> backend.poToken(id, force) }, log = log, freshFirstToken = freshToken)
         val transport = SabrTransport { url, body, headers ->
             val r = fetcher.open(url, headers, body, "POST")
             SabrHttpResponse(r.code, r.header("content-type"), r.body.byteStream(), r)

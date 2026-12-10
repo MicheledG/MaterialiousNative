@@ -87,7 +87,7 @@ fun ProfilePickerScreen(profiles: List<Profile>, onPick: (Profile) -> Unit, onAd
 
 /** The column of a form screen: centred and no wider than 600 dp on a big window. */
 @Composable
-private fun Centered(padding: androidx.compose.foundation.layout.PaddingValues, arrangement: Arrangement.Vertical = Arrangement.Top, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun Centered(padding: androidx.compose.foundation.layout.PaddingValues, arrangement: Arrangement.Vertical = Arrangement.Top, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = arrangement, content = content)
     }
@@ -164,40 +164,6 @@ private fun AddProblem.message(): Int = when (this) {
     AddProblem.BadAddress -> R.string.problem_bad_address
     AddProblem.Unreachable -> R.string.problem_unreachable
     AddProblem.NotMaterialious -> R.string.problem_not_materialious
-    AddProblem.NoQuickConnect -> R.string.problem_no_quick_connect
+    AddProblem.NoSignIn -> R.string.problem_no_sign_in
     AddProblem.Network -> R.string.problem_network
-}
-
-/** The Quick Connect code this device shows; a signed-in device approves it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun QuickConnectCodeScreen(server: String, code: String, onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(server.substringAfter("://")) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(24.dp).fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            if (code.isEmpty()) CircularProgressIndicator()
-            else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Two groups of four: the code is read aloud and typed in halves.
-                code.chunked(4).forEach { half ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        half.forEach { ch ->
-                            OutlinedCard { Text(ch.toString(), modifier = Modifier.widthIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        }
-                    }
-                }
-            }
-            Text(stringResource(R.string.sign_in_code_hint), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if (code.isNotEmpty()) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        }
-    }
 }

@@ -45,6 +45,8 @@ class PoTokenSession(
     private val clock: SabrClock = SabrClock.System,
     private val refreshCooldownMs: Long = 15_000,
     private val log: (String) -> Unit = {},
+    /** The first token is minted anew instead of taken from the backend's cache: a retry after a bot check. */
+    private val freshFirstToken: Boolean = false,
 ) {
     private var token: ByteArray? = initialToken?.let(::decodeBase64Lenient)
     private var generation = if (initialToken != null) 0 else -1
@@ -62,7 +64,7 @@ class PoTokenSession(
 
     /** The token for the next request, minting the first one when there is none. */
     fun tokenForRequest(): ByteArray {
-        val current = token ?: mint(forceRefresh = false)
+        val current = token ?: mint(forceRefresh = freshFirstToken)
         requestsWithToken++
         return current
     }

@@ -3,7 +3,9 @@ package it.micheledg.materialious.player.ui
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -118,4 +120,36 @@ class PlayerShotsTest {
     @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
     @Test fun errorDark() = controls(Look.DARK, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
     @Test fun errorLargeFont() = controls(Look.LARGE, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "Video unavailable")), null, 0)
+
+    // The player's two layouts: portrait with the watch details under the video, and full screen in landscape.
+    private fun layout(look: Look, name: String, landscape: Boolean) {
+        org.robolectric.RuntimeEnvironment.setQualifiers(if (landscape) "w915dp-h412dp-xxhdpi" else "w400dp-h800dp-xxhdpi")
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, look.fontScale)) {
+                MaterialTheme(colorScheme = if (look.dark) darkColorScheme() else lightColorScheme()) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        PlayerLayout(fullscreen = landscape, inPictureInPicture = false, below = {
+                            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.material3.Text("But what is a neural network?", style = MaterialTheme.typography.titleMedium)
+                                androidx.compose.material3.Text("3Blue1Brown · 18:40", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }) { m ->
+                            PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 75_000, playing = true), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = m, fullscreen = landscape)
+                        }
+                    }
+                }
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("shots/${name}-${look.label}.png")
+    }
+
+    @Test fun portraitLight() = layout(Look.LIGHT, "layout-portrait", false)
+    @Test fun portraitDark() = layout(Look.DARK, "layout-portrait", false)
+    @Test fun portraitLargeFont() = layout(Look.LARGE, "layout-portrait", false)
+    @Test fun landscapeLight() = layout(Look.LIGHT, "layout-landscape", true)
+    @Test fun landscapeDark() = layout(Look.DARK, "layout-landscape", true)
+    @Test fun landscapeLargeFont() = layout(Look.LARGE, "layout-landscape", true)
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -108,8 +110,27 @@ fun TabScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(tab.label)) },
-                actions = { AvatarMenu(profile, profiles, actions, menuExpanded) },
+                title = {
+                    // The feed follows YouTube: the mark, not a page title (the navigation bar names the tab).
+                    if (tab == Tab.Subscriptions) {
+                        Icon(
+                            painterResource(R.drawable.ic_mark),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.height(28.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Text(stringResource(tab.label))
+                    }
+                },
+                actions = {
+                    if (tab == Tab.Subscriptions) {
+                        IconButton(onClick = { actions.onSelectTab(Tab.Search) }) {
+                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search))
+                        }
+                    }
+                    AvatarMenu(profile, profiles, actions, menuExpanded)
+                },
             )
         },
     ) { padding ->
