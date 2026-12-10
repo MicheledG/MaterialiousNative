@@ -83,7 +83,7 @@ private fun PinHost(profile: it.micheledg.materialious.app.profiles.Profile, onS
 @Composable
 private fun AddProfileHost(container: AppContainer, controller: AppController, first: Boolean) {
     val coroutines = rememberCoroutineScope()
-    val add = remember { AddProfileController(coroutines, container.registry, container.http, argon = NativeArgon2()) }
+    val add = remember { AddProfileController(coroutines, container.registry, container.http, argon = NativeArgon2(), onProblem = { what, e -> android.util.Log.w("MatSignIn", "$what: ${e.javaClass.simpleName}: ${e.message?.take(120)}") }) }
     val context = LocalContext.current
     val state by add.state.collectAsState()
     DisposableEffect(Unit) { onDispose { add.stop() } }
@@ -131,6 +131,7 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
             onSetPin = { container.registry.setPin(profile.id, it) },
             onClearPin = { container.registry.clearPin(profile.id) },
             onRemoveProfile = { controller.remove(profile.id) },
+            onSelectTab = ::selectTab,
         )
         TabSuite(currentTab, onSelect = ::selectTab) {
             NavDisplay(

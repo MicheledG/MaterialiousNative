@@ -63,6 +63,9 @@ class SabrSession(
 
     private var closed = false
     private var failure: Throwable? = null
+
+    /** True once the pump gave up (its retries ran out): the session cannot continue. */
+    val hasFailed: Boolean get() = synchronized(lock) { failure != null }
     private var streamEnded = false
 
     // Epoch bookkeeping, all under [lock].

@@ -67,6 +67,8 @@ class AddProfileController(
     private val clock: () -> Long = System::currentTimeMillis,
     private val pollMillis: Long = 2_500,
     private val argon: Argon2 = BouncyArgon2,
+    /** Called with what stopped a sign-in, for the debug log; never with a password. */
+    private val onProblem: (String, Throwable) -> Unit = { _, _ -> },
     private val client: (String) -> AccountClient = { AccountClient(it, null, http) },
 ) {
     private val _state = MutableStateFlow<AddState>(AddState.Server())
@@ -148,6 +150,7 @@ class AddProfileController(
                 attempt(account, derived, null)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                onProblem("password sign-in", e)
                 _state.value = AddState.Password(s, problem = PasswordProblem.Network, canUseCode = canUseCode)
             } finally {
                 password.fill('\u0000')
@@ -166,6 +169,7 @@ class AddProfileController(
                 attempt(client(s), derived, code)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                onProblem("second factor", e)
                 _state.value = AddState.Password(s, needsTwoFactor = true, problem = PasswordProblem.Network, canUseCode = canUseCode)
             }
         }

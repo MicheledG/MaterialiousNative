@@ -11,6 +11,7 @@ import it.micheledg.materialious.app.ui.PinScreen
 import it.micheledg.materialious.app.ui.ProfilePickerScreen
 import it.micheledg.materialious.app.ui.SignInScreen
 import it.micheledg.materialious.app.data.AddState
+import it.micheledg.materialious.app.data.PasswordProblem
 import it.micheledg.materialious.app.ui.ShellActions
 import it.micheledg.materialious.app.ui.Tab
 import it.micheledg.materialious.app.ui.TabScreen
@@ -34,7 +35,18 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoSignIn, first = false, onConnect = {}, onCancel = {}) }
 
-    @Test fun quickConnectCode() = shot("quick-connect-code") { SignInScreen(AddState.Code("https://yt.miro.micheledg.it", "K7M2Q9XA", 0, canUsePassword = true), {}, {}, {}, { _, _ -> }, {}) }
+    private val server = "https://yt.miro.micheledg.it"
+    private fun signIn(state: AddState) = SignInScreen(state, {}, {}, {}, { _, _ -> }, {})
+
+    @Test fun signInCode() = shot("sign-in-code") { signIn(AddState.Code(server, "K7M2Q9XA", 0, canUsePassword = true)) }
+
+    @Test fun signInPassword() = shot("sign-in-password") { signIn(AddState.Password(server, canUseCode = true)) }
+
+    @Test fun signInPasswordBusy() = shot("sign-in-password-busy") { signIn(AddState.Password(server, busy = true, canUseCode = true)) }
+
+    @Test fun signInPasswordWrong() = shot("sign-in-password-wrong") { signIn(AddState.Password(server, problem = PasswordProblem.Wrong, canUseCode = true)) }
+
+    @Test fun signInTwoFactor() = shot("sign-in-two-factor") { signIn(AddState.Password(server, needsTwoFactor = true, canUseCode = true)) }
 
     @Test fun pin() = shot("pin") { PinScreen(Samples.tablet, "Wrong PIN, 2 tries left", {}, {}) }
 

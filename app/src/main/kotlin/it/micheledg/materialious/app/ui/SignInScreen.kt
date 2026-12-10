@@ -1,7 +1,9 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -185,7 +187,8 @@ private fun PasswordForm(state: AddState.Password, onSignIn: (String, CharArray)
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { submit() }),
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
-        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        // Its place is kept, so the button does not move when the derivation starts.
+        Box(Modifier.fillMaxWidth().height(4.dp)) { if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
         Button(onClick = ::submit, enabled = !state.busy && username.isNotBlank() && password.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.sign_in))
         }
@@ -210,7 +213,8 @@ private fun TwoFactorForm(state: AddState.Password, onTwoFactor: (String) -> Uni
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { if (token.length == 6) onTwoFactor(token) }),
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.SmsOtpCode },
         )
-        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        // Its place is kept, so the button does not move when the derivation starts.
+        Box(Modifier.fillMaxWidth().height(4.dp)) { if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
         Button(onClick = { onTwoFactor(token); token = "" }, enabled = !state.busy && token.length == 6, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.verify))
         }
