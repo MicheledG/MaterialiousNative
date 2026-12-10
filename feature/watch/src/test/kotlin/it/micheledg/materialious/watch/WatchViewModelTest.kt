@@ -1,0 +1,107 @@
+package it.micheledg.materialious.watch
+
+import androidx.paging.testing.asSnapshot
+import it.micheledg.materialious.data.CommentSort
+import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.DataSettings
+import it.micheledg.materialious.data.FakeAccountApi
+import it.micheledg.materialious.data.FakeInvidiousApi
+import it.micheledg.materialious.data.Fixtures
+import it.micheledg.materialious.data.VideoDetails
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchViewModelTest {
+    private val api = object : FakeInvidiousApi() {
+        var details: VideoDetails = Fixtures.video
+        override suspend fun video(videoId: String): VideoDetails { calls += "video $videoId"; failWith?.let { throw it }; return details }
+    }
+    private val account = FakeAccountApi()
+
+    private fun vm(settings: DataSettings = DataSettings(invidiousLinked = true), acc: FakeAccountApi? = account) =
+        WatchViewModel(DataServices(api, acc, settings, "https://yt.example"), Fixtures.video.videoId)
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun reset() = Dispatchers.resetMain()
+
+    @Test fun detailsLoadAndTheSubscriptionIsLearned() = runTest {
+        api.subscribed += Fixtures.video.authorId
+        val s = vm().state.value as WatchState.Loaded
+        assertEquals(Fixtures.video.title, s.details.title)
+        assertEquals(true, s.subscribed)
+    }
+
+    @Test fun withNoStoreTheSubscribeButtonIsHidden() = runTest {
+        assertNull((vm(DataSettings(), acc = null).state.value as WatchState.Loaded).subscribed)
+    }
+
+    @Test fun aFailureIsAStateAndRetryRecovers() = runTest {
+        api.failWith = java.io.IOException("down")
+        val m = vm()
+        assertTrue(m.state.value is WatchState.Failed)
+        api.failWith = null
+        m.load()
+        assertTrue(m.state.value is WatchState.Loaded)
+    }
+
+    @Test fun theLoadedVideoIsHandedToTheHistory() = runTest {
+        var ref: String? = null
+        val m = vm()
+        m.onLoaded = { ref = it.videoId }
+        m.load()
+        assertEquals(Fixtures.video.videoId, ref)
+    }
+
+    @Test fun subscribingShowsAtOnceAndIsTakenBackWhenRefused() = runTest {
+        val m = vm()
+        m.toggleSubscribe()
+        assertEquals(true, (m.state.value as WatchState.Loaded).subscribed)
+        assertTrue(Fixtures.video.authorId in api.subscribed)
+        val failing = object : FakeInvidiousApi() {
+            override suspend fun video(videoId: String) = Fixtures.video
+            override suspend fun subscribe(channelId: String) { throw java.io.IOException("403") }
+        }
+        val m2 = WatchViewModel(DataServices(failing, null, DataSettings(invidiousLinked = true), "https://yt.example"), Fixtures.video.videoId)
+        m2.toggleSubscribe()
+        val s = m2.state.value as WatchState.Loaded
+        assertEquals(false, s.subscribed); assertFalse(s.busy)
+    }
+
+    @Test fun relatedVideosPageInChunksWithoutTheCurrentOne() = runTest {
+        val related = Fixtures.video.recommendedVideos
+        api.details = Fixtures.video.copy(recommendedVideos = related + related[0].copy(videoId = Fixtures.video.videoId))
+        val all = vm().related.asSnapshot { scrollTo(100) }
+        assertFalse(all.any { it.videoId == Fixtures.video.videoId })
+        assertEquals(related.map { it.videoId }.distinct().size, all.size)
+    }
+
+    @Test fun commentsPageByContinuationAndCountTheTotal() = runTest {
+        val m = vm()
+        val first = m.comments.asSnapshot()
+        assertTrue(first.isNotEmpty())
+        assertEquals(9792L, m.commentsInfo.value.count)
+        assertTrue(api.calls.any { it.startsWith("comments") && it.endsWith("null") })
+        m.comments.asSnapshot { scrollTo(first.size + 5) }
+        assertTrue(api.calls.any { it.endsWith("token-2") })
+    }
+
+    @Test fun changingTheSortAsksAgain() = runTest {
+        val m = vm()
+        m.comments.asSnapshot()
+        m.setCommentSort(CommentSort.New)
+        m.comments.asSnapshot()
+        assertTrue(api.calls.any { it.contains("comments") && it.contains("New") })
+    }
+}

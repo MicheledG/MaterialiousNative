@@ -1,0 +1,137 @@
+package it.micheledg.materialious.watch
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import it.micheledg.materialious.data.Comment
+import it.micheledg.materialious.data.CommentSort
+import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.DefaultPaging
+import it.micheledg.materialious.data.KeyedPagingSource
+import it.micheledg.materialious.data.VideoDetails
+import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.data.Thumbs
+import it.micheledg.materialious.data.chunkedSource
+import it.micheledg.materialious.data.donePagingData
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface WatchState {
+    data object Loading : WatchState
+    data class Loaded(
+        val details: VideoDetails,
+        /** Null while unknown or when no profile store can hold subscriptions (the button is hidden). */
+        val subscribed: Boolean?,
+        val busy: Boolean = false,
+    ) : WatchState
+    data class Failed(val error: Throwable) : WatchState
+}
+
+/** The first comments page's total, shown in the title of the comments section. */
+data class CommentsInfo(val count: Long? = null)
+
+/** What sits under the player: details, the channel and subscription, comments, and related videos. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchViewModel(private val services: DataServices, private val videoId: String) : ViewModel() {
+    private val _state = MutableStateFlow<WatchState>(WatchState.Loading)
+    val state: StateFlow<WatchState> = _state.asStateFlow()
+
+    private val _commentSort = MutableStateFlow(CommentSort.Top)
+    val commentSort: StateFlow<CommentSort> = _commentSort.asStateFlow()
+
+    private val _commentsInfo = MutableStateFlow(CommentsInfo())
+    val commentsInfo: StateFlow<CommentsInfo> = _commentsInfo.asStateFlow()
+
+    /** Called once with the video's reference when its details arrive (the history needs it). */
+    var onLoaded: ((VideoRef) -> Unit)? = null
+
+    init { load() }
+
+    fun load() {
+        _state.value = WatchState.Loading
+        viewModelScope.launch {
+            try {
+                val details = services.invidious.video(videoId)
+                _state.value = WatchState.Loaded(details, subscribed = null)
+                onLoaded?.invoke(refOf(details))
+                if (services.subscriptions.available && details.authorId.isNotBlank()) {
+                    val subscribed = runCatching { services.subscriptions.isSubscribed(details.authorId) }.getOrNull()
+                    _state.update { if (it is WatchState.Loaded) it.copy(subscribed = subscribed) else it }
+                }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = WatchState.Failed(e)
+            }
+        }
+    }
+
+    private fun refOf(d: VideoDetails) = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, services.instance).orEmpty(), d.lengthSeconds, d.viewCount)
+
+    /** Related videos: the whole list is known, the screen takes it a chunk at a time. */
+    val related: Flow<PagingData<VideoItem>> = _state
+        .flatMapLatest { s ->
+            if (s !is WatchState.Loaded) flowOf(donePagingData())
+            else {
+                val seen = HashSet<String>()
+                val items = s.details.recommendedVideos.filter { it.videoId != videoId && seen.add(it.videoId) }
+                Pager(DefaultPaging) { chunkedSource(items) }.flow
+            }
+        }
+        .cachedIn(viewModelScope)
+
+    val comments: Flow<PagingData<Comment>> = combine(_commentSort, _state.map { it is WatchState.Loaded }.distinctUntilChanged()) { sort, ready -> sort to ready }
+        .flatMapLatest { (sort, ready) ->
+            if (!ready) flowOf(donePagingData()) else Pager(DefaultPaging) {
+                KeyedPagingSource<String, Comment>("") { token ->
+                    val page = services.invidious.comments(videoId, sort, token.ifEmpty { null })
+                    _commentsInfo.value = CommentsInfo(page.commentCount)
+                    page.comments to page.continuation
+                }
+            }.flow
+        }
+        .cachedIn(viewModelScope)
+
+    fun setCommentSort(sort: CommentSort) { _commentSort.value = sort }
+
+    /** Subscribes or unsubscribes at once on screen and puts the button back if the server refuses. */
+    fun toggleSubscribe() {
+        val current = _state.value as? WatchState.Loaded ?: return
+        val was = current.subscribed ?: return
+        if (current.busy) return
+        val channelId = current.details.authorId
+        _state.value = current.copy(subscribed = !was, busy = true)
+        viewModelScope.launch {
+            try {
+                if (was) services.subscriptions.unsubscribe(channelId) else services.subscriptions.subscribe(channelId, current.details.author)
+                _state.update { if (it is WatchState.Loaded) it.copy(busy = false) else it }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { if (it is WatchState.Loaded) it.copy(subscribed = was, busy = false) else it }
+            }
+        }
+    }
+
+    companion object {
+        fun factory(services: DataServices, videoId: String): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = WatchViewModel(services, videoId) as T
+        }
+    }
+}
+

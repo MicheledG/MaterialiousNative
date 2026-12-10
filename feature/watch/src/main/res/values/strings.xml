@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscribe">Subscribe</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="show_more">Show more</string>
+    <string name="show_less">Show less</string>
+    <string name="likes_count">%1$s likes</string>
+    <string name="save">Save</string>
+    <string name="comments_title">Comments</string>
+    <string name="comments_title_count">Comments · %1$s</string>
+    <string name="comments_empty">No comments</string>
+    <string name="sort_top">Top</string>
+    <string name="sort_new">Newest</string>
+    <string name="pinned">Pinned</string>
+    <string name="edited">edited</string>
+    <string name="replies_count">%1$d replies</string>
+    <string name="related_title">Up next</string>
+    <string name="verified">Verified</string>
+    <string name="close">Close</string>
+</resources>

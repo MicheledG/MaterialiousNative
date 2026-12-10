@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscribe">Iscriviti</string>
+    <string name="subscribed">Iscritto</string>
+    <string name="show_more">Mostra altro</string>
+    <string name="show_less">Mostra meno</string>
+    <string name="likes_count">%1$s mi piace</string>
+    <string name="save">Salva</string>
+    <string name="comments_title">Commenti</string>
+    <string name="comments_title_count">Commenti · %1$s</string>
+    <string name="comments_empty">Nessun commento</string>
+    <string name="sort_top">Principali</string>
+    <string name="sort_new">Più recenti</string>
+    <string name="pinned">In evidenza</string>
+    <string name="edited">modificato</string>
+    <string name="replies_count">%1$d risposte</string>
+    <string name="related_title">Prossimi video</string>
+    <string name="verified">Verificato</string>
+    <string name="close">Chiudi</string>
+</resources>
