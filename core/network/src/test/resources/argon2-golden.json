@@ -1,0 +1,8 @@
+{
+  "password": "correct horse battery staple",
+  "saltHex": "0102030405060708090a0b0c0d0e0f10",
+  "opslimit": 2,
+  "memlimit": 67108864,
+  "hashHex": "13fe7e37fc8be9f7f1d19a249d7e9b12275be231c64122e55257a8e6aa8ffa05",
+  "hashB64": "E_5-N_yL6ffx0ZoknX6bEidb4jHGQSLlUleo5qqP-gU"
+}
