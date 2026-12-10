@@ -33,7 +33,22 @@ import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.ProfileScope
 import it.micheledg.materialious.app.profiles.PinResult
+import it.micheledg.materialious.channel.ChannelActions
+import it.micheledg.materialious.channel.ChannelRoute
+import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.network.SyncedSettings
+import it.micheledg.materialious.playlists.AddToPlaylistSheet
+import it.micheledg.materialious.playlists.PlaylistActions
+import it.micheledg.materialious.playlists.PlaylistRoute
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.Modifier
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,6 +56,12 @@ data class TabKey(val tab: Tab) : NavKey
 
 @Serializable
 data class WatchKey(val videoId: String) : NavKey
+
+@Serializable
+data class ChannelKey(val channelId: String) : NavKey
+
+@Serializable
+data class PlaylistKey(val playlistId: String) : NavKey
 
 @Composable
 fun AppRoot(container: AppContainer, controller: AppController) {
@@ -117,16 +138,23 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
             backStack.clear()
             backStack.add(TabKey(tab))
         }
+        val services = remember(scope, settings) { scope.dataServices(settings) }
+        var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
         val actions = ShellActions(
             onRefresh = { scope.feed.refresh() },
             onLoadMore = { scope.feed.loadMore() },
-            onOpenVideo = { backStack.add(WatchKey(it)) },
+            // From a watch page a related video replaces it, so one player is ever up and back leaves the stack as it was.
+            onOpenVideo = { id -> if (backStack.lastOrNull() is WatchKey) backStack[backStack.lastIndex] = WatchKey(id) else backStack.add(WatchKey(id)) },
+            onOpenChannel = { backStack.add(ChannelKey(it)) },
+            onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+            onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
             onSetPin = { container.registry.setPin(profile.id, it) },
             onClearPin = { container.registry.clearPin(profile.id) },
             onRemoveProfile = { controller.remove(profile.id) },
         )
+        saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         TabSuite(currentTab, onSelect = ::selectTab) {
             NavDisplay(
                 backStack = backStack,
@@ -134,15 +162,39 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
-                        TabScreen(key.tab, profile, registry.profiles, settings, feed, actions, feedGrid = feedGrid)
+                        TabScreen(key.tab, profile, registry.profiles, settings, feed, actions, services = services, feedGrid = feedGrid)
                     }
                     entry<WatchKey> { key ->
-                        WatchHost(scope, settings, key.videoId, onBack = { backStack.removeLastOrNull() })
+                        WatchHost(scope, settings, services, key.videoId, actions.video, onBack = { backStack.removeLastOrNull() })
+                    }
+                    entry<ChannelKey> { key ->
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
+                            ChannelRoute(services, key.channelId, ChannelActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding))
+                        }
+                    }
+                    entry<PlaylistKey> { key ->
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
+                            PlaylistRoute(services, key.playlistId, PlaylistActions(actions.video, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
+                        }
                     }
                 },
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailScaffold(onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
+            )
+        },
+        content = content,
+    )
 }
 
 /** The bar on a phone, the rail on a wider window; hidden (`null`) while a full-screen destination is up. */

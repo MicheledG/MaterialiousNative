@@ -42,6 +42,9 @@ import coil3.compose.AsyncImage
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedError
 import it.micheledg.materialious.app.data.FeedState
+import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.VideoCard
+import it.micheledg.materialious.ui.VideoCardModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,7 +53,7 @@ fun FeedContent(
     cards: List<VideoCardModel>,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
-    onOpen: (String) -> Unit,
+    actions: VideoActions,
     modifier: Modifier = Modifier,
     grid: androidx.compose.foundation.lazy.grid.LazyGridState = rememberLazyGridState(),
 ) {
@@ -68,7 +71,7 @@ fun FeedContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(cards, key = { it.videoId }) { VideoCard(it, onOpen) }
+            items(cards, key = { it.videoId }) { VideoCard(it, actions) }
             if (state.error != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
             } else if (state.loading) {
@@ -98,53 +101,5 @@ private fun FeedProblem(error: FeedError, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
         )
         if (error != FeedError.NotLinked) Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-    }
-}
-
-@Composable
-fun VideoCard(model: VideoCardModel, onOpen: (String) -> Unit) {
-    val open = stringResource(R.string.open_video, model.title)
-    Card(onClick = { onOpen(model.videoId) }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = open }) {
-        Box {
-            AsyncImage(
-                model = model.thumbnailUrl,
-                contentDescription = null,
-                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                error = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            )
-            val badge = when {
-                model.live -> stringResource(R.string.live_now)
-                model.upcoming -> stringResource(R.string.upcoming)
-                else -> model.duration
-            }
-            if (badge != null) {
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
-                    shape = MaterialTheme.shapes.extraSmall,
-                    color = if (model.live) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.scrim.copy(alpha = 0.8f),
-                    contentColor = if (model.live) MaterialTheme.colorScheme.onError else Color.White,
-                ) { Text(badge, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall) }
-            }
-        }
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (model.avatarUrl != null) {
-                AsyncImage(
-                    model = model.avatarUrl,
-                    contentDescription = null,
-                    placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                    error = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.size(36.dp).clip(CircleShape),
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(model.channel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val views = model.viewsCompact?.let { stringResource(R.string.views_count, it) }
-                val meta = listOfNotNull(views, model.published.takeIf { it.isNotBlank() }).joinToString(" · ")
-                if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }

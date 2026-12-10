@@ -1,6 +1,13 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.app.profiles.Credentials
+import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.DataSettings
+import it.micheledg.materialious.data.HttpAccountApi
+import it.micheledg.materialious.data.HttpInvidiousApi
+import it.micheledg.materialious.data.InvidiousAuth
+import it.micheledg.materialious.data.InvidiousConfig
+import it.micheledg.materialious.data.MasterKeyCipher
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.network.AccountClient
 import it.micheledg.materialious.network.BackendClient
@@ -40,6 +47,29 @@ class ProfileScope(
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
+    private val httpClient = http
+
+    /**
+     * What the browsing screens (search, channel, playlists, history, watch details) read and write for this
+     * profile, built from its synced settings; the same instance and Invidious link as the feed.
+     */
+    fun dataServices(s: SyncedSettings): DataServices {
+        val instance = s.feedInstance ?: profile.serverUrl
+        val link = s.invidiousLink
+        val invidious = HttpInvidiousApi(
+            InvidiousConfig(
+                instance = instance,
+                backendOrigin = profile.serverUrl,
+                sessionToken = credentials.token,
+                link = link?.let { InvidiousAuth(it.token, it.instance) },
+                region = s.region,
+                language = java.util.Locale.getDefault().language.takeIf { it.isNotBlank() },
+            ),
+            httpClient,
+        )
+        val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
+        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance)
+    }
 
     val settings: Flow<SyncedSettings> = db.settings().all().map { rows ->
         SyncedSettings.fromRaw(rows.associate { it.key to it.value })

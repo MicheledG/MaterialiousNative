@@ -72,6 +72,13 @@ kotlin { jvmToolchain(21) }
 dependencies {
     implementation(project(":core:network"))
     implementation(project(":feature:player"))
+    implementation(project(":core:data"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:search"))
+    implementation(project(":feature:channel"))
+    implementation(project(":feature:playlists"))
+    implementation(project(":feature:history"))
+    implementation(project(":feature:watch"))
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)

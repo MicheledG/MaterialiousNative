@@ -53,7 +53,15 @@ import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.app.profiles.ProfileRegistry
+import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.history.HistoryRoute
 import it.micheledg.materialious.network.SyncedSettings
+import it.micheledg.materialious.playlists.PlaylistsRoute
+import it.micheledg.materialious.search.SearchActions
+import it.micheledg.materialious.search.SearchRoute
+import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.VideoCardModel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -76,7 +84,13 @@ class ShellActions(
     val onClearPin: () -> Unit = {},
     val onRemoveProfile: () -> Unit = {},
     val onSelectTab: (Tab) -> Unit = {},
-)
+    val onOpenChannel: (String) -> Unit = {},
+    val onOpenPlaylist: (String) -> Unit = {},
+    /** Null hides "Add to playlist": the profile has no place to keep playlists. */
+    val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
+) {
+    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +102,7 @@ fun TabScreen(
     feed: FeedState,
     actions: ShellActions,
     menuExpanded: Boolean = false,
+    services: DataServices? = null,
     feedGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
 ) {
     Scaffold(
@@ -102,13 +117,13 @@ fun TabScreen(
             when (tab) {
                 Tab.Subscriptions -> {
                     val instance = settings.feedInstance ?: profile.serverUrl
-                    val cards = feed.videos.map { VideoCardModel.from(it, instance, showAvatars = settings.displayThumbnailAvatars) }
-                    FeedContent(feed, cards, actions.onRefresh, actions.onLoadMore, actions.onOpenVideo, grid = feedGrid)
+                    val cards = feed.videos.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
+                    FeedContent(feed, cards, actions.onRefresh, actions.onLoadMore, actions.video, grid = feedGrid)
                 }
                 Tab.You -> YouScreen(profile, settings, actions)
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.coming_soon), style = MaterialTheme.typography.bodyLarge)
-                }
+                Tab.Search -> if (services != null) SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist))
+                Tab.Playlists -> if (services != null) PlaylistsRoute(services, actions.onOpenPlaylist)
+                Tab.History -> if (services != null) HistoryRoute(services, actions.video)
             }
         }
     }
