@@ -1,4 +1,4 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
 
 import it.micheledg.materialious.sabr.PoTokenSession
 import it.micheledg.materialious.sabr.SabrConfig

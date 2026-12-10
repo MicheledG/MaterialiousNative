@@ -1,4 +1,4 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
 
 import android.net.Uri
 import androidx.media3.common.C

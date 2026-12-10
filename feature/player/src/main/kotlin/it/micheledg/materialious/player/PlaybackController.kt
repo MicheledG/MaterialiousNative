@@ -1,0 +1,367 @@
+package it.micheledg.materialious.player
+
+import android.annotation.SuppressLint
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import it.micheledg.materialious.network.ProxyFetcher
+import it.micheledg.materialious.player.captions.CaptionChoice
+import it.micheledg.materialious.player.captions.CaptionParser
+import it.micheledg.materialious.player.captions.CaptionTimeline
+import it.micheledg.materialious.player.captions.CaptionTrackInfo
+import it.micheledg.materialious.player.chapters.Chapters
+import it.micheledg.materialious.player.playback.AutoQuality
+import it.micheledg.materialious.player.playback.LoadedVideo
+import it.micheledg.materialious.player.playback.ManifestKind
+import it.micheledg.materialious.player.playback.Playback
+import it.micheledg.materialious.player.playback.PlayerFailure
+import it.micheledg.materialious.player.playback.SabrMediaSource
+import it.micheledg.materialious.player.playback.VideoLoader
+import it.micheledg.materialious.player.service.PlaybackService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TAG = "MatPlayer"
+
+/**
+ * Owns the one [ExoPlayer] of the app, the playback loaded into it and the state the screen shows.
+ * One instance per process (the media session service and the screen share it), so playback goes on
+ * when the screen is not on top.
+ */
+class PlaybackController private constructor(private val app: Application) {
+    private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val player: ExoPlayer = ExoPlayer.Builder(app)
+        .setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            /* handleAudioFocus = */ true,
+        )
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
+        .setSeekBackIncrementMs(10_000)
+        .setSeekForwardIncrementMs(10_000)
+        .build()
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private val _captions = MutableStateFlow<CaptionTimeline?>(null)
+    /** The caption text to draw, null while none is loaded. */
+    val captions: StateFlow<CaptionTimeline?> = _captions.asStateFlow()
+
+    private var env: PlayerEnvironment? = null
+    private var loaded: LoadedVideo? = null
+    private var loading: Job? = null
+    private var poll: Job? = null
+    private var autoQuality: AutoQuality? = null
+    private var lastRecoveryMs = 0L
+    private var lastProgressMs = 0L
+    private var resumeAfterLoadMs = 0L
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) reportProgress(force = true)
+            }
+        })
+    }
+
+    private fun log(message: String) {
+        android.util.Log.i(TAG, message)
+        env?.log?.invoke(message)
+    }
+
+    /**
+     * Starts [videoId]. Does nothing when it is the video already loaded (the screen came back);
+     * pass [force] to reload it.
+     */
+    fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long = 0, force: Boolean = false) {
+        env = environment
+        val current = _state.value
+        if (!force && current.videoId == videoId && current.phase != Phase.FAILED && current.phase != Phase.IDLE) return
+        start(videoId, startPositionMs)
+    }
+
+    /** Loads the video again from where it stopped. */
+    fun retry() {
+        val id = _state.value.videoId ?: return
+        val position = player.currentPosition.takeIf { it > 0 } ?: resumeAfterLoadMs
+        start(id, position)
+    }
+
+    private fun start(videoId: String, startPositionMs: Long) {
+        val environment = env ?: return
+        release()
+        resumeAfterLoadMs = startPositionMs
+        _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
+        _captions.value = null
+        ensureService()
+        loading = scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    try {
+                        VideoLoader(environment.backend, log = ::log).load(videoId, startPositionMs, preferences = environment.formatPreferences)
+                    } catch (t: Throwable) {
+                        // A failed load is final for the video unless a fallback stream exists.
+                        val failure = PlayerFailure.from(t)
+                        val fallback = environment.fallback?.resolve(videoId)
+                        if (fallback != null && failure.kind != PlayerFailure.Kind.SIGN_IN) {
+                            log("falling back to ${fallback.kind} after ${failure.kind}: ${failure.message}")
+                            fallbackVideo(videoId, fallback)
+                        } else {
+                            throw failure
+                        }
+                    }
+                }
+            }
+            result.onSuccess { video -> attach(video, startPositionMs, environment) }
+                .onFailure { t ->
+                    val failure = PlayerFailure.from(t)
+                    log("load failed: ${failure.kind} ${failure.message}")
+                    _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
+                }
+        }
+    }
+
+    private fun fallbackVideo(videoId: String, stream: FallbackStream): LoadedVideo = LoadedVideo(
+        videoId, null, 0, false, null, emptyList(), null,
+        Playback.Manifest(stream.url, stream.kind), it.micheledg.materialious.player.playback.ThroughputEstimator(), "",
+    ).also { viaProxy[videoId] = stream.viaProxy }
+
+    private val viaProxy = HashMap<String, Boolean>()
+
+    private fun attach(video: LoadedVideo, startPositionMs: Long, environment: PlayerEnvironment) {
+        loaded = video
+        val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(video.description, video.durationMs)
+        val choice = environment.captionRules.choose(video.spokenLanguage, video.captionTracks)
+        when (val playback = video.playback) {
+            is Playback.Sabr -> {
+                playback.session.start()
+                autoQuality = AutoQuality(playback.ladder, environment.autoMaxHeight)
+                player.setMediaSource(
+                    SabrMediaSource.create(playback.session, video.videoId, video.durationMs, playback.video, playback.audio, title = video.title),
+                    startPositionMs,
+                )
+            }
+            is Playback.Manifest -> {
+                autoQuality = null
+                player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
+            }
+        }
+        player.prepare()
+        player.playWhenReady = true
+        val sabr = video.playback as? Playback.Sabr
+        _state.update {
+            it.copy(
+                phase = Phase.READY,
+                failure = null,
+                title = video.title,
+                durationMs = video.durationMs,
+                isLive = video.isLive,
+                manifestPlayback = video.playback is Playback.Manifest,
+                heights = sabr?.ladder?.map { f -> f.height }.orEmpty(),
+                playingHeight = sabr?.video?.height,
+                selectedHeight = null,
+                chapters = chapters,
+                captionTracks = video.captionTracks,
+            )
+        }
+        if (choice is CaptionChoice.Track) enableCaptions(choice.track)
+        startPolling(video)
+    }
+
+    private fun manifestSource(environment: PlayerEnvironment, video: LoadedVideo, playback: Playback.Manifest): MediaSource {
+        val backend = environment.backend
+        val proxied = viaProxy[video.videoId] ?: true
+        val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).also { f ->
+            if (proxied) backend.sessionToken?.let { f.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
+        }
+        val factory = if (proxied) {
+            ResolvingDataSource.Factory(http) { spec -> spec.withUri(Uri.parse(backend.proxyUrl(spec.uri.toString()))) }
+        } else {
+            http
+        }
+        val item = MediaItem.Builder()
+            .setUri(playback.url)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(video.title).build())
+            .build()
+        return when (playback.kind) {
+            ManifestKind.HLS -> HlsMediaSource.Factory(factory).createMediaSource(item)
+            ManifestKind.DASH -> DashMediaSource.Factory(factory).createMediaSource(item)
+        }
+    }
+
+    private fun startPolling(video: LoadedVideo) {
+        poll?.cancel()
+        poll = scope.launch {
+            val sabr = video.playback as? Playback.Sabr
+            while (isActive) {
+                val position = player.currentPosition
+                sabr?.session?.reportPlayhead(position)
+                if (sabr != null && _state.value.selectedHeight == null) autoSwitch(sabr, video)
+                reportProgress(force = false)
+                delay(500)
+            }
+        }
+    }
+
+    private fun autoSwitch(sabr: Playback.Sabr, video: LoadedVideo) {
+        val auto = autoQuality ?: return
+        val playing = _state.value.playingHeight ?: return
+        val ahead = (player.bufferedPosition - player.currentPosition).coerceAtLeast(0)
+        val target = auto.decide(playing, video.throughput.bitsPerSecond, ahead, System.currentTimeMillis()) ?: return
+        log("auto quality ${playing}p -> ${target}p (${video.throughput.bitsPerSecond / 1000} kbit/s, ${ahead} ms buffered)")
+        switchTo(sabr, video, sabr.ladder.first { it.height == target })
+    }
+
+    private fun switchTo(sabr: Playback.Sabr, video: LoadedVideo, format: it.micheledg.materialious.sabr.SabrFormat) {
+        val position = player.currentPosition
+        val generation = sabr.session.switchVideo(format, position)
+        player.setMediaSource(
+            SabrMediaSource.create(sabr.session, video.videoId, video.durationMs, format, sabr.audio, generation, video.title),
+            position,
+        )
+        player.prepare()
+        _state.update { it.copy(playingHeight = format.height) }
+    }
+
+    /** The viewer's choice: a height, or null for Auto. */
+    fun selectQuality(height: Int?) {
+        val video = loaded ?: return
+        val sabr = video.playback as? Playback.Sabr ?: return
+        _state.update { it.copy(selectedHeight = height) }
+        if (height != null && height != _state.value.playingHeight) {
+            val format = sabr.ladder.firstOrNull { it.height == height } ?: return
+            log("quality ${_state.value.playingHeight}p -> ${height}p")
+            switchTo(sabr, video, format)
+        }
+    }
+
+    /** Switches captions on with the rule's track (or English), or off. */
+    fun setCaptionsOn(on: Boolean) {
+        if (!on) {
+            _captions.value = null
+            _state.update { it.copy(captionsOn = false, activeCaption = null) }
+            return
+        }
+        val video = loaded ?: return
+        val rules = env?.captionRules ?: return
+        val choice = rules.pick(video.spokenLanguage, video.captionTracks)
+        if (choice is CaptionChoice.Track) enableCaptions(choice.track)
+    }
+
+    fun selectCaptionTrack(track: CaptionTrackInfo) = enableCaptions(track)
+
+    private fun enableCaptions(track: CaptionTrackInfo) {
+        val environment = env ?: return
+        val video = loaded ?: return
+        _state.update { it.copy(captionsOn = true, activeCaption = track) }
+        scope.launch {
+            val timeline = withContext(Dispatchers.IO) {
+                runCatching { fetchCaptions(environment, video.videoId, track) }
+                    .onFailure { log("captions failed: ${it.javaClass.simpleName}: ${it.message}") }
+                    .getOrNull()
+            }
+            // The viewer may have switched them off or picked another track meanwhile.
+            if (_state.value.activeCaption == track && _state.value.captionsOn) _captions.value = timeline
+        }
+    }
+
+    private fun fetchCaptions(environment: PlayerEnvironment, videoId: String, track: CaptionTrackInfo): CaptionTimeline {
+        val fetcher = ProxyFetcher(environment.backend)
+        fun get(url: String): String = fetcher.open(url).use { it.body.string() }
+        var text = get(track.json3Url())
+        if (text.isBlank()) {
+            // Timed text for the web client asks for a playback token.
+            val pot = environment.backend.poToken(videoId)
+            text = get(track.json3Url() + "&pot=" + java.net.URLEncoder.encode(pot, "UTF-8") + "&c=WEB")
+        }
+        log("captions ${track.languageCode}${if (track.isAuto) " (auto)" else ""}: ${text.length} chars")
+        return CaptionTimeline(CaptionParser.parse(text))
+    }
+
+    private fun onPlayerError(error: PlaybackException) {
+        val video = loaded
+        log("player error ${error.errorCodeName}: ${error.cause?.message ?: error.message}")
+        val now = System.currentTimeMillis()
+        val position = player.currentPosition
+        if (video != null && now - lastRecoveryMs > 120_000) {
+            // One automatic reload per two minutes: new addresses, a new session, the same position.
+            lastRecoveryMs = now
+            log("recovering at $position ms")
+            start(video.videoId, position)
+            return
+        }
+        val failure = PlayerFailure.from(error.cause ?: error)
+        _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
+    }
+
+    private fun reportProgress(force: Boolean) {
+        val video = loaded ?: return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastProgressMs < 10_000) return
+        lastProgressMs = now
+        env?.onProgress?.invoke(video.videoId, player.currentPosition, video.durationMs)
+    }
+
+    private fun ensureService() {
+        runCatching { app.startService(Intent(app, PlaybackService::class.java)) }
+            .onFailure { log("could not start the playback service: ${it.message}") }
+    }
+
+    private fun release() {
+        loading?.cancel()
+        poll?.cancel()
+        (loaded?.playback as? Playback.Sabr)?.session?.close()
+        loaded = null
+        player.stop()
+        player.clearMediaItems()
+    }
+
+    /** Ends playback and the notification; the screen calls it when the viewer leaves the video. */
+    fun stop() {
+        reportProgress(force = true)
+        release()
+        _captions.value = null
+        _state.value = PlayerUiState()
+        app.stopService(Intent(app, PlaybackService::class.java))
+    }
+
+    companion object {
+        @SuppressLint("StaticFieldLeak")
+        @Volatile
+        private var instance: PlaybackController? = null
+
+        fun get(context: Context): PlaybackController =
+            instance ?: synchronized(this) {
+                instance ?: PlaybackController(context.applicationContext as Application).also { instance = it }
+            }
+    }
+}

@@ -1,4 +1,4 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
 
 import it.micheledg.materialious.sabr.PlayerReloader
 import it.micheledg.materialious.sabr.PoTokenSession
@@ -39,6 +39,8 @@ class SabrSession(
     transport: SabrTransport,
     tokens: PoTokenSession,
     reloader: PlayerReloader? = null,
+    /** Where playback begins: the first request asks from here, and a reader's first open at 0 is read as this position. */
+    private val startPositionMs: Long = 0,
     private val readaheadMs: Long = 30_000,
     private val maxQueuedBytes: Long = 64L * 1024 * 1024,
     private val clock: SabrClock = SabrClock.System,
@@ -65,9 +67,12 @@ class SabrSession(
 
     // Epoch bookkeeping, all under [lock].
     private var epoch = 0
-    private var epochTargetMs = 0L
+    private var epochTargetMs = startPositionMs
     private var epochOpened = HashSet<TrackType>()
-    private var pendingSeekMs: Long? = null
+    private val handed = HashMap<TrackType, Int>()
+    private var initialTargetMs = startPositionMs
+    private var firstOpened = HashSet<TrackType>()
+    private var pendingSeekMs: Long? = if (startPositionMs > 0) startPositionMs else null
     private var pendingVideo: SabrFormat? = null
     private var generation = 0
 
@@ -97,18 +102,22 @@ class SabrSession(
     fun currentGeneration(): Int = synchronized(lock) { generation }
 
     /**
-     * A reader starts at [targetMs]. The first reader at the epoch's position joins it; a second
-     * reader of the same track at the same position (a repeated seek) starts a new one.
+     * A reader starts at [targetMs]. The first reader at the epoch's position joins it. A reader
+     * that opens again at that position before any segment was handed to its track (Media3 opens at
+     * 0 to learn the header, then again at the resume position) rejoins it too; only a repeated seek
+     * after data was consumed starts a new one. A track's first open at 0 means the session's start
+     * position, so a resumed video does not spend an epoch at 0.
      * Returns the epoch the reader belongs to.
      */
     fun openStream(track: TrackType, readerGeneration: Int, targetMs: Long): Int = synchronized(lock) {
         if (closed) throw IOException("The session is closed")
         if (readerGeneration != generation) throw EpochSupersededException()
-        if (targetMs == epochTargetMs && track !in epochOpened) {
+        val effective = if (targetMs == 0L && firstOpened.add(track)) initialTargetMs else targetMs.also { firstOpened += track }
+        if (effective == epochTargetMs && (track !in epochOpened || (handed[track] ?: 0) == 0)) {
             epochOpened += track
             return epoch
         }
-        startEpoch(targetMs)
+        startEpoch(effective)
         epochOpened += track
         epoch
     }
@@ -119,6 +128,7 @@ class SabrSession(
         log("epoch $epoch at $ms ms")
         epochTargetMs = ms
         epochOpened = HashSet()
+        handed.clear()
         queues.values.forEach { it.segments.clear(); it.queuedBytes = 0; it.lastEndMs = 0 }
         streamEnded = false
         pendingSeekMs = ms
@@ -135,6 +145,8 @@ class SabrSession(
         // The audio header stays: the server does not send it again, and the new readers need it.
         queues.getValue(TrackType.VIDEO).init = null
         pendingVideo = format
+        initialTargetMs = positionMs
+        firstOpened = HashSet()
         startEpoch(positionMs)
         generation
     }
@@ -157,6 +169,7 @@ class SabrSession(
             check(epoch)
             q.segments.pollFirst()?.let {
                 q.queuedBytes -= it.data.size
+                handed.merge(track, 1, Int::plus)
                 log("hand $track segment at ${it.startMs} ms (${it.data.size} B), ${q.segments.size} queued")
                 lock.notifyAll()
                 return it

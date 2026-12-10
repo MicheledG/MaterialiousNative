@@ -1,0 +1,405 @@
+package it.micheledg.materialious.player.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.ClosedCaptionOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import it.micheledg.materialious.player.Phase
+import it.micheledg.materialious.player.PlayerUiState
+import it.micheledg.materialious.player.captions.CaptionTimeline
+import it.micheledg.materialious.player.captions.CaptionTrackInfo
+import it.micheledg.materialious.player.playback.PlayerFailure
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What the controls can ask of the host beyond what the [Player] does itself. */
+class PlayerActions(
+    val onQuality: (Int?) -> Unit = {},
+    val onCaptionsOn: (Boolean) -> Unit = {},
+    val onCaptionTrack: (CaptionTrackInfo) -> Unit = {},
+    val onFullscreen: (() -> Unit)? = null,
+    val onPictureInPicture: (() -> Unit)? = null,
+    val onRetry: () -> Unit = {},
+    val onBack: (() -> Unit)? = null,
+)
+
+private const val SEEK_STEP_MS = 10_000L
+private const val HIDE_AFTER_MS = 3_500L
+private const val HOLD_SPEED = 2f
+
+/**
+ * The video, YouTube-style controls over it, and the caption lines. Stateless apart from what the
+ * gestures need: it reads the [player] and [state] it is given and asks [actions] for the rest.
+ *
+ * Tap shows or hides the controls, double tap on the left or right half jumps 10 s back or forward,
+ * holding plays at 2x until release.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerContent(
+    player: Player,
+    state: PlayerUiState,
+    captions: CaptionTimeline?,
+    actions: PlayerActions,
+    modifier: Modifier = Modifier,
+    fullscreen: Boolean = false,
+    inPictureInPicture: Boolean = false,
+    controlsInitiallyVisible: Boolean = true,
+) {
+    val snapshot by rememberPlayerSnapshot(player)
+    var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
+    var interaction by remember { mutableIntStateOf(0) }
+    var showChapters by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var jump by remember { mutableStateOf<String?>(null) }
+    var holding by remember { mutableStateOf(false) }
+    val sheetOpen = showChapters || showSettings
+
+    fun touched() { interaction++ }
+    fun seekBy(delta: Long) {
+        val max = snapshot.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
+        player.seekTo((player.currentPosition + delta).coerceIn(0, max))
+    }
+
+    LaunchedEffect(controlsVisible, snapshot.isPlaying, interaction, sheetOpen) {
+        if (controlsVisible && snapshot.isPlaying && !sheetOpen) {
+            delay(HIDE_AFTER_MS)
+            controlsVisible = false
+        }
+    }
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            delay(700)
+            jump = null
+        }
+    }
+
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Box(modifier = modifier.background(Color.Black).semantics { contentDescription = "Video player" }) {
+            PlayerSurface(player = player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
+
+            val viewConfig = LocalViewConfiguration.current
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(player) {
+                        detectTapGestures(
+                            onTap = { controlsVisible = !controlsVisible; touched() },
+                            onDoubleTap = { at ->
+                                val back = at.x < size.width / 2f
+                                seekBy(if (back) -SEEK_STEP_MS else SEEK_STEP_MS)
+                                jump = if (back) "-10 s" else "+10 s"
+                            },
+                            onPress = {
+                                coroutineScope {
+                                    var previous = 1f
+                                    val job = launch {
+                                        delay(viewConfig.longPressTimeoutMillis)
+                                        previous = player.playbackParameters.speed
+                                        player.setPlaybackSpeed(HOLD_SPEED)
+                                        holding = true
+                                    }
+                                    tryAwaitRelease()
+                                    job.cancel()
+                                    if (holding) {
+                                        holding = false
+                                        player.setPlaybackSpeed(previous)
+                                    }
+                                }
+                            },
+                        )
+                    },
+            )
+
+            if (!inPictureInPicture) {
+                val lines = captions?.linesAt(snapshot.positionMs).orEmpty()
+                CaptionOverlay(
+                    lines = lines,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = if (controlsVisible) 72.dp else 16.dp, start = 16.dp, end = 16.dp),
+                )
+            }
+
+            jump?.let { Badge(it, Modifier.align(if (it.startsWith("-")) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 48.dp)) }
+            if (holding) Badge("2x", Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+
+            when {
+                state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
+                state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY) ->
+                    CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = "Loading" })
+            }
+
+            if (controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED) {
+                Controls(
+                    player = player,
+                    state = state,
+                    snapshot = snapshot,
+                    actions = actions,
+                    fullscreen = fullscreen,
+                    onTouched = ::touched,
+                    onShowChapters = { showChapters = true },
+                    onShowSettings = { showSettings = true },
+                )
+            }
+        }
+    }
+
+    if (showChapters) {
+        ChapterSheet(state.chapters, snapshot.positionMs, onSelect = { player.seekTo(it); showChapters = false }, onDismiss = { showChapters = false })
+    }
+    if (showSettings) {
+        SettingsSheet(
+            state = state,
+            speed = snapshot.speed,
+            onQuality = actions.onQuality,
+            onSpeed = { player.setPlaybackSpeed(it) },
+            onCaptionsOff = { actions.onCaptionsOn(false) },
+            onCaptionTrack = actions.onCaptionTrack,
+            onDismiss = { showSettings = false },
+        )
+    }
+}
+
+@Composable
+private fun Badge(text: String, modifier: Modifier) {
+    Surface(color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White, shape = MaterialTheme.shapes.large, modifier = modifier) {
+        Text(text, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun ErrorPanel(failure: PlayerFailure?, actions: PlayerActions, modifier: Modifier) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(failureTitle(failure), style = MaterialTheme.typography.titleMedium)
+            failure?.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            if (failure == null || failure.retryable) Button(onClick = actions.onRetry) { Text("Try again") }
+        }
+    }
+}
+
+internal fun failureTitle(failure: PlayerFailure?): String = when (failure?.kind) {
+    PlayerFailure.Kind.BOT_CHECK -> "YouTube is checking this connection"
+    PlayerFailure.Kind.UNAVAILABLE -> "This video can't be played"
+    PlayerFailure.Kind.SIGN_IN -> "Sign in again to play videos"
+    PlayerFailure.Kind.NETWORK -> "Can't reach the server"
+    else -> "Playback failed"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Controls(
+    player: Player,
+    state: PlayerUiState,
+    snapshot: PlayerSnapshot,
+    actions: PlayerActions,
+    fullscreen: Boolean,
+    onTouched: () -> Unit,
+    onShowChapters: () -> Unit,
+    onShowSettings: () -> Unit,
+) {
+    val chapters = state.chapters
+    val scrim = Color.Black.copy(alpha = 0.45f)
+    Box(Modifier.fillMaxSize().background(scrim)) {
+        // Top bar.
+        Row(
+            Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.onBack?.let { back ->
+                IconButton(onClick = { onTouched(); back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            }
+            Text(
+                state.title.orEmpty(),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            )
+            if (state.captionTracks.isNotEmpty()) {
+                IconButton(onClick = { onTouched(); actions.onCaptionsOn(!state.captionsOn) }) {
+                    Icon(
+                        if (state.captionsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff,
+                        contentDescription = if (state.captionsOn) "Turn captions off" else "Turn captions on",
+                    )
+                }
+            }
+            actions.onPictureInPicture?.let { pip ->
+                IconButton(onClick = { onTouched(); pip() }) { Icon(Icons.Filled.PictureInPictureAlt, contentDescription = "Picture in picture") }
+            }
+            IconButton(onClick = { onTouched(); onShowSettings() }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
+        }
+
+        // Centre transport.
+        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!chapters.isEmpty) {
+                IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous chapter")
+                }
+            }
+            IconButton(onClick = { onTouched(); player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
+                Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds")
+            }
+            IconButton(
+                onClick = {
+                    onTouched()
+                    when {
+                        snapshot.ended -> player.seekTo(0).also { player.play() }
+                        snapshot.playWhenReady -> player.pause()
+                        else -> player.play()
+                    }
+                },
+                modifier = Modifier.size(64.dp),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
+            ) {
+                Icon(
+                    when {
+                        snapshot.ended -> Icons.Filled.Replay
+                        snapshot.playWhenReady -> Icons.Filled.Pause
+                        else -> Icons.Filled.PlayArrow
+                    },
+                    contentDescription = when {
+                        snapshot.ended -> "Replay"
+                        snapshot.playWhenReady -> "Pause"
+                        else -> "Play"
+                    },
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+            IconButton(onClick = { onTouched(); player.seekTo(player.currentPosition + 10_000) }) {
+                Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds")
+            }
+            if (!chapters.isEmpty) {
+                IconButton(onClick = { onTouched(); chapters.next(snapshot.positionMs)?.let(player::seekTo) }, enabled = chapters.next(snapshot.positionMs) != null) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = "Next chapter")
+                }
+            }
+        }
+
+        // Bottom: time, seekbar with chapter markers, chapter title.
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${formatClock(snapshot.positionMs)} / ${formatClock(snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                if (snapshot.speed != 1f) {
+                    Text(formatSpeed(snapshot.speed), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
+                }
+                actions.onFullscreen?.let { toggle ->
+                    IconButton(onClick = { onTouched(); toggle() }, modifier = Modifier.size(40.dp)) {
+                        Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, contentDescription = if (fullscreen) "Exit full screen" else "Full screen")
+                    }
+                }
+            }
+            Seekbar(player, state, snapshot, onTouched)
+            chapters.at(snapshot.positionMs)?.let { chapter ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onTouched(); onShowChapters() }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(chapter.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Show chapters", modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+/** A stock [Slider] over the buffered range with a gap in the track at each chapter start. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, onTouched: () -> Unit) {
+    val duration = (snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs).coerceAtLeast(1)
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val gap = MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f)
+    val starts = state.chapters.list.drop(1).map { it.startMs.toFloat() / duration }
+    Slider(
+        value = if (dragging) dragValue else (snapshot.positionMs.toFloat() / duration).coerceIn(0f, 1f),
+        onValueChange = { dragging = true; dragValue = it; onTouched() },
+        onValueChangeFinished = {
+            dragging = false
+            player.seekTo((dragValue * duration).toLong())
+        },
+        enabled = duration > 1,
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Seek bar" },
+        track = { sliderState: SliderState ->
+            Box(
+                Modifier.drawWithContent {
+                    drawContent()
+                    for (f in starts) {
+                        val x = f * size.width
+                        drawLine(gap, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.dp.toPx())
+                    }
+                },
+            ) { SliderDefaults.Track(sliderState, modifier = Modifier.height(4.dp)) }
+        },
+    )
+}

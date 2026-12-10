@@ -44,10 +44,7 @@ class BackendClient(
     var sessionToken: String? = null,
     val http: OkHttpClient = defaultHttpClient(),
     private val json: Json = Json { ignoreUnknownKeys = true },
-    /** Where `/api/nsig` lives when the backend has not been deployed with it yet (a dev stand-in); null means [baseUrl]. */
-    nsigBaseUrl: String? = null,
 ) {
-    private val nsigBase: String = (nsigBaseUrl ?: baseUrl).trimEnd('/')
     val baseUrl: String = baseUrl.trimEnd('/')
 
     private fun builder(path: String): Request.Builder {
@@ -138,7 +135,7 @@ class BackendClient(
             put("n", kotlinx.serialization.json.JsonArray(values.map { kotlinx.serialization.json.JsonPrimitive(it) }))
         }.toString()
         val client = http.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
-        val request = Request.Builder().url("$nsigBase/api/nsig")
+        val request = Request.Builder().url("$baseUrl/api/nsig")
             .also { b -> sessionToken?.let { b.header("Authorization", "Bearer $it") } }
             .post(body.toRequestBody("application/json".toMediaType())).build()
         val text = client.newCall(request).execute().use { r ->

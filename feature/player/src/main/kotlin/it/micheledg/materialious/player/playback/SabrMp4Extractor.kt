@@ -1,4 +1,4 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
 
 import androidx.media3.common.C
 import androidx.media3.extractor.Extractor
@@ -8,18 +8,17 @@ import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.SeekPoint
 import androidx.media3.extractor.TrackOutput
+import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor
 import androidx.media3.extractor.text.SubtitleParser
 
 /**
- * The fragmented MP4 extractor with a seek map that fits a SABR stream. The stream has no index
- * (no sidx), so the stock extractor reports it unseekable and the player would restart at 0 on
- * every seek. Here a seek to time T gives the position [SabrPosition.forTimeUs] names; the data
- * source starts a new epoch at T and delivers segments from the one that contains it.
+ * A container extractor with a seek map that fits a SABR stream. The stream has no index (no sidx,
+ * no cues), so the stock extractors report it unseekable and the player would restart at 0 on every
+ * seek. Here a seek to time T gives the position [SabrPosition.forTimeUs] names; the data source
+ * starts a new epoch at T and delivers segments from the one that contains it.
  */
-class SabrMp4Extractor(private val durationUs: Long) : Extractor {
-    private val delegate = FragmentedMp4Extractor(SubtitleParser.Factory.UNSUPPORTED, 0)
-
+open class SabrSeekableExtractor(private val delegate: Extractor, private val durationUs: Long) : Extractor {
     override fun sniff(input: ExtractorInput): Boolean = delegate.sniff(input)
 
     override fun init(output: ExtractorOutput) {
@@ -49,3 +48,9 @@ class SabrMp4Extractor(private val durationUs: Long) : Extractor {
         }
     }
 }
+
+/** H.264 and AAC: fragmented MP4. */
+class SabrMp4Extractor(durationUs: Long) : SabrSeekableExtractor(FragmentedMp4Extractor(SubtitleParser.Factory.UNSUPPORTED, 0), durationUs)
+
+/** VP9 and Opus: WebM (Matroska) clusters. */
+class SabrMatroskaExtractor(durationUs: Long) : SabrSeekableExtractor(MatroskaExtractor(SubtitleParser.Factory.UNSUPPORTED, 0), durationUs)

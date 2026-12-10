@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 rootProject.name = "materialious-native"
 
 // Pure Kotlin/JVM modules first: they run on the workstation without an emulator.
-include(":core:network", ":playback:sabr", ":tools:sabr-probe", ":app")
+include(":core:network", ":playback:sabr", ":tools:sabr-probe", ":feature:player", ":app")

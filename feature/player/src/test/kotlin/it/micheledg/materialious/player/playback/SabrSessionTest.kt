@@ -1,4 +1,4 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
 
 import it.micheledg.materialious.sabr.SabrClock
 import it.micheledg.materialious.sabr.SabrHttpResponse
@@ -110,12 +110,34 @@ class SabrSessionTest {
     }
 
     @Test
-    fun `a repeated seek to the same time starts a new epoch`() {
+    fun `a repeated seek to the same time after data was consumed starts a new epoch`() {
         val s = start()
         val a = s.openStream(TrackType.AUDIO, s.currentGeneration(), 0)
         s.openStream(TrackType.VIDEO, s.currentGeneration(), 0)
+        s.awaitInit(TrackType.AUDIO, a)
+        s.awaitSegment(TrackType.AUDIO, a)
         val b = s.openStream(TrackType.AUDIO, s.currentGeneration(), 0)
         assertNotEquals(a, b)
+    }
+
+    @Test
+    fun `opening again at the same time before anything was consumed rejoins the epoch`() {
+        val s = start()
+        val a = s.openStream(TrackType.AUDIO, s.currentGeneration(), 0)
+        assertEquals(a, s.openStream(TrackType.AUDIO, s.currentGeneration(), 0))
+    }
+
+    @Test
+    fun `a resumed video makes no epoch at 0 and asks from the start position`() {
+        val s = SabrSession(testConfig(), server, testTokens(), startPositionMs = 6_000, clock = InstantClock)
+            .also { it.start(); session = it }
+        // Media3 opens at 0 to read the header, then at the resume position.
+        val first = s.openStream(TrackType.AUDIO, s.currentGeneration(), 0)
+        s.openStream(TrackType.VIDEO, s.currentGeneration(), 0)
+        assertEquals(first, s.openStream(TrackType.AUDIO, s.currentGeneration(), 6_000))
+        assertArrayEquals(fixture("audio-init.mp4"), s.awaitInit(TrackType.AUDIO, first))
+        assertEquals(6_000, s.awaitSegment(TrackType.AUDIO, first)!!.startMs)
+        assertTrue("no request asked from 0", server.requests.none { it.playerTimeMs == 0L })
     }
 
     @Test

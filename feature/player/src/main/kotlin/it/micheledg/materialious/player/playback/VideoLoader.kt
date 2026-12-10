@@ -1,4 +1,7 @@
-package it.micheledg.materialious.app.playback
+package it.micheledg.materialious.player.playback
+
+import it.micheledg.materialious.player.captions.CaptionRules
+import it.micheledg.materialious.player.captions.CaptionTrackInfo
 
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.Fetcher
@@ -17,6 +20,7 @@ import it.micheledg.materialious.sabr.SabrFormat
 import it.micheledg.materialious.sabr.SabrHttpResponse
 import it.micheledg.materialious.sabr.SabrTransport
 import it.micheledg.materialious.sabr.SabrUrl
+import it.micheledg.materialious.sabr.TrackType
 import it.micheledg.materialious.sabr.proto.ClientInfo
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -25,16 +29,31 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+enum class ManifestKind { DASH, HLS }
+
+/** How the video is played. */
+sealed interface Playback {
+    /** Native SABR: two tracks fed from [session]; [ladder] has one format per height, best first. */
+    class Sabr(val session: SabrSession, val video: SabrFormat, val audio: SabrFormat, val ladder: List<SabrFormat>) : Playback
+
+    /** Plain Media3 on a manifest, for videos whose player response has no SABR formats (post-live, premieres). */
+    class Manifest(val url: String, val kind: ManifestKind) : Playback
+}
+
 /** Everything a player needs to start one video, except the player itself. */
 class LoadedVideo(
     val videoId: String,
     val title: String?,
     val durationMs: Long,
-    val session: SabrSession,
-    val video: SabrFormat,
-    val audio: SabrFormat,
-    /** Video formats the user can switch between, best first. */
-    val videoFormats: List<SabrFormat>,
+    val isLive: Boolean,
+    val description: String?,
+    val captionTracks: List<CaptionTrackInfo>,
+    /** Spoken language (`it`), when known. */
+    val spokenLanguage: String?,
+    val playback: Playback,
+    val throughput: ThroughputEstimator,
+    /** The player response with every address and token removed, for fixtures. */
+    val scrubbedResponse: String,
 )
 
 /** A `/player` answer saved by an earlier load, for debug runs that must not spend a video load. */
@@ -60,7 +79,12 @@ class VideoLoader(
     private val nsig: NsigSolver = NsigSolver { id, values -> backend.nsig(id, values) },
     private val log: (String) -> Unit = {},
 ) {
-    fun load(videoId: String, replay: ReplayedPlayer? = null, preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1"), audioCodecPrefixes = listOf("mp4a"))): LoadedVideo {
+    fun load(
+        videoId: String,
+        startPositionMs: Long = 0,
+        replay: ReplayedPlayer? = null,
+        preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1", "vp09"), audioCodecPrefixes = listOf("mp4a", "opus")),
+    ): LoadedVideo {
         val yt = Innertube(fetcher)
         val web: WebSession?
         val playerId: String
@@ -82,21 +106,39 @@ class VideoLoader(
         }
         val clientVersion = replay?.clientVersion ?: web!!.clientVersion
         val visitorData = replay?.visitorData ?: web!!.visitorData
-        if (!response.isUsable) {
-            error("YouTube would not play this video (${response.playabilityStatus}: ${response.playabilityReason ?: "no reason given"})")
+        if (!response.isUsable) throw PlayerFailure.fromPlayability(response.playabilityStatus, response.playabilityReason)
+        val throughput = ThroughputEstimator()
+        val captionTracks = response.captionTracks
+        val spoken = CaptionRules.spokenLanguage(captionTracks, response.defaultAudioTrackId)
+        val serverUrl = response.serverAbrStreamingUrl
+        val ustreamer = response.ustreamerConfig
+        if (serverUrl.isNullOrEmpty() || ustreamer == null || response.formats.isEmpty() || (response.isLive && response.hlsManifestUrl != null)) {
+            // Post-live and premiere videos come without SABR formats but with a manifest.
+            val hls = response.hlsManifestUrl
+            val dash = response.dashManifestUrl
+            val manifest = when {
+                hls != null -> Playback.Manifest(hls, ManifestKind.HLS)
+                dash != null -> Playback.Manifest(dash, ManifestKind.DASH)
+                else -> throw PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "No way to stream this video was offered")
+            }
+            log("no SABR formats; playing the ${manifest.kind} manifest")
+            return LoadedVideo(
+                videoId, response.title, (response.lengthSeconds ?: 0) * 1000, response.isLive, response.shortDescription,
+                captionTracks, spoken, manifest, throughput, Scrub.response(response),
+            )
         }
-        val serverUrl = response.serverAbrStreamingUrl ?: error("No SABR streaming address in the player response")
-        val ustreamer = response.ustreamerConfig ?: error("No ustreamer config in the player response")
 
         val cpn = randomCpn()
         val streamingUrl = SabrUrl.streamingUrl(solveN(playerId, serverUrl), cpn)
 
-        // Only fragmented MP4 (H.264 and AAC) is handled by the extractor.
-        val mp4 = response.formats.filter { it.mimeType.contains("mp4") }
-        val audio = FormatSelector.pickAudio(mp4, preferences) ?: error("No AAC audio format")
-        val video = FormatSelector.pickVideo(mp4, preferences) ?: error("No H.264 video format")
-        val ladder = mp4.filter { it.mimeType.startsWith("video") && it.codec.startsWith("avc1") }
-            .sortedByDescending { it.height }
+        // Fragmented MP4 (H.264, AAC) and WebM (VP9, Opus) have an extractor; AV1 and surround do not.
+        val playable = response.formats.filter { f ->
+            f.mimeType.contains("mp4") && (f.codec.startsWith("avc1") || f.codec.startsWith("mp4a")) ||
+                f.mimeType.contains("webm") && (f.codec.startsWith("vp09") || f.codec.startsWith("vp9") || f.codec.startsWith("opus"))
+        }
+        val audio = FormatSelector.pickAudio(playable, preferences) ?: throw PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "No audio format this phone can play")
+        val video = FormatSelector.pickVideo(playable, preferences) ?: throw PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "No video format this phone can play")
+        val ladder = ladderOf(playable, preferences)
 
         val client = web?.context?.get("client")?.jsonObject
         val tokens = PoTokenSession(videoId, { id, force -> backend.poToken(id, force) }, log = log)
@@ -130,16 +172,27 @@ class VideoLoader(
             ),
         )
         val durationMs = (response.lengthSeconds ?: (maxOf(audio.approxDurationMs, video.approxDurationMs) / 1000)) * 1000
-        val title = (response.raw["videoDetails"] as? kotlinx.serialization.json.JsonObject)?.get("title")?.jsonPrimitive?.contentOrNull
         val listener = object : it.micheledg.materialious.sabr.SabrListener {
-            override fun onResponse(summary: it.micheledg.materialious.sabr.ResponseSummary) =
+            override fun onResponse(summary: it.micheledg.materialious.sabr.ResponseSummary) {
+                if (summary.httpStatus == 200) throughput.add(summary.mediaBytes, summary.durationMs)
                 log("sabr rn=${summary.requestNumber} http=${summary.httpStatus} ${summary.bytes / 1024} KB ${summary.durationMs} ms segments=${summary.segments} buffered=${summary.bufferedMs} backoff=${summary.backoffMs} status=${summary.protectionStatuses}")
+            }
             override fun onRetry(attempt: Int, error: Throwable, waitMs: Long) = log("sabr retry $attempt in $waitMs ms: ${error.message}")
             override fun onLog(message: String) = log("sabr $message")
         }
-        val session = SabrSession(config, transport, tokens, reloader, listener = listener, log = log)
-        return LoadedVideo(videoId, title, durationMs, session, video, audio, ladder)
+        val session = SabrSession(config, transport, tokens, reloader, startPositionMs = startPositionMs, listener = listener, log = log)
+        return LoadedVideo(
+            videoId, response.title, durationMs, response.isLive, response.shortDescription, captionTracks, spoken,
+            Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response),
+        )
     }
+
+    /** One format per height, best codec first, tallest first. */
+    private fun ladderOf(formats: List<SabrFormat>, prefs: FormatPreferences): List<SabrFormat> =
+        formats.filter { it.type == TrackType.VIDEO }
+            .groupBy { it.height }
+            .mapNotNull { (_, group) -> FormatSelector.pickVideo(group, prefs.copy(maxHeight = Int.MAX_VALUE)) }
+            .sortedByDescending { it.height }
 
     private fun solveN(playerId: String, url: String): String {
         val n = SabrUrl.param(url, "n") ?: return url

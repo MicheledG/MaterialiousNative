@@ -51,7 +51,6 @@ options:
   --no-nsig         do not solve the n challenge (to measure whether it is needed)
   --nsig-node       solve n with the node crutch instead of the backend's /api/nsig (for comparison)
   --web-dir DIR     checkout of materialious/ with node_modules (only for --nsig-node)
-env MATERIALIOUS_NSIG_URL  origin serving /api/nsig when the backend is not deployed with it yet
   --paced           behave like a player: playhead follows the wall clock, keep ~20 s buffered ahead
   --report FILE     write the run report as JSON
 """
@@ -116,8 +115,7 @@ object Commands {
     private fun backend(): BackendClient {
         val e = env()
         val url = e["MATERIALIOUS_E2E_URL"] ?: error("MATERIALIOUS_E2E_URL is missing from ~/.materialious/e2e.env")
-        // MATERIALIOUS_NSIG_URL points /api/nsig at a dev stand-in until the backend is deployed with it.
-        val client = BackendClient(url, nsigBaseUrl = System.getenv("MATERIALIOUS_NSIG_URL"))
+        val client = BackendClient(url)
         client.sessionToken = sessionStore.load(url)
         return client
     }
