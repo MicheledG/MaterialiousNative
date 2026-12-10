@@ -117,8 +117,10 @@ object FormatSelector {
      * media), so it is never chosen; among the rest the original track at the best bitrate wins.
      */
     fun pickAudio(formats: List<SabrFormat>, prefs: FormatPreferences): SabrFormat? {
-        val audio = formats.filter { it.type == TrackType.AUDIO && !it.isVoiceBoost }
-        prefs.audioItag?.let { itag -> return audio.firstOrNull { it.itag == itag } }
+        val all = formats.filter { it.type == TrackType.AUDIO && !it.isVoiceBoost }
+        prefs.audioItag?.let { itag -> return all.firstOrNull { it.itag == itag } }
+        // Stereo first: the surround tracks (itag 256/258) need a decoder a phone speaker cannot use.
+        val audio = all.filter { it.audioChannels in 1..2 }.ifEmpty { all }
         return audio.sortedWith(
             compareByDescending<SabrFormat> { it.isOriginalAudio }
                 .thenByDescending { !it.isDrc }
@@ -134,7 +136,8 @@ object FormatSelector {
         return capped.sortedWith(
             compareBy<SabrFormat> { codecRank(it, prefs.videoCodecPrefixes) }
                 .thenByDescending { it.height }
-                .thenByDescending { it.fps }
+                // 60 fps variants of a height come after the 30 fps one.
+                .thenBy { it.fps > 30 }
                 .thenByDescending { it.bitrate },
         ).firstOrNull()
     }

@@ -50,6 +50,7 @@ options:
   --audio-itag N / --video-itag N
   --no-nsig         do not solve the n challenge (to measure whether it is needed)
   --web-dir DIR     checkout of materialious/ with node_modules (the n solver crutch)
+  --paced           behave like a player: playhead follows the wall clock, keep ~20 s buffered ahead
   --report FILE     write the run report as JSON
 """
 
@@ -431,7 +432,26 @@ object Commands {
         var failure: String? = null
         var requests = 0
         try {
-            while (client.bufferedMs < targetMs && !client.endOfStream) {
+            if (o.has("--paced")) {
+                // A player: the playhead advances with the wall clock; a request is made when less
+                // than 20 s are buffered ahead of it. Underruns are the time the buffer ran dry.
+                var underrunMs = 0L
+                var last = System.currentTimeMillis()
+                while (!client.endOfStream) {
+                    val now = System.currentTimeMillis()
+                    val playhead = now - started
+                    if (playhead >= targetMs) break
+                    val ahead = client.bufferedMs - playhead
+                    if (ahead <= 0 && playhead > 3000) underrunMs += now - last
+                    last = now
+                    client.playheadMs = playhead
+                    if (ahead < 20_000) {
+                        if (requests++ >= 800) throw SabrException("Request limit reached", false)
+                        client.step()
+                    } else Thread.sleep(300)
+                }
+                println("  paced: playhead reached ${(System.currentTimeMillis() - started) / 1000}s, buffer dry for ${underrunMs} ms")
+            } else while (client.bufferedMs < targetMs && !client.endOfStream) {
                 if (System.currentTimeMillis() - started > 25 * 60_000L) throw SabrException("Wall-clock limit of 25 minutes reached", false)
                 if (requests++ >= 800) throw SabrException("Request limit reached", false)
                 client.step()
@@ -457,6 +477,7 @@ object Commands {
         }
         println("  stream protection statuses seen: ${statuses.groupingBy { it }.eachCount().toSortedMap()} (first at ${diag.firstStatusAtMs}) tokenGeneration=${diag.tokenGeneration} refreshes=${diag.refreshes}")
         val statusOk = statuses.isNotEmpty() && statuses.all { it == 1 }
+        // A paced run stops when the playhead reaches the target: the buffer is then about 20 s past it.
         val audioOk = a.contiguousMs >= targetMs
         val videoOk = v.contiguousMs >= targetMs
         val noEnforcement = enforcementError == null && failure?.contains("enforcement") != true

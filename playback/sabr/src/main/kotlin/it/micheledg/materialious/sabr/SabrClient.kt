@@ -171,9 +171,17 @@ class SabrClient(
     private var stallCount = 0
     private var spsRejectCount = 0
     private var bandwidthBytesPerSec = 0.0
+    private var consecutive403 = 0
 
     var finished = false
         private set
+
+    /**
+     * Where the player is, when one is playing: requests then report the real position instead of
+     * the buffered edge a downloader reports, and the server sizes its answer to the readahead.
+     */
+    @Volatile
+    var playheadMs: Long? = null
 
     /** Media time buffered on every initialized track, in ms (the shorter of audio and video). */
     val bufferedMs: Long get() = buffered().let { if (it == Long.MAX_VALUE) 0 else it }
@@ -263,7 +271,7 @@ class SabrClient(
         val audio = config.audio
         val video = config.video
         val abr = ClientAbrState(
-            playerTimeMs = playerTimeMs,
+            playerTimeMs = playheadMs ?: playerTimeMs,
             elapsedWallTimeMs = elapsed,
             timeSinceLastSeekMs = elapsed,
             timeSinceLastActionMs = elapsed,
@@ -318,7 +326,10 @@ class SabrClient(
                 reloadPlayback(null)
                 throw SabrException("Streaming address expired; reloaded", true)
             }
+            // A refusal that repeats is not worth ten more requests: the signed address does not change.
+            if (r.code == 403) throw SabrException("Server returned 403", consecutive403++ < MAX_CONSECUTIVE_403)
             if (r.code !in 200..299) throw SabrException("Server returned ${r.code}", true)
+            consecutive403 = 0
             if (r.contentType?.substringBefore(';')?.trim() != "application/vnd.yt-ump") {
                 throw SabrException("Unexpected content type from server: ${r.contentType}", true)
             }
@@ -546,6 +557,7 @@ class SabrClient(
     }
 
     companion object {
+        const val MAX_CONSECUTIVE_403 = 2
         const val INITIAL_RETRY_BACKOFF_MS = 500L
         const val MAX_RETRY_BACKOFF_MS = 5_000L
     }
