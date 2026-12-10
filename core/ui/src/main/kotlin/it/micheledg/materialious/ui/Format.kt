@@ -1,0 +1,107 @@
+package it.micheledg.materialious.ui
+
+import android.text.format.DateUtils
+import it.micheledg.materialious.data.PlaylistItem
+import it.micheledg.materialious.data.PlaylistVideo
+import it.micheledg.materialious.data.Thumbs
+import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.network.BackendException
+import java.io.IOException
+import java.util.Locale
+
+/** What a video card shows, already resolved: addresses absolute, the length and the date formatted. */
+data class VideoCardModel(
+    val videoId: String,
+    val title: String,
+    val channel: String,
+    val channelId: String,
+    val thumbnailUrl: String?,
+    val avatarUrl: String?,
+    /** `1:05` or `1:02:03`; null for a live stream or an upcoming premiere. */
+    val duration: String?,
+    val views: Long?,
+    /** Invidious's own text (`4.1M views`) when the count is missing. */
+    val viewsText: String,
+    /** "3 days ago" in the language Invidious was asked for; empty only when the list carries no date at all. */
+    val published: String,
+    val live: Boolean,
+    val upcoming: Boolean,
+    val short: Boolean,
+    val ref: VideoRef,
+) {
+    companion object {
+        fun from(video: VideoItem, instance: String, now: Long = System.currentTimeMillis()): VideoCardModel {
+            val live = video.liveNow
+            val upcoming = video.isUpcoming && !live
+            return VideoCardModel(
+                videoId = video.videoId,
+                title = video.title,
+                channel = video.author,
+                channelId = video.authorId,
+                thumbnailUrl = Thumbs.best(video.videoThumbnails, instance),
+                avatarUrl = Thumbs.avatar(video.authorThumbnails, instance),
+                duration = if (live || upcoming || video.lengthSeconds <= 0) null else clock(video.lengthSeconds),
+                views = video.viewCount?.takeIf { !upcoming && it > 0 },
+                viewsText = if (video.viewCount == null || video.viewCount == 0L) video.viewCountText else "",
+                published = if (live) "" else publishedLabel(video.publishedText, video.published, now),
+                live = live,
+                upcoming = upcoming,
+                short = video.isShort,
+                ref = VideoRef.of(video, instance),
+            )
+        }
+
+        fun from(video: PlaylistVideo, instance: String): VideoCardModel = VideoCardModel(
+            videoId = video.videoId, title = video.title, channel = video.author, channelId = video.authorId,
+            thumbnailUrl = Thumbs.best(video.videoThumbnails, instance), avatarUrl = null,
+            duration = video.lengthSeconds.takeIf { it > 0 }?.let(::clock), views = video.viewCount?.takeIf { it > 0 }, viewsText = "",
+            published = "", live = false, upcoming = false, short = false,
+            ref = VideoRef(video.videoId, video.title, video.author, video.authorId, Thumbs.best(video.videoThumbnails, instance).orEmpty(), video.lengthSeconds, video.viewCount),
+        )
+
+        /** Invidious's text when it has one (it follows the `hl` the app asked for), else computed from the epoch. */
+        fun publishedLabel(text: String, epochSeconds: Long, now: Long): String = when {
+            text.isNotBlank() -> text
+            epochSeconds > 0 -> DateUtils.getRelativeTimeSpanString(epochSeconds * 1000, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+            else -> ""
+        }
+
+        fun clock(seconds: Int): String {
+            val h = seconds / 3600
+            val m = seconds % 3600 / 60
+            val s = seconds % 60
+            return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+        }
+    }
+}
+
+/** 999, 1.2K, 12K, 3.4M: one decimal below 10 of a unit, none above. */
+fun compactCount(n: Long, locale: Locale = Locale.getDefault()): String {
+    val (value, suffix) = when {
+        n >= 1_000_000_000 -> n / 1e9 to "B"
+        n >= 1_000_000 -> n / 1e6 to "M"
+        n >= 1_000 -> n / 1e3 to "K"
+        else -> return n.toString()
+    }
+    return if (value < 10) String.format(locale, "%.1f%s", value, suffix) else String.format(locale, "%d%s", value.toLong(), suffix)
+}
+
+/** What a playlist row shows. */
+data class PlaylistRowModel(val playlistId: String, val title: String, val author: String, val videoCount: Int, val thumbnailUrl: String?) {
+    companion object {
+        fun from(p: PlaylistItem, instance: String) = PlaylistRowModel(
+            p.playlistId, p.title, p.author, p.videoCount, p.playlistThumbnail.takeIf { it.isNotBlank() }?.let { Thumbs.absolute(it, instance) },
+        )
+    }
+}
+
+enum class ProblemKind { Unauthorized, Network, Generic }
+
+/** The kind of failure a list shows: a refused session, a network problem, or anything else. */
+fun problemOf(error: Throwable): ProblemKind = when {
+    error is BackendException && (error.code == 401 || error.code == 403) -> ProblemKind.Unauthorized
+    error is BackendException -> ProblemKind.Generic
+    error is IOException -> ProblemKind.Network
+    else -> ProblemKind.Generic
+}

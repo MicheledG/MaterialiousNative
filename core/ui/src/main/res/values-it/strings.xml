@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_video">Apri %1$s</string>
+    <string name="views_count">%1$s visualizzazioni</string>
+    <string name="live_now">Diretta</string>
+    <string name="upcoming">In arrivo</string>
+    <string name="premieres_at">Anteprima %1$s</string>
+    <string name="short_label">Short</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="add_to_playlist">Aggiungi a una playlist</string>
+    <string name="share">Condividi</string>
+    <string name="go_to_channel">Vai al canale</string>
+    <string name="retry">Riprova</string>
+    <string name="error_network">Impossibile caricare. Controlla la connessione.</string>
+    <string name="error_unauthorized">Accedi di nuovo per caricare.</string>
+    <string name="error_generic">Qualcosa è andato storto.</string>
+    <string name="nothing_here">Niente qui</string>
+    <string name="subscribers_count">%1$s iscritti</string>
+    <plurals name="videos_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d video</item>
+    </plurals>
+    <string name="back">Indietro</string>
+    <string name="channel_avatar">Immagine del canale</string>
+</resources>
