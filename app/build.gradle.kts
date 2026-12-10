@@ -20,7 +20,7 @@ android {
     buildTypes {
         debug {
             // A separate app next to a future release build.
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = providers.gradleProperty("idSuffix").getOrElse(".debug")
         }
         release {
             // Left unsigned on purpose: bin/sign-release.sh signs the output with the release key,
