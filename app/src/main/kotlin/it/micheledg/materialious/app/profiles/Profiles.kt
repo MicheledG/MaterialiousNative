@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-const val DEFAULT_SERVER = "https://yt.miro.micheledg.it"
-
 @Serializable
 class PinRecord(val salt: String, val hash: String, val iterations: Int)
 

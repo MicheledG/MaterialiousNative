@@ -14,12 +14,12 @@ import it.micheledg.materialious.network.Thumbnail
 
 /** Fictional people and videos only. */
 object Samples {
-    val michele = Profile("p1", "Michele", "michele", "https://yt.miro.micheledg.it", 0)
-    val ro = Profile("p2", "Ro", "ro", "https://yt.miro.micheledg.it", 0)
-    val tablet = Profile("p3", "Living room", "family", "https://yt.miro.micheledg.it", 0, pin = it.micheledg.materialious.app.profiles.PinRecord("", "", 1))
-    val profiles = listOf(michele, ro, tablet)
+    val alice = Profile("p1", "Alice", "alice", "https://yt.example.org", 0)
+    val bob = Profile("p2", "Bob", "bob", "https://yt.example.org", 0)
+    val tablet = Profile("p3", "Living room", "family", "https://yt.example.org", 0, pin = it.micheledg.materialious.app.profiles.PinRecord("", "", 1))
+    val profiles = listOf(alice, bob, tablet)
 
-    val settings = SyncedSettings(invidiousLink = InvidiousLink("michele", "SID=x", "https://yt.miro.micheledg.it"))
+    val settings = SyncedSettings(invidiousLink = InvidiousLink("alice", "SID=x", "https://yt.example.org"))
 
     private val titles = listOf(
         "Restoring a 1970s synthesizer from a flea market" to "Workshop Notes",
@@ -31,7 +31,7 @@ object Samples {
     )
     private val palette = listOf(0xFF6750A4, 0xFF006A6A, 0xFF8C4A00, 0xFF2E6B3A, 0xFF9C2C5C, 0xFF305F9E)
 
-    fun url(i: Int) = "https://yt.miro.micheledg.it/vi/sample$i/mqdefault.jpg"
+    fun url(i: Int) = "https://yt.example.org/vi/sample$i/mqdefault.jpg"
 
     val videos = titles.mapIndexed { i, (t, a) ->
         FeedVideo(

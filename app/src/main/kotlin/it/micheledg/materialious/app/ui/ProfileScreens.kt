@@ -47,7 +47,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.AddProblem
-import it.micheledg.materialious.app.profiles.DEFAULT_SERVER
 import it.micheledg.materialious.app.profiles.Profile
 
 /** A profile's initial in a circle: the stock Surface and Text, there is no avatar component. */
@@ -130,7 +129,7 @@ fun PinScreen(profile: Profile, message: String?, onSubmit: (String) -> Unit, on
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddServerScreen(busy: Boolean, problem: AddProblem?, first: Boolean, onConnect: (String) -> Unit, onCancel: () -> Unit, initial: String = DEFAULT_SERVER) {
+fun AddServerScreen(busy: Boolean, problem: AddProblem?, first: Boolean, onConnect: (String) -> Unit, onCancel: () -> Unit, initial: String = "") {
     var address by rememberSaveable { mutableStateOf(initial) }
     Scaffold(
         topBar = {
@@ -147,6 +146,7 @@ fun AddServerScreen(busy: Boolean, problem: AddProblem?, first: Boolean, onConne
                 value = address,
                 onValueChange = { address = it },
                 label = { Text(stringResource(R.string.server)) },
+                placeholder = { Text("https://example.com") },
                 singleLine = true,
                 isError = problem != null,
                 supportingText = problem?.let { { Text(stringResource(it.message())) } },

@@ -18,7 +18,7 @@ Owner feedback from the first install of the release APK on 2026-12-10, in prior
 
 ## Feed and shell
 8. [x] **Feed.** The top app bar should not say "Subscriptions" as a page title the way it does now. Follow YouTube: the logo (Materialious mark) plus search and avatar actions; the tab label is in the navigation bar.
-9. [x] Rebase and finish **M2**: search, channel, playlists, history and watch page, with dates on cards and related videos paged. It was stopped mid-work in `/home/michele/projects/Materialious-wt-native-m2`; resume from its uncommitted state.
+9. [x] Rebase and finish **M2**: search, channel, playlists, history and watch page, with dates on cards and related videos paged.
 10. [x] **M4.** Settings, ported natively with stock Material components and per profile: everything the web settings have that applies to Android (player, captions and caption rules, SponsorBlock, DeArrow, RYD, filters, account, profiles, quick connect approve, export/import).
 
 ## Process

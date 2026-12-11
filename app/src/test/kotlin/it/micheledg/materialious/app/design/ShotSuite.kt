@@ -33,9 +33,9 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun addServer() = shot("add-server") { AddServerScreen(busy = false, problem = null, first = true, onConnect = {}, onCancel = {}) }
 
-    @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoSignIn, first = false, onConnect = {}, onCancel = {}) }
+    @Test fun addServerProblem() = shot("add-server-problem") { AddServerScreen(busy = false, problem = AddProblem.NoSignIn, first = false, onConnect = {}, onCancel = {}, initial = "https://yt.example.org") }
 
-    private val server = "https://yt.miro.micheledg.it"
+    private val server = "https://yt.example.org"
     @androidx.compose.runtime.Composable private fun signIn(state: AddState) = SignInScreen(state, {}, {}, {}, { _, _ -> }, {})
 
     @Test fun signInCode() = shot("sign-in-code") { signIn(AddState.Code(server, "K7M2Q9XA", 0, canUsePassword = true)) }
@@ -52,25 +52,25 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun feed() = shot("feed") {
         TabSuite(Tab.Home, onSelect = {}) {
-            TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
         }
     }
 
     @Test fun feedNotLinked() = shot("feed-not-linked") {
         TabSuite(Tab.Home, onSelect = {}) {
-            TabScreen(Tab.Home, Samples.michele, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
         }
     }
 
     @Test fun avatarMenu() = shot("avatar-menu", screen = true) {
         TabSuite(Tab.Home, onSelect = {}) {
-            TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
         }
     }
 
     @Test fun you() = shot("you") {
         TabSuite(Tab.You, onSelect = {}) {
-            TabScreen(Tab.You, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+            TabScreen(Tab.You, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
         }
     }
 

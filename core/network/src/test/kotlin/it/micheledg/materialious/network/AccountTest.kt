@@ -22,14 +22,14 @@ class AccountTest {
     fun `settings map from decrypted keyValue text and unset keys keep defaults`() {
         val s = SyncedSettings.fromRaw(
             mapOf(
-                "authToken" to """{"username":"michele","token":"SID=abc","instance":"https://yt.example.org"}""",
+                "authToken" to """{"username":"alice","token":"SID=abc","instance":"https://yt.example.org"}""",
                 "invidiousInstance" to "https://other.example.org/",
                 "darkMode" to "true",
                 "hideShorts" to "true",
                 "region" to null,
             ),
         )
-        assertEquals(InvidiousLink("michele", "SID=abc", "https://yt.example.org"), s.invidiousLink)
+        assertEquals(InvidiousLink("alice", "SID=abc", "https://yt.example.org"), s.invidiousLink)
         assertEquals("https://yt.example.org", s.feedInstance)
         assertEquals(true, s.darkMode)
         assertTrue(s.hideShorts)

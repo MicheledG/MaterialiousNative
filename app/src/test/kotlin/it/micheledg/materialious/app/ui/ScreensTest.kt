@@ -31,8 +31,8 @@ class ScreensTest {
     fun `the picker lists every profile and reports the one tapped`() {
         var picked: String? = null
         compose.setContent { MaterialiousTheme(dynamic = false) { ProfilePickerScreen(Samples.profiles, { picked = it.id }, {}) } }
-        compose.onNodeWithText("Michele").assertExists()
-        compose.onNodeWithText("Ro").performClick()
+        compose.onNodeWithText("Alice").assertExists()
+        compose.onNodeWithText("Bob").performClick()
         assertEquals("p2", picked)
     }
 
@@ -40,12 +40,12 @@ class ScreensTest {
     fun `the avatar menu lists the profiles and switches with one tap`() {
         var switched: String? = null
         compose.setContent {
-            MaterialiousTheme(dynamic = false) { AvatarMenu(Samples.michele, Samples.profiles, ShellActions(onSwitchProfile = { switched = it.id })) }
+            MaterialiousTheme(dynamic = false) { AvatarMenu(Samples.alice, Samples.profiles, ShellActions(onSwitchProfile = { switched = it.id })) }
         }
-        compose.onNodeWithText("Ro").assertDoesNotExist()
+        compose.onNodeWithText("Bob").assertDoesNotExist()
         compose.onNodeWithContentDescription("Profile menu").assertDoesNotExist()
-        compose.onNodeWithText("M").performClick()
-        compose.onNodeWithText("Ro").performClick()
+        compose.onNodeWithText("A").performClick()
+        compose.onNodeWithText("Bob").performClick()
         assertEquals("p2", switched)
     }
 
@@ -67,7 +67,7 @@ class ScreensTest {
         var opened: String? = null
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
+                TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
             }
         }
         compose.onNodeWithContentDescription("Open ${Samples.videos[1].title}").performClick()
@@ -78,7 +78,7 @@ class ScreensTest {
     fun `a feed chip keeps only what it names`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+                TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
             }
         }
         compose.onNodeWithText(Samples.videos[1].title).assertExists()
@@ -93,7 +93,7 @@ class ScreensTest {
     fun `an account with no Invidious link says so and offers no retry`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Home, Samples.michele, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
+                TabScreen(Tab.Home, Samples.alice, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
             }
         }
         compose.onNodeWithText("No Invidious account is linked to this profile").assertExists()
@@ -117,12 +117,12 @@ class ScreensTest {
         val went = mutableListOf<String>()
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                YouScreen(Samples.michele, Samples.profiles, null, ShellActions(onOpenPlaylists = { went += "playlists" }, onOpenSettings = { went += "settings" }))
+                YouScreen(Samples.alice, Samples.profiles, null, ShellActions(onOpenPlaylists = { went += "playlists" }, onOpenSettings = { went += "settings" }))
             }
         }
         compose.onNodeWithText("Playlists").performClick()
         compose.onNodeWithText("Settings").performClick()
         assertEquals(listOf("playlists", "settings"), went)
-        compose.onNodeWithText("Ro").assertExists()
+        compose.onNodeWithText("Bob").assertExists()
     }
 }
