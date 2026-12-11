@@ -11,6 +11,7 @@ private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
 private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
 
 val PlayerResponse.title: String? get() = raw.obj("videoDetails")?.str("title")
+val PlayerResponse.author: String? get() = raw.obj("videoDetails")?.str("author")
 val PlayerResponse.shortDescription: String? get() = raw.obj("videoDetails")?.str("shortDescription")
 val PlayerResponse.isPostLive: Boolean get() = raw.obj("videoDetails")?.str("isPostLiveDvr") == "true"
 val PlayerResponse.hlsManifestUrl: String? get() = raw.obj("streamingData")?.str("hlsManifestUrl")

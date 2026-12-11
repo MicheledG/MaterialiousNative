@@ -102,15 +102,15 @@ fun SettingsSheetContent(
                     headlineContent = {
                         Text(
                             when (page) {
-                                SettingsPage.QUALITY -> "Quality"
-                                SettingsPage.SPEED -> "Playback speed"
-                                else -> "Captions"
+                                SettingsPage.QUALITY -> stringResource(R.string.quality)
+                                SettingsPage.SPEED -> stringResource(R.string.playback_speed)
+                                else -> stringResource(R.string.captions)
                             },
                             style = MaterialTheme.typography.titleMedium,
                         )
                     },
                     leadingContent = {
-                        IconButton(onClick = { page = SettingsPage.MAIN }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                        IconButton(onClick = { page = SettingsPage.MAIN }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     },
                 )
             }
@@ -118,7 +118,7 @@ fun SettingsSheetContent(
                 SettingsPage.MAIN -> {
                     if (state.heights.isNotEmpty()) {
                         ListItem(
-                            headlineContent = { Text("Quality") },
+                            headlineContent = { Text(stringResource(R.string.quality)) },
                             supportingContent = {
                                 Text(if (state.selectedHeight == null) "Auto (${state.playingHeight ?: "-"}p)" else "${state.selectedHeight}p")
                             },
@@ -127,15 +127,15 @@ fun SettingsSheetContent(
                         )
                     }
                     ListItem(
-                        headlineContent = { Text("Playback speed") },
+                        headlineContent = { Text(stringResource(R.string.playback_speed)) },
                         supportingContent = { Text(formatSpeed(speed)) },
                         leadingContent = { Icon(Icons.Filled.Speed, contentDescription = null) },
                         modifier = Modifier.clickable { page = SettingsPage.SPEED },
                     )
                     if (state.captionTracks.isNotEmpty()) {
                         ListItem(
-                            headlineContent = { Text("Captions") },
-                            supportingContent = { Text(state.activeCaption?.let(::captionLabel) ?: "Off") },
+                            headlineContent = { Text(stringResource(R.string.captions)) },
+                            supportingContent = { Text(state.activeCaption?.let(::captionLabel) ?: stringResource(R.string.off)) },
                             leadingContent = { Icon(Icons.Filled.ClosedCaption, contentDescription = null) },
                             modifier = Modifier.clickable { page = SettingsPage.CAPTIONS },
                         )
@@ -149,12 +149,12 @@ fun SettingsSheetContent(
                     }
                 }
                 SettingsPage.QUALITY -> {
-                    RadioRow("Auto", state.selectedHeight == null) { onQuality(null); onDismiss() }
+                    RadioRow(stringResource(R.string.auto), state.selectedHeight == null) { onQuality(null); onDismiss() }
                     for (h in state.heights) RadioRow("${h}p", state.selectedHeight == h) { onQuality(h); onDismiss() }
                 }
                 SettingsPage.SPEED -> for (s in SPEEDS) RadioRow(formatSpeed(s), s == speed) { onSpeed(s); onDismiss() }
                 SettingsPage.CAPTIONS -> {
-                    RadioRow("Off", !state.captionsOn) { onCaptionsOff(); onDismiss() }
+                    RadioRow(stringResource(R.string.off), !state.captionsOn) { onCaptionsOff(); onDismiss() }
                     for (t in captionTracksSorted(state)) RadioRow(captionLabel(t), state.captionsOn && state.activeCaption?.baseUrl == t.baseUrl) {
                         onCaptionTrack(t)
                         onDismiss()

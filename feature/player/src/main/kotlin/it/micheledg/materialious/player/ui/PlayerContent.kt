@@ -81,7 +81,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -92,7 +91,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import it.micheledg.materialious.player.Phase
@@ -198,8 +196,10 @@ fun PlayerContent(
     LaunchedEffect(fullscreen) { if (!fullscreen) fillFrame = false }
     val filled = fillFrame && fullscreen
 
+    val videoPlayerLabel = stringResource(R.string.video_player)
+    val loadingLabel = stringResource(R.string.loading)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Box(modifier = modifier.background(Color.Black).onSizeChanged { containerAspect = if (it.height > 0) it.width.toFloat() / it.height else 0f }.semantics { contentDescription = "Video player" }) {
+        Box(modifier = modifier.background(Color.Black).onSizeChanged { containerAspect = if (it.height > 0) it.width.toFloat() / it.height else 0f }.semantics { contentDescription = videoPlayerLabel }) {
             // Fit keeps the video's own shape and letterboxes the rest; pinching out in full screen fills
             // the frame (cropping the edges), pinching in fits again.
             val presentation = rememberPresentationState(player)
@@ -303,7 +303,7 @@ fun PlayerContent(
             when {
                 state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
                 state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY) ->
-                    CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = "Loading" })
+                    CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
             }
 
             if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
@@ -405,7 +405,7 @@ private fun UpNext(onNext: () -> Unit, onCancel: () -> Unit, modifier: Modifier)
 }
 
 @Composable
-private fun Badge(text: String, modifier: Modifier) {
+internal fun Badge(text: String, modifier: Modifier) {
     Surface(color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White, shape = MaterialTheme.shapes.large, modifier = modifier) {
         Text(text, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.titleMedium)
     }
@@ -415,19 +415,19 @@ private fun Badge(text: String, modifier: Modifier) {
 private fun ErrorPanel(failure: PlayerFailure?, actions: PlayerActions, modifier: Modifier) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(failureTitle(failure), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(failureTitle(failure)), style = MaterialTheme.typography.titleMedium)
             failure?.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
-            if (failure == null || failure.retryable) Button(onClick = actions.onRetry) { Text("Try again") }
+            if (failure == null || failure.retryable) Button(onClick = actions.onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }
 }
 
-internal fun failureTitle(failure: PlayerFailure?): String = when (failure?.kind) {
-    PlayerFailure.Kind.BOT_CHECK -> "YouTube is checking this connection"
-    PlayerFailure.Kind.UNAVAILABLE -> "This video can't be played"
-    PlayerFailure.Kind.SIGN_IN -> "Sign in again to play videos"
-    PlayerFailure.Kind.NETWORK -> "Can't reach the server"
-    else -> "Playback failed"
+internal fun failureTitle(failure: PlayerFailure?): Int = when (failure?.kind) {
+    PlayerFailure.Kind.BOT_CHECK -> R.string.failure_bot
+    PlayerFailure.Kind.UNAVAILABLE -> R.string.failure_unavailable
+    PlayerFailure.Kind.SIGN_IN -> R.string.failure_sign_in
+    PlayerFailure.Kind.NETWORK -> R.string.failure_network
+    else -> R.string.failure_other
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -456,7 +456,7 @@ private fun Controls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             actions.onBack?.let { back ->
-                IconButton(onClick = { onTouched(); back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                IconButton(onClick = { onTouched(); back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
             }
             Text(
                 state.title.orEmpty(),
@@ -469,14 +469,14 @@ private fun Controls(
                 IconButton(onClick = { onTouched(); actions.onCaptionsOn(!state.captionsOn) }) {
                     Icon(
                         if (state.captionsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff,
-                        contentDescription = if (state.captionsOn) "Turn captions off" else "Turn captions on",
+                        contentDescription = if (state.captionsOn) stringResource(R.string.captions_turn_off) else stringResource(R.string.captions_turn_on),
                     )
                 }
             }
             actions.onPictureInPicture?.let { pip ->
-                IconButton(onClick = { onTouched(); pip() }) { Icon(Icons.Filled.PictureInPictureAlt, contentDescription = "Picture in picture") }
+                IconButton(onClick = { onTouched(); pip() }) { Icon(Icons.Filled.PictureInPictureAlt, contentDescription = stringResource(R.string.picture_in_picture)) }
             }
-            IconButton(onClick = { onTouched(); onShowSettings() }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
+            IconButton(onClick = { onTouched(); onShowSettings() }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings)) }
         }
 
         // Centre transport.
@@ -489,11 +489,11 @@ private fun Controls(
         } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
-                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous chapter")
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
                 }
             }
             IconButton(onClick = { onTouched(); player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
-                Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds")
+                Icon(Icons.Filled.Replay10, contentDescription = stringResource(R.string.back_10))
             }
             IconButton(
                 onClick = {
@@ -514,19 +514,19 @@ private fun Controls(
                         else -> Icons.Filled.PlayArrow
                     },
                     contentDescription = when {
-                        snapshot.ended -> "Replay"
-                        snapshot.playWhenReady -> "Pause"
-                        else -> "Play"
+                        snapshot.ended -> stringResource(R.string.replay)
+                        snapshot.playWhenReady -> stringResource(R.string.pause)
+                        else -> stringResource(R.string.play)
                     },
                     modifier = Modifier.size(40.dp),
                 )
             }
             IconButton(onClick = { onTouched(); player.seekTo(player.currentPosition + 10_000) }) {
-                Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds")
+                Icon(Icons.Filled.Forward10, contentDescription = stringResource(R.string.forward_10))
             }
             if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.next(snapshot.positionMs)?.let(player::seekTo) }, enabled = chapters.next(snapshot.positionMs) != null) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = "Next chapter")
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_chapter))
                 }
             }
         }
@@ -547,7 +547,7 @@ private fun Controls(
                 }
                 actions.onFullscreen?.let { toggle ->
                     IconButton(onClick = { onTouched(); toggle() }, modifier = Modifier.size(40.dp)) {
-                        Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, contentDescription = if (fullscreen) "Exit full screen" else "Full screen")
+                        Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, contentDescription = if (fullscreen) stringResource(R.string.fullscreen_exit) else stringResource(R.string.fullscreen))
                     }
                 }
             }
@@ -558,7 +558,7 @@ private fun Controls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(chapter.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Show chapters", modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.show_chapters), modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -570,6 +570,7 @@ private fun Controls(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, onTouched: () -> Unit, onScrub: (Long?) -> Unit) {
+    val seekBarLabel = stringResource(R.string.seek_bar)
     val duration = (snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs).coerceAtLeast(1)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -584,7 +585,7 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
             player.seekTo((dragValue * duration).toLong())
         },
         enabled = duration > 1,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Seek bar" },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekBarLabel },
         track = { sliderState: SliderState ->
             Box(
                 Modifier.drawWithContent {

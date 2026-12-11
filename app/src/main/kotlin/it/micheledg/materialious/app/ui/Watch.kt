@@ -46,6 +46,7 @@ fun playerEnvironment(
     onProgress: ((videoId: String, positionMs: Long, durationMs: Long) -> Unit)? = null,
     local: LocalValues = LocalValues(),
     onEnded: (() -> Unit)? = null,
+    artwork: ((String) -> String?)? = null,
 ): PlayerEnvironment {
     val base = FormatPreferences(
         maxHeight = settings.defaultQuality ?: 720,
@@ -56,7 +57,7 @@ fun playerEnvironment(
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
     val env = PlayerEnvironment(
         backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
-        prefs = playerPrefs(settings, local), onEnded = onEnded,
+        prefs = playerPrefs(settings, local), onEnded = onEnded, artwork = artwork,
     )
     return if (files == null) env else debugReplay(env, files)
 }
@@ -92,6 +93,7 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
+            artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
                 scope.coroutines.launch {

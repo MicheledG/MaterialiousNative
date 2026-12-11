@@ -56,6 +56,8 @@ class LoadedVideo(
     val scrubbedResponse: String,
     /** The live load's answer, for debug builds that replay it instead of spending another load; null when this was a replay. */
     val replay: ReplayedPlayer? = null,
+    /** The channel's name, for the media notification. */
+    val author: String? = null,
 )
 
 /** A `/player` answer saved by an earlier load, for debug runs that must not spend a video load. */
@@ -133,7 +135,7 @@ class VideoLoader(
             log("no SABR formats; playing the ${manifest.kind} manifest")
             return LoadedVideo(
                 videoId, response.title, (response.lengthSeconds ?: 0) * 1000, response.isLive, response.shortDescription,
-                captionTracks, spoken, manifest, throughput, Scrub.response(response), toReplay,
+                captionTracks, spoken, manifest, throughput, Scrub.response(response), toReplay, response.author,
             )
         }
 
@@ -192,7 +194,7 @@ class VideoLoader(
         val session = SabrSession(config, transport, tokens, reloader, startPositionMs = startPositionMs, listener = listener, log = log)
         return LoadedVideo(
             videoId, response.title, durationMs, response.isLive, response.shortDescription, captionTracks, spoken,
-            Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response), toReplay,
+            Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response), toReplay, response.author,
         )
     }
 
