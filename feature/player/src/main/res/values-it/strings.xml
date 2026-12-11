@@ -48,4 +48,6 @@
     <string name="captions">Sottotitoli</string>
     <string name="off">No</string>
     <string name="auto">Auto</string>
+    <string name="close">Chiudi</string>
+    <string name="expand_player">Apri il lettore</string>
 </resources>

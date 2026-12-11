@@ -83,7 +83,7 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
 }
 
 @Composable
-fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0) {
+fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0, stopOnLeave: () -> Boolean = { true }) {
     val files = LocalContext.current.filesDir
     // The reference the history records progress against: known once the details arrive.
     val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
@@ -111,7 +111,7 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     }
     val start = resume
     if (start == null) { Box(Modifier.fillMaxSize()); return }
-    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
+    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, stopOnLeave = stopOnLeave, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known)
     }
 }

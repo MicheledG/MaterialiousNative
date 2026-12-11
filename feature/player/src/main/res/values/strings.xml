@@ -48,4 +48,6 @@
     <string name="captions">Captions</string>
     <string name="off">Off</string>
     <string name="auto">Auto</string>
+    <string name="close">Close</string>
+    <string name="expand_player">Open player</string>
 </resources>

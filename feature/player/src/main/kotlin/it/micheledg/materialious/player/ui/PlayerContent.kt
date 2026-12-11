@@ -248,7 +248,10 @@ fun PlayerContent(
                                 val limit = SWIPE_DP.dp.toPx()
                                 if (!pinch[0]) {
                                     if (travel < -limit) actions.onEnterFullscreen?.takeIf { !fullscreen }?.invoke()
-                                    else if (travel > limit) actions.onExitFullscreen?.takeIf { fullscreen }?.invoke()
+                                    else if (travel > limit) {
+                                        // Down leaves full screen; from the inline player it minimises (the host's back).
+                                        if (fullscreen) actions.onExitFullscreen?.invoke() else actions.onBack?.invoke()
+                                    }
                                 }
                                 pinch[0] = false
                             },
@@ -302,7 +305,7 @@ fun PlayerContent(
 
             when {
                 state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
-                state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY) ->
+                (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && state.phase == Phase.READY && !inPictureInPicture) ->
                     CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
             }
 
@@ -444,6 +447,7 @@ private fun Controls(
     scrubMs: Long?,
     onScrub: (Long?) -> Unit,
 ) {
+    val loadingLabel = stringResource(R.string.loading)
     val chapters = state.chapters
     val scrim = Color.Black.copy(alpha = 0.45f)
     // Text over the video grows with the system font only up to 1.3x; the video area cannot grow with it.
@@ -495,7 +499,9 @@ private fun Controls(
             IconButton(onClick = { onTouched(); player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
                 Icon(Icons.Filled.Replay10, contentDescription = stringResource(R.string.back_10))
             }
-            IconButton(
+            if (snapshot.isBuffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.semantics { contentDescription = loadingLabel })
+            } else IconButton(
                 onClick = {
                     onTouched()
                     when {

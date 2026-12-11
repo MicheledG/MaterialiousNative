@@ -75,6 +75,8 @@ fun PlayerScreen(
     onBack: (() -> Unit)? = null,
     /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
     onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
+    /** Asked when the screen is left: false keeps the video playing (it was minimised). */
+    stopOnLeave: () -> Boolean = { true },
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -124,7 +126,11 @@ fun PlayerScreen(
     DisposableEffect(controller) {
         onDispose {
             // A rotation or a picture in picture resize recomposes; only leaving the screen stops the video.
-            if (activity?.isChangingConfigurations != true && activity?.isInPictureInPictureMode != true) controller.stop()
+            if (activity?.isChangingConfigurations != true && activity?.isInPictureInPictureMode != true) {
+                // A minimised player is not a picture in picture candidate until it is open again.
+                activity?.let { runCatching { it.setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build()) } }
+                if (stopOnLeave()) controller.stop()
+            }
         }
     }
 
@@ -235,7 +241,7 @@ internal fun categoryLabel(resources: android.content.res.Resources, category: S
 
 /** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
 @Composable
-private fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, pause: () -> Unit) {
+internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, pause: () -> Unit) {
     val owner = LocalLifecycleOwner.current
     val current by rememberUpdatedState(pause)
     DisposableEffect(owner, backgroundPlay, activity) {
