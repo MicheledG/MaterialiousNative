@@ -51,7 +51,7 @@ class DescriptionSheetTest {
         show(chaptered, seek = { sought = it })
         rule.onNodeWithText("Chapters · 4").assertExists()
         rule.onNodeWithText("Thanks for watching.", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("…more", substring = true).performClick()
+        rule.onNodeWithText("more", substring = true).performClick()
         rule.onNodeWithText("Thanks for watching.", substring = true).assertExists()
         rule.onNodeWithText("Modelling").performClick()
         assertEquals(310_000L, sought)
@@ -60,7 +60,7 @@ class DescriptionSheetTest {
     @Test fun aDescriptionWithoutChaptersShowsNoChapterRow() {
         show(Fixtures.video.copy(description = "Just words."))
         rule.onNodeWithText("Chapters", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("…more", substring = true).performClick()
+        rule.onNodeWithText("more", substring = true).performClick()
         rule.onNodeWithText("Just words.").assertExists()
     }
 

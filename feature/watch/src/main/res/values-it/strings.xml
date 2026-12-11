@@ -17,7 +17,7 @@
     <string name="related_title">Prossimi video</string>
     <string name="verified">Verificato</string>
     <string name="close">Chiudi</string>
-    <string name="more_ellipsis">…altro</string>
+    <string name="more_ellipsis">…\u2060altro</string>
     <string name="chapters_title">Capitoli · %1$d</string>
     <string name="replies_title">Risposte</string>
 </resources>
