@@ -70,6 +70,8 @@ class PlayerEnvironment(
     val onEnded: (() -> Unit)? = null,
     /** The address of a picture for the media notification and lock screen; null leaves it without. */
     val artwork: ((videoId: String) -> String?)? = null,
+    /** The sprite sheets of small frames for the seek preview (Invidious storyboards); null leaves the preview without a picture. */
+    val storyboards: (suspend (videoId: String) -> List<it.micheledg.materialious.network.Storyboard>)? = null,
     /** Ask the backend for plain stream addresses before opening a SABR session. */
     val plainFirst: Boolean = true,
     val log: (String) -> Unit = {},

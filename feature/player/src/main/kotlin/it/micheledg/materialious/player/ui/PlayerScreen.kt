@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,10 +56,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 
 /**
- * The player of a video: plays [videoId] through the app's one [PlaybackController], shows the
- * controls, goes to full screen in landscape, enters picture in picture, and keeps playing in the
- * background through the media session service. Leaving the composition (back) stops playback; the
- * app going to the background does not.
+ * The player of a video: plays [videoId] through the app's one [PlaybackController] in a [PlayerSheet], which is the full
+ * page and the minimised bar and everything between, goes to full screen in landscape, enters picture in picture, and keeps playing in the
+ * background through the media session service. The picture is one surface for the whole time the player is up: minimising
+ * and expanding move it, they never recreate it, so nothing reloads. Leaving the composition (the bar's close) stops playback;
+ * the app going to the background does not.
  *
  * The host activity must declare `android:supportsPictureInPicture="true"` and handle
  * `orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden` itself, so a rotation does
@@ -70,13 +72,14 @@ import kotlinx.coroutines.launch
 fun PlayerScreen(
     videoId: String,
     environment: PlayerEnvironment,
+    sheet: PlayerSheetState,
+    dock: SheetDock,
     modifier: Modifier = Modifier,
     startPositionMs: Long = 0,
-    onBack: (() -> Unit)? = null,
+    /** The bar was closed (button or swipe): the host removes the player, which stops the video. */
+    onClose: () -> Unit = {},
     /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
     onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
-    /** Asked when the screen is left: false keeps the video playing (it was minimised). */
-    stopOnLeave: () -> Boolean = { true },
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -84,9 +87,11 @@ fun PlayerScreen(
     val controller = remember { PlaybackController.get(context) }
     val state by controller.state.collectAsState()
     val captions by controller.captions.collectAsState()
+    val frames by controller.frames.collectAsState()
     val snapshot by rememberPlayerSnapshot(controller.player)
     val upNext by controller.upNext.collectAsState()
     val vertical = isVertical(snapshot.videoAspect)
+    val scope = rememberCoroutineScope()
 
     val prefs = environment.prefs
     LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
@@ -94,18 +99,28 @@ fun PlayerScreen(
     SkipNotices(controller, snackbar)
     LeaveBehaviour(prefs.backgroundPlay, activity) { controller.player.pause() }
 
+    // Resting open: the page the viewer watches on. Everything that belongs to watching (orientation, bars, wake lock,
+    // picture in picture) follows this, not the moving sheet, so a drag that is let go back does not flicker any of it.
+    val expanded by remember { derivedStateOf { sheet.position == PlayerPosition.Expanded } }
+    val settledOpen by remember { derivedStateOf { sheet.position == PlayerPosition.Expanded && sheet.progress >= 1f } }
+    // The countdown to the next video belongs to the page; with the bar nothing is there to cancel it.
+    LaunchedEffect(upNext, expanded) { if (upNext && !expanded) controller.cancelAutoplay() }
+
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val inPip = rememberPictureInPictureMode(activity)
+    PipDismissEffect(activity) { controller.pauseAndDropSession() }
     val policy = remember { FullscreenPolicy() }
     // The policy is plain state; this makes the screen read it again whenever it changes.
     var request by remember { mutableStateOf(policy.request) }
     fun sync() { request = policy.request }
-    val fullscreen = request.let { policy.isFullscreen(landscape) }
+    val fullscreen = request.let { policy.isFullscreen(landscape) } && expanded
 
     BackHandler(enabled = fullscreen && !inPip) {
         policy.back(landscape)
         sync()
     }
+    // Back on the open page shrinks it to the bar.
+    BackHandler(enabled = expanded && !fullscreen && !inPip) { scope.launch { sheet.minimize() } }
     OrientationFollows(request, activity)
     SensorToPolicy(policy, ::sync)
     LaunchedEffect(landscape) {
@@ -117,25 +132,24 @@ fun PlayerScreen(
 
     ImmersiveWhile(fullscreen || inPip, activity)
 
-    // The video ratio and auto-enter keep picture in picture seamless while something plays.
-    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = snapshot.isPlaying && prefs.pictureInPicture)) } }
+    // The video ratio and auto-enter keep picture in picture seamless while something plays; a minimised player is not a candidate.
+    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture, expanded) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = snapshot.isPlaying && prefs.pictureInPicture && expanded)) } }
     }
-    KeepScreenOn(snapshot.isPlaying)
+    KeepScreenOn(snapshot.isPlaying && expanded)
 
     DisposableEffect(controller) {
         onDispose {
-            // A rotation or a picture in picture resize recomposes; only leaving the screen stops the video.
+            // A rotation or a picture in picture resize recomposes; only the player going away stops the video.
             if (activity?.isChangingConfigurations != true && activity?.isInPictureInPictureMode != true) {
-                // A minimised player is not a picture in picture candidate until it is open again.
                 activity?.let { runCatching { it.setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build()) } }
-                if (stopOnLeave()) controller.stop()
+                controller.stop()
             }
         }
     }
 
     val videoAspect = snapshot.videoAspect
-    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime) {
+    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime, sheet) {
         PlayerActions(
             onQuality = controller::selectQuality,
             onCaptionsOn = controller::setCaptionsOn,
@@ -156,14 +170,24 @@ fun PlayerScreen(
             onUpNextCancel = controller::cancelAutoplay,
             onPictureInPicture = activity?.takeIf { prefs.pictureInPicture }?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(videoAspect, autoEnter = true)) } } },
             onRetry = controller::retry,
-            onBack = onBack,
+            onBack = { scope.launch { sheet.minimize() } },
             onShareAtTime = onShareAtTime,
         )
     }
 
-    DarkStatusBar(activity)
-    PlayerLayout(fullscreen = fullscreen, inPictureInPicture = inPip, modifier = modifier, videoAspect = snapshot.videoAspect, below = below) { videoModifier ->
-        Box(videoModifier) {
+    val bright by remember { derivedStateOf { sheet.progress > 0.5f } }
+    DarkStatusBar(activity, bright)
+    PlayerSheet(
+        state = sheet,
+        dock = dock,
+        videoAspect = snapshot.videoAspect,
+        full = fullscreen || inPip,
+        onClose = onClose,
+        modifier = modifier,
+        miniBar = { MiniPlayerBar(controller.player, state, onClose) },
+        below = below,
+    ) {
+        Box(Modifier.fillMaxSize()) {
             PlayerContent(
                 player = controller.player,
                 state = state,
@@ -173,9 +197,12 @@ fun PlayerScreen(
                 inPictureInPicture = inPip,
                 captionStyle = prefs.captionStyle,
                 upNext = upNext,
+                frames = frames,
+                interactive = settledOpen,
+                chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize(),
             )
-            if (!inPip) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+            if (!inPip && settledOpen) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -290,13 +317,13 @@ private fun KeepScreenOn(playing: Boolean) {
 
 /** The status bar sits over the black video: light icons while the player is on screen. */
 @Composable
-private fun DarkStatusBar(activity: Activity?) {
+private fun DarkStatusBar(activity: Activity?, active: Boolean) {
     val view = LocalView.current
-    DisposableEffect(activity) {
+    DisposableEffect(activity, active) {
         val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
-        onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
+        if (active) controller?.isAppearanceLightStatusBars = false
+        onDispose { if (active && before != null) controller.isAppearanceLightStatusBars = before }
     }
 }
 

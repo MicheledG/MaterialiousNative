@@ -69,6 +69,7 @@ class PlayerControlsTest {
         captions: CaptionTimeline? = null,
         actions: PlayerActions = PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}),
         visible: Boolean = true,
+        frames: it.micheledg.materialious.player.playback.FrameSource? = null,
     ) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -77,6 +78,7 @@ class PlayerControlsTest {
                     player, state, captions, actions,
                     modifier = Modifier.fillMaxWidth().height(225.dp),
                     controlsInitiallyVisible = visible,
+                    frames = frames,
                 )
             }
         }
@@ -396,6 +398,22 @@ class PlayerControlsTest {
         // Around 4:00 to 4:30 of ten minutes is inside "Layers" (3:00 to 6:40); the video itself is at 0:05.
         rule.onNodeWithText("Layers").assertIsDisplayed()
         rule.onNodeWithContentDescription("Seek bar").performTouchInput { up() }
+    }
+
+    @Test
+    fun `while the thumb is held the preview asks for the frame at that time and the buttons make room`() {
+        val asked = ArrayList<Long>()
+        val player = TestPlayer(positionMs = 5_000, playing = false)
+        show(player, frames = it.micheledg.materialious.player.playback.FrameSource { asked += it; null })
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Seek bar").performTouchInput { down(Offset(width * 0.4f, height / 2f)); moveTo(Offset(width * 0.45f, height / 2f)) }
+        settle(400)
+        // The preview names the time under the thumb, and the frame was asked for there (around 4:00 to 4:30 of ten minutes).
+        assertTrue("asked for a frame: $asked", asked.isNotEmpty() && asked.last() in 230_000L..280_000L)
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Seek bar").performTouchInput { up() }
+        settle(400)
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
     }
 
     @Test

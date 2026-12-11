@@ -1,0 +1,139 @@
+package it.micheledg.materialious.player.ui
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TestMonotonicFrameClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The settle rule of the sheet (two anchors, half way or a fling decides) and the geometry of every point between. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class PlayerSheetStateTest {
+    private fun sheet(initial: PlayerPosition = PlayerPosition.Expanded) =
+        PlayerSheetState(initial, positionalFraction = 0.5f, velocityThresholdPx = { 300f }).also { it.setDistance(1_000f) }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.drag(sheet: PlayerSheetState, by: Float, velocity: Float) {
+        withContext(TestMonotonicFrameClock(this)) {
+            sheet.draggable.dispatchRawDelta(by)
+            sheet.draggable.settle(velocity)
+        }
+    }
+
+    @Test
+    fun `progress is the share of the way from the bar to the page`() {
+        assertEquals(1f, sheetProgress(0f, 1_000f, expanded = true), 0f)
+        assertEquals(0.75f, sheetProgress(250f, 1_000f, expanded = true), 0.0001f)
+        assertEquals(0f, sheetProgress(1_000f, 1_000f, expanded = false), 0f)
+        // Before the anchors exist it is whole in the position it goes to; past the ends it is clamped.
+        assertEquals(1f, sheetProgress(Float.NaN, Float.NaN, expanded = true), 0f)
+        assertEquals(0f, sheetProgress(Float.NaN, Float.NaN, expanded = false), 0f)
+        assertEquals(0f, sheetProgress(1_500f, 1_000f, expanded = true), 0f)
+    }
+
+    @Test
+    fun `a release short of half way, without speed, goes back to the page`() = runTest {
+        val s = sheet()
+        drag(s, 400f, 0f)
+        assertEquals(PlayerPosition.Expanded, s.position)
+        assertEquals(1f, s.progress, 0f)
+    }
+
+    @Test
+    fun `a release past half way, without speed, settles on the bar`() = runTest {
+        val s = sheet()
+        drag(s, 600f, 0f)
+        assertEquals(PlayerPosition.Minimized, s.position)
+        assertEquals(0f, s.progress, 0f)
+    }
+
+    @Test
+    fun `a fast flick down from the top settles on the bar though it is short`() = runTest {
+        val s = sheet()
+        drag(s, 150f, 2_500f)
+        assertEquals(PlayerPosition.Minimized, s.position)
+    }
+
+    @Test
+    fun `a fast flick up from the bar opens the page though it is short`() = runTest {
+        val s = sheet(PlayerPosition.Minimized)
+        drag(s, -150f, -2_500f)
+        assertEquals(PlayerPosition.Expanded, s.position)
+    }
+
+    @Test
+    fun `a flick against the move wins over the position`() = runTest {
+        val s = sheet()
+        // Dragged 80 percent of the way down, then flicked up: back to the page.
+        drag(s, 800f, -2_500f)
+        assertEquals(PlayerPosition.Expanded, s.position)
+    }
+
+    @Test
+    fun `expand and minimize are animations to the anchors`() = runTest {
+        val s = sheet()
+        withContext(TestMonotonicFrameClock(this)) {
+            s.minimize()
+            assertEquals(PlayerPosition.Minimized, s.position)
+            s.expand()
+            assertEquals(PlayerPosition.Expanded, s.position)
+        }
+    }
+
+    private val window = Size(1_200f, 2_400f)
+    private val dock = SheetDock(0f, 1_200f, 2_400f)
+    private val miniVideo = Size(336f, 189f)
+
+    private fun geometry(p: Float, full: Boolean = false) = sheetGeometry(p, window, dock, 201f, miniVideo, statusTop = 72f, expandedVideoHeight = 675f, full = full)
+
+    @Test
+    fun `expanded the sheet is the window and the video is the full width box under the status bar`() {
+        val g = geometry(1f)
+        assertEquals(Rect(0f, 0f, 1_200f, 2_400f), g.sheet)
+        assertEquals(Rect(0f, 0f, 1_200f, 747f), g.black)
+        assertEquals(72f, g.videoTop, 0f)
+    }
+
+    @Test
+    fun `minimised the sheet is the bar on the dock and the video is its thumbnail`() {
+        val g = geometry(0f)
+        assertEquals(Rect(0f, 2_199f, 1_200f, 2_400f), g.sheet)
+        assertEquals(Rect(0f, 2_199f, 336f, 2_388f), g.black)
+        assertEquals(2_199f, g.videoTop, 0f)
+    }
+
+    @Test
+    fun `half way the video is half way in size and position, so it follows the finger`() {
+        val g = geometry(0.5f)
+        assertEquals(2_199f / 2, g.sheet.top, 0.5f)
+        assertEquals((336f + 1_200f) / 2, g.black.width, 0.5f)
+        val height = g.black.bottom - g.videoTop
+        assertEquals((189f + 675f) / 2, height, 0.5f)
+        assertTrue(geometry(0.25f).black.width < geometry(0.75f).black.width)
+        assertTrue(geometry(0.25f).sheet.top > geometry(0.75f).sheet.top)
+    }
+
+    @Test
+    fun `full screen and picture in picture are the video over the whole window`() {
+        val g = geometry(0.3f, full = true)
+        assertEquals(Rect(0f, 0f, 1_200f, 2_400f), g.black)
+        assertEquals(g.sheet, g.black)
+    }
+
+    @Test
+    fun `the bar docks on a rail's side too, not under it`() {
+        val rail = SheetDock(240f, 1_200f, 2_400f)
+        val g = sheetGeometry(0f, window, rail, 201f, miniVideo, 72f, 675f, false)
+        assertEquals(240f, g.sheet.left, 0f)
+        assertEquals(240f, g.black.left, 0f)
+    }
+}

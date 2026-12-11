@@ -24,6 +24,9 @@ import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import it.micheledg.materialious.network.ProxyFetcher
+import it.micheledg.materialious.network.Storyboard
+import it.micheledg.materialious.player.playback.FrameSource
+import it.micheledg.materialious.player.playback.StoryboardFrames
 import it.micheledg.materialious.player.captions.CaptionChoice
 import it.micheledg.materialious.player.captions.CaptionParser
 import it.micheledg.materialious.player.captions.CaptionTimeline
@@ -106,6 +109,12 @@ class PlaybackController private constructor(private val app: Application) {
     /** A SponsorBlock segment was skipped or is on offer; the screen shows it with its action. */
     val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
 
+    private val _frames = MutableStateFlow<FrameSource?>(null)
+    /** The pictures of the seek preview for the video loaded; null while unknown or when the video has no storyboard. */
+    val frames: StateFlow<FrameSource?> = _frames.asStateFlow()
+    private var framesJob: Job? = null
+    private var framesFor: String? = null
+
     private val _upNext = MutableStateFlow(false)
     /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
     val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
@@ -139,6 +148,10 @@ class PlaybackController private constructor(private val app: Application) {
             override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
+            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // Playing again after the session was let go (picture in picture dismissed): the notification comes back with it.
+                if (playWhenReady && loaded != null) ensureService()
             }
             override fun onRenderedFirstFrame() {
                 metrics.firstFrame()
@@ -243,6 +256,7 @@ class PlaybackController private constructor(private val app: Application) {
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
         _captions.value = null
+        loadFrames(videoId, environment)
         ensureService()
         loading = scope.launch {
             val result = runCatching {
@@ -286,6 +300,29 @@ class PlaybackController private constructor(private val app: Application) {
                     log("load failed: ${failure.kind} ${failure.message}")
                     _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
                 }
+        }
+    }
+
+    /** Fetches the storyboard levels beside the load (through the app's Invidious link) and keeps the best one for the preview. */
+    private fun loadFrames(videoId: String, environment: PlayerEnvironment) {
+        // A reload of the same video (recovery, retry) keeps what it has.
+        if (framesFor == videoId) return
+        framesJob?.cancel()
+        _frames.value = null
+        framesFor = videoId
+        val source = environment.storyboards ?: return
+        framesJob = scope.launch {
+            val level = withContext(Dispatchers.IO) {
+                runCatching { Storyboard.best(source(videoId)) }.onFailure { log("storyboards failed: ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
+            } ?: return@launch
+            val fetcher = ProxyFetcher(environment.backend)
+            _frames.value = StoryboardFrames(level, { url ->
+                withContext(Dispatchers.IO) {
+                    runCatching { fetcher.open(url).use { r -> if (r.isSuccessful) r.body.bytes() else null } }
+                        .onFailure { log("storyboard sheet failed: ${it.javaClass.simpleName}: ${it.message}") }
+                        .getOrNull()
+                }
+            })
         }
     }
 
@@ -635,10 +672,24 @@ class PlaybackController private constructor(private val app: Application) {
         player.clearMediaItems()
     }
 
+    /**
+     * The viewer dismissed the picture-in-picture window (its X): the video pauses and the media session and its
+     * notification go, as they do in the YouTube app. The video stays loaded, paused where it was; playing it again
+     * brings the session back.
+     */
+    fun pauseAndDropSession() {
+        player.pause()
+        reportProgress(force = true)
+        app.stopService(Intent(app, PlaybackService::class.java))
+    }
+
     /** Ends playback and the notification; the screen calls it when the viewer leaves the video. */
     fun stop() {
         reportProgress(force = true)
         release()
+        framesJob?.cancel()
+        framesFor = null
+        _frames.value = null
         _captions.value = null
         _state.value = PlayerUiState()
         app.stopService(Intent(app, PlaybackService::class.java))

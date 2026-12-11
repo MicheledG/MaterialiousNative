@@ -36,6 +36,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import it.micheledg.materialious.player.captions.CaptionRules
 import it.micheledg.materialious.player.ui.PlayerScreen
+import it.micheledg.materialious.player.ui.PlayerSheetState
+import it.micheledg.materialious.player.ui.SheetDock
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import it.micheledg.materialious.sabr.FormatPreferences
 
 /** What the player needs for one video of this profile: its backend session, caption rules and quality. */
@@ -47,6 +52,7 @@ fun playerEnvironment(
     local: LocalValues = LocalValues(),
     onEnded: (() -> Unit)? = null,
     artwork: ((String) -> String?)? = null,
+    storyboards: (suspend (String) -> List<it.micheledg.materialious.network.Storyboard>)? = null,
 ): PlayerEnvironment {
     val base = FormatPreferences(
         maxHeight = settings.defaultQuality ?: 720,
@@ -57,7 +63,7 @@ fun playerEnvironment(
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
     val env = PlayerEnvironment(
         backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
-        prefs = playerPrefs(settings, local), onEnded = onEnded, artwork = artwork,
+        prefs = playerPrefs(settings, local), onEnded = onEnded, artwork = artwork, storyboards = storyboards,
     )
     return if (files == null) env else debugReplay(env, files)
 }
@@ -82,18 +88,45 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
     )
 }
 
+/** What the player is asked to play: a video and, when a link says so, the second to start at. */
+data class WatchTarget(val videoId: String, val startSeconds: Int = 0)
+
+/**
+ * The player of the open video: one [PlayerScreen] for as long as a video is up, whether it fills the page or is the bar. A
+ * related video or another one from the feed is a new [target] for the same screen, so the picture is never rebuilt.
+ */
 @Composable
-fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0, stopOnLeave: () -> Boolean = { true }) {
+fun WatchHost(
+    scope: ProfileScope,
+    settings: SyncedSettings,
+    services: DataServices,
+    target: WatchTarget,
+    sheet: PlayerSheetState,
+    dock: SheetDock,
+    actions: VideoActions,
+    onClose: () -> Unit,
+) {
     val files = LocalContext.current.filesDir
-    // The reference the history records progress against: known once the details arrive.
-    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
     val local by scope.localPrefs.values.collectAsState(LocalValues())
     val context = LocalContext.current
     val latestActions by rememberUpdatedState(actions)
+    // Where the history says the video was left; the player starts once that is known (or after a short wait). Until the
+    // answer for a new video is in, the one before keeps playing.
+    var started by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    LaunchedEffect(target, settings.savePlaybackPosition) {
+        val ms = if (target.startSeconds > 0) target.startSeconds * 1000L else if (!settings.savePlaybackPosition) 0L else withTimeoutOrNull(RESUME_WAIT_MS) {
+            runCatching { services.history.of(listOf(target.videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) }
+        } ?: 0L
+        started = target.videoId to ms
+    }
+    val (videoId, start) = started ?: run { Box(Modifier.fillMaxSize()); return }
+    // The reference the history records progress against: known once the details arrive.
+    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
+            storyboards = { id -> services.invidious.storyboards(id) },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
                 scope.coroutines.launch {
@@ -103,15 +136,10 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
             },
         )
     }
-    // Where the history says this video was left; the player starts once that is known (or after a short wait).
-    val resume by produceState<Long?>(if (settings.savePlaybackPosition && startSeconds == 0) null else startSeconds * 1000L, videoId, settings.savePlaybackPosition, startSeconds) {
-        value = if (startSeconds > 0) startSeconds * 1000L else if (!settings.savePlaybackPosition) 0L else withTimeoutOrNull(RESUME_WAIT_MS) {
-            runCatching { services.history.of(listOf(videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) }
-        } ?: 0L
-    }
-    val start = resume
-    if (start == null) { Box(Modifier.fillMaxSize()); return }
-    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, stopOnLeave = stopOnLeave, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
+    PlayerScreen(
+        videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
+        onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
+    ) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }

@@ -46,6 +46,17 @@ class InvidiousApiTest {
         assertTrue(video.published > 0)
     }
 
+    @Test fun storyboardsAreReadFromTheStoryboardsEndpoint() = runTest {
+        server.enqueue(MockResponse().setBody("""{"storyboards":[{"url":"/api/v1/storyboards/abc?width=160&height=90","templateUrl":"https://i.ytimg.com/sb/abc/storyboard3_L2/M${'$'}M.jpg?sigh=c","width":160,"height":90,"count":225,"interval":4000,"storyboardWidth":5,"storyboardHeight":5,"storyboardCount":9}]}"""))
+        val levels = api().storyboards("abc")
+        val r = server.takeRequest()
+        assertEquals("/api/v1/storyboards/abc", r.requestUrl!!.encodedPath)
+        assertEquals(1, levels.size)
+        assertEquals(160, levels[0].width)
+        assertEquals(4_000L, levels[0].intervalMs)
+        assertEquals(5, levels[0].columns)
+    }
+
     @Test fun defaultFiltersAddNoOptionalParameters() = runTest {
         server.enqueue(json("search-video.json"))
         api().search("kotlin", SearchFilters(SearchType.Video), 1)

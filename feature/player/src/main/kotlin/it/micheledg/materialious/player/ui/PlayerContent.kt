@@ -5,7 +5,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.FastForward
@@ -77,6 +76,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import it.micheledg.materialious.player.playback.FrameSource
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -133,6 +141,31 @@ private const val CHIP_MS = 1_200L
 private const val UP_NEXT_SECONDS = 5
 
 /**
+ * Watches a vertical swipe without taking it from anyone: up on the inline player enters full screen, down in full screen
+ * leaves it. A swipe down on the inline player belongs to the sheet, which follows the finger; a second finger makes it a pinch.
+ */
+private fun Modifier.swipeToFullscreen(fullscreen: Boolean, actions: PlayerActions): Modifier = pointerInput(fullscreen, actions) {
+    val limit = SWIPE_DP.dp.toPx()
+    awaitEachGesture {
+        val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var dx = 0f
+        var dy = 0f
+        var fingers = 1
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            fingers = maxOf(fingers, event.changes.size)
+            val change = event.changes.firstOrNull { it.id == first.id } ?: break
+            dx += change.position.x - change.previousPosition.x
+            dy += change.position.y - change.previousPosition.y
+        } while (event.changes.any { it.pressed })
+        if (fingers == 1 && abs(dy) > abs(dx)) {
+            if (dy < -limit && !fullscreen) actions.onEnterFullscreen?.invoke()
+            else if (dy > limit && fullscreen) actions.onExitFullscreen?.invoke()
+        }
+    }
+}
+
+/**
  * The video, YouTube-style controls over it, and the caption lines. Stateless apart from what the
  * gestures need: it reads the [player] and [state] it is given and asks [actions] for the rest.
  *
@@ -153,6 +186,14 @@ fun PlayerContent(
     captionStyle: CaptionStyle = CaptionStyle(),
     /** The video ended and the next one is about to start: shows the countdown. */
     upNext: Boolean = false,
+    /** The pictures of the seek preview; null leaves it with the time only. */
+    frames: FrameSource? = null,
+    /** False while the sheet is a bar or moves: the controls and gestures are off and the video is only shown. */
+    interactive: Boolean = true,
+    /** Whether the controls and the other things drawn over the video are there at all (not while the sheet is a bar). */
+    chromeVisible: Boolean = true,
+    /** How opaque the things over the video are, read where they are drawn, so a drag fades them without recomposing. */
+    chromeAlpha: () -> Float = { 1f },
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
@@ -213,145 +254,129 @@ fun PlayerContent(
             }
 
             val viewConfig = LocalViewConfiguration.current
-            val pinch = remember { BooleanArray(1) }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(fullscreen) {
-                        // Watches two fingers without consuming anything, so taps and holds still work.
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            var zoom = 1f
-                            var two = false
-                            do {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.changes.size >= 2) {
-                                    two = true
-                                    pinch[0] = true
-                                    zoom *= event.calculateZoom()
-                                }
-                            } while (event.changes.any { it.pressed })
-                            if (two) {
-                                if (!fullscreen) {
-                                    if (zoom >= ZoomPolicy.FILL_AT) actions.onEnterFullscreen?.invoke()
-                                } else {
-                                    val canFill = ZoomPolicy.canFill(snapshot.videoAspect, containerAspect)
-                                    ZoomPolicy.target(zoom, fillFrame, canFill)?.let { fillFrame = it == Zoom.FILL; chip = it }
+            if (chromeVisible) Box(Modifier.fillMaxSize().graphicsLayer { alpha = chromeAlpha() }) {
+                if (interactive) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(fullscreen) {
+                                // Watches two fingers without consuming anything, so taps and holds still work.
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    var zoom = 1f
+                                    var two = false
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        if (event.changes.size >= 2) {
+                                            two = true
+                                                        zoom *= event.calculateZoom()
+                                        }
+                                    } while (event.changes.any { it.pressed })
+                                    if (two) {
+                                        if (!fullscreen) {
+                                            if (zoom >= ZoomPolicy.FILL_AT) actions.onEnterFullscreen?.invoke()
+                                        } else {
+                                            val canFill = ZoomPolicy.canFill(snapshot.videoAspect, containerAspect)
+                                            ZoomPolicy.target(zoom, fillFrame, canFill)?.let { fillFrame = it == Zoom.FILL; chip = it }
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
-                    .pointerInput(fullscreen, actions) {
-                        var travel = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { travel = 0f },
-                            onDragEnd = {
-                                val limit = SWIPE_DP.dp.toPx()
-                                if (!pinch[0]) {
-                                    if (travel < -limit) actions.onEnterFullscreen?.takeIf { !fullscreen }?.invoke()
-                                    else if (travel > limit) {
-                                        // Down leaves full screen; from the inline player it minimises (the host's back).
-                                        if (fullscreen) actions.onExitFullscreen?.invoke() else actions.onBack?.invoke()
-                                    }
-                                }
-                                pinch[0] = false
+                            .swipeToFullscreen(fullscreen, actions)
+                            .pointerInput(player) {
+                                detectTapGestures(
+                                    onTap = { at ->
+                                        // A tap right after a double tap is one more jump on that side, as in the YouTube app.
+                                        if (accumulator.isActive(clock())) {
+                                            val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
+                                            val total = accumulator.add(side, clock())
+                                            seekBy(accumulator.stepMs(side))
+                                            jump = Jump(side, total)
+                                        } else {
+                                            controlsVisible = !controlsVisible; touched()
+                                        }
+                                    },
+                                    onDoubleTap = { at ->
+                                        val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
+                                        val total = accumulator.add(side, clock())
+                                        seekBy(accumulator.stepMs(side))
+                                        jump = Jump(side, total)
+                                    },
+                                    onPress = {
+                                        coroutineScope {
+                                            var previous = 1f
+                                            val job = launch {
+                                                delay(viewConfig.longPressTimeoutMillis)
+                                                previous = player.playbackParameters.speed
+                                                player.setPlaybackSpeed(HOLD_SPEED)
+                                                holding = true
+                                            }
+                                            tryAwaitRelease()
+                                            job.cancel()
+                                            if (holding) {
+                                                holding = false
+                                                player.setPlaybackSpeed(previous)
+                                            }
+                                        }
+                                    },
+                                )
                             },
-                            onDragCancel = { pinch[0] = false },
-                            onVerticalDrag = { _, dy -> travel += dy },
-                        )
-                    }
-                    .pointerInput(player) {
-                        detectTapGestures(
-                            onTap = { at ->
-                                // A tap right after a double tap is one more jump on that side, as in the YouTube app.
-                                if (accumulator.isActive(clock())) {
-                                    val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
-                                    val total = accumulator.add(side, clock())
-                                    seekBy(accumulator.stepMs(side))
-                                    jump = Jump(side, total)
-                                } else {
-                                    controlsVisible = !controlsVisible; touched()
-                                }
-                            },
-                            onDoubleTap = { at ->
-                                val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
-                                val total = accumulator.add(side, clock())
-                                seekBy(accumulator.stepMs(side))
-                                jump = Jump(side, total)
-                            },
-                            onPress = {
-                                coroutineScope {
-                                    var previous = 1f
-                                    val job = launch {
-                                        delay(viewConfig.longPressTimeoutMillis)
-                                        previous = player.playbackParameters.speed
-                                        player.setPlaybackSpeed(HOLD_SPEED)
-                                        holding = true
-                                    }
-                                    tryAwaitRelease()
-                                    job.cancel()
-                                    if (holding) {
-                                        holding = false
-                                        player.setPlaybackSpeed(previous)
-                                    }
-                                }
-                            },
-                        )
-                    },
-            )
+                    )
+                }
 
-            jump?.let { SeekRipple(it, Modifier.align(if (it.side == Side.BACK) Alignment.CenterStart else Alignment.CenterEnd)) }
-            if (holding) Badge("2x", Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
-            chip?.let { Badge(stringResource(if (it == Zoom.FILL) R.string.zoom_fill else R.string.zoom_original), Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
+                jump?.let { SeekRipple(it, Modifier.align(if (it.side == Side.BACK) Alignment.CenterStart else Alignment.CenterEnd)) }
+                if (holding) Badge("2x", Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+                chip?.let { Badge(stringResource(if (it == Zoom.FILL) R.string.zoom_fill else R.string.zoom_original), Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
 
-            when {
-                state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
-                (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && !inPictureInPicture) ->
-                    BufferingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
+                when {
+                    state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
+                    (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && !inPictureInPicture) ->
+                        BufferingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
+                }
+
+                if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
+                    LinearProgressIndicator(
+                        progress = { (snapshot.positionMs.toFloat() / snapshot.durationMs).coerceIn(0f, 1f) },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+
+                if (upNext && snapshot.ended && !inPictureInPicture) {
+                    UpNext(actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
+                }
+
+                AnimatedVisibility(
+                    visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended),
+                    enter = fadeIn(), exit = fadeOut(),
+                ) {
+                    Controls(
+                        player = player,
+                        state = state,
+                        snapshot = snapshot,
+                        actions = actions,
+                        fullscreen = fullscreen,
+                        onTouched = ::touched,
+                        onShowChapters = { showChapters = true },
+                        onShowSettings = { showSettings = true },
+                        scrubMs = scrubMs,
+                        onScrub = { scrubMs = it },
+                        frames = frames,
+                    )
+                }
+
+                if (!inPictureInPicture && !controlsVisible) {
+                    CaptionLayer(
+                        timeline = captions,
+                        positionMs = snapshot.positionMs,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+                        style = captionStyle,
+                    )
+                }
             }
-
-            if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
-                LinearProgressIndicator(
-                    progress = { (snapshot.positionMs.toFloat() / snapshot.durationMs).coerceIn(0f, 1f) },
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp),
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
-                )
-            }
-
-            if (upNext && snapshot.ended && !inPictureInPicture) {
-                UpNext(actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
-            }
-
-            AnimatedVisibility(
-                visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended),
-                enter = fadeIn(), exit = fadeOut(),
-            ) {
-                Controls(
-                    player = player,
-                    state = state,
-                    snapshot = snapshot,
-                    actions = actions,
-                    fullscreen = fullscreen,
-                    onTouched = ::touched,
-                    onShowChapters = { showChapters = true },
-                    onShowSettings = { showSettings = true },
-                    scrubMs = scrubMs,
-                    onScrub = { scrubMs = it },
-                )
-            }
-
-            if (!inPictureInPicture && !controlsVisible) {
-                CaptionLayer(
-                    timeline = captions,
-                    positionMs = snapshot.positionMs,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
-                    style = captionStyle,
-                )
-            }
-
         }
     }
 
@@ -447,6 +472,7 @@ private fun Controls(
     onShowSettings: () -> Unit,
     scrubMs: Long?,
     onScrub: (Long?) -> Unit,
+    frames: FrameSource?,
 ) {
     val loadingLabel = stringResource(R.string.loading)
     val chapters = state.chapters
@@ -486,12 +512,8 @@ private fun Controls(
 
         // Centre transport.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (scrubMs != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatClock(scrubMs), style = MaterialTheme.typography.headlineMedium)
-                chapters.at(scrubMs)?.let { Text(it.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // While the thumb is held the preview over it says where it is; the buttons make room for it.
+        if (scrubMs == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
@@ -556,7 +578,7 @@ private fun Controls(
                     }
                 }
             }
-            Seekbar(player, state, snapshot, onTouched, onScrub)
+            Seekbar(player, state, snapshot, frames, fullscreen, onTouched, onScrub)
             chapters.at(snapshot.positionMs)?.let { chapter ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onTouched(); onShowChapters() }.padding(vertical = 4.dp),
@@ -571,44 +593,105 @@ private fun Controls(
     }
 }
 
-/** A stock [Slider] over the buffered range with a gap in the track at each chapter start. */
+/**
+ * A stock [Slider] with a gap in the track at each chapter start and the SponsorBlock bands. The thumb is a small dot that
+ * grows while it is held, as in the YouTube app; while it is held a preview floats over it with the frame at that time
+ * (from the storyboard, when the video has one), the time and the chapter.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, onTouched: () -> Unit, onScrub: (Long?) -> Unit) {
+private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, frames: FrameSource?, fullscreen: Boolean, onTouched: () -> Unit, onScrub: (Long?) -> Unit) {
     val seekBarLabel = stringResource(R.string.seek_bar)
     val duration = (snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs).coerceAtLeast(1)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(0) }
     val gap = MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f)
     val starts = state.chapters.list.drop(1).map { it.startMs.toFloat() / duration }
     val bands = state.segments.map { Triple(it.startMs.toFloat() / duration, it.endMs.toFloat() / duration, sponsorColor(it.category)) }
-    Slider(
-        value = if (dragging) dragValue else (snapshot.positionMs.toFloat() / duration).coerceIn(0f, 1f),
-        onValueChange = { dragging = true; dragValue = it; onScrub((it * duration).toLong()); onTouched() },
-        onValueChangeFinished = {
-            dragging = false
-            onScrub(null)
-            player.seekTo((dragValue * duration).toLong())
+    Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
+        Slider(
+            value = if (dragging) dragValue else (snapshot.positionMs.toFloat() / duration).coerceIn(0f, 1f),
+            onValueChange = { dragging = true; dragValue = it; onScrub((it * duration).toLong()); onTouched() },
+            onValueChangeFinished = {
+                dragging = false
+                onScrub(null)
+                player.seekTo((dragValue * duration).toLong())
+            },
+            enabled = duration > 1,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekBarLabel },
+            thumb = { SeekThumb(dragging) },
+            track = { sliderState: SliderState ->
+                Box(
+                    Modifier.drawWithContent {
+                        drawContent()
+                        for ((from, to, color) in bands) {
+                            val x0 = from.coerceIn(0f, 1f) * size.width
+                            val x1 = to.coerceIn(0f, 1f) * size.width
+                            drawRect(color, Offset(x0, size.height / 2 - 2.dp.toPx()), androidx.compose.ui.geometry.Size((x1 - x0).coerceAtLeast(2.dp.toPx()), 4.dp.toPx()))
+                        }
+                        for (f in starts) {
+                            val x = f * size.width
+                            drawLine(gap, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.dp.toPx())
+                        }
+                    },
+                ) { SliderDefaults.Track(sliderState, modifier = Modifier.height(4.dp), thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp, drawStopIndicator = null) }
+            },
+        )
+        if (dragging) {
+            val at = (dragValue * duration).toLong()
+            // The thumb sits half its box in from each end; the preview is centred on it and kept inside the bar.
+            val centre = with(LocalDensity.current) { SEEK_THUMB_BOX.toPx() / 2f } + dragValue * (width - with(LocalDensity.current) { SEEK_THUMB_BOX.toPx() })
+            SeekPreview(at, state.chapters.at(at)?.title, frames, fullscreen, centre, width)
+        }
+    }
+}
+
+private val SEEK_THUMB_BOX = 20.dp
+private val SEEK_DOT = 12.dp
+private val SEEK_DOT_HELD = 20.dp
+
+/** The seek bar's thumb: a round dot in a box of fixed size (so the track does not move when it grows), larger while held. */
+@Composable
+private fun SeekThumb(held: Boolean) {
+    val size by androidx.compose.animation.core.animateDpAsState(if (held) SEEK_DOT_HELD else SEEK_DOT, label = "seek thumb")
+    Box(Modifier.size(SEEK_THUMB_BOX), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).background(MaterialTheme.colorScheme.primary, CircleShape))
+    }
+}
+
+/** Floats above the seek bar, centred on [centre] pixels (kept inside [width]): the frame at [positionMs], the time and the chapter. */
+@Composable
+private fun SeekPreview(positionMs: Long, chapter: String?, frames: FrameSource?, fullscreen: Boolean, centre: Float, width: Int) {
+    var frame by remember(frames) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    // Asked per quarter second: the same tile is the same answer, and a newer position cancels the one still being fetched.
+    LaunchedEffect(frames, positionMs / 250) {
+        frames?.frameAt(positionMs)?.let { frame = it }
+    }
+    val gapPx = with(LocalDensity.current) { 12.dp.roundToPx() }
+    Column(
+        Modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = Constraints.Infinity, maxHeight = Constraints.Infinity))
+            // Zero size in the layout, so the bar keeps its own; the preview is drawn above it.
+            layout(0, 0) {
+                val x = (centre - placeable.width / 2f).roundToInt().coerceIn(0, (width - placeable.width).coerceAtLeast(0))
+                placeable.place(x, -placeable.height - gapPx)
+            }
         },
-        enabled = duration > 1,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekBarLabel },
-        track = { sliderState: SliderState ->
-            Box(
-                Modifier.drawWithContent {
-                    drawContent()
-                    for ((from, to, color) in bands) {
-                        val x0 = from.coerceIn(0f, 1f) * size.width
-                        val x1 = to.coerceIn(0f, 1f) * size.width
-                        drawRect(color, Offset(x0, size.height / 2 - 2.dp.toPx()), androidx.compose.ui.geometry.Size((x1 - x0).coerceAtLeast(2.dp.toPx()), 4.dp.toPx()))
-                    }
-                    for (f in starts) {
-                        val x = f * size.width
-                        drawLine(gap, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.dp.toPx())
-                    }
-                },
-            ) { SliderDefaults.Track(sliderState, modifier = Modifier.height(4.dp)) }
-        },
-    )
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        frame?.let {
+            androidx.compose.foundation.Image(
+                bitmap = it, contentDescription = null,
+                modifier = Modifier.width(if (fullscreen) 176.dp else 128.dp).aspectRatio(it.width.toFloat() / it.height).clip(RoundedCornerShape(8.dp)).background(Color.Black),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+        Surface(color = Color.Black.copy(alpha = 0.7f), contentColor = Color.White, shape = RoundedCornerShape(50)) {
+            Text(formatClock(positionMs), Modifier.padding(horizontal = 10.dp, vertical = 2.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        chapter?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp).padding(top = 2.dp)) }
+    }
 }
 
 /** The colour SponsorBlock gives each category in its own player; no Material role stands for these, so they keep their convention. */

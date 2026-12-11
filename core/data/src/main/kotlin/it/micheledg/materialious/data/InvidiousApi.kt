@@ -2,6 +2,7 @@ package it.micheledg.materialious.data
 
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.BackendException
+import it.micheledg.materialious.network.Storyboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -50,6 +51,9 @@ interface InvidiousApi {
     suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): Paged<VideoItem>
     suspend fun channelPlaylists(channelId: String, continuation: String?): Paged<PlaylistItem>
     suspend fun video(videoId: String): VideoDetails
+
+    /** The sprite sheets of small frames the seek preview is cut from; empty when the video has none. */
+    suspend fun storyboards(videoId: String): List<Storyboard> = emptyList()
     suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): CommentsPage
     suspend fun playlist(playlistId: String, page: Int): PlaylistDetails
 
@@ -118,6 +122,9 @@ class HttpInvidiousApi(
 
     override suspend fun suggestions(query: String): List<String> =
         element(request("search/suggestions", listOf("q" to query))).jsonObject["suggestions"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+
+    override suspend fun storyboards(videoId: String): List<Storyboard> =
+        Storyboard.parse(element(request("storyboards/$videoId")))
 
     override suspend fun channel(channelId: String): ChannelDetails =
         json.decodeFromJsonElement(ChannelDetails.serializer(), element(request("channels/$channelId")))

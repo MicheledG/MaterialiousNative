@@ -48,6 +48,8 @@ import it.micheledg.materialious.playlists.PlaylistActions
 import it.micheledg.materialious.playlists.PlaylistRoute
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -58,6 +60,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import it.micheledg.materialious.player.ui.PlayerPosition
+import it.micheledg.materialious.player.ui.SheetDock
+import it.micheledg.materialious.player.ui.rememberPlayerSheetState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.StartTab
@@ -67,9 +75,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TabKey(val tab: Tab) : NavKey
-
-@Serializable
-data class WatchKey(val videoId: String, val startSeconds: Int = 0) : NavKey
 
 @Serializable
 data class ChannelKey(val channelId: String) : NavKey
@@ -191,24 +196,26 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         val services = remember(scope, settings) { scope.dataServices(settings) }
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
-        // The video playing in the minimised player (mini player), or null. Opening any video clears it.
-        var mini by remember(scope) { mutableStateOf<String?>(null) }
-        // A profile switch rebuilds this scope; the minimised video belongs to the old one, so it stops with it.
-        val miniContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-        androidx.compose.runtime.DisposableEffect(scope) {
-            onDispose { if (mini != null) it.micheledg.materialious.player.PlaybackController.get(miniContext).stop() }
-        }
-        fun minimize() {
-            (backStack.lastOrNull() as? WatchKey)?.let { mini = it.videoId }
-            backStack.removeLastOrNull()
+        // The video of the player, expanded or as the bar above the navigation; null when there is none. The player is not a
+        // destination of the back stack: it is one surface over all of them, so it can follow a finger between page and bar.
+        var watching by remember(scope) { mutableStateOf<WatchTarget?>(null) }
+        // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
+        val sheet = rememberPlayerSheetState(reset = watching == null)
+        val coroutines = rememberCoroutineScope()
+        fun minimizePlayer() { if (watching != null) coroutines.launch { sheet.minimize() } }
+        fun openVideo(id: String, startSeconds: Int = 0) {
+            val up = watching != null
+            watching = WatchTarget(id, startSeconds)
+            // Already up (as the bar, or another video): it opens to the page; from nothing it starts there.
+            if (up) coroutines.launch { sheet.expand() }
         }
         val actions = ShellActions(
             onRefresh = { scope.feed.refresh() },
             onLoadMore = { scope.feed.loadMore() },
-            // From a watch page a related video replaces it, so one player is ever up and back leaves the stack as it was.
-            onOpenVideo = { id -> mini = null; if (backStack.lastOrNull() is WatchKey) backStack[backStack.lastIndex] = WatchKey(id) else backStack.add(WatchKey(id)) },
-            onOpenChannel = { backStack.add(ChannelKey(it)) },
-            onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+            // A related video replaces the one playing, so one player is ever up.
+            onOpenVideo = { id -> openVideo(id) },
+            onOpenChannel = { minimizePlayer(); backStack.add(ChannelKey(it)) },
+            onOpenPlaylist = { minimizePlayer(); backStack.add(PlaylistKey(it)) },
             onOpenSettings = { if (backStack.lastOrNull() !is SettingsKey) backStack.add(SettingsKey) },
             onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey) },
             onOpenHistory = { backStack.add(HistoryKey) },
@@ -231,24 +238,31 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 is YouTubeLink.ChannelPath -> services.invidious.resolveChannel(l.path)
                 else -> null
             }
-            mini = null
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
-                is YouTubeLink.Video -> backStack.add(WatchKey(l.id, l.startSeconds))
-                is YouTubeLink.Playlist -> backStack.add(PlaylistKey(l.id))
-                else -> channel?.let { backStack.add(ChannelKey(it)) }
+                is YouTubeLink.Video -> openVideo(l.id, l.startSeconds)
+                is YouTubeLink.Playlist -> { minimizePlayer(); backStack.add(PlaylistKey(l.id)) }
+                else -> channel?.let { minimizePlayer(); backStack.add(ChannelKey(it)) }
             }
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
+        // Where the bar docks: the bottom of the area the destinations use, which the bottom navigation (or the rail) bounds.
+        var dock by remember { mutableStateOf<SheetDock?>(null) }
+        val navigationBar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
         androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalDeArrow provides deArrow) {
+        Box(Modifier.fillMaxSize()) {
         TabSuite(currentTab, onSelect = ::selectTab) {
-            Column {
-            Box(Modifier.weight(1f)) {
+            Box(
+                Modifier.fillMaxSize().onGloballyPositioned { c ->
+                    val at = c.positionInRoot()
+                    dock = SheetDock(at.x, at.x + c.size.width, at.y + c.size.height - if (currentTab == null) navigationBar else 0)
+                },
+            ) {
             NavDisplay(
                 backStack = backStack,
-                onBack = { if (top is WatchKey) minimize() else if (backStack.size > 1) backStack.removeLastOrNull() else if (currentTab != Tab.Home) selectTab(Tab.Home) },
+                onBack = { if (backStack.size > 1) backStack.removeLastOrNull() else if (currentTab != Tab.Home) selectTab(Tab.Home) },
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
@@ -256,9 +270,6 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             key.tab, profile, registry.profiles, settings, feed, actions, services = services,
                             feedGrid = feedGrid, channelsList = channelsList, reselect = reselect,
                         )
-                    }
-                    entry<WatchKey> { key ->
-                        WatchHost(scope, settings, services, key.videoId, actions.video, startSeconds = key.startSeconds, onBack = ::minimize, stopOnLeave = { mini != key.videoId })
                     }
                     entry<SettingsKey> {
                         SettingsHost(scope, container, controller, profile, registry.profiles, onBack = { backStack.removeLastOrNull() })
@@ -291,18 +302,12 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 },
             )
             }
-            // Mini player slot: above the bottom navigation, below the destination.
-            if (mini != null && top !is WatchKey) {
-                val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-                val local by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
-                it.micheledg.materialious.player.ui.MiniPlayer(
-                    onExpand = { mini?.let { id -> mini = null; backStack.add(WatchKey(id)) } },
-                    onClose = { it.micheledg.materialious.player.PlaybackController.get(appContext).stop(); mini = null },
-                    backgroundPlay = local.backgroundPlay,
-                    modifier = if (currentTab == null) Modifier.navigationBarsPadding() else Modifier,
-                )
-            }
-            }
+        }
+        val current = watching
+        val placed = dock
+        if (current != null && placed != null) {
+            WatchHost(scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null })
+        }
         }
         }
     }
