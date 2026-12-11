@@ -1,0 +1,68 @@
+Materialious Native
+Copyright the Materialious Native contributors. Licensed under AGPL-3.0
+(see LICENSE).
+
+This project is an independent, unofficial Android client. It is not part of
+the Materialious project and is not affiliated with, endorsed by or sponsored
+by it, by Google LLC or by YouTube.
+
+It uses facts, code and assets derived from other open-source projects:
+
+- Materialious (https://github.com/Materialious/Materialious), AGPL-3.0,
+  Copyright Ward Pearce (WardPearce) and the Materialious contributors. This
+  app is a client for a Materialious server and re-implements, in Kotlin,
+  parts of the web app: the password sign-in key derivation
+  (src/lib/workers/derivePassword.ts), the key-wrapping and synced-settings
+  formats, the session-bearer rule, the caption rules and the PO-token
+  session (src/lib/player/sabr/poTokenSession.ts). The Materialious logo
+  (drawable ic_mark, and the shapes the launcher icon was drawn from) is
+  Materialious' artwork, credited upstream to SecularSteve. It is in this
+  repository because the app is a client for that project; it is not a claim
+  that the app is the Materialious project.
+
+- googlevideo (https://github.com/LuanRT/googlevideo), MIT, Copyright (c)
+  2024 LuanRT. The SABR request loop in playback/sabr (SabrClient) is a port
+  of its SabrStream, and the protobuf wire format is tested against messages
+  encoded with its generated definitions.
+
+- YouTube.js (https://github.com/LuanRT/YouTube.js), MIT, Copyright (c)
+  LuanRT. core/network/.../youtube/Innertube.kt re-implements, in Kotlin, the
+  part of its session set-up that a SABR client needs.
+
+- LibreTube (https://github.com/libre-tube/LibreTube), GPL-3.0, was read as a
+  reference for behaviour. No LibreTube source code was copied.
+
+- TubeHaus (AGPL-3.0 server, GPL-3.0 app): no code, comment
+  or asset from it is in this repository or its history; behaviour that
+  resembles it was reimplemented independently from the public Materialious
+  and googlevideo sources above.
+
+Test material (not shipped in the app): the recorded media segments and player
+response under playback/sabr and feature/player test resources come from "Big
+Buck Bunny", (c) Blender Foundation, https://peach.blender.org, CC BY 3.0.
+Other fixtures are short excerpts of public API answers (titles, descriptions,
+captions) of third-party videos, kept as test data only; comment texts and
+account names in them were replaced with invented ones.
+
+Libraries linked into the app (full list in the app under Settings, About,
+Open-source licences):
+
+- Kotlin, kotlinx.coroutines, kotlinx.serialization, AndroidX (Compose,
+  Material 3, Navigation 3, Room, DataStore, Paging, Media3), JetBrains
+  Compose, OkHttp, Okio, Coil, Guava, JSpecify, Accompanist: Apache-2.0.
+- Bouncy Castle (bcprov): the Bouncy Castle licence (MIT).
+- Lazysodium for Android: MPL-2.0. It is used unmodified.
+- JNA: Apache-2.0 or LGPL-2.1-or-later (used under Apache-2.0).
+- libsodium (bundled by Lazysodium): ISC.
+
+Data the app reads at run time, from services it does not control:
+
+- SponsorBlock (https://sponsor.ajay.app) segments are the work of the
+  SponsorBlock contributors, licensed CC BY-NC-SA 4.0.
+- DeArrow (https://dearrow.ajay.app) titles and thumbnails are the work of
+  the DeArrow contributors, licensed CC BY-NC-SA 4.0.
+
+"YouTube" and "Google" are trademarks of Google LLC. They are used only to
+describe what the app is compatible with; no YouTube or Google logo is part
+of the app or this repository. "Materialious" is the name of the upstream
+project and is used only to say which server the app talks to.
