@@ -33,6 +33,7 @@ import it.micheledg.materialious.app.data.AddProfileController
 import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.ProfileScope
+import it.micheledg.materialious.app.link.YouTubeLink
 import it.micheledg.materialious.app.profiles.PinResult
 import it.micheledg.materialious.channel.ChannelActions
 import it.micheledg.materialious.channel.ChannelRoute
@@ -56,7 +57,7 @@ import kotlinx.serialization.Serializable
 data class TabKey(val tab: Tab) : NavKey
 
 @Serializable
-data class WatchKey(val videoId: String) : NavKey
+data class WatchKey(val videoId: String, val startSeconds: Int = 0) : NavKey
 
 @Serializable
 data class ChannelKey(val channelId: String) : NavKey
@@ -160,6 +161,24 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
             onRemoveProfile = { controller.remove(profile.id) },
             onSelectTab = ::selectTab,
         )
+        // An address opened from outside the app (a link or another app's share): shown once this profile is open.
+        val link by controller.link.collectAsState()
+        LaunchedEffect(link, services) {
+            val l = link ?: return@LaunchedEffect
+            controller.linkShown()
+            val channel = when (l) {
+                is YouTubeLink.Channel -> l.id
+                is YouTubeLink.ChannelPath -> services.invidious.resolveChannel(l.path)
+                else -> null
+            }
+            // Start from the feed so back leaves the app's own history in its usual place.
+            if (backStack.size > 1 || currentTab != Tab.Subscriptions) selectTab(Tab.Subscriptions)
+            when (l) {
+                is YouTubeLink.Video -> backStack.add(WatchKey(l.id, l.startSeconds))
+                is YouTubeLink.Playlist -> backStack.add(PlaylistKey(l.id))
+                else -> channel?.let { backStack.add(ChannelKey(it)) }
+            }
+        }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         TabSuite(currentTab, onSelect = ::selectTab) {
             NavDisplay(
@@ -171,7 +190,7 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
                         TabScreen(key.tab, profile, registry.profiles, settings, feed, actions, services = services, feedGrid = feedGrid)
                     }
                     entry<WatchKey> { key ->
-                        WatchHost(scope, settings, services, key.videoId, actions.video, onBack = { backStack.removeLastOrNull() })
+                        WatchHost(scope, settings, services, key.videoId, actions.video, startSeconds = key.startSeconds, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<ChannelKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->

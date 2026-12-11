@@ -44,6 +44,9 @@ interface InvidiousApi {
     suspend fun search(query: String, filters: SearchFilters, page: Int): List<SearchItem>
     suspend fun suggestions(query: String): List<String>
     suspend fun channel(channelId: String): ChannelDetails
+
+    /** The channel id behind a YouTube path such as `@handle`, `c/name` or `user/name`; `null` when unknown. */
+    suspend fun resolveChannel(path: String): String? = null
     suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): Paged<VideoItem>
     suspend fun channelPlaylists(channelId: String, continuation: String?): Paged<PlaylistItem>
     suspend fun video(videoId: String): VideoDetails
@@ -115,6 +118,9 @@ class HttpInvidiousApi(
 
     override suspend fun channel(channelId: String): ChannelDetails =
         json.decodeFromJsonElement(ChannelDetails.serializer(), element(request("channels/$channelId")))
+
+    override suspend fun resolveChannel(path: String): String? =
+        runCatching { element(request("resolveurl", listOf("url" to "https://www.youtube.com/$path"))).jsonObject["ucid"]?.jsonPrimitive?.content }.getOrNull()
 
     override suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): Paged<VideoItem> {
         val route = tab.route ?: throw IllegalArgumentException("$tab has no list")

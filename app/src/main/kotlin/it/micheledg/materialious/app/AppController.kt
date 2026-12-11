@@ -20,6 +20,13 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     private val _screen = kotlinx.coroutines.flow.MutableStateFlow(initial())
     val screen: kotlinx.coroutines.flow.StateFlow<Screen> = _screen
 
+    /** An address opened from outside the app; it waits here until a profile is open to show it. */
+    private val _link = kotlinx.coroutines.flow.MutableStateFlow<it.micheledg.materialious.app.link.YouTubeLink?>(null)
+    val link: kotlinx.coroutines.flow.StateFlow<it.micheledg.materialious.app.link.YouTubeLink?> = _link
+
+    fun openLink(link: it.micheledg.materialious.app.link.YouTubeLink?) { _link.value = link }
+    fun linkShown() { _link.value = null }
+
     private fun initial(): Screen {
         val profiles = registry.profiles
         return when {

@@ -42,14 +42,14 @@ fun playerEnvironment(
 }
 
 @Composable
-fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit) {
+fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0) {
     val files = LocalContext.current.filesDir
     // The reference the history records progress against: known once the details arrive.
     val recorder = remember(scope, videoId) { ProgressRecorder(scope.coroutines, services.history) }
     val environment = remember(scope, settings.captionRules, settings.defaultQuality, recorder) {
         playerEnvironment(scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress)
     }
-    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), onBack = onBack) {
+    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), onBack = onBack, startPositionMs = startSeconds * 1000L) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known)
     }
 }
