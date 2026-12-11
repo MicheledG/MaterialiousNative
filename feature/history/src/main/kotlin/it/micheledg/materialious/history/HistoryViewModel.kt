@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingData
+import androidx.paging.insertSeparators
+import androidx.paging.map
 import androidx.paging.cachedIn
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DefaultPaging
@@ -16,8 +18,24 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** A line of the history list: a day heading, or a video watched that day. */
+sealed interface HistoryRow {
+    data class Day(val day: java.time.LocalDate) : HistoryRow
+    data class Entry(val entry: HistoryEntry) : HistoryRow
+}
+
+private fun HistoryEntry.day(zone: java.time.ZoneId) = java.time.Instant.ofEpochMilli(watched).atZone(zone).toLocalDate()
+
+/** Puts a heading before the first video of each day; the list is newest first. */
+fun groupByDay(data: PagingData<HistoryEntry>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): PagingData<HistoryRow> =
+    data.map<HistoryEntry, HistoryRow> { HistoryRow.Entry(it) }.insertSeparators { before, after ->
+        val next = (after as? HistoryRow.Entry)?.entry?.day(zone)
+        if (next != null && next != (before as? HistoryRow.Entry)?.entry?.day(zone)) HistoryRow.Day(next) else null
+    }
 
 /** The watch history of the profile: newest first, paged, with delete one and clear all. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +59,9 @@ class HistoryViewModel(private val services: DataServices) : ViewModel() {
             }.flow
         }
     }.cachedIn(viewModelScope)
+
+    /** [entries] with a heading per day. */
+    val rows: Flow<PagingData<HistoryRow>> = entries.map { groupByDay(it) }.cachedIn(viewModelScope)
 
     fun delete(videoId: String) {
         viewModelScope.launch {

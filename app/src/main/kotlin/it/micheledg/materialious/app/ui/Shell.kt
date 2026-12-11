@@ -161,8 +161,13 @@ fun TabScreen(
             when (tab) {
                 Tab.Subscriptions -> {
                     val instance = settings.feedInstance ?: profile.serverUrl
-                    val cards = feed.videos.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
-                    FeedContent(feed, cards, actions.onRefresh, actions.onLoadMore, actions.video, grid = feedGrid)
+                    var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
+                    val now = System.currentTimeMillis() / 1000
+                    val shown = if (filter == FeedFilter.All) feed.videos else feed.videos.filter { filter.accepts(it, now) }
+                    val cards = shown.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
+                    val chips = FeedFilter.entries.filter { settings.hideShorts.not() || it != FeedFilter.Shorts }
+                    // A narrow filter would page through the whole feed to fill the screen; it stops at 150 loaded videos.
+                    FeedContent(feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() }, actions.video, grid = feedGrid, filter = filter, filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it })
                 }
                 Tab.You -> YouScreen(profile, settings, actions)
                 Tab.Search -> if (services != null) SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), state = searchGrid)

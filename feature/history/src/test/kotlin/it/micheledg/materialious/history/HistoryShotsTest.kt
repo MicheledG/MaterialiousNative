@@ -30,7 +30,7 @@ private val entries = listOf(
 @Composable
 private fun Screen(list: List<HistoryEntry>, available: Boolean = true) {
     HistoryContent(
-        available = available, entries = flowOf(PagingData.from(list)).collectAsLazyPagingItems(),
+        available = available, entries = flowOf(groupByDay(PagingData.from(list))).collectAsLazyPagingItems(),
         actions = VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onDelete = {}, onClear = {},
     )
 }

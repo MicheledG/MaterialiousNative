@@ -17,4 +17,7 @@
     <string name="related_title">Up next</string>
     <string name="verified">Verified</string>
     <string name="close">Close</string>
+    <string name="more_ellipsis">…more</string>
+    <string name="chapters_title">Chapters · %1$d</string>
+    <string name="replies_title">Replies</string>
 </resources>

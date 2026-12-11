@@ -8,4 +8,6 @@
     <string name="clear">Svuota</string>
     <string name="cancel">Annulla</string>
     <string name="remove_from_history">Rimuovi dalla cronologia</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_yesterday">Ieri</string>
 </resources>
