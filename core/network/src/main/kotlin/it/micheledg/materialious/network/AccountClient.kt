@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -204,6 +205,30 @@ class AccountClient(
         if (code != 200) fail("GET keyValue/$key", code)
         val o = json.parseToJsonElement(text).jsonObject
         return EncryptedValue(o.getValue("valueCipher").jsonPrimitive.content, o.getValue("valueNonce").jsonPrimitive.content)
+    }
+
+    /** `GET /api/user/keyValue`: every stored key in one request; null when the server has no such route (older backends). */
+    fun allKeyValues(): Map<String, EncryptedValue>? {
+        val (code, text) = call("/api/user/keyValue")
+        if (code == 404 || code == 405) return null
+        if (code != 200) fail("GET keyValue", code)
+        return json.parseToJsonElement(text).jsonArray.mapNotNull { el ->
+            val o = el.jsonObject
+            val key = o["key"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            key to EncryptedValue(o.getValue("valueCipher").jsonPrimitive.content, o.getValue("valueNonce").jsonPrimitive.content)
+        }.toMap()
+    }
+
+    /** `POST /api/user/keyValue/<key>`: stores [value] (sealed with the master key) under [key], like the web client. */
+    fun setKeyValue(key: String, value: EncryptedValue) {
+        val body = buildJsonObject { put("valueCipher", value.cipher); put("valueNonce", value.nonce) }.toString()
+        val (code, _) = call("/api/user/keyValue/${enc(key)}", "POST", body)
+        if (code !in 200..299) fail("POST keyValue/$key", code)
+    }
+
+    fun deleteKeyValue(key: String) {
+        val (code, _) = call("/api/user/keyValue/${enc(key)}", "DELETE")
+        if (code !in 200..299 && code != 404) fail("DELETE keyValue/$key", code)
     }
 
     fun logout() {

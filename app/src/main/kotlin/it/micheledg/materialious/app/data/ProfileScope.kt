@@ -20,7 +20,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import it.micheledg.materialious.settings.SettingsState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,8 +47,11 @@ class ProfileScope(
     private val invidious: (SyncedSettings) -> FeedSource? = { s -> invidiousFor(profile, credentials, http, s) },
     val account: AccountClient = AccountClient(profile.serverUrl, credentials.token, http),
     val backend: BackendClient = BackendClient(profile.serverUrl, credentials.token, http),
+    /** The profile's device-only settings; a throwaway store when the caller (a test) gives none. */
+    localPrefs: LocalPrefs? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
     private val httpClient = http
 
@@ -75,6 +81,28 @@ class ProfileScope(
         SyncedSettings.fromRaw(rows.associate { it.key to it.value })
     }
 
+    /** Synced and device-only settings together, as the settings screens show them. */
+    val settingsState: Flow<SettingsState> = combine(settings, this.localPrefs.values, SettingsMapping::state)
+
+    /**
+     * Applies a change made on the settings screens: synced keys go to the cache at once and to the account in the
+     * background (a failure keeps the local value, like the web client), device-only values to this profile's DataStore.
+     */
+    suspend fun saveSettings(old: SettingsState, new: SettingsState) {
+        val current = settings.first()
+        val synced = SettingsMapping.synced(old, new, current)
+        if (synced.isNotEmpty()) {
+            val now = clock()
+            db.settings().upsert(synced.map { (k, v) -> SettingEntity(k, v, now) })
+            coroutines.launch(Dispatchers.IO) {
+                synced.forEach { (k, v) -> runCatching { account.setKeyValue(k, SyncedSettings.encrypt(v, masterKey)) } }
+            }
+        }
+        val local = this.localPrefs.values.first()
+        val updated = SettingsMapping.local(old, new, local)
+        if (updated != local) this.localPrefs.write(updated)
+    }
+
     private val _refreshing = MutableStateFlow(false)
     val settingsRefreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
@@ -87,16 +115,18 @@ class ProfileScope(
     }
 
     /**
-     * Reads every setting the app uses from the account, one key at a time (there is no batched
-     * route on the server); a 404 is a key never set. A key that fails keeps its cached value.
+     * Reads every setting the app uses from the account; a key absent from the answer was never set
+     * (a 404 on the per-key route). A key that fails keeps its cached value.
      */
     suspend fun refreshSettings() = withContext(Dispatchers.IO) {
         _refreshing.value = true
         try {
             val now = clock()
+            // One request for every key; an older server without the route is asked key by key.
+            val all = runCatching { account.allKeyValues() }.getOrNull()
             val rows = SyncedSettings.KEYS.mapNotNull { key ->
                 runCatching {
-                    val enc: EncryptedValue? = account.keyValue(key)
+                    val enc: EncryptedValue? = if (all != null) all[key] else account.keyValue(key)
                     SettingEntity(key, enc?.let { SyncedSettings.decrypt(it, masterKey) }, now)
                 }.getOrNull()
             }

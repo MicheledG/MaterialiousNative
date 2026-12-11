@@ -51,6 +51,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import it.micheledg.materialious.settings.SettingsState
+import it.micheledg.materialious.settings.ThemeMode
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -65,13 +68,16 @@ data class ChannelKey(val channelId: String) : NavKey
 @Serializable
 data class PlaylistKey(val playlistId: String) : NavKey
 
+@Serializable
+data object SettingsKey : NavKey
+
 @Composable
 fun AppRoot(container: AppContainer, controller: AppController) {
     val screen by controller.screen.collectAsState()
     val scope by container.scope.collectAsState()
-    val settings by (scope?.settings ?: kotlinx.coroutines.flow.flowOf(SyncedSettings())).collectAsState(SyncedSettings())
+    val look by (scope?.settingsState ?: kotlinx.coroutines.flow.flowOf(SettingsState())).collectAsState(SettingsState())
     val registry by container.registry.state.collectAsState()
-    MaterialiousTheme(dark = settings.darkMode) {
+    MaterialiousTheme(dark = when (look.themeMode) { ThemeMode.System -> null; ThemeMode.Light -> false; ThemeMode.Dark -> true }, dynamic = look.dynamicColor) {
         when (val s = screen) {
             Screen.Picker -> ProfilePickerScreen(registry.profiles, onPick = { controller.choose(it.id) }, onAdd = controller::startAdd)
             is Screen.Pin -> {
@@ -126,6 +132,16 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
 @Composable
 private fun MainHost(scope: ProfileScope, container: AppContainer, controller: AppController) {
     key(scope.profile.id) {
+        // The tab the profile opens on is read once, before the first screen is built.
+        var startTab by remember(scope) { mutableStateOf<Tab?>(null) }
+        LaunchedEffect(scope) { startTab = scope.localPrefs.values.first().startTab.let { Tab.valueOf(it.name) } }
+        startTab?.let { MainContent(scope, container, controller, it) }
+    }
+}
+
+@Composable
+private fun MainContent(scope: ProfileScope, container: AppContainer, controller: AppController, start: Tab) {
+    run {
         val registry by container.registry.state.collectAsState()
         val settings by scope.settings.collectAsState(SyncedSettings())
         val feed by scope.feed.state.collectAsState()
@@ -137,7 +153,7 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
         }
         // Hoisted so the feed keeps its place across tab switches and a visit to a video.
         val feedGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-        val backStack = rememberNavBackStack(TabKey(Tab.Subscriptions))
+        val backStack = rememberNavBackStack(TabKey(start))
         val top = backStack.lastOrNull()
         val currentTab = (top as? TabKey)?.tab
         fun selectTab(tab: Tab) {
@@ -153,6 +169,7 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
             onOpenVideo = { id -> if (backStack.lastOrNull() is WatchKey) backStack[backStack.lastIndex] = WatchKey(id) else backStack.add(WatchKey(id)) },
             onOpenChannel = { backStack.add(ChannelKey(it)) },
             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+            onOpenSettings = { if (backStack.lastOrNull() !is SettingsKey) backStack.add(SettingsKey) },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
@@ -191,6 +208,9 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
                     }
                     entry<WatchKey> { key ->
                         WatchHost(scope, settings, services, key.videoId, actions.video, startSeconds = key.startSeconds, onBack = { backStack.removeLastOrNull() })
+                    }
+                    entry<SettingsKey> {
+                        SettingsHost(scope, container, controller, profile, registry.profiles, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<ChannelKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->

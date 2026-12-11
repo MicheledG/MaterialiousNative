@@ -18,6 +18,7 @@
 
     <string name="server">Server</string>
     <string name="connect">Connetti</string>
+    <string name="settings">Impostazioni</string>
     <string name="add_profile">Aggiungi profilo</string>
     <string name="profiles">Profili</string>
     <string name="code_expired_new">Nuovo codice</string>

@@ -1,14 +1,14 @@
 package it.micheledg.materialious.player.captions
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import it.micheledg.materialious.network.CaptionAction
+import it.micheledg.materialious.network.CaptionRuleSpec
+import it.micheledg.materialious.network.CaptionRulesDocument
 
 /**
  * Per-profile caption rules, stored as JSON under the keyValue key [KEY] (shared with the web app,
  * documented in docs/NATIVE-ANDROID.md). The first rule whose `videoLanguage` matches the spoken
  * language of the video decides; `*` matches every video.
  */
-@Serializable
 data class CaptionRule(
     /** Spoken language of the video (`it`, `en`, ...; a region suffix is ignored), or `*`. */
     val videoLanguage: String = "*",
@@ -20,14 +20,21 @@ data class CaptionRule(
     val prefer: String = "uploaded",
     /** Machine-translate another track when none exists in [language]. */
     val translate: Boolean = true,
-)
+) {
+    fun toSpec(): CaptionRuleSpec = when {
+        captions != "on" -> CaptionRuleSpec(videoLanguage, CaptionAction.Off)
+        translate -> CaptionRuleSpec(videoLanguage, CaptionAction.Translate, language)
+        prefer == "auto" -> CaptionRuleSpec(videoLanguage, CaptionAction.Auto, language)
+        else -> CaptionRuleSpec(videoLanguage, CaptionAction.Uploaded, language)
+    }
+}
 
-@Serializable
 data class CaptionRules(
     val version: Int = 1,
     val rules: List<CaptionRule> = DEFAULT_RULES,
 ) {
-    fun toJson(): String = JSON.encodeToString(serializer(), this)
+    /** The web's stored shape (`{"v":1,"rules":[{match,action,lang}]}`, docs/CAPTIONS.md). */
+    fun toJson(): String = CaptionRulesDocument(rules.map { it.toSpec() }).toJson()
 
     /** The first rule for a video spoken in [videoLanguage] (null when unknown). */
     fun ruleFor(videoLanguage: String?): CaptionRule? {
@@ -53,16 +60,23 @@ data class CaptionRules(
 
     companion object {
         const val KEY = "captionRules"
+        // The web's default: an uploaded English track, no machine translation.
         val DEFAULT_RULES = listOf(
             CaptionRule(videoLanguage = "it", captions = "off"),
-            CaptionRule(videoLanguage = "*", captions = "on", language = "en", prefer = "uploaded"),
+            CaptionRule(videoLanguage = "*", captions = "on", language = "en", prefer = "uploaded", translate = false),
         )
         val DEFAULT = CaptionRules()
-        private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-        /** Tolerant: anything unreadable gives the default rules. */
+        /** Tolerant like the web: anything unreadable gives the default rules. */
         fun fromJson(text: String?): CaptionRules =
-            if (text.isNullOrBlank()) DEFAULT else runCatching { JSON.decodeFromString(serializer(), text) }.getOrDefault(DEFAULT)
+            CaptionRules(rules = CaptionRulesDocument.fromJson(text).rules.map(::fromSpec))
+
+        private fun fromSpec(s: CaptionRuleSpec) = when (s.action) {
+            CaptionAction.Off -> CaptionRule(videoLanguage = s.match, captions = "off")
+            CaptionAction.Uploaded -> CaptionRule(s.match, "on", s.lang ?: "en", prefer = "uploaded", translate = false)
+            CaptionAction.Auto -> CaptionRule(s.match, "on", s.lang ?: "en", prefer = "auto", translate = false)
+            CaptionAction.Translate -> CaptionRule(s.match, "on", s.lang ?: "en", prefer = "uploaded", translate = true)
+        }
 
         fun baseLanguage(code: String): String = code.substringBefore('-').substringBefore('_').lowercase()
 

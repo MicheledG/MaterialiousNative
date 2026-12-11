@@ -1,0 +1,128 @@
+package it.micheledg.materialious.settings
+
+import it.micheledg.materialious.network.CaptionRuleSpec
+import it.micheledg.materialious.network.CaptionRulesDocument
+
+enum class ThemeMode { System, Light, Dark }
+
+/** The tab the app opens on. */
+enum class StartTab { Subscriptions, Search, Playlists, History, You }
+
+/** Caption text size: [fontSize] is the web's `subtitleSettings.fontSize` (a percentage of the video height). */
+enum class CaptionSize(val fontSize: Double) {
+    Small(2.0), Medium(3.0), Large(4.5), ExtraLarge(6.0);
+
+    companion object {
+        /** The step nearest to a stored size, so a value another client wrote still lands on a choice. */
+        fun nearest(fontSize: Double): CaptionSize = entries.minBy { kotlin.math.abs(it.fontSize - fontSize) }
+    }
+}
+
+/** How opaque the box behind captions is: the web's `subtitleSettings.backgroundOpacity`. */
+enum class CaptionBackground(val opacity: Double) {
+    None(0.0), Light(0.4), Medium(0.8), Solid(1.0);
+
+    companion object {
+        fun nearest(opacity: Double): CaptionBackground = entries.minBy { kotlin.math.abs(it.opacity - opacity) }
+    }
+}
+
+/** Playback speeds the default can take. */
+val SPEED_CHOICES = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+/** Heights the default quality can take; null is Auto. */
+val QUALITY_CHOICES: List<Int?> = listOf(null, 144, 240, 360, 480, 720, 1080, 1440, 2160)
+
+/**
+ * Everything the settings screens show and change for the profile in use. Values the web also keeps
+ * (quality, autoplay, speed, resume, caption rules and style, SponsorBlock, DeArrow, dark mode) sync
+ * through the account; the rest stays on this device.
+ */
+data class SettingsState(
+    // Appearance (this device)
+    val themeMode: ThemeMode = ThemeMode.System,
+    val dynamicColor: Boolean = true,
+    val startTab: StartTab = StartTab.Subscriptions,
+    // Playback
+    val quality: Int? = null,
+    val autoplayNext: Boolean = false,
+    val speed: Float = 1f,
+    val resume: Boolean = true,
+    /** This device only: keep playing when the app is left. */
+    val backgroundPlay: Boolean = true,
+    /** This device only: shrink to picture in picture when the app is left. */
+    val pictureInPicture: Boolean = true,
+    // Captions
+    val captionRules: List<CaptionRuleSpec> = CaptionRulesDocument.DEFAULT.rules,
+    val captionSize: CaptionSize = CaptionSize.Medium,
+    val captionBackground: CaptionBackground = CaptionBackground.Medium,
+    // Content
+    val sponsorBlock: Boolean = true,
+    val sponsorBlockToast: Boolean = false,
+    val deArrow: Boolean = false,
+    val deArrowTitlesOnly: Boolean = true,
+)
+
+/** A profile as the account page lists it; the app draws its avatar. */
+data class ProfileRow(val id: String, val label: String, val username: String, val hasPin: Boolean, val initial: String)
+
+/** What the account page does; the screens never reach into the registry. */
+class AccountActions(
+    val onSwitch: (String) -> Unit = {},
+    val onAdd: () -> Unit = {},
+    val onSignOut: () -> Unit = {},
+    val onSetPin: (String) -> Unit = {},
+    val onClearPin: () -> Unit = {},
+)
+
+/** What the About page shows. None of it is secret. */
+data class AboutInfo(
+    val versionName: String,
+    val versionCode: Int,
+    val debug: Boolean,
+    val androidRelease: String,
+    val sdk: Int,
+    val device: String,
+    val locale: String,
+    val fontScale: Float,
+    val serverHost: String,
+    val serverVersion: String?,
+    val syncedKeys: List<String>,
+)
+
+object Diagnostics {
+    /** Plain text for a bug report: versions, device and which settings differ from the defaults; never a token, key, username or address. */
+    fun text(about: AboutInfo, state: SettingsState): String = buildString {
+        appendLine("Materialious native ${about.versionName} (${about.versionCode})${if (about.debug) " debug" else ""}")
+        appendLine("Android ${about.androidRelease} (SDK ${about.sdk}), ${about.device}")
+        appendLine("Locale ${about.locale}, font scale ${about.fontScale}")
+        appendLine("Server ${about.serverHost}${about.serverVersion?.let { " $it" }.orEmpty()}")
+        appendLine("Synced keys ${about.syncedKeys.sorted().joinToString(",")}")
+        val d = SettingsState()
+        val changed = buildList {
+            if (state.themeMode != d.themeMode) add("theme=${state.themeMode}")
+            if (state.dynamicColor != d.dynamicColor) add("dynamicColor=${state.dynamicColor}")
+            if (state.quality != d.quality) add("quality=${state.quality ?: "auto"}")
+            if (state.autoplayNext != d.autoplayNext) add("autoplayNext=${state.autoplayNext}")
+            if (state.speed != d.speed) add("speed=${state.speed}")
+            if (state.resume != d.resume) add("resume=${state.resume}")
+            if (state.backgroundPlay != d.backgroundPlay) add("backgroundPlay=${state.backgroundPlay}")
+            if (state.pictureInPicture != d.pictureInPicture) add("pip=${state.pictureInPicture}")
+            if (state.captionRules != d.captionRules) add("captionRules=${state.captionRules.size}")
+            if (state.sponsorBlock != d.sponsorBlock) add("sponsorBlock=${state.sponsorBlock}")
+            if (state.deArrow != d.deArrow) add("deArrow=${state.deArrow}")
+        }
+        append("Settings changed: ${changed.ifEmpty { listOf("none") }.joinToString(", ")}")
+    }
+}
+
+/** The open-source projects the app is built from. */
+val LICENCES: List<Pair<String, String>> = listOf(
+    "Materialious" to "AGPL-3.0",
+    "Kotlin and kotlinx (coroutines, serialization)" to "Apache-2.0",
+    "AndroidX (Compose, Material 3, Navigation 3, Room, DataStore, Paging, Media3)" to "Apache-2.0",
+    "OkHttp" to "Apache-2.0",
+    "Coil" to "Apache-2.0",
+    "Bouncy Castle" to "MIT",
+    "libsodium" to "ISC",
+)

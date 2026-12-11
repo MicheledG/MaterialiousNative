@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_back">Indietro</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_playback">Riproduzione</string>
+    <string name="settings_captions">Sottotitoli</string>
+    <string name="settings_appearance">Aspetto</string>
+    <string name="settings_content">Contenuti</string>
+    <string name="settings_about">Informazioni</string>
+    <string name="settings_save">Salva</string>
+    <string name="settings_cancel">Annulla</string>
+    <string name="settings_remove">Rimuovi</string>
+    <string name="settings_close">Chiudi</string>
+    <string name="settings_this_device">Su questo dispositivo</string>
+
+    <string name="account_profiles">Profili</string>
+    <string name="account_current">Profilo attuale</string>
+    <string name="account_add">Aggiungi profilo</string>
+    <string name="account_pin">PIN</string>
+    <string name="account_pin_set">Imposta PIN</string>
+    <string name="account_pin_change">Cambia PIN</string>
+    <string name="account_pin_remove">Rimuovi PIN</string>
+    <string name="account_pin_device_only">Resta su questo dispositivo.</string>
+    <string name="account_has_pin">PIN impostato</string>
+    <string name="account_sign_out">Esci</string>
+    <string name="account_sign_out_confirm">Il profilo e l\'accesso salvato vengono rimossi da questo dispositivo.</string>
+
+    <string name="playback_quality">Qualità predefinita</string>
+    <string name="playback_quality_auto">Auto</string>
+    <string name="playback_quality_height">%1$dp</string>
+    <string name="playback_autoplay_next">Riproduci il video successivo</string>
+    <string name="playback_speed">Velocità predefinita</string>
+    <string name="playback_speed_value">%1$sx</string>
+    <string name="playback_resume">Riprendi da dove eri rimasto</string>
+    <string name="playback_background">Continua in background</string>
+    <string name="playback_pip">Picture in picture</string>
+
+    <string name="captions_rules">Regole dei sottotitoli</string>
+    <string name="captions_rule_add">Aggiungi regola</string>
+    <string name="captions_rule_edit">Modifica regola</string>
+    <string name="captions_rule_delete">Elimina regola</string>
+    <string name="captions_rule_up">Sposta su</string>
+    <string name="captions_rule_down">Sposta giù</string>
+    <string name="captions_rule_match">Lingua parlata</string>
+    <string name="captions_rule_action">Sottotitoli</string>
+    <string name="captions_rule_lang">Lingua dei sottotitoli</string>
+    <string name="captions_any">Qualsiasi lingua</string>
+    <string name="captions_row_off">%1$s: nessun sottotitolo</string>
+    <string name="captions_row_on">%1$s: %2$s, %3$s</string>
+    <string name="captions_action_off">Nessun sottotitolo</string>
+    <string name="captions_action_uploaded">Prima quelli caricati</string>
+    <string name="captions_action_auto">Prima gli automatici</string>
+    <string name="captions_action_translate">Traduci se mancano</string>
+    <string name="captions_size">Dimensione</string>
+    <string name="captions_size_small">Piccola</string>
+    <string name="captions_size_medium">Media</string>
+    <string name="captions_size_large">Grande</string>
+    <string name="captions_size_xl">Molto grande</string>
+    <string name="captions_background">Sfondo</string>
+    <string name="captions_background_none">Nessuno</string>
+    <string name="captions_background_light">Leggero</string>
+    <string name="captions_background_medium">Medio</string>
+    <string name="captions_background_solid">Pieno</string>
+    <string name="captions_sample">I sottotitoli appaiono così</string>
+
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_theme_system">Sistema</string>
+    <string name="appearance_theme_light">Chiaro</string>
+    <string name="appearance_theme_dark">Scuro</string>
+    <string name="appearance_dynamic">Colori dinamici</string>
+    <string name="appearance_start_tab">Scheda iniziale</string>
+    <string name="settings_tab_subscriptions">Iscrizioni</string>
+    <string name="settings_tab_search">Cerca</string>
+    <string name="settings_tab_playlists">Playlist</string>
+    <string name="settings_tab_history">Cronologia</string>
+    <string name="settings_tab_you">Tu</string>
+
+    <string name="content_sponsorblock">SponsorBlock</string>
+    <string name="content_sponsorblock_toast">Avvisa quando salta</string>
+    <string name="content_dearrow">DeArrow</string>
+    <string name="content_dearrow_titles">Solo titoli</string>
+
+    <string name="about_version">Versione</string>
+    <string name="about_licences">Licenze open source</string>
+    <string name="about_diagnostics">Copia diagnostica</string>
+    <string name="about_diagnostics_copied">Diagnostica copiata</string>
+</resources>
