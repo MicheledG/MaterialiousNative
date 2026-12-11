@@ -12,7 +12,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.link.YouTubeLink
+import androidx.lifecycle.lifecycleScope
 import it.micheledg.materialious.app.ui.AppRoot
+import it.micheledg.materialious.app.ui.UpdatePrompt
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,7 +25,12 @@ class MainActivity : ComponentActivity() {
         val app = application as MaterialiousApplication
         if (savedInstanceState == null) app.controller.openLink(linkOf(intent))
         askForNotifications()
-        setContent { AppRoot(app.container, app.controller) }
+        // Debug and probe builds carry a placeholder version, so they would always see an update.
+        if (!BuildConfig.PROBES) lifecycleScope.launch { app.updates.checkIfDue() }
+        setContent {
+            AppRoot(app.container, app.controller)
+            UpdatePrompt(app.updates)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

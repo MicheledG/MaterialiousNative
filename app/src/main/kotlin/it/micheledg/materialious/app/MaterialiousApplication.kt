@@ -2,6 +2,7 @@ package it.micheledg.materialious.app
 
 import android.app.Application
 import androidx.room.Room
+import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.LocalPrefsRegistry
 import it.micheledg.materialious.app.data.ProfileDatabase
@@ -35,6 +36,10 @@ class MaterialiousApplication : Application() {
             openDatabase = { id -> Room.databaseBuilder(this, ProfileDatabase::class.java, ProfileDatabase.fileName(id)).build() },
             openPrefs = prefs::get,
         )
+    }
+
+    val updates: UpdateController by lazy {
+        UpdateController(getSharedPreferences("updates", MODE_PRIVATE), BuildConfig.VERSION_NAME)
     }
 
     val controller: AppController by lazy {

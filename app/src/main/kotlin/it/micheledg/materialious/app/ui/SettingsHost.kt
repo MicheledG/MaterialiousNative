@@ -16,6 +16,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.AppController
+import it.micheledg.materialious.app.MaterialiousApplication
+import it.micheledg.materialious.settings.UpdateActions
+import androidx.compose.ui.platform.LocalUriHandler
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.ProfileScope
 import it.micheledg.materialious.app.profiles.Profile
@@ -61,7 +64,15 @@ fun SettingsHost(
         syncedKeys = syncedKeys,
         lastCrash = lastCrash,
     )
+    val updates = (context.applicationContext as MaterialiousApplication).updates
+    val update by updates.state.collectAsState()
+    val uriHandler = LocalUriHandler.current
     SettingsRoute(
+        updates = UpdateActions(
+            status = update.status,
+            onCheck = { coroutines.launch { updates.check() } },
+            onDownload = { uriHandler.openUri(update.download) },
+        ),
         state = state,
         onChange = { new -> coroutines.launch { scope.saveSettings(state, new) } },
         profile = profile.row(),

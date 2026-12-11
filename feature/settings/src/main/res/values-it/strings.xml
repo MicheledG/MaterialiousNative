@@ -84,4 +84,12 @@
     <string name="about_licences">Licenze open source</string>
     <string name="about_diagnostics">Copia diagnostica</string>
     <string name="about_diagnostics_copied">Diagnostica copiata</string>
+    <string name="about_check_updates">Cerca aggiornamenti</string>
+    <string name="update_checking">Controllo in corso…</string>
+    <string name="update_up_to_date">Hai l\'ultima versione</string>
+    <string name="update_failed">Controllo non riuscito. Riprova più tardi.</string>
+    <string name="update_available">È disponibile la versione %1$s</string>
+    <string name="update_download">Scarica</string>
+    <string name="update_later">Più tardi</string>
+    <string name="update_title">Aggiornamento disponibile</string>
 </resources>

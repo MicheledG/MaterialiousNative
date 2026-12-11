@@ -145,7 +145,7 @@ class SettingsScreensTest {
         open(Calls(), SettingsPage.About)
         rule.onNodeWithText("0.4.0 (4)").assertIsDisplayed()
         rule.onNodeWithTag("licences").performClick()
-        rule.onNodeWithText("OkHttp").assertIsDisplayed()
+        rule.onNodeWithText("Kotlin and kotlinx (coroutines, serialization)").assertIsDisplayed()
     }
 
     @Test fun `back from a page returns to the list`() {

@@ -115,6 +115,7 @@ fun SettingsRoute(
     avatar: @Composable (ProfileRow, Dp) -> Unit,
     modifier: Modifier = Modifier,
     initialPage: SettingsPage = SettingsPage.Home,
+    updates: UpdateActions = UpdateActions(),
 ) {
     var page by rememberSaveable { mutableStateOf(initialPage) }
     val snackbar = remember { SnackbarHostState() }
@@ -136,7 +137,7 @@ fun SettingsRoute(
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             val content: @Composable () -> Unit = {
-                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar)
+                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates)
             }
             if (wide) {
                 Row(Modifier.padding(padding).fillMaxSize()) {
@@ -180,6 +181,7 @@ private fun PageContent(
     about: AboutInfo,
     snackbar: SnackbarHostState,
     avatar: @Composable (ProfileRow, Dp) -> Unit,
+    updates: UpdateActions,
 ) {
     when (page) {
         SettingsPage.Account -> AccountPage(profile, profiles, account, avatar)
@@ -187,7 +189,7 @@ private fun PageContent(
         SettingsPage.Captions -> CaptionsPage(s, change)
         SettingsPage.Appearance -> AppearancePage(s, change)
         SettingsPage.Content -> ContentPage(s, change)
-        SettingsPage.About -> AboutPage(about, s, snackbar)
+        SettingsPage.About -> AboutPage(about, s, snackbar, updates)
         SettingsPage.Home -> Unit
     }
 }
@@ -523,7 +525,7 @@ private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit) {
 // ---- about ----
 
 @Composable
-private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHostState) {
+private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHostState, updates: UpdateActions) {
     var licences by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -532,6 +534,7 @@ private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHost
         headlineContent = { Text(stringResource(R.string.about_version)) },
         trailingContent = { Text("${about.versionName} (${about.versionCode})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
+    UpdateRow(updates)
     ListItem(headlineContent = { Text(stringResource(R.string.about_licences)) }, modifier = Modifier.clickable { licences = true }.testTag("licences"))
     ListItem(
         headlineContent = { Text(stringResource(R.string.about_diagnostics)) },
@@ -556,4 +559,23 @@ private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHost
             confirmButton = { TextButton(onClick = { licences = false }) { Text(stringResource(R.string.settings_close)) } },
         )
     }
+}
+
+@Composable
+private fun UpdateRow(updates: UpdateActions) {
+    val status = updates.status
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.about_check_updates)) },
+        supportingContent = when (status) {
+            UpdateStatus.Idle -> null
+            UpdateStatus.Checking -> ({ Text(stringResource(R.string.update_checking)) })
+            UpdateStatus.UpToDate -> ({ Text(stringResource(R.string.update_up_to_date)) })
+            UpdateStatus.Failed -> ({ Text(stringResource(R.string.update_failed)) })
+            is UpdateStatus.Available -> ({ Text(stringResource(R.string.update_available, status.version)) })
+        },
+        trailingContent = if (status is UpdateStatus.Available) {
+            { TextButton(onClick = updates.onDownload, modifier = Modifier.testTag("update-download")) { Text(stringResource(R.string.update_download)) } }
+        } else null,
+        modifier = Modifier.clickable(enabled = status != UpdateStatus.Checking, onClick = updates.onCheck).testTag("check-updates"),
+    )
 }

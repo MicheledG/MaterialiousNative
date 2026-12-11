@@ -126,10 +126,14 @@ object Diagnostics {
 /** The open-source projects the app is built from. */
 val LICENCES: List<Pair<String, String>> = listOf(
     "Materialious" to "AGPL-3.0",
+    "googlevideo and YouTube.js (SABR client logic, ported)" to "MIT",
     "Kotlin and kotlinx (coroutines, serialization)" to "Apache-2.0",
     "AndroidX (Compose, Material 3, Navigation 3, Room, DataStore, Paging, Media3)" to "Apache-2.0",
-    "OkHttp" to "Apache-2.0",
+    "OkHttp and Okio" to "Apache-2.0",
     "Coil" to "Apache-2.0",
+    "Guava, JSpecify, Accompanist" to "Apache-2.0",
     "Bouncy Castle" to "MIT",
+    "Lazysodium" to "MPL-2.0",
+    "JNA" to "Apache-2.0 / LGPL-2.1",
     "libsodium" to "ISC",
 )
