@@ -35,6 +35,7 @@ object SettingsMapping {
             captionRules = CaptionRulesDocument.fromJson(s.captionRules).rules,
             captionSize = CaptionSize.nearest(subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0),
             captionBackground = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.8),
+            hideShorts = s.hideShorts,
             sponsorBlock = s.sponsorBlock,
             sponsorBlockToast = s.sponsorBlockDisplayToast,
             deArrow = s.deArrowEnabled,
@@ -62,6 +63,7 @@ object SettingsMapping {
         if (new.captionSize != old.captionSize || new.captionBackground != old.captionBackground) {
             put("subtitleSettings", subtitleJson(current.subtitleSettings, new.captionSize, new.captionBackground))
         }
+        if (new.hideShorts != old.hideShorts) put("hideShorts", new.hideShorts.toString())
         if (new.sponsorBlock != old.sponsorBlock) put("sponsorBlock", new.sponsorBlock.toString())
         if (new.sponsorBlockToast != old.sponsorBlockToast) put("sponsorBlockDisplayToast", new.sponsorBlockToast.toString())
         if (new.deArrow != old.deArrow) put("deArrowEnabled", new.deArrow.toString())

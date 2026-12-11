@@ -30,7 +30,12 @@ data class VideoItem(
     val isUpcoming: Boolean = false,
     val premiereTimestamp: Long? = null,
 ) {
+    /** The Shorts shelf label, for the card badge. */
     val isShort: Boolean get() = type == "shortVideo"
+
+    /** What "Hide Shorts" removes: the shelf label, or the shared rule (`ShortRule`) by length or `#shorts` title. */
+    val hiddenByHideShorts: Boolean
+        get() = isShort || it.micheledg.materialious.network.ShortRule.isShort(type, title, lengthSeconds, liveNow, isUpcoming, premiereTimestamp)
 }
 
 @Serializable

@@ -24,7 +24,7 @@ class FeedControllerTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun video(id: String, type: String = "video", length: Int = 0) = FeedVideo(type = type, videoId = id, title = id, lengthSeconds = length)
+    private fun video(id: String, type: String = "video", length: Int = 600) = FeedVideo(type = type, videoId = id, title = id, lengthSeconds = length)
 
     @Test
     fun `pages append in order, repeats are dropped and an empty page ends the feed`() = runTest(dispatcher) {
@@ -58,6 +58,15 @@ class FeedControllerTest {
         val c = FeedController(this, { SyncedSettings(hideShorts = true) }, { FeedSource { listOf(video("a"), video("s", "shortVideo", 30), video("l", "shortVideo", 417)) } }, dispatcher)
         c.refresh(); advanceUntilIdle()
         assertEquals(listOf("a", "l"), c.state.value.videos.map { it.videoId })
+    }
+
+    @Test
+    fun `a hashtagged short and an untagged short video are told apart`() = runTest(dispatcher) {
+        val tagged = FeedVideo(type = "shortVideo", videoId = "t", title = "cat #Shorts", lengthSeconds = 120)
+        val plain = FeedVideo(type = "shortVideo", videoId = "p", title = "cat", lengthSeconds = 120)
+        val c = FeedController(this, { SyncedSettings(hideShorts = true) }, { FeedSource { listOf(tagged, plain) } }, dispatcher)
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("p"), c.state.value.videos.map { it.videoId })
     }
 
     @Test

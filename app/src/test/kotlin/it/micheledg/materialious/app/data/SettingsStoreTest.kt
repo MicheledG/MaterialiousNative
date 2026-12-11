@@ -86,19 +86,20 @@ class SettingsStoreTest {
         val s = scope()
         val old = s.settingsState.first()
         val new = old.copy(
-            quality = 720, autoplayNext = true, speed = 1.25f, resume = false, sponsorBlock = false, deArrow = true,
+            quality = 720, autoplayNext = true, speed = 1.25f, resume = false, sponsorBlock = false, deArrow = true, hideShorts = true,
             captionRules = listOf(CaptionRuleSpec("de", CaptionAction.Translate, "it")), themeMode = ThemeMode.Dark,
         )
         s.saveSettings(old, new)
         val back = s.settingsState.first()
         assertEquals(new.copy(), back)
-        repeat(8) { assertNotNull(account.writes.poll(5, TimeUnit.SECONDS)) }
+        repeat(9) { assertNotNull(account.writes.poll(5, TimeUnit.SECONDS)) }
         assertEquals("720", account.text("defaultQuality"))
         assertEquals("true", account.text("autoplayNextByDefault"))
         assertEquals("1.25", account.text("defaultPlaybackSpeed"))
         assertEquals("false", account.text("savePlaybackPosition"))
         assertEquals("false", account.text("sponsorBlock"))
         assertEquals("true", account.text("deArrowEnabled"))
+        assertEquals("true", account.text("hideShorts"))
         assertEquals("true", account.text("darkMode"))
         assertEquals("""{"v":1,"rules":[{"match":"de","action":"translate","lang":"it"}]}""", account.text("captionRules"))
     }

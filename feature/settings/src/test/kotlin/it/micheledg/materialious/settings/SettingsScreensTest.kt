@@ -77,6 +77,13 @@ class SettingsScreensTest {
         assertEquals(StartTab.Channels, calls.states.last().startTab)
     }
 
+    @Test fun `hide shorts is a content switch`() {
+        val calls = Calls()
+        open(calls, SettingsPage.Content, SettingsState(hideShorts = false))
+        rule.onNodeWithTag("switch-hide-shorts").performClick()
+        assertTrue(calls.states.last().hideShorts)
+    }
+
     @Test fun `the dependent content switches follow their parent`() {
         val calls = Calls()
         open(calls, SettingsPage.Content, SettingsState(sponsorBlock = false, deArrow = false))

@@ -75,6 +75,7 @@
     <string name="settings_tab_you">You</string>
 
     <string name="content_sponsorblock">SponsorBlock</string>
+    <string name="content_hide_shorts">Hide Shorts</string>
     <string name="content_sponsorblock_toast">Show a notice when skipping</string>
     <string name="content_dearrow">DeArrow</string>
     <string name="content_dearrow_titles">Titles only</string>

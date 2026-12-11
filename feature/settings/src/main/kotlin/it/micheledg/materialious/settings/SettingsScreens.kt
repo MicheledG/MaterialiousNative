@@ -513,6 +513,7 @@ private fun AppearancePage(s: SettingsState, change: (SettingsState) -> Unit) {
 
 @Composable
 private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit) {
+    SwitchRow(stringResource(R.string.content_hide_shorts), s.hideShorts, tag = "hide-shorts") { change(s.copy(hideShorts = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock), s.sponsorBlock, tag = "sponsorblock") { change(s.copy(sponsorBlock = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock_toast), s.sponsorBlockToast, enabled = s.sponsorBlock, tag = "sponsorblock-toast") { change(s.copy(sponsorBlockToast = it)) }
     SwitchRow(stringResource(R.string.content_dearrow), s.deArrow, tag = "dearrow") { change(s.copy(deArrow = it)) }

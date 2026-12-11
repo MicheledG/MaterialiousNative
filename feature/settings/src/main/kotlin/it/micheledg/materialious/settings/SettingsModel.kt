@@ -58,6 +58,8 @@ data class SettingsState(
     val captionSize: CaptionSize = CaptionSize.Medium,
     val captionBackground: CaptionBackground = CaptionBackground.Medium,
     // Content
+    /** Synced `hideShorts`: keeps Shorts out of the feeds. */
+    val hideShorts: Boolean = false,
     val sponsorBlock: Boolean = true,
     val sponsorBlockToast: Boolean = false,
     val deArrow: Boolean = false,
@@ -110,6 +112,7 @@ object Diagnostics {
             if (state.backgroundPlay != d.backgroundPlay) add("backgroundPlay=${state.backgroundPlay}")
             if (state.pictureInPicture != d.pictureInPicture) add("pip=${state.pictureInPicture}")
             if (state.captionRules != d.captionRules) add("captionRules=${state.captionRules.size}")
+            if (state.hideShorts != d.hideShorts) add("hideShorts=${state.hideShorts}")
             if (state.sponsorBlock != d.sponsorBlock) add("sponsorBlock=${state.sponsorBlock}")
             if (state.deArrow != d.deArrow) add("deArrow=${state.deArrow}")
         }

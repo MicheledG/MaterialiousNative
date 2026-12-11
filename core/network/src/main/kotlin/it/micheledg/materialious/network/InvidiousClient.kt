@@ -28,10 +28,26 @@ data class FeedVideo(
     val premiereTimestamp: Long? = null,
 ) {
     /** This instance labels every feed item `shortVideo`, long ones included, so the length decides too. */
-    val isShort: Boolean get() = type == "shortVideo" && lengthSeconds in 1..SHORT_MAX_SECONDS
+    val isShort: Boolean
+        get() = ShortRule.isShort(type, title, lengthSeconds, liveNow, isUpcoming, premiereTimestamp)
 }
 
-private const val SHORT_MAX_SECONDS = 180
+/**
+ * The web's `isShortItem` (`src/lib/filtering/shorts.ts`): no length, or `shortVideo` up to a minute, or
+ * `#shorts` in the title up to three minutes. Live, upcoming and premiere items never count.
+ */
+object ShortRule {
+    const val MAX_SECONDS = 60
+    const val HASHTAG_MAX_SECONDS = 180
+    private val HASHTAG = Regex("""(^|[\s(\[])#shorts?(?![\p{L}\p{N}_])""", RegexOption.IGNORE_CASE)
+
+    fun isShort(type: String, title: String, lengthSeconds: Int, liveNow: Boolean = false, isUpcoming: Boolean = false, premiereTimestamp: Long? = null): Boolean {
+        if (type == "stream" || liveNow || isUpcoming || (premiereTimestamp ?: 0L) != 0L) return false
+        if (lengthSeconds == 0) return true
+        if (type == "shortVideo" && lengthSeconds <= MAX_SECONDS) return true
+        return lengthSeconds <= HASHTAG_MAX_SECONDS && HASHTAG.containsMatchIn(title)
+    }
+}
 
 @Serializable
 data class FeedResponse(val notifications: List<FeedVideo> = emptyList(), val videos: List<FeedVideo> = emptyList())

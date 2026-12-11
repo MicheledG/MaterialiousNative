@@ -93,7 +93,7 @@ class ChannelViewModel(private val services: DataServices, private val channelId
                         // Invidious sends a page of unreadable items now and then; follow the token a few times past them.
                         var guard = 0
                         while (page.items.isEmpty() && page.next != null && guard++ < 3) page = services.invidious.channelVideos(channelId, tab, sort, page.next)
-                        Paged(page.items.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && tab == ChannelTab.Videos && it.isShort) }, page.next)
+                        Paged(page.items.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && tab == ChannelTab.Videos && it.hiddenByHideShorts) }, page.next)
                     }
                 }.flow
             }

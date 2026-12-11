@@ -70,7 +70,7 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
                 Pager(DefaultPaging) {
                     numberedSource { page ->
                         services.invidious.search(q, f, page)
-                            .filter { !(services.settings.hideShorts && it is SearchItem.Video && it.video.isShort) }
+                            .filter { !(services.settings.hideShorts && it is SearchItem.Video && it.video.hiddenByHideShorts) }
                             .filter { seen.add(it.key()) }
                     }
                 }.flow
