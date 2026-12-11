@@ -23,4 +23,7 @@
     <string name="back">Indietro</string>
     <string name="channel_avatar">Immagine del canale</string>
     <string name="watched_at">Visto %1$s</string>
+    <string name="unsubscribe">Annulla iscrizione</string>
+    <string name="unsubscribe_confirm">Annullare l\'iscrizione a %1$s?</string>
+    <string name="dialog_cancel">Annulla</string>
 </resources>

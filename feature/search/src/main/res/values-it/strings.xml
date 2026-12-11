@@ -25,4 +25,7 @@
     <string name="sort_upload_date">Data di caricamento</string>
     <string name="sort_view_count">Visualizzazioni</string>
     <string name="no_results">Nessun risultato</string>
+    <string name="search_voice">Cerca con la voce</string>
+    <string name="search_forget">Rimuovi %1$s dalle ricerche recenti</string>
+    <string name="search_edit">Modifica %1$s</string>
 </resources>

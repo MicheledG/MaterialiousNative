@@ -183,6 +183,8 @@ class DataServices(
     val settings: DataSettings,
     /** The Invidious origin, for relative thumbnail addresses. */
     val instance: String,
+    /** The searches kept on this device; null hides the list of earlier searches. */
+    val searchHistory: SearchHistoryStore? = null,
 ) {
     val subscriptions = SubscriptionRepository(invidious, account, settings)
     val playlists = PlaylistRepository(invidious, account, settings, instance)

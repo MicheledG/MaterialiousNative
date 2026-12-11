@@ -2,7 +2,9 @@ package it.micheledg.materialious.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -97,6 +104,17 @@ fun shareChannel(context: Context, channelId: String, name: String?) = shareText
 
 fun sharePlaylist(context: Context, playlistId: String, title: String?) = shareText(context, ShareLinks.playlist(playlistId), title)
 
+/** Asks before an unsubscribe, as YouTube does; a subscribe needs no question. */
+@Composable
+fun UnsubscribeDialog(channel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.unsubscribe_confirm, channel)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(stringResource(R.string.unsubscribe)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
 @Composable
 fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
     val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
@@ -162,31 +180,51 @@ private fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
     LinearProgressIndicator(progress = { model.progress }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
 }
 
+/** The three dots of a card or row: they open the same sheet a long press opens. */
 @Composable
 fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    }
+    if (open) VideoOptionsSheet(model, actions, onDismiss = { open = false })
+}
+
+/** What can be done with a video from a list, as a bottom sheet like YouTube's. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(bottom = 16.dp)) {
+            Text(
+                model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
             actions.onAddToPlaylist?.let { add ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.add_to_playlist)) },
-                    leadingIcon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = null) },
-                    onClick = { open = false; add(model.ref) },
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); add(model.ref) },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.add_to_playlist)) },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.share)) },
-                onClick = { open = false; (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
+            ListItem(
+                modifier = Modifier.clickable { onDismiss(); (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
+                leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.share)) },
             )
             actions.extras.forEach { entry ->
-                DropdownMenuItem(text = { Text(entry.label) }, onClick = { open = false; entry.onClick(model.ref) })
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); entry.onClick(model.ref) },
+                    leadingContent = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    headlineContent = { Text(entry.label) },
+                )
             }
             if (model.channelId.isNotBlank()) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.go_to_channel)) },
-                    onClick = { open = false; actions.onOpenChannel(model.channelId) },
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); actions.onOpenChannel(model.channelId) },
+                    leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.go_to_channel)) },
                 )
             }
         }
@@ -199,7 +237,12 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
     val branding = rememberBranding(model.videoId)
     val title = branding?.title ?: model.title
     val open = stringResource(R.string.open_video, model.title)
-    Card(onClick = { actions.onOpen(model.videoId) }, modifier = modifier.fillMaxWidth().semantics { contentDescription = open }) {
+    var menu by rememberSaveable { mutableStateOf(false) }
+    if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
+    Card(
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = open }
+            .combinedClickable(onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options)),
+    ) {
         Box {
             Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             DurationBadge(model, Modifier.align(Alignment.BottomEnd))
@@ -224,8 +267,12 @@ fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifi
     val branding = rememberBranding(model.videoId)
     val title = branding?.title ?: model.title
     val open = stringResource(R.string.open_video, model.title)
+    var menu by rememberSaveable { mutableStateOf(false) }
+    if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
     ListItem(
-        modifier = modifier.clickable { actions.onOpen(model.videoId) }.semantics { contentDescription = open },
+        modifier = modifier
+            .combinedClickable(onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options))
+            .semantics { contentDescription = open },
         leadingContent = {
             Box(Modifier.width(144.dp)) {
                 Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))

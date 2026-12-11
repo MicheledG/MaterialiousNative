@@ -23,6 +23,8 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -142,9 +144,11 @@ private fun ChannelTop(header: ChannelHeader.Loaded, tab: ChannelTab, instance: 
             }
         }
         val context = androidx.compose.ui.platform.LocalContext.current
+        var confirm by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        if (confirm) it.micheledg.materialious.ui.UnsubscribeDialog(d.author, onConfirm = { confirm = false; onToggleSubscribe() }, onDismiss = { confirm = false })
         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             header.subscribed?.let { subscribed ->
-                if (subscribed) FilledTonalButton(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribed)) }
+                if (subscribed) FilledTonalButton(onClick = { confirm = true }, enabled = !header.busy) { Text(stringResource(R.string.subscribed)) }
                 else Button(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribe)) }
             }
             androidx.compose.material3.TextButton(onClick = { it.micheledg.materialious.ui.shareChannel(context, d.authorId, d.author) }) {

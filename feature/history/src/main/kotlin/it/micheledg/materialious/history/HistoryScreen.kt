@@ -36,11 +36,12 @@ fun HistoryRoute(
     services: DataServices,
     actions: VideoActions,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     viewModel: HistoryViewModel = viewModel(key = "history", factory = HistoryViewModel.factory(services)),
 ) {
     HistoryContent(
         available = viewModel.available, entries = viewModel.entries.collectAsLazyPagingItems(),
-        actions = actions, onDelete = viewModel::delete, onClear = viewModel::clear, modifier = modifier,
+        actions = actions, onDelete = viewModel::delete, onClear = viewModel::clear, modifier = modifier, state = state,
     )
 }
 
@@ -52,6 +53,7 @@ fun HistoryContent(
     onDelete: (videoId: String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
 ) {
     if (!available) {
         Placeholder(stringResource(R.string.history_unavailable), modifier)
@@ -64,7 +66,7 @@ fun HistoryContent(
         extras = listOf(VideoMenuEntry(removeLabel) { onDelete(it.videoId) }),
     )
     PagedGrid(
-        items = entries, modifier = modifier,
+        items = entries, modifier = modifier, state = state,
         header = {
             if (entries.itemCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {

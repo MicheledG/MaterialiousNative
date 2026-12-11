@@ -145,9 +145,11 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
     val d = state.details
     // At large text the button takes its own line: beside the name it would leave a sliver for the words.
     val stacked = LocalDensity.current.fontScale >= 1.5f
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    if (confirm) it.micheledg.materialious.ui.UnsubscribeDialog(d.author, onConfirm = { confirm = false; onSubscribe() }, onDismiss = { confirm = false })
     val button: (@Composable () -> Unit)? = state.subscribed?.let { subscribed ->
         {
-            if (subscribed) FilledTonalButton(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
+            if (subscribed) FilledTonalButton(onClick = { confirm = true }, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
             else Button(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribe), maxLines = 1) }
         }
     }

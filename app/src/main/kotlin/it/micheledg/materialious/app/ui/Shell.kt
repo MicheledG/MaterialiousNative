@@ -37,6 +37,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,10 +111,28 @@ fun TabScreen(
     menuExpanded: Boolean = false,
     services: DataServices? = null,
     feedGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    searchGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    historyGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    /** Counts taps on the tab already open: the list goes back to its top and the bar comes back. */
+    reselect: Int = 0,
 ) {
+    // Like YouTube, the bar slides away on the way down and returns on the first move back up.
+    val barBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    LaunchedEffect(reselect) {
+        if (reselect == 0) return@LaunchedEffect
+        barBehavior.state.heightOffset = 0f
+        when (tab) {
+            Tab.Subscriptions -> feedGrid.animateScrollToItem(0)
+            Tab.Search -> searchGrid.animateScrollToItem(0)
+            Tab.History -> historyGrid.animateScrollToItem(0)
+            else -> Unit
+        }
+    }
     Scaffold(
+        modifier = Modifier.nestedScroll(barBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                scrollBehavior = barBehavior,
                 title = {
                     // The feed follows YouTube: the mark, not a page title (the navigation bar names the tab).
                     if (tab == Tab.Subscriptions) {
@@ -144,9 +165,9 @@ fun TabScreen(
                     FeedContent(feed, cards, actions.onRefresh, actions.onLoadMore, actions.video, grid = feedGrid)
                 }
                 Tab.You -> YouScreen(profile, settings, actions)
-                Tab.Search -> if (services != null) SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist))
+                Tab.Search -> if (services != null) SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), state = searchGrid)
                 Tab.Playlists -> if (services != null) PlaylistsRoute(services, actions.onOpenPlaylist)
-                Tab.History -> if (services != null) HistoryRoute(services, actions.video)
+                Tab.History -> if (services != null) HistoryRoute(services, actions.video, state = historyGrid)
             }
         }
     }

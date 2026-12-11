@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -76,6 +78,7 @@ fun SearchRoute(
     actions: SearchActions,
     modifier: Modifier = Modifier,
     initialQuery: String = "",
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     viewModel: SearchViewModel = viewModel(key = "search:$initialQuery", factory = SearchViewModel.factory(services, initialQuery)),
 ) {
     val text by viewModel.text.collectAsStateWithLifecycle()
@@ -83,11 +86,13 @@ fun SearchRoute(
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     SearchContent(
         text = text, submitted = submitted, filters = filters, suggestions = suggestions, results = results,
         instance = services.instance, actions = actions,
         onText = viewModel::onTextChange, onSubmit = viewModel::submit, onClear = viewModel::clear, onFilters = viewModel::setFilters,
-        modifier = modifier,
+        modifier = modifier, state = state,
+        history = history, onForget = viewModel::forget, onEdit = viewModel::edit,
     )
 }
 
@@ -105,13 +110,17 @@ fun SearchContent(
     onClear: () -> Unit,
     onFilters: ((SearchFilters) -> SearchFilters) -> Unit,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    history: List<String> = emptyList(),
+    onForget: (String) -> Unit = {},
+    onEdit: (String) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         SearchField(text, onText, onSubmit, onClear)
         FilterRow(filters, onFilters)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             PagedGrid(
-                items = results,
+                items = results, state = state,
                 fullSpan = { it !is SearchItem.Video },
                 empty = { if (submitted != null) Placeholder(stringResource(R.string.no_results)) },
             ) { item, mode ->
@@ -127,15 +136,28 @@ fun SearchContent(
                     is SearchItem.Playlist -> PlaylistListItem(PlaylistRowModel.from(item.playlist, instance), onClick = { actions.onOpenPlaylist(item.playlist.playlistId) })
                 }
             }
-            if (suggestions.isNotEmpty() && text.isNotBlank() && text.trim() != submitted) {
-                Suggestions(suggestions, onPick = onSubmit)
-            }
+            // Earlier searches fill the empty page; as the user types, the ones that match come first.
+            val typed = text.trim()
+            val remembered = if (typed.isEmpty()) history else history.filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }.take(3)
+            val shown = if (typed.isEmpty() || typed == submitted) {
+                if (typed.isEmpty() && submitted == null) remembered.map { Suggestion(it, remembered = true) } else emptyList()
+            } else remembered.map { Suggestion(it, remembered = true) } + suggestions.filter { s -> remembered.none { it.equals(s, ignoreCase = true) } }.map { Suggestion(it, remembered = false) }
+            if (shown.isNotEmpty()) Suggestions(shown, onPick = onSubmit, onForget = onForget, onEdit = onEdit)
         }
     }
 }
 
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (String) -> Unit, onClear: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val voiceIntent = remember {
+        android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    }
+    val voiceAvailable = remember { voiceIntent.resolveActivity(context.packageManager) != null }
+    val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(onSubmit)
+    }
     OutlinedTextField(
         value = text,
         onValueChange = onText,
@@ -144,6 +166,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (Strin
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (text.isNotEmpty()) IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear)) }
+            else if (voiceAvailable) IconButton(onClick = { voice.launch(voiceIntent) }) { Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.search_voice)) }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmit(text) }),
@@ -152,15 +175,21 @@ private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (Strin
     )
 }
 
+private data class Suggestion(val text: String, val remembered: Boolean)
+
 @Composable
-private fun Suggestions(suggestions: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun Suggestions(suggestions: List<Suggestion>, onPick: (String) -> Unit, onForget: (String) -> Unit, onEdit: (String) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         LazyColumn {
             items(suggestions) { s ->
                 ListItem(
-                    headlineContent = { Text(s, maxLines = 2) },
-                    leadingContent = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    modifier = Modifier.clickable { onPick(s) },
+                    headlineContent = { Text(s.text, maxLines = 2) },
+                    leadingContent = { Icon(if (s.remembered) Icons.Filled.History else Icons.Filled.Search, contentDescription = null) },
+                    trailingContent = {
+                        if (s.remembered) IconButton(onClick = { onForget(s.text) }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_forget, s.text)) }
+                        else IconButton(onClick = { onEdit(s.text) }) { Icon(Icons.AutoMirrored.Filled.CallMade, contentDescription = stringResource(R.string.search_edit, s.text)) }
+                    },
+                    modifier = Modifier.clickable { onPick(s.text) },
                 )
             }
         }

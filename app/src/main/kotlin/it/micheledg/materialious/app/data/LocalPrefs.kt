@@ -35,6 +35,23 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         )
     }
 
+    /** The searches made on this device with this profile, newest first. */
+    val searches: Flow<List<String>> = store.data.map { p -> p[SEARCHES]?.split('\n')?.filter { it.isNotBlank() }.orEmpty() }
+
+    val searchHistory: it.micheledg.materialious.data.SearchHistoryStore = object : it.micheledg.materialious.data.SearchHistoryStore {
+        override val items = searches
+        override suspend fun add(query: String) = edit { list -> it.micheledg.materialious.data.SearchHistoryRules.added(list, query) }
+        override suspend fun remove(query: String) = edit { list -> list.filterNot { it == query } }
+        override suspend fun clear() = edit { emptyList() }
+    }
+
+    private suspend fun edit(change: (List<String>) -> List<String>) {
+        store.edit { p ->
+            val next = change(p[SEARCHES]?.split('\n')?.filter { it.isNotBlank() }.orEmpty())
+            if (next.isEmpty()) p.remove(SEARCHES) else p[SEARCHES] = next.joinToString("\n")
+        }
+    }
+
     suspend fun write(v: LocalValues) {
         store.edit { p ->
             v.themeMode?.let { p[THEME] = it.name } ?: p.remove(THEME)
@@ -51,6 +68,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val START_TAB = stringPreferencesKey("startTab")
         private val BACKGROUND = booleanPreferencesKey("backgroundPlay")
         private val PIP = booleanPreferencesKey("pictureInPicture")
+        private val SEARCHES = stringPreferencesKey("searchHistory")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })
 

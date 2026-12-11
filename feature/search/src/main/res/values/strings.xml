@@ -25,4 +25,7 @@
     <string name="sort_upload_date">Upload date</string>
     <string name="sort_view_count">View count</string>
     <string name="no_results">No results</string>
+    <string name="search_voice">Search by voice</string>
+    <string name="search_forget">Remove %1$s from earlier searches</string>
+    <string name="search_edit">Edit %1$s</string>
 </resources>

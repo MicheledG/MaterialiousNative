@@ -152,11 +152,21 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             scope.feed.refresh()
         }
         // Hoisted so the feed keeps its place across tab switches and a visit to a video.
-        val feedGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        val gridSaver = androidx.compose.foundation.lazy.grid.LazyGridState.Saver
+        val feedGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+        val searchGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+        val historyGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+        // The tabs' view models live as long as the profile is open, so Search keeps its results and the
+        // Playlists and History lists keep their place when another tab is used in between.
+        val tabStore = remember(scope) { TabStore() }
+        DisposableEffect(tabStore) { onDispose { tabStore.viewModelStore.clear() } }
+        var reselect by remember { mutableStateOf(0) }
         val backStack = rememberNavBackStack(TabKey(start))
         val top = backStack.lastOrNull()
         val currentTab = (top as? TabKey)?.tab
         fun selectTab(tab: Tab) {
+            // The tab already open: back to its top (the stack above a tab, if any, is left by back).
+            if (backStack.size == 1 && currentTab == tab) { reselect++; return }
             backStack.clear()
             backStack.add(TabKey(tab))
         }
@@ -206,7 +216,12 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
-                        TabScreen(key.tab, profile, registry.profiles, settings, feed, actions, services = services, feedGrid = feedGrid)
+                        androidx.compose.runtime.CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides tabStore) {
+                            TabScreen(
+                                key.tab, profile, registry.profiles, settings, feed, actions, services = services,
+                                feedGrid = feedGrid, searchGrid = searchGrid, historyGrid = historyGrid, reselect = reselect,
+                            )
+                        }
                     }
                     entry<WatchKey> { key ->
                         WatchHost(scope, settings, services, key.videoId, actions.video, startSeconds = key.startSeconds, onBack = { backStack.removeLastOrNull() })
@@ -229,6 +244,11 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         }
     }
+}
+
+/** Holds the view models of the tab screens for as long as the profile is open. */
+private class TabStore : androidx.lifecycle.ViewModelStoreOwner {
+    override val viewModelStore = androidx.lifecycle.ViewModelStore()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
