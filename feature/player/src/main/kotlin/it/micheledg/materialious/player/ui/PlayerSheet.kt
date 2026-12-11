@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Stable
@@ -197,6 +199,9 @@ fun PlayerSheet(
     val belowClip = remember { mutableFloatStateOf(Float.MAX_VALUE) }
     val expandNow: () -> Unit = { scope.launch { state.expand() } }
 
+    // The sheet paints its own surface with drawBehind, not a Surface, so nothing here provides a content colour: without
+    // this a Text with no colour falls back to LocalContentColor's default, black, which is unreadable on a dark scheme.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Layout(
         modifier = modifier
             .fillMaxSize()
@@ -281,6 +286,7 @@ fun PlayerSheet(
             video.place(g.black.left.roundToInt() + dx, g.black.top.roundToInt())
             mini?.placeWithLayer(g.sheet.left.roundToInt() + dx, g.sheet.top.roundToInt()) { alpha = ((BAR_UNTIL - progress) / BAR_UNTIL).coerceIn(0f, 1f) }
         }
+    }
     }
 }
 

@@ -21,7 +21,7 @@ enum class CaptionSize(val fontSize: Double) {
 
 /** How opaque the box behind captions is: the web's `subtitleSettings.backgroundOpacity`. */
 enum class CaptionBackground(val opacity: Double) {
-    None(0.0), Light(0.4), Medium(0.8), Solid(1.0);
+    None(0.0), Light(0.4), Medium(0.75), Solid(1.0);
 
     companion object {
         fun nearest(opacity: Double): CaptionBackground = entries.minBy { kotlin.math.abs(it.opacity - opacity) }

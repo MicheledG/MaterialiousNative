@@ -19,8 +19,14 @@ import androidx.compose.ui.unit.sp
 import it.micheledg.materialious.player.CaptionStyle
 import it.micheledg.materialious.player.captions.CaptionTimeline
 
-/** The text size for a [CaptionStyle.size]: the web's default of 3 is 16 sp, the rest scale with it. */
-internal fun captionSp(size: Double): Float = (16.0 * size / 3.0).toFloat().coerceIn(8f, 40f)
+/**
+ * The text size for a [CaptionStyle.size]: the web's default of 3 is 12.8 sp (20 percent under the web's 16), the rest scale
+ * with it, like the official YouTube app. Full screen in landscape is a quarter larger.
+ */
+internal fun captionSp(size: Double, fullscreen: Boolean = false): Float =
+    (CAPTION_BASE_SP * size / 3.0 * (if (fullscreen) 1.25 else 1.0)).toFloat().coerceIn(8f, 40f)
+
+private const val CAPTION_BASE_SP = 12.8
 
 /**
  * Characters that fit one caption line in a box [boxWidthPx] wide with text of [fontPx]: the average
@@ -33,16 +39,16 @@ internal fun captionCharsPerLine(boxWidthPx: Float, fontPx: Float): Int {
 
 /** The captions of [timeline] at [positionMs], with the line length chosen from the width available and the text size. */
 @Composable
-fun CaptionLayer(timeline: CaptionTimeline?, positionMs: Long, modifier: Modifier = Modifier, style: CaptionStyle = CaptionStyle()) {
+fun CaptionLayer(timeline: CaptionTimeline?, positionMs: Long, modifier: Modifier = Modifier, style: CaptionStyle = CaptionStyle(), fullscreen: Boolean = false) {
     if (timeline == null) return
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
-        val sp = captionSp(style.size)
+        val sp = captionSp(style.size, fullscreen)
         val maxChars = remember(maxWidth, sp, density.fontScale, density.density) {
             // The text sits in a box with 6 dp of padding each side.
             with(density) { captionCharsPerLine((maxWidth - 12.dp).toPx(), sp.sp.toPx()) }
         }
-        CaptionOverlay(timeline.linesAt(positionMs, maxChars), Modifier.align(Alignment.BottomCenter), style)
+        CaptionOverlay(timeline.linesAt(positionMs, maxChars), Modifier.align(Alignment.BottomCenter), style, fullscreen)
     }
 }
 
@@ -51,14 +57,14 @@ fun CaptionLayer(timeline: CaptionTimeline?, positionMs: Long, modifier: Modifie
  * text), bottom centre, sized and shaded by [style]. A line never wraps; the caller sizes the lines.
  */
 @Composable
-fun CaptionOverlay(lines: List<String>, modifier: Modifier = Modifier, style: CaptionStyle = CaptionStyle()) {
+fun CaptionOverlay(lines: List<String>, modifier: Modifier = Modifier, style: CaptionStyle = CaptionStyle(), fullscreen: Boolean = false) {
     if (lines.isEmpty()) return
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         for (line in lines.take(2)) {
             Surface(color = Color.Black.copy(alpha = style.background.toFloat().coerceIn(0f, 1f)), contentColor = Color.White) {
                 Text(
                     text = line,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = captionSp(style.size).sp, lineHeight = (captionSp(style.size) * 1.35f).sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = captionSp(style.size, fullscreen).sp, lineHeight = (captionSp(style.size, fullscreen) * 1.35f).sp),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,

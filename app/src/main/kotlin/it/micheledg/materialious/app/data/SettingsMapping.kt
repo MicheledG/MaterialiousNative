@@ -34,7 +34,7 @@ object SettingsMapping {
             pictureInPicture = l.pictureInPicture,
             captionRules = CaptionRulesDocument.fromJson(s.captionRules).rules,
             captionSize = CaptionSize.nearest(subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0),
-            captionBackground = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.8),
+            captionBackground = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.75),
             hideShorts = s.hideShorts,
             sponsorBlock = s.sponsorBlock,
             sponsorBlockToast = s.sponsorBlockDisplayToast,

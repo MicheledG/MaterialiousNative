@@ -22,7 +22,7 @@ fun interface FallbackResolver {
 }
 
 /** How captions are drawn: [size] is the web's `subtitleSettings.fontSize` (3 is the default), [background] its `backgroundOpacity`. */
-data class CaptionStyle(val size: Double = 3.0, val background: Double = 0.8)
+data class CaptionStyle(val size: Double = 3.0, val background: Double = 0.75)
 
 /** The profile's playback settings the player honours. */
 data class PlayerPrefs(

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import it.micheledg.materialious.app.debugReplay
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.player.CaptionStyle
+import it.micheledg.materialious.settings.CaptionBackground
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.PlayerPrefs
 import it.micheledg.materialious.player.playback.SponsorBlockPrefs
@@ -78,7 +79,8 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
         pictureInPicture = local.pictureInPicture,
         captionStyle = CaptionStyle(
             size = subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0,
-            background = subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.8,
+            // The web's default of 0.8 lands on the app's own 0.75 (the YouTube app's box); only a deliberate step shows otherwise.
+            background = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.75).opacity,
         ),
         sponsorBlock = if (!settings.sponsorBlock) null else SponsorBlockPrefs(
             url = settings.sponsorBlockUrl,
