@@ -309,6 +309,7 @@ class PlaybackController private constructor(private val app: Application) {
             val segments = withContext(Dispatchers.IO) { SponsorBlockApi.fetch(sponsorHttp, prefs, video.videoId) }
             if (segments.isEmpty()) return@launch
             log("sponsorblock: ${segments.size} segments")
+            if (_state.value.videoId == video.videoId) _state.update { it.copy(segments = segments) }
             val skipper = SponsorSkipper(segments, prefs.categories).also { this@PlaybackController.skipper = it }
             while (isActive) {
                 if (player.isPlaying) when (val action = skipper.check(player.currentPosition)) {

@@ -98,6 +98,17 @@ class PlayerShotsTest {
     @Test fun controlsDark() = controls(Look.DARK, "controls", ready, null, 75_000)
     @Test fun controlsLargeFont() = controls(Look.LARGE, "controls", ready, null, 75_000)
 
+    private val withSegments = ready.copy(
+        segments = listOf(
+            it.micheledg.materialious.player.playback.SponsorSegment("a", "intro", 0, 30_000),
+            it.micheledg.materialious.player.playback.SponsorSegment("b", "sponsor", 300_000, 360_000),
+            it.micheledg.materialious.player.playback.SponsorSegment("c", "selfpromo", 700_000, 730_000),
+            it.micheledg.materialious.player.playback.SponsorSegment("d", "outro", 1_060_000, 1_120_000),
+        ),
+    )
+    @Test fun segmentsLight() = controls(Look.LIGHT, "segments", withSegments, null, 75_000)
+    @Test fun segmentsDark() = controls(Look.DARK, "segments", withSegments, null, 75_000)
+
     @Test fun captionsLight() = controls(Look.LIGHT, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
     @Test fun captionsDark() = controls(Look.DARK, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
     @Test fun captionsLargeFont() = controls(Look.LARGE, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)

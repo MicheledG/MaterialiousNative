@@ -582,6 +582,7 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
     var dragValue by remember { mutableFloatStateOf(0f) }
     val gap = MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f)
     val starts = state.chapters.list.drop(1).map { it.startMs.toFloat() / duration }
+    val bands = state.segments.map { Triple(it.startMs.toFloat() / duration, it.endMs.toFloat() / duration, sponsorColor(it.category)) }
     Slider(
         value = if (dragging) dragValue else (snapshot.positionMs.toFloat() / duration).coerceIn(0f, 1f),
         onValueChange = { dragging = true; dragValue = it; onScrub((it * duration).toLong()); onTouched() },
@@ -596,6 +597,11 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
             Box(
                 Modifier.drawWithContent {
                     drawContent()
+                    for ((from, to, color) in bands) {
+                        val x0 = from.coerceIn(0f, 1f) * size.width
+                        val x1 = to.coerceIn(0f, 1f) * size.width
+                        drawRect(color, Offset(x0, size.height / 2 - 2.dp.toPx()), androidx.compose.ui.geometry.Size((x1 - x0).coerceAtLeast(2.dp.toPx()), 4.dp.toPx()))
+                    }
                     for (f in starts) {
                         val x = f * size.width
                         drawLine(gap, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.dp.toPx())
@@ -604,4 +610,18 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
             ) { SliderDefaults.Track(sliderState, modifier = Modifier.height(4.dp)) }
         },
     )
+}
+
+/** The colour SponsorBlock gives each category in its own player; no Material role stands for these, so they keep their convention. */
+internal fun sponsorColor(category: String): Color = when (category) {
+    "sponsor" -> Color(0xFF00D400)
+    "selfpromo" -> Color(0xFFFFFF00)
+    "interaction" -> Color(0xFFCC00FF)
+    "intro" -> Color(0xFF00FFFF)
+    "outro" -> Color(0xFF0202ED)
+    "preview" -> Color(0xFF008FD6)
+    "music_offtopic" -> Color(0xFFFF9900)
+    "filler" -> Color(0xFF7300FF)
+    "poi_highlight" -> Color(0xFFFF1684)
+    else -> Color(0xFF9E9E9E)
 }

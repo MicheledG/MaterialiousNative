@@ -112,7 +112,7 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     val start = resume
     if (start == null) { Box(Modifier.fillMaxSize()); return }
     PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, stopOnLeave = stopOnLeave, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known)
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
 

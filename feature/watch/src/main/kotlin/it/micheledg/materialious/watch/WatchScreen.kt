@@ -80,6 +80,8 @@ fun WatchRoute(
     actions: VideoActions,
     modifier: Modifier = Modifier,
     onLoaded: (VideoRef) -> Unit = {},
+    /** Called with a position in milliseconds when a time in the description or a comment is tapped. */
+    onSeek: ((Long) -> Unit)? = null,
     viewModel: WatchViewModel = viewModel(key = "watch:$videoId", factory = WatchViewModel.factory(services, videoId)),
 ) {
     viewModel.onLoaded = onLoaded
@@ -90,7 +92,7 @@ fun WatchRoute(
         state = state, related = viewModel.related.collectAsLazyPagingItems(), comments = viewModel.comments.collectAsLazyPagingItems(),
         commentSort = sort, commentCount = info.count, instance = services.instance, actions = actions,
         onSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load, onCommentSort = viewModel::setCommentSort,
-        modifier = modifier,
+        modifier = modifier, onSeek = onSeek,
     )
 }
 
@@ -108,6 +110,7 @@ fun WatchContent(
     onCommentSort: (CommentSort) -> Unit,
     modifier: Modifier = Modifier,
     commentsOpen: Boolean = false,
+    onSeek: ((Long) -> Unit)? = null,
 ) {
     when (state) {
         WatchState.Loading -> Loading(modifier)
@@ -119,12 +122,12 @@ fun WatchContent(
                     item { Title(state.details) }
                     item { ChannelRow(state, instance, onOpen = { actions.onOpenChannel(state.details.authorId) }, onSubscribe = onSubscribe) }
                     item { ActionRow(state.details, instance, actions) }
-                    item { Description(state.details.description) }
+                    item { Description(state.details.description, onSeek) }
                     item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
                     relatedItems(related, instance, actions)
                 }
             }
-            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, onDismiss = { sheet = false })
+            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, onSeek, onDismiss = { sheet = false })
         }
     }
 }
@@ -206,12 +209,12 @@ private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) 
 }
 
 @Composable
-private fun Description(text: String) {
+private fun Description(text: String, onSeek: ((Long) -> Unit)?) {
     if (text.isBlank()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            text, style = MaterialTheme.typography.bodyMedium,
+            rememberTimestampText(text, onSeek), style = MaterialTheme.typography.bodyMedium,
             maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable { expanded = !expanded },
         )
@@ -250,7 +253,7 @@ private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, inst
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit, onDismiss: () -> Unit) {
+private fun CommentsSheet(comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             if (count != null && count > 0) stringResource(R.string.comments_title_count, compactCount(count)) else stringResource(R.string.comments_title),
@@ -260,14 +263,14 @@ private fun CommentsSheet(comments: LazyPagingItems<Comment>, sort: CommentSort,
             FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
             FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
         }
-        CommentList(comments)
+        CommentList(comments, onSeek = onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } })
     }
 }
 
 @Composable
-fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier) {
+fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onSeek: ((Long) -> Unit)? = null) {
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it) } }
+        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onSeek) } }
         val refresh = comments.loadState.refresh
         when {
             refresh is LoadState.Loading && comments.itemCount == 0 -> item { Loading(Modifier.fillMaxWidth().padding(32.dp)) }
@@ -285,7 +288,7 @@ fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun CommentRow(c: Comment) {
+private fun CommentRow(c: Comment, onSeek: ((Long) -> Unit)?) {
     ListItem(
         leadingContent = { Avatar(c.authorThumbnail.takeIf { it.isNotBlank() }, 40.dp) },
         overlineContent = {
@@ -297,7 +300,7 @@ private fun CommentRow(c: Comment) {
             )
             Text(parts.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
-        headlineContent = { Text(c.content, style = MaterialTheme.typography.bodyMedium) },
+        headlineContent = { Text(rememberTimestampText(c.content, onSeek), style = MaterialTheme.typography.bodyMedium) },
         supportingContent = {
             val parts = listOfNotNull(
                 c.likeCount.takeIf { it > 0 }?.let { compactCount(it) },

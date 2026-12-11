@@ -3,6 +3,7 @@ package it.micheledg.materialious.player
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 import it.micheledg.materialious.player.chapters.Chapters
 import it.micheledg.materialious.player.playback.PlayerFailure
+import it.micheledg.materialious.player.playback.SponsorSegment
 
 enum class Phase { IDLE, LOADING, READY, FAILED }
 
@@ -30,4 +31,6 @@ data class PlayerUiState(
     val captionTracks: List<CaptionTrackInfo> = emptyList(),
     val captionsOn: Boolean = false,
     val activeCaption: CaptionTrackInfo? = null,
+    /** SponsorBlock segments of the wanted categories, drawn on the seek bar; empty when the switch is off. */
+    val segments: List<SponsorSegment> = emptyList(),
 )
