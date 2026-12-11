@@ -312,6 +312,11 @@ fun isValidPin(pin: String) = pin.length == 4 && pin.all { it in '0'..'9' }
 @Composable
 fun PinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var pin by rememberSaveable { mutableStateOf("") }
+    PinDialogContent(pin, onPin = { v -> if (v.length <= 4 && v.all { it.isDigit() }) pin = v }, onDismiss = onDismiss, onSave = onSave)
+}
+
+@Composable
+internal fun PinDialogContent(pin: String, onPin: (String) -> Unit, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.account_pin)) },
@@ -319,7 +324,7 @@ fun PinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { v -> if (v.length <= 4 && v.all { it.isDigit() }) pin = v },
+                    onValueChange = onPin,
                     label = { Text(stringResource(R.string.account_pin)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -425,6 +430,7 @@ private fun CaptionSample(size: CaptionSize, background: CaptionBackground) {
                 stringResource(R.string.captions_sample),
                 color = Color.White,
                 fontSize = (10 + size.fontSize * 5).sp,
+                lineHeight = ((10 + size.fontSize * 5) * 1.25).sp,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
