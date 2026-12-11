@@ -99,6 +99,10 @@ class PlaybackController private constructor(private val app: Application) {
     /** A SponsorBlock segment was skipped or is on offer; the screen shows it with its action. */
     val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
 
+    private val _upNext = MutableStateFlow(false)
+    /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
+    val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
+
     private var skipper: SponsorSkipper? = null
     private var skipJob: Job? = null
     private var endedHandled = false
@@ -123,7 +127,10 @@ class PlaybackController private constructor(private val app: Application) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) onEnded()
+                if (playbackState == Player.STATE_ENDED) onEnded() else {
+                    endedHandled = false
+                    _upNext.value = false
+                }
             }
         })
         watchNetwork()
@@ -176,13 +183,26 @@ class PlaybackController private constructor(private val app: Application) {
         val environment = env ?: return
         if (endedHandled || !environment.prefs.autoplayNext) return
         endedHandled = true
-        environment.onEnded?.invoke()
+        if (environment.onEnded != null) _upNext.value = true
+    }
+
+    /** The countdown ran out: opens what comes next. */
+    fun autoplayNow() {
+        if (!_upNext.value) return
+        _upNext.value = false
+        env?.onEnded?.invoke()
+    }
+
+    /** The viewer cancelled the countdown. */
+    fun cancelAutoplay() {
+        _upNext.value = false
     }
 
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         release()
         endedHandled = false
+        _upNext.value = false
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
         _captions.value = null

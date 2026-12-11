@@ -14,4 +14,9 @@
     <string name="sb_filler">digressione</string>
     <string name="sb_music_offtopic">parte non musicale</string>
     <string name="sb_poi_highlight">momento clou</string>
+    <string name="zoom_fill">Zoom per riempire lo schermo</string>
+    <string name="zoom_original">Originale</string>
+    <string name="seek_seconds">%1$d secondi</string>
+    <string name="up_next_in">Prossimo video tra %1$d</string>
+    <string name="up_next_cancel">Annulla</string>
 </resources>

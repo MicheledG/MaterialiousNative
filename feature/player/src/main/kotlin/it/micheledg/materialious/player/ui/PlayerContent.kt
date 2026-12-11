@@ -1,6 +1,21 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import it.micheledg.materialious.player.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -96,6 +111,14 @@ class PlayerActions(
     val onCaptionsOn: (Boolean) -> Unit = {},
     val onCaptionTrack: (CaptionTrackInfo) -> Unit = {},
     val onFullscreen: (() -> Unit)? = null,
+    /** Swipe up or pinch out: go full screen. Null when the host has no full screen. */
+    val onEnterFullscreen: (() -> Unit)? = null,
+    /** Swipe down: leave full screen. */
+    val onExitFullscreen: (() -> Unit)? = null,
+    /** The countdown after the end of a video ran out. */
+    val onUpNext: () -> Unit = {},
+    /** Cancel on the countdown. */
+    val onUpNextCancel: () -> Unit = {},
     val onPictureInPicture: (() -> Unit)? = null,
     val onRetry: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
@@ -106,8 +129,9 @@ class PlayerActions(
 private const val SEEK_STEP_MS = 10_000L
 private const val HIDE_AFTER_MS = 3_500L
 private const val HOLD_SPEED = 2f
-private const val PINCH_FILL = 1.15f
-private const val PINCH_FIT = 0.87f
+private const val SWIPE_DP = 64
+private const val CHIP_MS = 1_200L
+private const val UP_NEXT_SECONDS = 5
 
 /**
  * The video, YouTube-style controls over it, and the caption lines. Stateless apart from what the
@@ -128,15 +152,22 @@ fun PlayerContent(
     inPictureInPicture: Boolean = false,
     controlsInitiallyVisible: Boolean = true,
     captionStyle: CaptionStyle = CaptionStyle(),
+    /** The video ended and the next one is about to start: shows the countdown. */
+    upNext: Boolean = false,
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
     var interaction by remember { mutableIntStateOf(0) }
     var showChapters by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var jump by remember { mutableStateOf<String?>(null) }
+    var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
     var fillFrame by rememberSaveable { mutableStateOf(false) }
+    var chip by remember { mutableStateOf<Zoom?>(null) }
+    var scrubMs by remember { mutableStateOf<Long?>(null) }
+    var containerAspect by remember { mutableFloatStateOf(0f) }
+    val accumulator = remember { SeekAccumulator() }
+    val clock = remember { { System.nanoTime() / 1_000_000 } }
     val sheetOpen = showChapters || showSettings
 
     fun touched() { interaction++ }
@@ -157,45 +188,92 @@ fun PlayerContent(
             jump = null
         }
     }
+    LaunchedEffect(chip) {
+        if (chip != null) {
+            delay(CHIP_MS)
+            chip = null
+        }
+    }
+    // Zoom belongs to full screen: leaving it shows the video as it is again.
+    LaunchedEffect(fullscreen) { if (!fullscreen) fillFrame = false }
+    val filled = fillFrame && fullscreen
 
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Box(modifier = modifier.background(Color.Black).semantics { contentDescription = "Video player" }) {
-            // Fit keeps the video's own shape and letterboxes the rest; pinching out fills the frame
-            // (cropping the edges), pinching in fits again.
+        Box(modifier = modifier.background(Color.Black).onSizeChanged { containerAspect = if (it.height > 0) it.width.toFloat() / it.height else 0f }.semantics { contentDescription = "Video player" }) {
+            // Fit keeps the video's own shape and letterboxes the rest; pinching out in full screen fills
+            // the frame (cropping the edges), pinching in fits again.
             val presentation = rememberPresentationState(player)
             Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
-                PlayerSurface(
-                    player = player,
-                    surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                    modifier = Modifier.resizeWithContentScale(if (fillFrame) ContentScale.Crop else ContentScale.Fit, presentation.videoSizeDp),
-                )
+                VideoFrame(snapshot.videoAspect, if (filled) FrameMode.FILL else FrameMode.FIT, Modifier.fillMaxSize()) {
+                    PlayerSurface(player = player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
+                }
                 // Black until the first frame, so the surface never shows what was there before.
                 if (presentation.coverSurface) Box(Modifier.matchParentSize().background(Color.Black))
             }
 
             val viewConfig = LocalViewConfiguration.current
+            val pinch = remember { BooleanArray(1) }
             Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(fullscreen) {
                         // Watches two fingers without consuming anything, so taps and holds still work.
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             var zoom = 1f
+                            var two = false
                             do {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.changes.size >= 2) zoom *= event.calculateZoom()
+                                if (event.changes.size >= 2) {
+                                    two = true
+                                    pinch[0] = true
+                                    zoom *= event.calculateZoom()
+                                }
                             } while (event.changes.any { it.pressed })
-                            if (zoom > PINCH_FILL) fillFrame = true else if (zoom < PINCH_FIT) fillFrame = false
+                            if (two) {
+                                if (!fullscreen) {
+                                    if (zoom >= ZoomPolicy.FILL_AT) actions.onEnterFullscreen?.invoke()
+                                } else {
+                                    val canFill = ZoomPolicy.canFill(snapshot.videoAspect, containerAspect)
+                                    ZoomPolicy.target(zoom, fillFrame, canFill)?.let { fillFrame = it == Zoom.FILL; chip = it }
+                                }
+                            }
                         }
+                    }
+                    .pointerInput(fullscreen, actions) {
+                        var travel = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { travel = 0f },
+                            onDragEnd = {
+                                val limit = SWIPE_DP.dp.toPx()
+                                if (!pinch[0]) {
+                                    if (travel < -limit) actions.onEnterFullscreen?.takeIf { !fullscreen }?.invoke()
+                                    else if (travel > limit) actions.onExitFullscreen?.takeIf { fullscreen }?.invoke()
+                                }
+                                pinch[0] = false
+                            },
+                            onDragCancel = { pinch[0] = false },
+                            onVerticalDrag = { _, dy -> travel += dy },
+                        )
                     }
                     .pointerInput(player) {
                         detectTapGestures(
-                            onTap = { controlsVisible = !controlsVisible; touched() },
+                            onTap = { at ->
+                                // A tap right after a double tap is one more jump on that side, as in the YouTube app.
+                                if (accumulator.isActive(clock())) {
+                                    val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
+                                    val total = accumulator.add(side, clock())
+                                    seekBy(accumulator.stepMs(side))
+                                    jump = Jump(side, total)
+                                } else {
+                                    controlsVisible = !controlsVisible; touched()
+                                }
+                            },
                             onDoubleTap = { at ->
-                                val back = at.x < size.width / 2f
-                                seekBy(if (back) -SEEK_STEP_MS else SEEK_STEP_MS)
-                                jump = if (back) "-10 s" else "+10 s"
+                                val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
+                                val total = accumulator.add(side, clock())
+                                seekBy(accumulator.stepMs(side))
+                                jump = Jump(side, total)
                             },
                             onPress = {
                                 coroutineScope {
@@ -218,8 +296,9 @@ fun PlayerContent(
                     },
             )
 
-            jump?.let { Badge(it, Modifier.align(if (it.startsWith("-")) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 48.dp)) }
+            jump?.let { SeekRipple(it, Modifier.align(if (it.side == Side.BACK) Alignment.CenterStart else Alignment.CenterEnd)) }
             if (holding) Badge("2x", Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+            chip?.let { Badge(stringResource(if (it == Zoom.FILL) R.string.zoom_fill else R.string.zoom_original), Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
 
             when {
                 state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
@@ -227,7 +306,23 @@ fun PlayerContent(
                     CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = "Loading" })
             }
 
-            if (controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED) {
+            if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
+                LinearProgressIndicator(
+                    progress = { (snapshot.positionMs.toFloat() / snapshot.durationMs).coerceIn(0f, 1f) },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+            }
+
+            if (upNext && snapshot.ended && !inPictureInPicture) {
+                UpNext(actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
+            }
+
+            AnimatedVisibility(
+                visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended),
+                enter = fadeIn(), exit = fadeOut(),
+            ) {
                 Controls(
                     player = player,
                     state = state,
@@ -237,6 +332,8 @@ fun PlayerContent(
                     onTouched = ::touched,
                     onShowChapters = { showChapters = true },
                     onShowSettings = { showSettings = true },
+                    scrubMs = scrubMs,
+                    onScrub = { scrubMs = it },
                 )
             }
 
@@ -268,6 +365,42 @@ fun PlayerContent(
             onShareAtTime = actions.onShareAtTime?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
             onDismiss = { showSettings = false },
         )
+    }
+}
+
+private data class Jump(val side: Side, val seconds: Int)
+
+/** The half of the video a double tap landed on, lit for a moment with the seconds jumped so far. */
+@Composable
+private fun SeekRipple(jump: Jump, modifier: Modifier) {
+    val shape = if (jump.side == Side.BACK) RoundedCornerShape(topEndPercent = 50, bottomEndPercent = 50) else RoundedCornerShape(topStartPercent = 50, bottomStartPercent = 50)
+    Box(modifier.fillMaxHeight().fillMaxWidth(0.4f).clip(shape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(if (jump.side == Side.BACK) Icons.Filled.FastRewind else Icons.Filled.FastForward, contentDescription = null, modifier = Modifier.size(32.dp))
+            Text(stringResource(R.string.seek_seconds, jump.seconds), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** After the end of a video with autoplay on: a countdown to the next one, and a way out. */
+@Composable
+private fun UpNext(onNext: () -> Unit, onCancel: () -> Unit, modifier: Modifier) {
+    var left by remember { mutableIntStateOf(UP_NEXT_SECONDS) }
+    val next by rememberUpdatedState(onNext)
+    LaunchedEffect(Unit) {
+        while (left > 0) {
+            delay(1_000)
+            left--
+        }
+        next()
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(progress = { left / UP_NEXT_SECONDS.toFloat() }, modifier = Modifier.size(64.dp))
+            Text("$left", style = MaterialTheme.typography.titleLarge)
+        }
+        Text(stringResource(R.string.up_next_in, left), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.up_next_cancel)) }
     }
 }
 
@@ -308,6 +441,8 @@ private fun Controls(
     onTouched: () -> Unit,
     onShowChapters: () -> Unit,
     onShowSettings: () -> Unit,
+    scrubMs: Long?,
+    onScrub: (Long?) -> Unit,
 ) {
     val chapters = state.chapters
     val scrim = Color.Black.copy(alpha = 0.45f)
@@ -346,7 +481,12 @@ private fun Controls(
 
         // Centre transport.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (scrubMs != null) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(formatClock(scrubMs), style = MaterialTheme.typography.headlineMedium)
+                chapters.at(scrubMs)?.let { Text(it.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous chapter")
@@ -397,7 +537,7 @@ private fun Controls(
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${formatClock(snapshot.positionMs)} / ${formatClock(snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs)}",
+                    "${formatClock(scrubMs ?: snapshot.positionMs)} / ${formatClock(snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs)}",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
@@ -411,7 +551,7 @@ private fun Controls(
                     }
                 }
             }
-            Seekbar(player, state, snapshot, onTouched)
+            Seekbar(player, state, snapshot, onTouched, onScrub)
             chapters.at(snapshot.positionMs)?.let { chapter ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onTouched(); onShowChapters() }.padding(vertical = 4.dp),
@@ -429,7 +569,7 @@ private fun Controls(
 /** A stock [Slider] over the buffered range with a gap in the track at each chapter start. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, onTouched: () -> Unit) {
+private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapshot, onTouched: () -> Unit, onScrub: (Long?) -> Unit) {
     val duration = (snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs).coerceAtLeast(1)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -437,9 +577,10 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
     val starts = state.chapters.list.drop(1).map { it.startMs.toFloat() / duration }
     Slider(
         value = if (dragging) dragValue else (snapshot.positionMs.toFloat() / duration).coerceIn(0f, 1f),
-        onValueChange = { dragging = true; dragValue = it; onTouched() },
+        onValueChange = { dragging = true; dragValue = it; onScrub((it * duration).toLong()); onTouched() },
         onValueChangeFinished = {
             dragging = false
+            onScrub(null)
             player.seekTo((dragValue * duration).toLong())
         },
         enabled = duration > 1,

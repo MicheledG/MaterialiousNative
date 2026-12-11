@@ -14,4 +14,9 @@
     <string name="sb_filler">tangent</string>
     <string name="sb_music_offtopic">non-music part</string>
     <string name="sb_poi_highlight">highlight</string>
+    <string name="zoom_fill">Zoomed to fill</string>
+    <string name="zoom_original">Original</string>
+    <string name="seek_seconds">%1$d seconds</string>
+    <string name="up_next_in">Next video in %1$d</string>
+    <string name="up_next_cancel">Cancel</string>
 </resources>

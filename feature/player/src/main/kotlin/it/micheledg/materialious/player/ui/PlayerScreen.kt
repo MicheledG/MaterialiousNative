@@ -83,6 +83,8 @@ fun PlayerScreen(
     val state by controller.state.collectAsState()
     val captions by controller.captions.collectAsState()
     val snapshot by rememberPlayerSnapshot(controller.player)
+    val upNext by controller.upNext.collectAsState()
+    val vertical = isVertical(snapshot.videoAspect)
 
     val prefs = environment.prefs
     LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
@@ -114,9 +116,10 @@ fun PlayerScreen(
     ImmersiveWhile(fullscreen || inPip, activity)
 
     // The video ratio and auto-enter keep picture in picture seamless while something plays.
-    LaunchedEffect(snapshot.isPlaying, activity, prefs.pictureInPicture) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(autoEnter = snapshot.isPlaying && prefs.pictureInPicture)) } }
+    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = snapshot.isPlaying && prefs.pictureInPicture)) } }
     }
+    KeepScreenOn(snapshot.isPlaying)
 
     DisposableEffect(controller) {
         onDispose {
@@ -125,16 +128,27 @@ fun PlayerScreen(
         }
     }
 
-    val actions = remember(controller, activity, landscape, prefs.pictureInPicture, onShareAtTime) {
+    val videoAspect = snapshot.videoAspect
+    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime) {
         PlayerActions(
             onQuality = controller::selectQuality,
             onCaptionsOn = controller::setCaptionsOn,
             onCaptionTrack = controller::selectCaptionTrack,
             onFullscreen = {
-                policy.toggle(landscape)
+                policy.toggle(landscape, vertical)
                 sync()
             },
-            onPictureInPicture = activity?.takeIf { prefs.pictureInPicture }?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(autoEnter = true)) } } },
+            onEnterFullscreen = {
+                policy.enterFullscreen(landscape, vertical)
+                sync()
+            },
+            onExitFullscreen = {
+                policy.exitFullscreen(landscape)
+                sync()
+            },
+            onUpNext = controller::autoplayNow,
+            onUpNextCancel = controller::cancelAutoplay,
+            onPictureInPicture = activity?.takeIf { prefs.pictureInPicture }?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(videoAspect, autoEnter = true)) } } },
             onRetry = controller::retry,
             onBack = onBack,
             onShareAtTime = onShareAtTime,
@@ -142,7 +156,7 @@ fun PlayerScreen(
     }
 
     DarkStatusBar(activity)
-    PlayerLayout(fullscreen = fullscreen, inPictureInPicture = inPip, modifier = modifier, below = below) { videoModifier ->
+    PlayerLayout(fullscreen = fullscreen, inPictureInPicture = inPip, modifier = modifier, videoAspect = snapshot.videoAspect, below = below) { videoModifier ->
         Box(videoModifier) {
             PlayerContent(
                 player = controller.player,
@@ -152,6 +166,7 @@ fun PlayerScreen(
                 fullscreen = fullscreen,
                 inPictureInPicture = inPip,
                 captionStyle = prefs.captionStyle,
+                upNext = upNext,
                 modifier = Modifier.fillMaxSize(),
             )
             if (!inPip) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -160,7 +175,7 @@ fun PlayerScreen(
 }
 
 /**
- * Portrait: a 16:9 video at the top, under the status bar, and [below] (the watch details) under
+ * Portrait: the video at the top, under the status bar, in a 16:9 box (a taller one for vertical video), and [below] (the watch details) under
  * it. Full screen and picture in picture: the video fills the window and [below] is gone; the
  * video itself is fitted inside whatever it is given, never stretched.
  */
@@ -169,13 +184,15 @@ fun PlayerLayout(
     fullscreen: Boolean,
     inPictureInPicture: Boolean,
     modifier: Modifier = Modifier,
+    /** Width over height of the video once known; sets the shape of the box above the details. */
+    videoAspect: Float? = null,
     below: @Composable ColumnScope.() -> Unit = {},
     video: @Composable (Modifier) -> Unit,
 ) {
     val full = fullscreen || inPictureInPicture
     Column(modifier) {
         Box(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding()) {
-            video(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            video(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(inlineAspect(videoAspect)))
         }
         if (!full) below()
     }
@@ -230,9 +247,15 @@ private fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, pause: 
     }
 }
 
-private fun pipParams(autoEnter: Boolean): PictureInPictureParams =
+/** The window's shape is the video's, within the limits Android allows (2.39:1 to 1:2.39). */
+internal fun pipRatio(videoAspect: Float?): Rational {
+    val a = (videoAspect ?: (16f / 9)).coerceIn(1f / 2.39f, 2.39f)
+    return Rational((a * 1000).toInt(), 1000)
+}
+
+private fun pipParams(videoAspect: Float?, autoEnter: Boolean): PictureInPictureParams =
     PictureInPictureParams.Builder()
-        .setAspectRatio(Rational(16, 9))
+        .setAspectRatio(pipRatio(videoAspect))
         .setAutoEnterEnabled(autoEnter)
         .setSeamlessResizeEnabled(false)
         .build()
@@ -247,6 +270,16 @@ private fun rememberPictureInPictureMode(activity: Activity?): Boolean {
         onDispose { component?.removeOnPictureInPictureModeChangedListener(listener) }
     }
     return inPip
+}
+
+/** The screen stays lit while the video plays, and times out normally when it is paused. */
+@Composable
+private fun KeepScreenOn(playing: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(playing, view) {
+        view.keepScreenOn = playing
+        onDispose { view.keepScreenOn = false }
+    }
 }
 
 /** The status bar sits over the black video: light icons while the player is on screen. */
@@ -268,7 +301,7 @@ private fun OrientationFollows(request: OrientationRequest, activity: Activity?)
         activity?.requestedOrientation = when (request) {
             OrientationRequest.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             OrientationRequest.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            OrientationRequest.FREE -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            OrientationRequest.FREE, OrientationRequest.VERTICAL_VIDEO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
     DisposableEffect(activity) {

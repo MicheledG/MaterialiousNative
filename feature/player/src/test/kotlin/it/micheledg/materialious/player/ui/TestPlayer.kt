@@ -15,6 +15,9 @@ class TestPlayer(
     var playing: Boolean = true,
     var speed: Float = 1f,
     var buffering: Boolean = false,
+    var videoWidth: Int = 0,
+    var videoHeight: Int = 0,
+    var ended: Boolean = false,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     val seeks = ArrayList<Long>()
 
@@ -35,7 +38,8 @@ class TestPlayer(
         return State.Builder()
             .setAvailableCommands(commands)
             .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-            .setPlaybackState(if (buffering) Player.STATE_BUFFERING else Player.STATE_READY)
+            .setPlaybackState(if (ended) Player.STATE_ENDED else if (buffering) Player.STATE_BUFFERING else Player.STATE_READY)
+            .setVideoSize(androidx.media3.common.VideoSize(videoWidth, videoHeight))
             .setPlaylist(listOf(MediaItemData.Builder("video").setMediaItem(MediaItem.fromUri("test://video")).setDurationUs(durationMs * 1000).setIsSeekable(true).build()))
             .setContentPositionMs(positionMs)
             .setPlaybackParameters(PlaybackParameters(speed))
