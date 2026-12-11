@@ -152,7 +152,8 @@ class AddProfileController(
                 onStep("keys derived in ${(System.nanoTime() - t0) / 1_000_000} ms")
                 keys = derived
                 attempt(account, derived, null)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Errors too (a missing native library, no memory for the 1 GiB Argon2id): an error screen, never a crash.
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 onProblem("password sign-in", e)
                 _state.value = AddState.Password(s, problem = PasswordProblem.Network, canUseCode = canUseCode)
@@ -171,7 +172,7 @@ class AddProfileController(
         job = scope.launch {
             try {
                 attempt(client(s), derived, code)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 onProblem("second factor", e)
                 _state.value = AddState.Password(s, needsTwoFactor = true, problem = PasswordProblem.Network, canUseCode = canUseCode)

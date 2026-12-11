@@ -17,3 +17,14 @@
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
 -dontwarn java.lang.management.**
+
+# JNA looks up its own classes, fields and callbacks by name from native code (Lazysodium rides on it).
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * extends com.sun.jna.** { public *; }
+-dontwarn java.awt.**
+-dontwarn com.sun.jna.**
+
+# Lazysodium's libsodium bindings are JNA interface/structure classes reached by reflection.
+-keep class com.goterl.lazysodium.** { *; }
+-keepclassmembers class com.goterl.lazysodium.** { *; }
+-dontwarn com.goterl.lazysodium.**

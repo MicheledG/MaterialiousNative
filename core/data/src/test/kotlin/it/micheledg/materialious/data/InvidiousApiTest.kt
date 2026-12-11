@@ -68,7 +68,8 @@ class InvidiousApiTest {
         api(InvidiousAuth("SID=abc")).personalPlaylists()
         val sid = server.takeRequest()
         assertEquals("SID=abc", sid.getHeader("X-Invidious-SID"))
-        assertEquals("Bearer session", sid.getHeader("Authorization"))
+        // The gate would hand the session bearer to Invidious, which refuses it (401): a SID goes alone.
+        assertNull(sid.getHeader("Authorization"))
 
         server.enqueue(MockResponse().setBody("[]"))
         api(InvidiousAuth("tok")).personalPlaylists()

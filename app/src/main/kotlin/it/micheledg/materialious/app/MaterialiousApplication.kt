@@ -15,6 +15,11 @@ import it.micheledg.materialious.network.BackendClient
 import java.io.File
 
 class MaterialiousApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        CrashLog.install(this)
+    }
+
     private val prefs: LocalPrefsRegistry by lazy {
         LocalPrefsRegistry(File(filesDir, "local-settings"), CoroutineScope(SupervisorJob() + Dispatchers.IO))
     }

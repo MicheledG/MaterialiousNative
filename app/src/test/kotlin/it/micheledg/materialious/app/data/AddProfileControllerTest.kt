@@ -166,6 +166,20 @@ class AddProfileControllerTest {
     }
 
     @Test
+    fun `an error from the native hash is a sign-in problem and not a crash`() = runBlocking {
+        val failing = Argon2 { _, _, _, _, _ -> throw UnsatisfiedLinkError("Can't obtain peer field ID for class com.sun.jna.Pointer") }
+        val c = controller(failing, PasswordServer(twoFactor = false)::route)
+        c.connect("https://yt.example.org")
+        c.until { it is AddState.Code }
+        c.select(SignInMethod.Password)
+        c.until { it is AddState.Password }
+        c.signIn("alice", "hunter2".toCharArray())
+        val form = c.until { it is AddState.Password && it.problem != null } as AddState.Password
+        assertEquals(PasswordProblem.Network, form.problem)
+        assertEquals(false, form.busy)
+    }
+
+    @Test
     fun `a wrong password reports it and asks nothing else`() = runBlocking {
         val argon = FakeArgon()
         val c = controller(argon, PasswordServer(twoFactor = false)::route)

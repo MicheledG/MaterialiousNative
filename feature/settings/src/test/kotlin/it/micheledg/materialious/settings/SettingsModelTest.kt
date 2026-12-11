@@ -20,6 +20,11 @@ class SettingsModelTest {
         assertEquals("1.5", speedText(1.5f))
     }
 
+    @Test fun `diagnostics end with the last crash when there is one`() {
+        val text = Diagnostics.text(aboutInfo.copy(lastCrash = "java.lang.Boom\n  at a.B.c(B.kt:1)\n"), SettingsState())
+        assertTrue(text.endsWith("Last crash:\njava.lang.Boom\n  at a.B.c(B.kt:1)"))
+    }
+
     @Test fun `diagnostics list versions and changed settings but no secrets`() {
         val text = Diagnostics.text(aboutInfo, SettingsState(quality = 720, themeMode = ThemeMode.Dark))
         assertTrue(text.contains("0.4.0 (4)"))

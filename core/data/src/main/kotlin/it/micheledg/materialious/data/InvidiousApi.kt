@@ -82,10 +82,13 @@ class HttpInvidiousApi(
 
     private fun request(path: String, params: List<Pair<String, String>> = emptyList(), authed: Boolean = false, method: String = "GET", body: JsonObject? = null): Request {
         val b = Request.Builder().url(url(path, params))
-        if (bearerToBackend) config.sessionToken?.let { b.header("Authorization", "Bearer $it") }
-        if (authed) {
-            val link = config.link ?: throw BackendException("No Invidious account is linked", 0)
-            if (link.token.startsWith("SID=")) b.header("X-Invidious-SID", link.token) else b.header("Authorization", "Bearer ${link.token}")
+        val link = if (authed) config.link ?: throw BackendException("No Invidious account is linked", 0) else null
+        val sid = link != null && link.token.startsWith("SID=")
+        // The gate hands `Authorization` on to Invidious for `/api/v1/auth/`, which would read the Materialious
+        // session as an API token and answer 401: with a SID the session bearer stays home (as in InvidiousClient.feed).
+        if (bearerToBackend && !sid) config.sessionToken?.let { b.header("Authorization", "Bearer $it") }
+        if (link != null) {
+            if (sid) b.header("X-Invidious-SID", link.token) else b.header("Authorization", "Bearer ${link.token}")
         }
         b.method(method, body?.toString()?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody("application/json".toMediaType()))
         return b.build()

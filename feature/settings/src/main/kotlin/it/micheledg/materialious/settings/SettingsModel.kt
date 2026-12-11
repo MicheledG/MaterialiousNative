@@ -91,6 +91,8 @@ data class AboutInfo(
     val serverHost: String,
     val serverVersion: String?,
     val syncedKeys: List<String>,
+    /** The stack trace of the last crash on this device (no user data), or null. */
+    val lastCrash: String? = null,
 )
 
 object Diagnostics {
@@ -117,6 +119,7 @@ object Diagnostics {
             if (state.deArrow != d.deArrow) add("deArrow=${state.deArrow}")
         }
         append("Settings changed: ${changed.ifEmpty { listOf("none") }.joinToString(", ")}")
+        about.lastCrash?.takeIf { it.isNotBlank() }?.let { append("\nLast crash:\n").append(it.trim()) }
     }
 }
 

@@ -48,6 +48,16 @@ jobs:
       - name: Release build (R8 on, unsigned)
         run: ./gradlew :app:assembleRelease --max-workers=2
 
+      - name: R8 keeps JNA and Lazysodium (releaseLocal, same rules as release)
+        # A renamed com.sun.jna class crashes the password sign-in on a phone (UnsatisfiedLinkError);
+        # bin/r8-smoke.sh runs the real check on an emulator.
+        run: |
+          ./gradlew :app:assembleReleaseLocal --max-workers=2
+          m=app/build/outputs/mapping/releaseLocal/mapping.txt
+          grep -q '^com.sun.jna.Native -> com.sun.jna.Native:' "$m"
+          grep -q '^com.sun.jna.Pointer -> com.sun.jna.Pointer:' "$m"
+          grep -q '^com.goterl.lazysodium.LazySodiumAndroid -> com.goterl.lazysodium.LazySodiumAndroid:' "$m"
+
       - name: Keep the failed screenshot diffs
         if: failure()
         uses: actions/upload-artifact@v5

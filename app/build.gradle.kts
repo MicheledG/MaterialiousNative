@@ -21,6 +21,7 @@ android {
         debug {
             // A separate app next to a future release build.
             applicationIdSuffix = providers.gradleProperty("idSuffix").getOrElse(".debug")
+            buildConfigField("boolean", "PROBES", "true")
         }
         release {
             // Left unsigned on purpose: bin/sign-release.sh signs the output with the release key,
@@ -28,6 +29,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("boolean", "PROBES", "false")
+        }
+        // The release build (same R8 rules) signed with the debug key and a separate id, so it installs next to
+        // both the debug and the owner's release app; bin/r8-smoke.sh runs it on an emulator.
+        create("releaseLocal") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".local"
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "PROBES", "true")
         }
     }
     // English is the default, Italian sits in values-it/.

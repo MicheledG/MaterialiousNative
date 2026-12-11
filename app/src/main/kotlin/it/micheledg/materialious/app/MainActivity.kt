@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (BuildConfig.DEBUG && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
+        if (BuildConfig.PROBES && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
         val app = application as MaterialiousApplication
         if (savedInstanceState == null) app.controller.openLink(linkOf(intent))
         askForNotifications()
