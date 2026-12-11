@@ -284,6 +284,7 @@ class PlaybackController private constructor(private val app: Application) {
                 phase = Phase.READY,
                 failure = null,
                 title = video.title,
+                author = video.author,
                 durationMs = video.durationMs,
                 isLive = video.isLive,
                 manifestPlayback = video.playback is Playback.Manifest,

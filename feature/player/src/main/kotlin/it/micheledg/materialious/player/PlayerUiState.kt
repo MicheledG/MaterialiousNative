@@ -14,6 +14,8 @@ data class PlayerUiState(
     /** Which load try this is: 1, or 2 and 3 while a bot check or a network failure is being retried. */
     val attempt: Int = 1,
     val title: String? = null,
+    /** The channel's name. */
+    val author: String? = null,
     val durationMs: Long = 0,
     val isLive: Boolean = false,
     /** True when SABR was not possible and a manifest plays. */
