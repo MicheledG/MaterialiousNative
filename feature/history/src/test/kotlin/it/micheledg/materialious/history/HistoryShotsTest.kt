@@ -18,7 +18,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val now = System.currentTimeMillis()
+// Noon today: the relative labels and the "Watched <date>" label do not move with the hour a run starts.
+private val now = java.time.LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 private val entries = listOf(
     HistoryEntry("a1", "Why the sky is blue, in one long title that wraps onto a second line", "Kurzgesagt", "UC1", "https://i/a1", 612, 480, now - 3_600_000),
     HistoryEntry("a2", "Tiny house tour", "Home Channel", "UC2", "https://i/a2", 1450, 120, now - 86_400_000),

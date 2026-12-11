@@ -205,9 +205,9 @@ class VideoLoader(
 
     private fun solveN(playerId: String, url: String): String {
         val n = SabrUrl.param(url, "n") ?: return url
-        val raw = URLDecoder.decode(n, Charsets.UTF_8)
+        val raw = URLDecoder.decode(n, "UTF-8")
         val solved = nsig.solve(playerId, listOf(raw)).solved[raw] ?: error("The backend did not solve the n challenge")
-        return SabrUrl.withParam(url, "n", URLEncoder.encode(solved, Charsets.UTF_8))
+        return SabrUrl.withParam(url, "n", URLEncoder.encode(solved, "UTF-8"))
     }
 
     private fun randomCpn(): String {
