@@ -59,9 +59,20 @@ class CaptionRulesTest {
     }
 
     @Test
-    fun `turning captions on by hand on an Italian video offers the first on rule`() {
-        val choice = CaptionRules.DEFAULT.pick("it", listOf(itAuto, enUploaded))
-        assertEquals(CaptionChoice.Track(enUploaded), choice)
+    fun `turning captions on by hand on an Italian video offers what is said, not a translation`() {
+        assertEquals(CaptionChoice.Track(itAuto), CaptionRules.DEFAULT.pick("it", listOf(itAuto, enUploaded)))
+        val itUploaded = track("it")
+        assertEquals(CaptionChoice.Track(itUploaded), CaptionRules.DEFAULT.pick("it", listOf(itAuto, itUploaded, enUploaded)))
+        // Unknown language: the first rule that is on.
+        assertEquals(CaptionChoice.Track(enUploaded), CaptionRules.DEFAULT.pick(null, listOf(deUploaded, enUploaded)))
+    }
+
+    @Test
+    fun `an Italian video never gets captions by default whichever signal says Italian`() {
+        // Automatic track, default audio track, or the only caption track.
+        assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose(CaptionRules.spokenLanguage(listOf(itAuto, enUploaded)), listOf(itAuto, enUploaded)))
+        assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose(CaptionRules.spokenLanguage(listOf(enUploaded, deUploaded), "it.4"), listOf(enUploaded, deUploaded)))
+        assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose(CaptionRules.spokenLanguage(listOf(track("it"))), listOf(track("it"))))
     }
 
     @Test
@@ -69,6 +80,11 @@ class CaptionRulesTest {
         assertEquals("it", CaptionRules.spokenLanguage(listOf(enUploaded, itAuto)))
         assertEquals("fr", CaptionRules.spokenLanguage(listOf(enUploaded), "fr.4"))
         assertEquals(null, CaptionRules.spokenLanguage(emptyList()))
+        assertEquals("de", CaptionRules.spokenLanguage(listOf(deUploaded)))
+        // A dubbed video lists an automatic English track, but the original audio is Italian.
+        assertEquals("it", CaptionRules.spokenLanguage(listOf(enAuto, itAuto), "it-IT.4"))
+        assertEquals("en", CaptionRules.spokenLanguage(emptyList(), "en-US.4"))
+        assertEquals(null, CaptionRules.spokenLanguage(listOf(deUploaded, enUploaded)))
     }
 
     @Test

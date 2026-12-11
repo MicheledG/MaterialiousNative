@@ -58,7 +58,8 @@ class LiveCaptionFixturesTest {
     @Test
     fun `uploaded captions show whole cues`() {
         val timeline = CaptionTimeline(CaptionParser.parse(live("captions-en.json3")))
-        assertEquals(listOf("It's sloppily written and rendered at an extremely low resolution of 28x28 pixels,"), timeline.linesAt(7_000))
+        // 86 characters do not fit one line of 42: two lines, never more.
+        assertEquals(listOf("It's sloppily written and rendered at an", "extremely low resolution of 28x28 pixels,"), timeline.linesAt(7_000))
         assertTrue(timeline.linesAt(1_000).isEmpty())
     }
 }

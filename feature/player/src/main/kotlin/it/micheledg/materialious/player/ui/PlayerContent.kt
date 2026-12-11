@@ -1,6 +1,7 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -305,8 +306,8 @@ fun PlayerContent(
 
             when {
                 state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
-                (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && state.phase == Phase.READY && !inPictureInPicture) ->
-                    CircularProgressIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
+                (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && !inPictureInPicture) ->
+                    BufferingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
             }
 
             if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
@@ -341,9 +342,9 @@ fun PlayerContent(
             }
 
             if (!inPictureInPicture && !controlsVisible) {
-                val lines = captions?.linesAt(snapshot.positionMs).orEmpty()
-                CaptionOverlay(
-                    lines = lines,
+                CaptionLayer(
+                    timeline = captions,
+                    positionMs = snapshot.positionMs,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
@@ -499,9 +500,7 @@ private fun Controls(
             IconButton(onClick = { onTouched(); player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
                 Icon(Icons.Filled.Replay10, contentDescription = stringResource(R.string.back_10))
             }
-            if (snapshot.isBuffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.semantics { contentDescription = loadingLabel })
-            } else IconButton(
+            if (snapshot.isBuffering || state.phase == Phase.LOADING) BufferingIndicator(Modifier.semantics { contentDescription = loadingLabel }) else IconButton(
                 onClick = {
                     onTouched()
                     when {
@@ -624,4 +623,15 @@ internal fun sponsorColor(category: String): Color = when (category) {
     "filler" -> Color(0xFF7300FF)
     "poi_highlight" -> Color(0xFFFF1684)
     else -> Color(0xFF9E9E9E)
+}
+
+/**
+ * The buffering ring: a full 48 dp circular indicator in white on a dark disc, 64 dp square like the
+ * play button it replaces. Its stroke is inset by the indicator itself, so the arc is never clipped.
+ */
+@Composable
+internal fun BufferingIndicator(modifier: Modifier = Modifier) {
+    Box(modifier.size(64.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 4.dp, trackColor = Color.White.copy(alpha = 0.25f), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
 }

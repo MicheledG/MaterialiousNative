@@ -50,12 +50,19 @@ data class CaptionRules(
     }
 
     /**
-     * The track to offer when the viewer switches captions on although the rule says off: the first
-     * rule that is on, or English.
+     * The track to offer when the viewer switches captions on although the rule says off: what the
+     * matching rule asks for if it is on, else a track in the language spoken in the video (so an
+     * Italian video shows Italian captions, never a machine translation nobody asked for), else the
+     * first rule that is on, else the first track.
      */
     fun pick(videoLanguage: String?, tracks: List<CaptionTrackInfo>): CaptionChoice {
-        val rule = ruleFor(videoLanguage)?.takeIf { it.captions == "on" } ?: rules.firstOrNull { it.captions == "on" } ?: CaptionRule()
-        return choose(rule, tracks)
+        ruleFor(videoLanguage)?.takeIf { it.captions == "on" }?.let { rule -> (choose(rule, tracks) as? CaptionChoice.Track)?.let { return it } }
+        videoLanguage?.let(::baseLanguage)?.let { spoken ->
+            val own = tracks.filter { baseLanguage(it.languageCode) == spoken }
+            (own.firstOrNull { !it.isAuto } ?: own.firstOrNull())?.let { return CaptionChoice.Track(it) }
+        }
+        rules.firstOrNull { it.captions == "on" }?.let { rule -> (choose(rule, tracks) as? CaptionChoice.Track)?.let { return it } }
+        return tracks.firstOrNull()?.let { CaptionChoice.Track(it) } ?: CaptionChoice.Off
     }
 
     companion object {
@@ -80,10 +87,15 @@ data class CaptionRules(
 
         fun baseLanguage(code: String): String = code.substringBefore('-').substringBefore('_').lowercase()
 
-        /** The spoken language: the automatic track's language, which is always the speech. */
+        /**
+         * The language spoken in the video. A video with several audio tracks (automatic dubbing) also has
+         * automatic captions for each dub, so the original audio track's language comes first; then the
+         * automatic track's language (the speech YouTube recognised), then the only caption track's.
+         */
         fun spokenLanguage(tracks: List<CaptionTrackInfo>, audioTrackId: String? = null): String? =
-            tracks.firstOrNull { it.isAuto }?.languageCode?.let(::baseLanguage)
-                ?: audioTrackId?.substringBefore('.')?.takeIf { it.length in 2..3 }?.lowercase()
+            audioTrackId?.substringBefore('.')?.let(::baseLanguage)?.takeIf { it.length in 2..3 }
+                ?: tracks.firstOrNull { it.isAuto }?.languageCode?.let(::baseLanguage)
+                ?: tracks.singleOrNull()?.languageCode?.let(::baseLanguage)
 
         private fun choose(rule: CaptionRule, tracks: List<CaptionTrackInfo>): CaptionChoice {
             val lang = baseLanguage(rule.language)
