@@ -34,6 +34,12 @@ data class SyncedSettings(
     val deArrowTitlesOnly: Boolean = true,
     /** The `subtitleSettings` key as stored (JSON text); null when never set. */
     val subtitleSettings: String? = null,
+    /** `sponsorBlockUrl`: the SponsorBlock server, the public one unless set. */
+    val sponsorBlockUrl: String = DEFAULT_SPONSORBLOCK,
+    /** `sponsorBlockCategoriesv2` as stored (JSON text, category to automatic/manual/timeline); null when never set. */
+    val sponsorBlockCategories: String? = null,
+    val deArrowInstance: String = DEFAULT_DEARROW,
+    val deArrowThumbnailInstance: String = DEFAULT_DEARROW_THUMBNAIL,
 ) {
     /** The Invidious origin feed calls go to: the link's own, else the configured instance. */
     val feedInstance: String? get() = (invidiousLink?.instance?.takeIf { it.isNotBlank() } ?: invidiousInstance?.takeIf { it.isNotBlank() })?.trimEnd('/')
@@ -41,8 +47,11 @@ data class SyncedSettings(
     companion object {
         val KEYS = listOf("authToken", "invidiousInstance", "darkMode", "hideShorts", "region", "displayThumbnailAvatars", "defaultQuality", "captionRules", "watchHistoryEnabled",
             "autoplayNextByDefault", "defaultPlaybackSpeed", "savePlaybackPosition", "sponsorBlock", "sponsorBlockDisplayToast",
-            "deArrowEnabled", "deArrowTitlesOnly", "subtitleSettings",
+            "deArrowEnabled", "deArrowTitlesOnly", "subtitleSettings", "sponsorBlockUrl", "sponsorBlockCategoriesv2", "deArrowInstance", "deArrowThumbnailInstance",
         )
+        const val DEFAULT_SPONSORBLOCK = "https://sponsor.ajay.app"
+        const val DEFAULT_DEARROW = "https://sponsor.ajay.app"
+        const val DEFAULT_DEARROW_THUMBNAIL = "https://dearrow-thumb.ajay.app"
 
         /** [raw] holds each key's decrypted text, absent when the key was never set (a 404). */
         fun fromRaw(raw: Map<String, String?>): SyncedSettings {
@@ -65,8 +74,16 @@ data class SyncedSettings(
                 deArrowEnabled = bool("deArrowEnabled") ?: false,
                 deArrowTitlesOnly = bool("deArrowTitlesOnly") ?: true,
                 subtitleSettings = raw["subtitleSettings"]?.takeIf { it.isNotBlank() },
+                sponsorBlockUrl = url(raw["sponsorBlockUrl"]) ?: DEFAULT_SPONSORBLOCK,
+                sponsorBlockCategories = raw["sponsorBlockCategoriesv2"]?.takeIf { it.isNotBlank() },
+                deArrowInstance = url(raw["deArrowInstance"]) ?: DEFAULT_DEARROW,
+                deArrowThumbnailInstance = url(raw["deArrowThumbnailInstance"]) ?: DEFAULT_DEARROW_THUMBNAIL,
             )
         }
+
+        /** A stored address (the web keeps it as plain text or a JSON string); only http(s) is accepted. */
+        private fun url(text: String?): String? =
+            text?.trim()?.trim('"')?.trimEnd('/')?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
 
         fun parseLink(text: String): InvidiousLink? = runCatching {
             val o = Json.parseToJsonElement(text).jsonObject

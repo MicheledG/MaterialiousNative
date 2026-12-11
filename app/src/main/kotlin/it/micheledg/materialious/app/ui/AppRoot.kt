@@ -132,10 +132,10 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
 @Composable
 private fun MainHost(scope: ProfileScope, container: AppContainer, controller: AppController) {
     key(scope.profile.id) {
-        // The tab the profile opens on is read once, before the first screen is built.
-        var startTab by remember(scope) { mutableStateOf<Tab?>(null) }
-        LaunchedEffect(scope) { startTab = scope.localPrefs.values.first().startTab.let { Tab.valueOf(it.name) } }
-        startTab?.let { MainContent(scope, container, controller, it) }
+        // The tab the profile opens on is read once, before the first screen is built; the small file is read
+        // right here so no empty frame shows before the first tab.
+        val startTab = remember(scope) { kotlinx.coroutines.runBlocking { scope.localPrefs.values.first().startTab }.let { Tab.valueOf(it.name) } }
+        MainContent(scope, container, controller, startTab)
     }
 }
 
@@ -197,6 +197,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             }
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
+        val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
+        androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalDeArrow provides deArrow) {
         TabSuite(currentTab, onSelect = ::selectTab) {
             NavDisplay(
                 backStack = backStack,
@@ -224,6 +226,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                 },
             )
+        }
         }
     }
 }

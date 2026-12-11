@@ -132,7 +132,7 @@ fun WatchContent(
 @Composable
 private fun Title(d: VideoDetails) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(d.title, style = MaterialTheme.typography.titleLarge)
+        Text(it.micheledg.materialious.ui.rememberBranding(d.videoId)?.title ?: d.title, style = MaterialTheme.typography.titleLarge)
         val views = d.viewCount.takeIf { it > 0 }?.let { stringResource(UiR.string.views_count, compactCount(it)) }
         val date = VideoCardModel.publishedLabel(d.publishedText, d.published, System.currentTimeMillis()).takeIf { it.isNotBlank() }
         val meta = listOfNotNull(views, date).joinToString(" · ")

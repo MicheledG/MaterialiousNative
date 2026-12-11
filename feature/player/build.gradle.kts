@@ -17,6 +17,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true }
+    lint {
+        // Media3's player, session and extractor classes are all @UnstableApi; this module is the one place that
+        // uses them on purpose (the app and the other features never touch them), so the check is off here only.
+        disable += "UnsafeOptInUsageError"
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

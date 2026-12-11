@@ -2,6 +2,7 @@ package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.app.profiles.Credentials
 import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.DataSettings
 import it.micheledg.materialious.data.HttpAccountApi
 import it.micheledg.materialious.data.HttpInvidiousApi
@@ -60,6 +61,20 @@ class ProfileScope(
      * profile, built from its synced settings; the same instance and Invidious link as the feed.
      */
     fun dataServices(s: SyncedSettings): DataServices {
+        // The same services while what they are built from is the same: the playlist screens share one repository
+        // (and its change signal) instead of each holding the copy from the moment it opened.
+        val key = listOf(s.feedInstance, s.invidiousLink, s.region, s.hideShorts, s.watchHistoryEnabled)
+        synchronized(servicesLock) {
+            if (servicesKey == key) servicesCache?.let { return it }
+            return buildServices(s).also { servicesKey = key; servicesCache = it }
+        }
+    }
+
+    private val servicesLock = Any()
+    private var servicesKey: List<Any?>? = null
+    private var servicesCache: DataServices? = null
+
+    private fun buildServices(s: SyncedSettings): DataServices {
         val instance = s.feedInstance ?: profile.serverUrl
         val link = s.invidiousLink
         val invidious = HttpInvidiousApi(
@@ -76,6 +91,12 @@ class ProfileScope(
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
         return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance)
     }
+
+    /** DeArrow for the lists and the watch page, null when the profile has it off. It asks DeArrow directly, never with the session. */
+    fun deArrow(s: SyncedSettings): DeArrowClient? =
+        if (!s.deArrowEnabled) null else DeArrowClient(plainHttp, s.deArrowInstance, s.deArrowThumbnailInstance, thumbnails = !s.deArrowTitlesOnly)
+
+    private val plainHttp by lazy { OkHttpClient() }
 
     val settings: Flow<SyncedSettings> = db.settings().all().map { rows ->
         SyncedSettings.fromRaw(rows.associate { it.key to it.value })

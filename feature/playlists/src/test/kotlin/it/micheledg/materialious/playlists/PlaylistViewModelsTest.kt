@@ -54,6 +54,16 @@ class PlaylistViewModelsTest {
         assertTrue((m.state.value as Load.Loaded).value.isEmpty())
     }
 
+    @Test fun theLibraryReadsAgainWhenAPlaylistPageChangesIt() = runTest {
+        val id = account.createPlaylist("Mine")
+        val services = services()
+        val library = PlaylistsViewModel(services)
+        assertEquals(listOf("Mine"), (library.state.value as Load.Loaded).value.map { it.title })
+        // The playlist page deletes it, through the same services the library holds.
+        PlaylistViewModel(services, id).delete {}
+        assertTrue((library.state.value as Load.Loaded).value.isEmpty())
+    }
+
     @Test fun aFailureIsAStateAndRetryRecovers() = runTest {
         account.failWith = java.io.IOException("down")
         val m = PlaylistsViewModel(services())

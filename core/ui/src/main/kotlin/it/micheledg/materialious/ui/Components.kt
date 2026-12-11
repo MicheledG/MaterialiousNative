@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import it.micheledg.materialious.data.DeArrowBranding
+import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.VideoRef
 
 /**
@@ -62,6 +64,16 @@ class VideoActions(
 
 data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
 
+/** Where lists and the watch page ask for DeArrow titles and thumbnails; null when the profile has it off. */
+val LocalDeArrow = androidx.compose.runtime.staticCompositionLocalOf<DeArrowClient?> { null }
+
+/** The DeArrow branding of [videoId]: null until it arrives, and when there is none or DeArrow is off. */
+@Composable
+fun rememberBranding(videoId: String): DeArrowBranding? {
+    val client = LocalDeArrow.current ?: return null
+    return androidx.compose.runtime.produceState<DeArrowBranding?>(null, client, videoId) { value = client.branding(videoId) }.value
+}
+
 /** The YouTube addresses the app shares: plain links that open anywhere, never the server's own. */
 object ShareLinks {
     /** [atSeconds] adds the position (`&t=`); the plain Share leaves it out. */
@@ -71,7 +83,7 @@ object ShareLinks {
     fun playlist(playlistId: String): String = "https://www.youtube.com/playlist?list=$playlistId"
 }
 
-private fun shareText(context: Context, text: String, subject: String?) {
+fun shareText(context: Context, text: String, subject: String?) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     subject?.let { send.putExtra(Intent.EXTRA_SUBJECT, it) }
     context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -184,17 +196,19 @@ fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Mo
 /** The vertical card: thumbnail with its length, channel picture, title, channel, views and publish date. */
 @Composable
 fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+    val branding = rememberBranding(model.videoId)
+    val title = branding?.title ?: model.title
     val open = stringResource(R.string.open_video, model.title)
     Card(onClick = { actions.onOpen(model.videoId) }, modifier = modifier.fillMaxWidth().semantics { contentDescription = open }) {
         Box {
-            Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             DurationBadge(model, Modifier.align(Alignment.BottomEnd))
             WatchedBar(model, Modifier.align(Alignment.BottomCenter))
         }
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (model.avatarUrl != null) Avatar(model.avatarUrl, 36.dp)
             Column(Modifier.weight(1f)) {
-                Text(model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(model.channel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val meta = metaLine(model)
                 if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -207,17 +221,19 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
 /** The row: the stock list item with the thumbnail leading and the menu trailing. */
 @Composable
 fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+    val branding = rememberBranding(model.videoId)
+    val title = branding?.title ?: model.title
     val open = stringResource(R.string.open_video, model.title)
     ListItem(
         modifier = modifier.clickable { actions.onOpen(model.videoId) }.semantics { contentDescription = open },
         leadingContent = {
             Box(Modifier.width(144.dp)) {
-                Thumbnail(model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
+                Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
                 DurationBadge(model, Modifier.align(Alignment.BottomEnd))
                 WatchedBar(model, Modifier.align(Alignment.BottomCenter))
             }
         },
-        headlineContent = { Text(model.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column {
                 if (model.channel.isNotBlank()) Text(model.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)

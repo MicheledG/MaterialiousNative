@@ -5,6 +5,7 @@ import it.micheledg.materialious.player.captions.CaptionRules
 import it.micheledg.materialious.player.chapters.Chapter
 import it.micheledg.materialious.player.playback.ManifestKind
 import it.micheledg.materialious.player.playback.ReplayedPlayer
+import it.micheledg.materialious.player.playback.SponsorBlockPrefs
 import it.micheledg.materialious.sabr.FormatPreferences
 
 /** A stream plain Media3 can play, for when SABR cannot (the Invidious or companion link of the profile). */
@@ -19,6 +20,24 @@ data class FallbackStream(
 fun interface FallbackResolver {
     fun resolve(videoId: String): FallbackStream?
 }
+
+/** How captions are drawn: [size] is the web's `subtitleSettings.fontSize` (3 is the default), [background] its `backgroundOpacity`. */
+data class CaptionStyle(val size: Double = 3.0, val background: Double = 0.8)
+
+/** The profile's playback settings the player honours. */
+data class PlayerPrefs(
+    /** Speed every video starts at. */
+    val speed: Float = 1f,
+    /** Play the first related video when this one ends (the app decides which, through [PlayerEnvironment.onEnded]). */
+    val autoplayNext: Boolean = false,
+    /** False: playback pauses when the app is left (picture in picture excepted). */
+    val backgroundPlay: Boolean = true,
+    /** False: leaving the app does not shrink the video, and the button is hidden. */
+    val pictureInPicture: Boolean = true,
+    val captionStyle: CaptionStyle = CaptionStyle(),
+    /** Null when SponsorBlock is off. */
+    val sponsorBlock: SponsorBlockPrefs? = null,
+)
 
 /**
  * What the player needs from the app, per profile. Built by the app shell when a video opens.
@@ -46,5 +65,8 @@ class PlayerEnvironment(
     val saveReplay: ((videoId: String, answer: ReplayedPlayer) -> Unit)? = null,
     /** Debug builds: receives the scrubbed player response and the caption text of a load, to record fixtures. */
     val recordFixture: ((name: String, content: String) -> Unit)? = null,
+    val prefs: PlayerPrefs = PlayerPrefs(),
+    /** The video played to its end and [PlayerPrefs.autoplayNext] is on; the app opens what comes next. */
+    val onEnded: (() -> Unit)? = null,
     val log: (String) -> Unit = {},
 )

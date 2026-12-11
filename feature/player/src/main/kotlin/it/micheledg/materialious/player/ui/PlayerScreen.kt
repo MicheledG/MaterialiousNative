@@ -40,6 +40,19 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import it.micheledg.materialious.player.PlaybackController
 import it.micheledg.materialious.player.PlayerEnvironment
+import it.micheledg.materialious.player.R
+import it.micheledg.materialious.player.SkipNotice
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
 
 /**
  * The player of a video: plays [videoId] through the app's one [PlaybackController], shows the
@@ -60,6 +73,8 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     startPositionMs: Long = 0,
     onBack: (() -> Unit)? = null,
+    /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
+    onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -69,7 +84,11 @@ fun PlayerScreen(
     val captions by controller.captions.collectAsState()
     val snapshot by rememberPlayerSnapshot(controller.player)
 
+    val prefs = environment.prefs
     LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
+    val snackbar = remember { SnackbarHostState() }
+    SkipNotices(controller, snackbar)
+    LeaveBehaviour(prefs.backgroundPlay, activity) { controller.player.pause() }
 
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val inPip = rememberPictureInPictureMode(activity)
@@ -95,8 +114,8 @@ fun PlayerScreen(
     ImmersiveWhile(fullscreen || inPip, activity)
 
     // The video ratio and auto-enter keep picture in picture seamless while something plays.
-    LaunchedEffect(snapshot.isPlaying, activity) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(autoEnter = snapshot.isPlaying)) } }
+    LaunchedEffect(snapshot.isPlaying, activity, prefs.pictureInPicture) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(autoEnter = snapshot.isPlaying && prefs.pictureInPicture)) } }
     }
 
     DisposableEffect(controller) {
@@ -106,7 +125,7 @@ fun PlayerScreen(
         }
     }
 
-    val actions = remember(controller, activity, landscape) {
+    val actions = remember(controller, activity, landscape, prefs.pictureInPicture, onShareAtTime) {
         PlayerActions(
             onQuality = controller::selectQuality,
             onCaptionsOn = controller::setCaptionsOn,
@@ -115,23 +134,28 @@ fun PlayerScreen(
                 policy.toggle(landscape)
                 sync()
             },
-            onPictureInPicture = activity?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(autoEnter = true)) } } },
+            onPictureInPicture = activity?.takeIf { prefs.pictureInPicture }?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(autoEnter = true)) } } },
             onRetry = controller::retry,
             onBack = onBack,
+            onShareAtTime = onShareAtTime,
         )
     }
 
     DarkStatusBar(activity)
     PlayerLayout(fullscreen = fullscreen, inPictureInPicture = inPip, modifier = modifier, below = below) { videoModifier ->
-        PlayerContent(
-            player = controller.player,
-            state = state,
-            captions = captions,
-            actions = actions,
-            fullscreen = fullscreen,
-            inPictureInPicture = inPip,
-            modifier = videoModifier,
-        )
+        Box(videoModifier) {
+            PlayerContent(
+                player = controller.player,
+                state = state,
+                captions = captions,
+                actions = actions,
+                fullscreen = fullscreen,
+                inPictureInPicture = inPip,
+                captionStyle = prefs.captionStyle,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (!inPip) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -154,6 +178,55 @@ fun PlayerLayout(
             video(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
         }
         if (!full) below()
+    }
+}
+
+/** Tells the viewer what SponsorBlock skipped (with Undo) or found ahead (with Skip). */
+@Composable
+private fun SkipNotices(controller: PlaybackController, snackbar: SnackbarHostState) {
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(controller) {
+        controller.notices.collect { n ->
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val label = categoryLabel(resources, n.category)
+                val result = when (n.kind) {
+                    SkipNotice.Kind.SKIPPED -> snackbar.showSnackbar(resources.getString(R.string.sponsorblock_skipped, label), resources.getString(R.string.sponsorblock_undo), duration = SnackbarDuration.Short)
+                    SkipNotice.Kind.OFFER -> snackbar.showSnackbar(resources.getString(R.string.sponsorblock_offer, label), resources.getString(R.string.sponsorblock_skip), duration = SnackbarDuration.Long)
+                }
+                if (result == SnackbarResult.ActionPerformed) {
+                    if (n.kind == SkipNotice.Kind.SKIPPED) controller.undoSkip() else controller.skipTo(n.skipToMs)
+                }
+            }
+        }
+    }
+}
+
+internal fun categoryLabel(resources: android.content.res.Resources, category: String): String = when (category) {
+    "sponsor" -> resources.getString(R.string.sb_sponsor)
+    "selfpromo" -> resources.getString(R.string.sb_selfpromo)
+    "interaction" -> resources.getString(R.string.sb_interaction)
+    "intro" -> resources.getString(R.string.sb_intro)
+    "outro" -> resources.getString(R.string.sb_outro)
+    "preview" -> resources.getString(R.string.sb_preview)
+    "filler" -> resources.getString(R.string.sb_filler)
+    "music_offtopic" -> resources.getString(R.string.sb_music_offtopic)
+    "poi_highlight" -> resources.getString(R.string.sb_poi_highlight)
+    else -> category
+}
+
+/** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
+@Composable
+private fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, pause: () -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    val current by rememberUpdatedState(pause)
+    DisposableEffect(owner, backgroundPlay, activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && !backgroundPlay && activity?.isInPictureInPictureMode != true && activity?.isChangingConfigurations != true) current()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
     }
 }
 

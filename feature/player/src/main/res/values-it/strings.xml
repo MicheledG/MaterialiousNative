@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_at_time">Condividi al momento attuale</string>
+    <string name="sponsorblock_skipped">Saltato: %1$s</string>
+    <string name="sponsorblock_offer">Segmento: %1$s</string>
+    <string name="sponsorblock_undo">Annulla</string>
+    <string name="sponsorblock_skip">Salta</string>
+    <string name="sb_sponsor">sponsor</string>
+    <string name="sb_selfpromo">autopromozione</string>
+    <string name="sb_interaction">richiesta di interazione</string>
+    <string name="sb_intro">intro</string>
+    <string name="sb_outro">titoli di coda</string>
+    <string name="sb_preview">riepilogo</string>
+    <string name="sb_filler">digressione</string>
+    <string name="sb_music_offtopic">parte non musicale</string>
+    <string name="sb_poi_highlight">momento clou</string>
+</resources>

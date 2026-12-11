@@ -48,7 +48,14 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
     /** The places a new playlist can go; one entry means no choice to show. */
     val providers: List<PlaylistProvider> get() = repo.providers
 
-    init { load() }
+    init {
+        load()
+        // A playlist changed elsewhere (its own page, the save sheet): read the list again.
+        viewModelScope.launch {
+            var seen = repo.changes.value
+            repo.changes.collect { v -> if (v != seen) { seen = v; load() } }
+        }
+    }
 
     fun load(force: Boolean = false) {
         if (_state.value !is Load.Loaded) _state.value = Load.Loading

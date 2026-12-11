@@ -82,6 +82,7 @@ import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlayerUiState
+import it.micheledg.materialious.player.CaptionStyle
 import it.micheledg.materialious.player.captions.CaptionTimeline
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 import it.micheledg.materialious.player.playback.PlayerFailure
@@ -98,6 +99,8 @@ class PlayerActions(
     val onPictureInPicture: (() -> Unit)? = null,
     val onRetry: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
+    /** Shares the video's address at the current position; null hides the entry. */
+    val onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
 )
 
 private const val SEEK_STEP_MS = 10_000L
@@ -124,6 +127,7 @@ fun PlayerContent(
     fullscreen: Boolean = false,
     inPictureInPicture: Boolean = false,
     controlsInitiallyVisible: Boolean = true,
+    captionStyle: CaptionStyle = CaptionStyle(),
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
@@ -243,6 +247,7 @@ fun PlayerContent(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+                    style = captionStyle,
                 )
             }
 
@@ -260,6 +265,7 @@ fun PlayerContent(
             onSpeed = { player.setPlaybackSpeed(it) },
             onCaptionsOff = { actions.onCaptionsOn(false) },
             onCaptionTrack = actions.onCaptionTrack,
+            onShareAtTime = actions.onShareAtTime?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
             onDismiss = { showSettings = false },
         )
     }

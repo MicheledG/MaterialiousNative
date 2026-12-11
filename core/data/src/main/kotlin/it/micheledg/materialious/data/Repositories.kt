@@ -75,8 +75,16 @@ class PlaylistRepository(
     private val lock = Mutex()
     private var cache: List<PlaylistDetails>? = null
 
+    private val _changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** Counts every change to the playlists (create, rename, delete, add, remove), so an open list knows to read again. */
+    val changes: kotlinx.coroutines.flow.StateFlow<Int> = _changes
+
     /** Forget what was read; the next call asks again. */
-    suspend fun invalidate() = lock.withLock { cache = null }
+    suspend fun invalidate() {
+        lock.withLock { cache = null }
+        _changes.value++
+    }
 
     suspend fun all(force: Boolean = false): List<PlaylistDetails> = lock.withLock {
         if (!force) cache?.let { return it }

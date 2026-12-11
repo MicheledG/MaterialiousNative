@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
@@ -14,6 +15,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -38,6 +40,9 @@ import it.micheledg.materialious.player.playback.ManifestKind
 import it.micheledg.materialious.player.playback.Playback
 import it.micheledg.materialious.player.playback.PlayerFailure
 import it.micheledg.materialious.player.playback.SabrMediaSource
+import it.micheledg.materialious.player.playback.SkipAction
+import it.micheledg.materialious.player.playback.SponsorBlockApi
+import it.micheledg.materialious.player.playback.SponsorSkipper
 import it.micheledg.materialious.player.playback.VideoLoader
 import it.micheledg.materialious.player.service.PlaybackService
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +50,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -54,6 +62,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "MatPlayer"
+
+/** A SponsorBlock segment the viewer is told about: [SKIPPED] with Undo, or [OFFER] to skip to [skipToMs]. */
+data class SkipNotice(val category: String, val kind: Kind, val skipToMs: Long = 0) {
+    enum class Kind { SKIPPED, OFFER }
+}
 
 /**
  * Owns the one [ExoPlayer] of the app, the playback loaded into it and the state the screen shows.
@@ -82,6 +95,15 @@ class PlaybackController private constructor(private val app: Application) {
     /** The caption text to draw, null while none is loaded. */
     val captions: StateFlow<CaptionTimeline?> = _captions.asStateFlow()
 
+    private val _notices = MutableSharedFlow<SkipNotice>(extraBufferCapacity = 4)
+    /** A SponsorBlock segment was skipped or is on offer; the screen shows it with its action. */
+    val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
+
+    private var skipper: SponsorSkipper? = null
+    private var skipJob: Job? = null
+    private var endedHandled = false
+    private val sponsorHttp by lazy { okhttp3.OkHttpClient() }
+
     private var env: PlayerEnvironment? = null
     private var loaded: LoadedVideo? = null
     private var loading: Job? = null
@@ -99,6 +121,9 @@ class PlaybackController private constructor(private val app: Application) {
             override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) onEnded()
             }
         })
         watchNetwork()
@@ -147,9 +172,17 @@ class PlaybackController private constructor(private val app: Application) {
         start(id, position)
     }
 
+    private fun onEnded() {
+        val environment = env ?: return
+        if (endedHandled || !environment.prefs.autoplayNext) return
+        endedHandled = true
+        environment.onEnded?.invoke()
+    }
+
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         release()
+        endedHandled = false
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
         _captions.value = null
@@ -221,8 +254,10 @@ class PlaybackController private constructor(private val app: Application) {
                 player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
             }
         }
+        player.playbackParameters = PlaybackParameters(environment.prefs.speed)
         player.prepare()
         player.playWhenReady = true
+        startSponsorBlock(video, environment)
         val sabr = video.playback as? Playback.Sabr
         _state.update {
             it.copy(
@@ -243,6 +278,40 @@ class PlaybackController private constructor(private val app: Application) {
         startPolling(video)
     }
 
+    /** Fetches the segments of the video and skips (or offers) them as the playhead reaches them. */
+    private fun startSponsorBlock(video: LoadedVideo, environment: PlayerEnvironment) {
+        skipJob?.cancel()
+        skipper = null
+        val prefs = environment.prefs.sponsorBlock ?: return
+        if (video.isLive) return
+        skipJob = scope.launch {
+            val segments = withContext(Dispatchers.IO) { SponsorBlockApi.fetch(sponsorHttp, prefs, video.videoId) }
+            if (segments.isEmpty()) return@launch
+            log("sponsorblock: ${segments.size} segments")
+            val skipper = SponsorSkipper(segments, prefs.categories).also { this@PlaybackController.skipper = it }
+            while (isActive) {
+                if (player.isPlaying) when (val action = skipper.check(player.currentPosition)) {
+                    is SkipAction.Skip -> {
+                        player.seekTo(action.segment.endMs)
+                        log("sponsorblock: skipped ${action.segment.category}")
+                        if (prefs.notify) _notices.tryEmit(SkipNotice(action.segment.category, SkipNotice.Kind.SKIPPED))
+                    }
+                    is SkipAction.Offer -> _notices.tryEmit(SkipNotice(action.segment.category, SkipNotice.Kind.OFFER, action.segment.endMs))
+                    null -> Unit
+                }
+                delay(250)
+            }
+        }
+    }
+
+    /** Takes the last automatic skip back. */
+    fun undoSkip() {
+        skipper?.undo()?.let { player.seekTo(it) }
+    }
+
+    /** Skips the segment on offer. */
+    fun skipTo(positionMs: Long) = player.seekTo(positionMs)
+
     private fun manifestSource(environment: PlayerEnvironment, video: LoadedVideo, playback: Playback.Manifest): MediaSource {
         val backend = environment.backend
         val proxied = viaProxy[video.videoId] ?: true
@@ -250,7 +319,7 @@ class PlaybackController private constructor(private val app: Application) {
             if (proxied) backend.sessionToken?.let { f.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
         }
         val factory = if (proxied) {
-            ResolvingDataSource.Factory(http) { spec -> spec.withUri(Uri.parse(backend.proxyUrl(spec.uri.toString()))) }
+            ResolvingDataSource.Factory(http) { spec -> spec.withUri(backend.proxyUrl(spec.uri.toString()).toUri()) }
         } else {
             http
         }
@@ -404,6 +473,8 @@ class PlaybackController private constructor(private val app: Application) {
 
     private fun release() {
         loading?.cancel()
+        skipJob?.cancel()
+        skipper = null
         poll?.cancel()
         resumeJob?.cancel()
         (loaded?.playback as? Playback.Sabr)?.session?.close()

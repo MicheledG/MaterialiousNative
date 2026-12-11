@@ -23,6 +23,8 @@ fun debugReplay(env: PlayerEnvironment, files: File) = PlayerEnvironment(
     chapters = env.chapters,
     fallback = env.fallback,
     onProgress = env.onProgress,
+    prefs = env.prefs,
+    onEnded = env.onEnded,
     replay = { id ->
         val f = File(files, "player-$id.json")
         if (!f.exists()) null else {

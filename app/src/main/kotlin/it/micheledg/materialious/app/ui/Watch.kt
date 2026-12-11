@@ -19,7 +19,21 @@ import it.micheledg.materialious.watch.WatchRoute
 import kotlinx.coroutines.launch
 import it.micheledg.materialious.app.debugReplay
 import it.micheledg.materialious.network.SyncedSettings
+import it.micheledg.materialious.player.CaptionStyle
 import it.micheledg.materialious.player.PlayerEnvironment
+import it.micheledg.materialious.player.PlayerPrefs
+import it.micheledg.materialious.player.playback.SponsorBlockPrefs
+import it.micheledg.materialious.app.data.LocalValues
+import it.micheledg.materialious.ui.ShareLinks
+import it.micheledg.materialious.ui.shareText
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import it.micheledg.materialious.player.captions.CaptionRules
 import it.micheledg.materialious.player.ui.PlayerScreen
 import it.micheledg.materialious.sabr.FormatPreferences
@@ -30,6 +44,8 @@ fun playerEnvironment(
     settings: SyncedSettings,
     files: java.io.File? = null,
     onProgress: ((videoId: String, positionMs: Long, durationMs: Long) -> Unit)? = null,
+    local: LocalValues = LocalValues(),
+    onEnded: (() -> Unit)? = null,
 ): PlayerEnvironment {
     val base = FormatPreferences(
         maxHeight = settings.defaultQuality ?: 720,
@@ -38,11 +54,31 @@ fun playerEnvironment(
     )
     val rules = CaptionRules.fromJson(settings.captionRules)
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
-    return if (files == null) {
-        PlayerEnvironment(backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress)
-    } else {
-        debugReplay(PlayerEnvironment(backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress), files)
-    }
+    val env = PlayerEnvironment(
+        backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
+        prefs = playerPrefs(settings, local), onEnded = onEnded,
+    )
+    return if (files == null) env else debugReplay(env, files)
+}
+
+/** The playback settings of the profile the player honours: speed, autoplay, leaving behaviour, caption style, SponsorBlock. */
+fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
+    val subtitle = settings.subtitleSettings?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    return PlayerPrefs(
+        speed = settings.defaultPlaybackSpeed,
+        autoplayNext = settings.autoplayNext,
+        backgroundPlay = local.backgroundPlay,
+        pictureInPicture = local.pictureInPicture,
+        captionStyle = CaptionStyle(
+            size = subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0,
+            background = subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.8,
+        ),
+        sponsorBlock = if (!settings.sponsorBlock) null else SponsorBlockPrefs(
+            url = settings.sponsorBlockUrl,
+            categories = SponsorBlockPrefs.categoriesFrom(settings.sponsorBlockCategories),
+            notify = settings.sponsorBlockDisplayToast,
+        ),
+    )
 }
 
 @Composable
@@ -50,8 +86,20 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     val files = LocalContext.current.filesDir
     // The reference the history records progress against: known once the details arrive.
     val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
-    val environment = remember(scope, settings.captionRules, settings.defaultQuality, recorder) {
-        playerEnvironment(scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress)
+    val local by scope.localPrefs.values.collectAsState(LocalValues())
+    val context = LocalContext.current
+    val latestActions by rememberUpdatedState(actions)
+    val environment = remember(scope, services, videoId, settings, local, recorder) {
+        playerEnvironment(
+            scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
+            // Autoplay: the first related video that is not this one, as the watch page lists them.
+            onEnded = {
+                scope.coroutines.launch {
+                    val next = runCatching { services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId } }.getOrNull()
+                    if (next != null) withContext(Dispatchers.Main) { latestActions.onOpen(next.videoId) }
+                }
+            },
+        )
     }
     // Where the history says this video was left; the player starts once that is known (or after a short wait).
     val resume by produceState<Long?>(if (settings.savePlaybackPosition && startSeconds == 0) null else startSeconds * 1000L, videoId, settings.savePlaybackPosition, startSeconds) {
@@ -61,7 +109,7 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     }
     val start = resume
     if (start == null) { Box(Modifier.fillMaxSize()); return }
-    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack) {
+    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known)
     }
 }
