@@ -142,7 +142,7 @@ fun TabScreen(
                             modifier = Modifier.height(28.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
-                    } else {
+                    } else if (tab != Tab.Search) {
                         Text(stringResource(tab.label))
                     }
                 },

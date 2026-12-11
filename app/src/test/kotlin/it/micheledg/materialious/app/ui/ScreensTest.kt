@@ -74,6 +74,21 @@ class ScreensTest {
     }
 
     @Test
+    fun `a feed chip keeps only what it names`() {
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+            }
+        }
+        compose.onNodeWithText(Samples.videos[1].title).assertExists()
+        compose.onNodeWithText("Live").performClick()
+        compose.onNodeWithText(Samples.videos[1].title).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Open ${Samples.videos[4].title}").assertExists()
+        compose.onNodeWithText("All").performClick()
+        compose.onNodeWithText(Samples.videos[1].title).assertExists()
+    }
+
+    @Test
     fun `an account with no Invidious link says so and offers no retry`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {

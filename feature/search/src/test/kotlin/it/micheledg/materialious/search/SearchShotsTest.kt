@@ -26,9 +26,9 @@ import org.robolectric.annotation.GraphicsMode
 private val actions = SearchActions(VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onOpenPlaylist = {})
 
 @Composable
-private fun Screen(text: String, submitted: String?, filters: SearchFilters, suggestions: List<String>, data: PagingData<SearchItem>) {
+private fun Screen(text: String, submitted: String?, filters: SearchFilters, suggestions: List<String>, data: PagingData<SearchItem>, history: List<String> = emptyList()) {
     val results = flowOf(data).collectAsLazyPagingItems()
-    SearchContent(text, submitted, filters, suggestions, results, "https://yt.example", actions, {}, {}, {}, {})
+    SearchContent(text, submitted, filters, suggestions, results, "https://yt.example", actions, {}, {}, {}, {}, history = history)
 }
 
 private fun errorData(): PagingData<SearchItem> {
@@ -50,6 +50,10 @@ private fun ComposeContentTestRule.suggestions(device: String) {
     shootAllLooks(device, "suggestions") { Screen("kotl", null, SearchFilters(), Fixtures.suggestions.take(8), PagingData.empty()) }
 }
 
+private fun ComposeContentTestRule.history(device: String) {
+    shootAllLooks(device, "history") { Screen("", null, SearchFilters(), emptyList(), PagingData.empty(), history = listOf("kotlin compose", "blender donut tutorial", "gcn tech")) }
+}
+
 private fun ComposeContentTestRule.failed(device: String) {
     shootAllLooks(device, "error") { Screen("blender", "blender", SearchFilters(), emptyList(), errorData()) }
 }
@@ -63,6 +67,7 @@ class PhoneSearchShots {
     @Test fun results() = rule.search("phone")
     @Test fun filtered() = rule.filtered("phone")
     @Test fun suggestions() = rule.suggestions("phone")
+    @Test fun history() = rule.history("phone")
     @Test fun error() = rule.failed("phone")
 }
 

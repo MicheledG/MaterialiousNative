@@ -11,6 +11,7 @@ import it.micheledg.materialious.data.SearchType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -49,6 +50,15 @@ class SearchViewModelTest {
         assertEquals("kotlin compose", m.text.value)
         assertEquals(9, m.results.asSnapshot().size)
         assertTrue(api.calls.any { it.startsWith("search kotlin compose") })
+    }
+
+    @Test fun submittedSearchesAreRememberedNewestFirstWithoutRepeats() = runTest {
+        val store = it.micheledg.materialious.data.MemorySearchHistory()
+        val m = SearchViewModel(DataServices(api, null, DataSettings(), "https://yt.example", store))
+        m.submit("kotlin"); m.submit("compose"); m.submit("Kotlin")
+        assertEquals(listOf("Kotlin", "compose"), store.items.first())
+        m.forget("compose")
+        assertEquals(listOf("Kotlin"), store.items.first())
     }
 
     @Test fun blankSubmitIsIgnored() = runTest {

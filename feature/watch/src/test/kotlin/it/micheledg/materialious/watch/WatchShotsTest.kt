@@ -20,13 +20,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @Composable
-private fun Screen(state: WatchState, sheet: Boolean = false) {
+private fun Screen(state: WatchState, sheet: Boolean = false, description: Boolean = false) {
     WatchContent(
         state = state,
         related = flowOf(PagingData.from(Fixtures.video.recommendedVideos)).collectAsLazyPagingItems(),
         comments = flowOf(PagingData.from(Fixtures.comments)).collectAsLazyPagingItems(),
         commentSort = CommentSort.Top, commentCount = 9792, instance = "https://yt.example",
-        actions = VideoActions({}, {}, {}), onSubscribe = {}, onRetry = {}, onCommentSort = {}, commentsOpen = sheet,
+        actions = VideoActions({}, {}, {}), onSubscribe = {}, onRetry = {}, onCommentSort = {}, commentsOpen = sheet, descriptionOpen = description,
     )
 }
 
@@ -35,6 +35,11 @@ private fun loaded(subscribed: Boolean?) = WatchState.Loaded(Fixtures.video, sub
 private fun ComposeContentTestRule.details(d: String) = shootAllLooks(d, "details") { Screen(loaded(false)) }
 private fun ComposeContentTestRule.subscribed(d: String) = shootAllLooks(d, "details-subscribed") { Screen(loaded(true)) }
 private fun ComposeContentTestRule.comments(d: String) = shootAllLooks(d, "comments") { Screen(loaded(false), sheet = true) }
+private fun chaptered(subscribed: Boolean?) = WatchState.Loaded(
+    Fixtures.video.copy(description = "Chapters below.\n0:00 Intro\n1:30 Setting up the scene\n5:10 Modelling\n9:00 Render and wrap up\n\nThanks for watching."), subscribed,
+)
+
+private fun ComposeContentTestRule.description(d: String) = shootAllLooks(d, "description") { Screen(chaptered(false), description = true) }
 private fun ComposeContentTestRule.failed(d: String) = shootAllLooks(d, "error") { Screen(WatchState.Failed(java.io.IOException())) }
 
 @RunWith(RobolectricTestRunner::class)
@@ -46,6 +51,7 @@ class PhoneWatchShots {
     @Test fun details() = rule.details("phone")
     @Test fun subscribed() = rule.subscribed("phone")
     @Test fun comments() = rule.comments("phone")
+    @Test fun description() = rule.description("phone")
     @Test fun error() = rule.failed("phone")
 }
 

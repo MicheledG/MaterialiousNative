@@ -43,6 +43,14 @@ class WatchViewModelTest {
         assertEquals(true, s.subscribed)
     }
 
+    @Test fun repliesAreReadFromTheCommentsContinuation() = runTest {
+        val m = vm()
+        val parent = it.micheledg.materialious.data.Comment(commentId = "c1", replies = it.micheledg.materialious.data.CommentReplies(3, "reply-token"))
+        m.repliesOf(parent).asSnapshot()
+        assertTrue(api.calls.any { it.startsWith("comments ${Fixtures.video.videoId}") && it.endsWith("reply-token") })
+        assertTrue(m.repliesOf(it.micheledg.materialious.data.Comment(commentId = "c2")).asSnapshot().isEmpty())
+    }
+
     @Test fun withNoStoreTheSubscribeButtonIsHidden() = runTest {
         assertNull((vm(DataSettings(), acc = null).state.value as WatchState.Loaded).subscribed)
     }

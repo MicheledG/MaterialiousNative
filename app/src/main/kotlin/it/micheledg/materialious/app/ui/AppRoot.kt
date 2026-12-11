@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.ThemeMode
 import kotlinx.coroutines.flow.first
@@ -254,9 +255,12 @@ private class TabStore : androidx.lifecycle.ViewModelStoreOwner {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailScaffold(onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+    val barBehavior = androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(barBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                scrollBehavior = barBehavior,
                 title = {},
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
             )

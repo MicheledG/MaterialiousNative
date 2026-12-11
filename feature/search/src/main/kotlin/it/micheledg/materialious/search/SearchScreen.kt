@@ -115,9 +115,14 @@ fun SearchContent(
     onForget: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
 ) {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // A search closes the keyboard so the results are what is on screen.
+    val submit: (String) -> Unit = { q -> keyboard?.hide(); focus.clearFocus(); onSubmit(q) }
     Column(modifier.fillMaxSize()) {
-        SearchField(text, onText, onSubmit, onClear)
-        FilterRow(filters, onFilters)
+        SearchField(text, onText, submit, onClear)
+        // Like YouTube, the filters belong to a search that has run.
+        if (submitted != null) FilterRow(filters, onFilters)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             PagedGrid(
                 items = results, state = state,
@@ -142,7 +147,7 @@ fun SearchContent(
             val shown = if (typed.isEmpty() || typed == submitted) {
                 if (typed.isEmpty() && submitted == null) remembered.map { Suggestion(it, remembered = true) } else emptyList()
             } else remembered.map { Suggestion(it, remembered = true) } + suggestions.filter { s -> remembered.none { it.equals(s, ignoreCase = true) } }.map { Suggestion(it, remembered = false) }
-            if (shown.isNotEmpty()) Suggestions(shown, onPick = onSubmit, onForget = onForget, onEdit = onEdit)
+            if (shown.isNotEmpty()) Suggestions(shown, onPick = submit, onForget = onForget, onEdit = onEdit)
         }
     }
 }
