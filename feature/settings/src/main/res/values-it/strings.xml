@@ -70,10 +70,8 @@
     <string name="appearance_theme_dark">Scuro</string>
     <string name="appearance_dynamic">Colori dinamici</string>
     <string name="appearance_start_tab">Scheda iniziale</string>
+    <string name="settings_tab_home">Home</string>
     <string name="settings_tab_subscriptions">Iscrizioni</string>
-    <string name="settings_tab_search">Cerca</string>
-    <string name="settings_tab_playlists">Playlist</string>
-    <string name="settings_tab_history">Cronologia</string>
     <string name="settings_tab_you">Tu</string>
 
     <string name="content_sponsorblock">SponsorBlock</string>

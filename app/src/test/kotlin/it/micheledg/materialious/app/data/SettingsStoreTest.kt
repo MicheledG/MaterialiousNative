@@ -107,13 +107,13 @@ class SettingsStoreTest {
     fun `device-only values stay out of the account and out of other profiles`() = runBlocking {
         val a = scope("a"); val b = scope("b")
         val old = a.settingsState.first()
-        a.saveSettings(old, old.copy(dynamicColor = false, startTab = StartTab.History, backgroundPlay = false, pictureInPicture = false))
+        a.saveSettings(old, old.copy(dynamicColor = false, startTab = StartTab.Channels, backgroundPlay = false, pictureInPicture = false))
         val got = a.settingsState.first()
         assertEquals(false, got.dynamicColor)
-        assertEquals(StartTab.History, got.startTab)
+        assertEquals(StartTab.Channels, got.startTab)
         assertEquals(false, got.backgroundPlay)
         assertTrue(b.settingsState.first().dynamicColor)
-        assertEquals(StartTab.Subscriptions, b.settingsState.first().startTab)
+        assertEquals(StartTab.Home, b.settingsState.first().startTab)
         assertTrue(account.rows.isEmpty())
     }
 

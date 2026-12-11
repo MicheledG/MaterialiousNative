@@ -13,6 +13,9 @@
     <string name="tab_search">Search</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_history">History</string>
+    <string name="tab_home">Home</string>
+    <string name="view_all">View all</string>
+    <string name="subscriptions_empty">No subscriptions yet</string>
     <string name="tab_you">You</string>
     <string name="coming_soon">Coming soon</string>
 
@@ -48,6 +51,11 @@
     <string name="profile_menu">Profile menu</string>
     <string name="current_profile">Current profile</string>
 
+    <string name="filter_all">All</string>
+    <string name="filter_today">Today</string>
+    <string name="filter_videos">Videos</string>
+    <string name="filter_shorts">Shorts</string>
+    <string name="filter_live">Live</string>
     <string name="feed_empty">Nothing new from your subscriptions</string>
     <string name="feed_not_linked">No Invidious account is linked to this profile</string>
     <string name="feed_unauthorized">Invidious did not accept this profile</string>

@@ -19,6 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,6 +59,9 @@ fun FeedContent(
     actions: VideoActions,
     modifier: Modifier = Modifier,
     grid: androidx.compose.foundation.lazy.grid.LazyGridState = rememberLazyGridState(),
+    filter: FeedFilter = FeedFilter.All,
+    filters: List<FeedFilter> = emptyList(),
+    onFilter: (FeedFilter) -> Unit = {},
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LaunchedEffect(grid, cards.size) {
@@ -63,22 +69,30 @@ fun FeedContent(
                 if (cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
             }
         }
+        // On a phone the thumbnails run to the screen edges, as in the YouTube app; wider, they sit in a grid.
+        val edge = it.micheledg.materialious.ui.rememberEdgeToEdge()
+        val side = if (edge) 0.dp else 16.dp
         LazyVerticalGrid(
             state = grid,
             columns = GridCells.Adaptive(300.dp),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(cards, key = { it.videoId }) { VideoCard(it, actions) }
+            if (filters.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
+                LazyRow(contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems(filters) { f -> FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(f.label), maxLines = 1) }) }
+                }
+            }
+            items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
             } else if (state.loading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) }
                 }
-            } else if (cards.isEmpty() && !state.refreshing && state.endReached) {
+            } else if (cards.isEmpty() && !state.refreshing && (state.endReached || filter != FeedFilter.All)) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.feed_empty), modifier = Modifier.fillMaxWidth().padding(32.dp), style = MaterialTheme.typography.bodyLarge)
                 }

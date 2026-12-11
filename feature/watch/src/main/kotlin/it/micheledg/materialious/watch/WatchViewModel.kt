@@ -106,6 +106,18 @@ class WatchViewModel(private val services: DataServices, private val videoId: St
         }
         .cachedIn(viewModelScope)
 
+    /** The replies under [parent], paged by the continuation the comment came with. */
+    fun repliesOf(parent: Comment): Flow<PagingData<Comment>> {
+        val first = parent.replies?.continuation.orEmpty()
+        if (first.isEmpty()) return flowOf(donePagingData())
+        return Pager(DefaultPaging) {
+            KeyedPagingSource<String, Comment>(first) { token ->
+                val page = services.invidious.comments(videoId, _commentSort.value, token)
+                page.comments to page.continuation
+            }
+        }.flow.cachedIn(viewModelScope)
+    }
+
     fun setCommentSort(sort: CommentSort) { _commentSort.value = sort }
 
     /** Subscribes or unsubscribes at once on screen and puts the button back if the server refuses. */

@@ -73,8 +73,8 @@ class SettingsScreensTest {
         rule.onNodeWithTag("switch-dynamic").performClick()
         assertFalse(calls.states.last().dynamicColor)
         rule.onNodeWithTag("choice-start-tab").performClick()
-        rule.onNodeWithText("History").performClick()
-        assertEquals(StartTab.History, calls.states.last().startTab)
+        rule.onNodeWithText("Subscriptions").performClick()
+        assertEquals(StartTab.Channels, calls.states.last().startTab)
     }
 
     @Test fun `the dependent content switches follow their parent`() {

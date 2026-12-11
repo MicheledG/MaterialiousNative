@@ -38,6 +38,7 @@ kotlin { jvmToolchain(21) }
 dependencies {
     api(project(":core:ui"))
     api(project(":feature:player"))
+    implementation(libs.androidx.activity.compose)
 
     testImplementation(testFixtures(project(":core:data")))
     testImplementation(libs.junit)

@@ -6,10 +6,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,22 +44,28 @@ fun HistoryRoute(
     services: DataServices,
     actions: VideoActions,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     viewModel: HistoryViewModel = viewModel(key = "history", factory = HistoryViewModel.factory(services)),
 ) {
+    val query by viewModel.query.collectAsState()
     HistoryContent(
-        available = viewModel.available, entries = viewModel.entries.collectAsLazyPagingItems(),
-        actions = actions, onDelete = viewModel::delete, onClear = viewModel::clear, modifier = modifier,
+        available = viewModel.available, entries = viewModel.rows.collectAsLazyPagingItems(),
+        actions = actions, onDelete = viewModel::delete, onClear = viewModel::clear, modifier = modifier, state = state,
+        query = query, onQuery = { viewModel.query.value = it },
     )
 }
 
 @Composable
 fun HistoryContent(
     available: Boolean,
-    entries: LazyPagingItems<HistoryEntry>,
+    entries: LazyPagingItems<HistoryRow>,
     actions: VideoActions,
     onDelete: (videoId: String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    query: String = "",
+    onQuery: (String) -> Unit = {},
 ) {
     if (!available) {
         Placeholder(stringResource(R.string.history_unavailable), modifier)
@@ -64,18 +78,36 @@ fun HistoryContent(
         extras = listOf(VideoMenuEntry(removeLabel) { onDelete(it.videoId) }),
     )
     PagedGrid(
-        items = entries, modifier = modifier,
+        items = entries, modifier = modifier, state = state, fullSpan = { it is HistoryRow.Day },
         header = {
-            if (entries.itemCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
+            // The field stays while a query shows nothing, so the words can be changed.
+            if (entries.itemCount > 0 || query.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                OutlinedTextField(
+                    value = query, onValueChange = onQuery, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.history_search)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear)) } },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            if (entries.itemCount > 0 && query.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
                 }
             }
         },
-        empty = { Placeholder(stringResource(R.string.history_empty)) },
-    ) { entry, mode ->
-        val model = VideoCardModel.from(entry)
-        if (mode.rows) VideoListItem(model, rowActions) else VideoCard(model, rowActions)
+        empty = { Placeholder(stringResource(if (query.isEmpty()) R.string.history_empty else R.string.history_no_match)) },
+    ) { row, mode ->
+        when (row) {
+            is HistoryRow.Day -> Text(
+                dayLabel(row.day), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            is HistoryRow.Entry -> {
+                val model = VideoCardModel.from(row.entry)
+                if (mode.rows) VideoListItem(model, rowActions) else VideoCard(model, rowActions, edgeToEdge = mode.edgeToEdge)
+            }
+        }
     }
     if (confirming) {
         AlertDialog(
@@ -85,5 +117,16 @@ fun HistoryContent(
             confirmButton = { TextButton(onClick = { confirming = false; onClear() }) { Text(stringResource(R.string.clear)) } },
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** Today, Yesterday, or the date in the viewer's language. */
+@Composable
+private fun dayLabel(day: java.time.LocalDate): String {
+    val today = java.time.LocalDate.now()
+    return when (day) {
+        today -> stringResource(R.string.day_today)
+        today.minusDays(1) -> stringResource(R.string.day_yesterday)
+        else -> day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(java.util.Locale.getDefault()))
     }
 }

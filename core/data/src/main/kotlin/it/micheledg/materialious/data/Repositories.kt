@@ -28,6 +28,13 @@ class SubscriptionRepository(
     /** False when nothing can store a subscription (no link, no account). */
     val available: Boolean get() = useInvidious || account != null
 
+    /** The channels this profile follows, by name. */
+    suspend fun list(): List<Subscription> = when {
+        useInvidious -> invidious.subscriptions()
+        account != null -> account.subscriptions()
+        else -> emptyList()
+    }.sortedBy { it.author.lowercase() }
+
     suspend fun isSubscribed(channelId: String): Boolean = when {
         useInvidious -> runCatching { invidious.subscriptions().any { it.authorId == channelId } }.getOrDefault(false)
         account != null -> account.isSubscribed(channelId)
@@ -183,6 +190,8 @@ class DataServices(
     val settings: DataSettings,
     /** The Invidious origin, for relative thumbnail addresses. */
     val instance: String,
+    /** The searches kept on this device; null hides the list of earlier searches. */
+    val searchHistory: SearchHistoryStore? = null,
 ) {
     val subscriptions = SubscriptionRepository(invidious, account, settings)
     val playlists = PlaylistRepository(invidious, account, settings, instance)

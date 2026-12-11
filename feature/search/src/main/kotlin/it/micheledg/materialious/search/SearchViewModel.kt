@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** A result's identity, so a video repeated across pages shows once. */
 internal fun SearchItem.key(): String = when (this) {
@@ -58,6 +59,10 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Earlier searches on this device, newest first; empty when the profile keeps none. */
+    val history: StateFlow<List<String>> = (services.searchHistory?.items ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val results: Flow<PagingData<SearchItem>> = combine(_submitted, _filters) { q, f -> q to f }
         .flatMapLatest { (q, f) ->
             if (q == null) flowOf(donePagingData()) else {
@@ -80,7 +85,13 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
         if (q.isEmpty()) return
         _text.value = q
         _submitted.value = q
+        services.searchHistory?.let { store -> viewModelScope.launch { store.add(q) } }
     }
+
+    fun forget(query: String) { services.searchHistory?.let { viewModelScope.launch { it.remove(query) } } }
+
+    /** Puts a search in the field to edit it, without running it (the arrow on a suggestion). */
+    fun edit(query: String) { _text.value = query }
 
     fun clear() {
         _text.value = ""

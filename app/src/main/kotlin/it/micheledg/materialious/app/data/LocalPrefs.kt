@@ -18,7 +18,7 @@ data class LocalValues(
     /** Null until the viewer picks one; the account's `darkMode` stands in meanwhile. */
     val themeMode: ThemeMode? = null,
     val dynamicColor: Boolean = true,
-    val startTab: StartTab = StartTab.Subscriptions,
+    val startTab: StartTab = StartTab.Home,
     val backgroundPlay: Boolean = true,
     val pictureInPicture: Boolean = true,
 )
@@ -29,10 +29,27 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         LocalValues(
             themeMode = p[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } },
             dynamicColor = p[DYNAMIC] ?: true,
-            startTab = p[START_TAB]?.let { name -> StartTab.entries.firstOrNull { it.name == name } } ?: StartTab.Subscriptions,
+            startTab = p[START_TAB]?.let { name -> StartTab.entries.firstOrNull { it.name == name } } ?: StartTab.Home,
             backgroundPlay = p[BACKGROUND] ?: true,
             pictureInPicture = p[PIP] ?: true,
         )
+    }
+
+    /** The searches made on this device with this profile, newest first. */
+    val searches: Flow<List<String>> = store.data.map { p -> p[SEARCHES]?.split('\n')?.filter { it.isNotBlank() }.orEmpty() }
+
+    val searchHistory: it.micheledg.materialious.data.SearchHistoryStore = object : it.micheledg.materialious.data.SearchHistoryStore {
+        override val items = searches
+        override suspend fun add(query: String) = edit { list -> it.micheledg.materialious.data.SearchHistoryRules.added(list, query) }
+        override suspend fun remove(query: String) = edit { list -> list.filterNot { it == query } }
+        override suspend fun clear() = edit { emptyList() }
+    }
+
+    private suspend fun edit(change: (List<String>) -> List<String>) {
+        store.edit { p ->
+            val next = change(p[SEARCHES]?.split('\n')?.filter { it.isNotBlank() }.orEmpty())
+            if (next.isEmpty()) p.remove(SEARCHES) else p[SEARCHES] = next.joinToString("\n")
+        }
     }
 
     suspend fun write(v: LocalValues) {
@@ -51,6 +68,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val START_TAB = stringPreferencesKey("startTab")
         private val BACKGROUND = booleanPreferencesKey("backgroundPlay")
         private val PIP = booleanPreferencesKey("pictureInPicture")
+        private val SEARCHES = stringPreferencesKey("searchHistory")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })
 

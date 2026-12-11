@@ -18,8 +18,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +81,7 @@ fun SearchRoute(
     actions: SearchActions,
     modifier: Modifier = Modifier,
     initialQuery: String = "",
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     viewModel: SearchViewModel = viewModel(key = "search:$initialQuery", factory = SearchViewModel.factory(services, initialQuery)),
 ) {
     val text by viewModel.text.collectAsStateWithLifecycle()
@@ -83,11 +89,13 @@ fun SearchRoute(
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     SearchContent(
         text = text, submitted = submitted, filters = filters, suggestions = suggestions, results = results,
         instance = services.instance, actions = actions,
         onText = viewModel::onTextChange, onSubmit = viewModel::submit, onClear = viewModel::clear, onFilters = viewModel::setFilters,
-        modifier = modifier,
+        modifier = modifier, state = state,
+        history = history, onForget = viewModel::forget, onEdit = viewModel::edit,
     )
 }
 
@@ -105,20 +113,29 @@ fun SearchContent(
     onClear: () -> Unit,
     onFilters: ((SearchFilters) -> SearchFilters) -> Unit,
     modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    history: List<String> = emptyList(),
+    onForget: (String) -> Unit = {},
+    onEdit: (String) -> Unit = {},
 ) {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // A search closes the keyboard so the results are what is on screen.
+    val submit: (String) -> Unit = { q -> keyboard?.hide(); focus.clearFocus(); onSubmit(q) }
     Column(modifier.fillMaxSize()) {
-        SearchField(text, onText, onSubmit, onClear)
-        FilterRow(filters, onFilters)
+        SearchField(text, onText, submit, onClear)
+        // Like YouTube, the filters belong to a search that has run.
+        if (submitted != null) FilterRow(filters, onFilters)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             PagedGrid(
-                items = results,
+                items = results, state = state,
                 fullSpan = { it !is SearchItem.Video },
                 empty = { if (submitted != null) Placeholder(stringResource(R.string.no_results)) },
             ) { item, mode ->
                 when (item) {
                     is SearchItem.Video -> {
                         val model = VideoCardModel.from(item.video, instance)
-                        if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video)
+                        if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video, edgeToEdge = mode.edgeToEdge)
                     }
                     is SearchItem.Channel -> ChannelListItem(
                         item.channel.author, Thumbs.avatar(item.channel.authorThumbnails, instance), item.channel.subCount,
@@ -127,15 +144,28 @@ fun SearchContent(
                     is SearchItem.Playlist -> PlaylistListItem(PlaylistRowModel.from(item.playlist, instance), onClick = { actions.onOpenPlaylist(item.playlist.playlistId) })
                 }
             }
-            if (suggestions.isNotEmpty() && text.isNotBlank() && text.trim() != submitted) {
-                Suggestions(suggestions, onPick = onSubmit)
-            }
+            // Earlier searches fill the empty page; as the user types, the ones that match come first.
+            val typed = text.trim()
+            val remembered = if (typed.isEmpty()) history else history.filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }.take(3)
+            val shown = if (typed.isEmpty() || typed == submitted) {
+                if (typed.isEmpty() && submitted == null) remembered.map { Suggestion(it, remembered = true) } else emptyList()
+            } else remembered.map { Suggestion(it, remembered = true) } + suggestions.filter { s -> remembered.none { it.equals(s, ignoreCase = true) } }.map { Suggestion(it, remembered = false) }
+            if (shown.isNotEmpty()) Suggestions(shown, onPick = submit, onForget = onForget, onEdit = onEdit)
         }
     }
 }
 
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (String) -> Unit, onClear: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val voiceIntent = remember {
+        android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    }
+    val voiceAvailable = remember { voiceIntent.resolveActivity(context.packageManager) != null }
+    val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(onSubmit)
+    }
     OutlinedTextField(
         value = text,
         onValueChange = onText,
@@ -144,6 +174,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (Strin
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (text.isNotEmpty()) IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear)) }
+            else if (voiceAvailable) IconButton(onClick = { voice.launch(voiceIntent) }) { Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.search_voice)) }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmit(text) }),
@@ -152,65 +183,58 @@ private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: (Strin
     )
 }
 
+private data class Suggestion(val text: String, val remembered: Boolean)
+
 @Composable
-private fun Suggestions(suggestions: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun Suggestions(suggestions: List<Suggestion>, onPick: (String) -> Unit, onForget: (String) -> Unit, onEdit: (String) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         LazyColumn {
             items(suggestions) { s ->
                 ListItem(
-                    headlineContent = { Text(s, maxLines = 2) },
-                    leadingContent = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    modifier = Modifier.clickable { onPick(s) },
+                    headlineContent = { Text(s.text, maxLines = 2) },
+                    leadingContent = { Icon(if (s.remembered) Icons.Filled.History else Icons.Filled.Search, contentDescription = null) },
+                    trailingContent = {
+                        if (s.remembered) IconButton(onClick = { onForget(s.text) }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_forget, s.text)) }
+                        else IconButton(onClick = { onEdit(s.text) }) { Icon(Icons.AutoMirrored.Filled.CallMade, contentDescription = stringResource(R.string.search_edit, s.text)) }
+                    },
+                    modifier = Modifier.clickable { onPick(s.text) },
                 )
             }
         }
     }
 }
 
+/** One chip that opens a single sheet with every filter; it shows how many are on. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun FilterRow(filters: SearchFilters, onFilters: ((SearchFilters) -> SearchFilters) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_type), current = filters.type, options = SearchType.entries, selected = filters.type != SearchType.All,
-                name = { stringResource(typeLabel(it)) }, onPick = { v -> onFilters { it.copy(type = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_date), current = filters.date, options = SearchDate.entries, selected = filters.date != SearchDate.Any,
-                name = { stringResource(dateLabel(it)) }, onPick = { v -> onFilters { it.copy(date = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_duration), current = filters.duration, options = SearchDuration.entries, selected = filters.duration != SearchDuration.Any,
-                name = { stringResource(durationLabel(it)) }, onPick = { v -> onFilters { it.copy(duration = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_sort), current = filters.sort, options = SearchSort.entries, selected = filters.sort != SearchSort.Relevance,
-                name = { stringResource(sortLabel(it)) }, onPick = { v -> onFilters { it.copy(sort = v) } },
-            )
+    var open by rememberSaveable { mutableStateOf(false) }
+    val active = listOf(filters.type != SearchType.All, filters.date != SearchDate.Any, filters.duration != SearchDuration.Any, filters.sort != SearchSort.Relevance).count { it }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        FilterChip(
+            selected = active > 0,
+            onClick = { open = true },
+            leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+            label = { Text(if (active > 0) stringResource(R.string.filters_active, active) else stringResource(R.string.filters), maxLines = 1) },
+        )
+    }
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            FilterGroup(stringResource(R.string.filter_type), SearchType.entries, filters.type, { stringResource(typeLabel(it)) }) { v -> onFilters { it.copy(type = v) } }
+            FilterGroup(stringResource(R.string.filter_date), SearchDate.entries, filters.date, { stringResource(dateLabel(it)) }) { v -> onFilters { it.copy(date = v) } }
+            FilterGroup(stringResource(R.string.filter_duration), SearchDuration.entries, filters.duration, { stringResource(durationLabel(it)) }) { v -> onFilters { it.copy(duration = v) } }
+            FilterGroup(stringResource(R.string.filter_sort), SearchSort.entries, filters.sort, { stringResource(sortLabel(it)) }) { v -> onFilters { it.copy(sort = v) } }
         }
     }
 }
 
-/** A chip that shows the current choice (or its name when nothing is chosen) and opens the stock menu of choices. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun <T> FilterMenu(label: String, current: T, options: List<T>, selected: Boolean, name: @Composable (T) -> String, onPick: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(
-            selected = selected,
-            onClick = { open = true },
-            label = { Text(if (selected) name(current) else label, maxLines = 1) },
-        )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(name(option)) }, onClick = { open = false; onPick(option) })
-            }
+private fun <T> FilterGroup(title: String, options: List<T>, current: T, name: @Composable (T) -> String, onPick: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { option -> FilterChip(selected = option == current, onClick = { onPick(option) }, label = { Text(name(option)) }) }
         }
     }
 }

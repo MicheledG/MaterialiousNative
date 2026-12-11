@@ -13,6 +13,9 @@
     <string name="tab_search">Cerca</string>
     <string name="tab_playlists">Playlist</string>
     <string name="tab_history">Cronologia</string>
+    <string name="tab_home">Home</string>
+    <string name="view_all">Vedi tutto</string>
+    <string name="subscriptions_empty">Nessuna iscrizione</string>
     <string name="tab_you">Tu</string>
     <string name="coming_soon">In arrivo</string>
 
@@ -48,6 +51,11 @@
     <string name="profile_menu">Menu del profilo</string>
     <string name="current_profile">Profilo attuale</string>
 
+    <string name="filter_all">Tutti</string>
+    <string name="filter_today">Oggi</string>
+    <string name="filter_videos">Video</string>
+    <string name="filter_shorts">Shorts</string>
+    <string name="filter_live">Dirette</string>
     <string name="feed_empty">Niente di nuovo dalle tue iscrizioni</string>
     <string name="feed_not_linked">Nessun account Invidious è collegato a questo profilo</string>
     <string name="feed_unauthorized">Invidious non ha accettato questo profilo</string>

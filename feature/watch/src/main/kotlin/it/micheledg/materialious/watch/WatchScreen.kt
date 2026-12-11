@@ -20,6 +20,14 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.remember
+import it.micheledg.materialious.player.chapters.Chapters
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +88,8 @@ fun WatchRoute(
     actions: VideoActions,
     modifier: Modifier = Modifier,
     onLoaded: (VideoRef) -> Unit = {},
+    /** Jumps the player to a chapter (milliseconds); null leaves the chapter list read-only. */
+    onSeek: ((Long) -> Unit)? = null,
     viewModel: WatchViewModel = viewModel(key = "watch:$videoId", factory = WatchViewModel.factory(services, videoId)),
 ) {
     viewModel.onLoaded = onLoaded
@@ -90,6 +100,7 @@ fun WatchRoute(
         state = state, related = viewModel.related.collectAsLazyPagingItems(), comments = viewModel.comments.collectAsLazyPagingItems(),
         commentSort = sort, commentCount = info.count, instance = services.instance, actions = actions,
         onSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load, onCommentSort = viewModel::setCommentSort,
+        repliesOf = viewModel::repliesOf, onSeek = onSeek,
         modifier = modifier,
     )
 }
@@ -108,35 +119,47 @@ fun WatchContent(
     onCommentSort: (CommentSort) -> Unit,
     modifier: Modifier = Modifier,
     commentsOpen: Boolean = false,
+    descriptionOpen: Boolean = false,
+    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>> = { kotlinx.coroutines.flow.emptyFlow() },
+    onSeek: ((Long) -> Unit)? = null,
 ) {
     when (state) {
         WatchState.Loading -> Loading(modifier)
         is WatchState.Failed -> Problem(problemOf(state.error), onRetry, modifier)
         is WatchState.Loaded -> {
             var sheet by rememberSaveable { mutableStateOf(commentsOpen) }
+            var description by rememberSaveable { mutableStateOf(descriptionOpen) }
+            val chapters = remember(state.details.description, state.details.lengthSeconds) {
+                Chapters.fromDescription(state.details.description, state.details.lengthSeconds * 1000L)
+            }
             Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    item { Title(state.details) }
+                    item { Title(state.details, onClick = { description = true }) }
                     item { ChannelRow(state, instance, onOpen = { actions.onOpenChannel(state.details.authorId) }, onSubscribe = onSubscribe) }
                     item { ActionRow(state.details, instance, actions) }
-                    item { Description(state.details.description) }
+                    if (!chapters.isEmpty) item { ChaptersTeaser(chapters, onClick = { description = true }) }
                     item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
                     relatedItems(related, instance, actions)
                 }
             }
-            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, onDismiss = { sheet = false })
+            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, repliesOf, onDismiss = { sheet = false })
+            if (description) DescriptionSheet(state.details, chapters, onSeek = onSeek?.let { seek -> { ms -> description = false; seek(ms) } }, onDismiss = { description = false })
         }
     }
 }
 
 @Composable
-private fun Title(d: VideoDetails) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Title(d: VideoDetails, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(it.micheledg.materialious.ui.rememberBranding(d.videoId)?.title ?: d.title, style = MaterialTheme.typography.titleLarge)
         val views = d.viewCount.takeIf { it > 0 }?.let { stringResource(UiR.string.views_count, compactCount(it)) }
         val date = VideoCardModel.publishedLabel(d.publishedText, d.published, System.currentTimeMillis()).takeIf { it.isNotBlank() }
         val meta = listOfNotNull(views, date).joinToString(" · ")
-        if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The tail "…more" says the block opens the description, as in YouTube.
+        Text(
+            if (meta.isNotEmpty()) "$meta  ${stringResource(R.string.more_ellipsis)}" else stringResource(R.string.more_ellipsis),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -145,9 +168,11 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
     val d = state.details
     // At large text the button takes its own line: beside the name it would leave a sliver for the words.
     val stacked = LocalDensity.current.fontScale >= 1.5f
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    if (confirm) it.micheledg.materialious.ui.UnsubscribeDialog(d.author, onConfirm = { confirm = false; onSubscribe() }, onDismiss = { confirm = false })
     val button: (@Composable () -> Unit)? = state.subscribed?.let { subscribed ->
         {
-            if (subscribed) FilledTonalButton(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
+            if (subscribed) FilledTonalButton(onClick = { confirm = true }, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
             else Button(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribe), maxLines = 1) }
         }
     }
@@ -176,47 +201,84 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) {
     val context = LocalContext.current
     val ref = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, instance).orEmpty(), d.lengthSeconds, d.viewCount)
-    FlowRow(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-        if (d.likeCount > 0) run {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.ThumbUp, contentDescription = null)
-                Text(stringResource(R.string.likes_count, compactCount(d.likeCount)), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            }
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (d.likeCount > 0) item {
+            AssistChip(
+                onClick = {}, enabled = false,
+                leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                label = { Text(compactCount(d.likeCount), maxLines = 1) },
+            )
         }
-        run {
-            TextButton(onClick = { (actions.onShare ?: { shareVideo(context, it) })(ref) }) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                Text(stringResource(UiR.string.share), maxLines = 1)
-            }
+        item {
+            AssistChip(
+                onClick = { (actions.onShare ?: { shareVideo(context, it) })(ref) },
+                leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                label = { Text(stringResource(UiR.string.share), maxLines = 1) },
+            )
         }
         actions.onAddToPlaylist?.let { add ->
-            run {
-                TextButton(onClick = { add(ref) }) {
-                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text(stringResource(R.string.save), maxLines = 1)
-                }
+            item {
+                AssistChip(
+                    onClick = { add(ref) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    label = { Text(stringResource(R.string.save), maxLines = 1) },
+                )
             }
         }
     }
 }
 
+/** The one line that tells a video has chapters; it opens the description, where they are listed. */
 @Composable
-private fun Description(text: String) {
-    if (text.isBlank()) return
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(
-            text, style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable { expanded = !expanded },
-        )
-        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(if (expanded) R.string.show_less else R.string.show_more)) }
+private fun ChaptersTeaser(chapters: Chapters, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        headlineContent = { Text(stringResource(R.string.chapters_title, chapters.list.size)) },
+        supportingContent = { Text(chapters.list.first().title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    )
+}
+
+/** Title, numbers, chapters and the description of the video, in a sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DescriptionSheet(d: VideoDetails, chapters: Chapters, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(it.micheledg.materialious.ui.rememberBranding(d.videoId)?.title ?: d.title, style = MaterialTheme.typography.titleMedium)
+                    val parts = listOfNotNull(
+                        d.viewCount.takeIf { it > 0 }?.let { stringResource(UiR.string.views_count, compactCount(it)) },
+                        d.likeCount.takeIf { it > 0 }?.let { stringResource(R.string.likes_count, compactCount(it)) },
+                        VideoCardModel.publishedLabel(d.publishedText, d.published, System.currentTimeMillis()).takeIf { it.isNotBlank() },
+                    )
+                    if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (!chapters.isEmpty) {
+                item { Text(stringResource(R.string.chapters_title, chapters.list.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 4.dp)) }
+                items(chapters.list) { c ->
+                    ListItem(
+                        modifier = if (onSeek != null) Modifier.clickable { onSeek(c.startMs) } else Modifier,
+                        overlineContent = { Text(clock(c.startMs)) },
+                        headlineContent = { Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
+            if (d.description.isNotBlank()) item {
+                Text(d.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+            }
+        }
     }
+}
+
+private fun clock(ms: Long): String {
+    val s = ms / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
 @Composable
@@ -250,8 +312,24 @@ private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, inst
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit, onDismiss: () -> Unit) {
+private fun CommentsSheet(
+    comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit,
+    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onDismiss: () -> Unit,
+) {
+    var parent by remember { mutableStateOf<Comment?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        parent?.let { p ->
+            val replies = remember(p.commentId) { repliesOf(p) }.collectAsLazyPagingItems()
+            androidx.activity.compose.BackHandler { parent = null }
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { parent = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.back)) }
+                Text(stringResource(R.string.replies_title), style = MaterialTheme.typography.titleMedium)
+            }
+            CommentRow(p, onReplies = null)
+            HorizontalDivider()
+            CommentList(replies, onReplies = null)
+            return@ModalBottomSheet
+        }
         Text(
             if (count != null && count > 0) stringResource(R.string.comments_title_count, compactCount(count)) else stringResource(R.string.comments_title),
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -260,14 +338,14 @@ private fun CommentsSheet(comments: LazyPagingItems<Comment>, sort: CommentSort,
             FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
             FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
         }
-        CommentList(comments)
+        CommentList(comments, onReplies = { parent = it })
     }
 }
 
 @Composable
-fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier) {
+fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null) {
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it) } }
+        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onReplies) } }
         val refresh = comments.loadState.refresh
         when {
             refresh is LoadState.Loading && comments.itemCount == 0 -> item { Loading(Modifier.fillMaxWidth().padding(32.dp)) }
@@ -285,8 +363,9 @@ fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun CommentRow(c: Comment) {
+private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?) {
     ListItem(
+        modifier = if (onReplies != null && (c.replies?.replyCount ?: 0) > 0) Modifier.clickable { onReplies(c) } else Modifier,
         leadingContent = { Avatar(c.authorThumbnail.takeIf { it.isNotBlank() }, 40.dp) },
         overlineContent = {
             val parts = listOfNotNull(
