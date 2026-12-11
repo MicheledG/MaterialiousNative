@@ -22,6 +22,11 @@ android {
         // uses them on purpose (the app and the other features never touch them), so the check is off here only.
         disable += "UnsafeOptInUsageError"
     }
+    sourceSets {
+        // The fake player of the control tests is shared by the JVM tests and the ones run on a device.
+        getByName("test").kotlin.srcDir("src/testShared/kotlin")
+        getByName("androidTest").kotlin.srcDir("src/testShared/kotlin")
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -63,6 +68,10 @@ dependencies {
     implementation(libs.androidx.media3.datasource)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
