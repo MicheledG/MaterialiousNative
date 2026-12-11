@@ -20,8 +20,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -132,7 +135,7 @@ fun SearchContent(
                 when (item) {
                     is SearchItem.Video -> {
                         val model = VideoCardModel.from(item.video, instance)
-                        if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video)
+                        if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video, edgeToEdge = mode.edgeToEdge)
                     }
                     is SearchItem.Channel -> ChannelListItem(
                         item.channel.author, Thumbs.avatar(item.channel.authorThumbnails, instance), item.channel.subCount,
@@ -201,50 +204,37 @@ private fun Suggestions(suggestions: List<Suggestion>, onPick: (String) -> Unit,
     }
 }
 
+/** One chip that opens a single sheet with every filter; it shows how many are on. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun FilterRow(filters: SearchFilters, onFilters: ((SearchFilters) -> SearchFilters) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_type), current = filters.type, options = SearchType.entries, selected = filters.type != SearchType.All,
-                name = { stringResource(typeLabel(it)) }, onPick = { v -> onFilters { it.copy(type = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_date), current = filters.date, options = SearchDate.entries, selected = filters.date != SearchDate.Any,
-                name = { stringResource(dateLabel(it)) }, onPick = { v -> onFilters { it.copy(date = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_duration), current = filters.duration, options = SearchDuration.entries, selected = filters.duration != SearchDuration.Any,
-                name = { stringResource(durationLabel(it)) }, onPick = { v -> onFilters { it.copy(duration = v) } },
-            )
-        }
-        item {
-            FilterMenu(
-                label = stringResource(R.string.filter_sort), current = filters.sort, options = SearchSort.entries, selected = filters.sort != SearchSort.Relevance,
-                name = { stringResource(sortLabel(it)) }, onPick = { v -> onFilters { it.copy(sort = v) } },
-            )
+    var open by rememberSaveable { mutableStateOf(false) }
+    val active = listOf(filters.type != SearchType.All, filters.date != SearchDate.Any, filters.duration != SearchDuration.Any, filters.sort != SearchSort.Relevance).count { it }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        FilterChip(
+            selected = active > 0,
+            onClick = { open = true },
+            leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+            label = { Text(if (active > 0) stringResource(R.string.filters_active, active) else stringResource(R.string.filters), maxLines = 1) },
+        )
+    }
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            FilterGroup(stringResource(R.string.filter_type), SearchType.entries, filters.type, { stringResource(typeLabel(it)) }) { v -> onFilters { it.copy(type = v) } }
+            FilterGroup(stringResource(R.string.filter_date), SearchDate.entries, filters.date, { stringResource(dateLabel(it)) }) { v -> onFilters { it.copy(date = v) } }
+            FilterGroup(stringResource(R.string.filter_duration), SearchDuration.entries, filters.duration, { stringResource(durationLabel(it)) }) { v -> onFilters { it.copy(duration = v) } }
+            FilterGroup(stringResource(R.string.filter_sort), SearchSort.entries, filters.sort, { stringResource(sortLabel(it)) }) { v -> onFilters { it.copy(sort = v) } }
         }
     }
 }
 
-/** A chip that shows the current choice (or its name when nothing is chosen) and opens the stock menu of choices. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun <T> FilterMenu(label: String, current: T, options: List<T>, selected: Boolean, name: @Composable (T) -> String, onPick: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(
-            selected = selected,
-            onClick = { open = true },
-            label = { Text(if (selected) name(current) else label, maxLines = 1) },
-        )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(name(option)) }, onClick = { open = false; onPick(option) })
-            }
+private fun <T> FilterGroup(title: String, options: List<T>, current: T, name: @Composable (T) -> String, onPick: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { option -> FilterChip(selected = option == current, onClick = { onPick(option) }, label = { Text(name(option)) }) }
         }
     }
 }

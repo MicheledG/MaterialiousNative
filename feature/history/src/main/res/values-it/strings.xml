@@ -10,4 +10,6 @@
     <string name="remove_from_history">Rimuovi dalla cronologia</string>
     <string name="day_today">Oggi</string>
     <string name="day_yesterday">Ieri</string>
+    <string name="history_search">Cerca nella cronologia</string>
+    <string name="history_no_match">Nessun risultato nella cronologia</string>
 </resources>

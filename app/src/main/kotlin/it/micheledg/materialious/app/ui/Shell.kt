@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -70,13 +71,12 @@ import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.ui.VideoCardModel
 import kotlinx.serialization.Serializable
 
+/** The three places of the navigation bar, as in the YouTube app: the feed, the channels followed, and "You". */
 @Serializable
-enum class Tab(val label: Int, val navLabel: Int, val icon: ImageVector) {
-    Subscriptions(R.string.tab_subscriptions, R.string.nav_feed, Icons.Filled.Subscriptions),
-    Search(R.string.tab_search, R.string.tab_search, Icons.Filled.Search),
-    Playlists(R.string.tab_playlists, R.string.tab_playlists, Icons.AutoMirrored.Filled.PlaylistPlay),
-    History(R.string.tab_history, R.string.tab_history, Icons.Filled.History),
-    You(R.string.tab_you, R.string.tab_you, Icons.Filled.Person),
+enum class Tab(val label: Int, val icon: ImageVector) {
+    Home(R.string.tab_home, Icons.Filled.Home),
+    Subscriptions(R.string.tab_subscriptions, Icons.Filled.Subscriptions),
+    You(R.string.tab_you, Icons.Filled.Person),
 }
 
 /** What the shell can ask of the app; the screens never reach into the registry or the network. */
@@ -93,6 +93,9 @@ class ShellActions(
     val onOpenChannel: (String) -> Unit = {},
     val onOpenPlaylist: (String) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    val onOpenSearch: () -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
+    val onOpenPlaylists: () -> Unit = {},
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
 ) {
@@ -111,8 +114,7 @@ fun TabScreen(
     menuExpanded: Boolean = false,
     services: DataServices? = null,
     feedGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
-    searchGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
-    historyGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    channelsList: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     /** Counts taps on the tab already open: the list goes back to its top and the bar comes back. */
     reselect: Int = 0,
 ) {
@@ -122,10 +124,9 @@ fun TabScreen(
         if (reselect == 0) return@LaunchedEffect
         barBehavior.state.heightOffset = 0f
         when (tab) {
-            Tab.Subscriptions -> feedGrid.animateScrollToItem(0)
-            Tab.Search -> searchGrid.animateScrollToItem(0)
-            Tab.History -> historyGrid.animateScrollToItem(0)
-            else -> Unit
+            Tab.Home -> feedGrid.animateScrollToItem(0)
+            Tab.Subscriptions -> channelsList.animateScrollToItem(0)
+            Tab.You -> Unit
         }
     }
     Scaffold(
@@ -135,22 +136,20 @@ fun TabScreen(
                 scrollBehavior = barBehavior,
                 title = {
                     // The feed follows YouTube: the mark, not a page title (the navigation bar names the tab).
-                    if (tab == Tab.Subscriptions) {
+                    if (tab == Tab.Home) {
                         Icon(
                             painterResource(R.drawable.ic_mark),
                             contentDescription = stringResource(R.string.app_name),
                             modifier = Modifier.height(28.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
-                    } else if (tab != Tab.Search) {
+                    } else {
                         Text(stringResource(tab.label))
                     }
                 },
                 actions = {
-                    if (tab == Tab.Subscriptions) {
-                        IconButton(onClick = { actions.onSelectTab(Tab.Search) }) {
-                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search))
-                        }
+                    IconButton(onClick = actions.onOpenSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search))
                     }
                     AvatarMenu(profile, profiles, actions, menuExpanded)
                 },
@@ -159,7 +158,7 @@ fun TabScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
-                Tab.Subscriptions -> {
+                Tab.Home -> {
                     val instance = settings.feedInstance ?: profile.serverUrl
                     var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
                     val now = System.currentTimeMillis() / 1000
@@ -169,10 +168,13 @@ fun TabScreen(
                     // A narrow filter would page through the whole feed to fill the screen; it stops at 150 loaded videos.
                     FeedContent(feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() }, actions.video, grid = feedGrid, filter = filter, filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it })
                 }
-                Tab.You -> YouScreen(profile, settings, actions)
-                Tab.Search -> if (services != null) SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), state = searchGrid)
-                Tab.Playlists -> if (services != null) PlaylistsRoute(services, actions.onOpenPlaylist)
-                Tab.History -> if (services != null) HistoryRoute(services, actions.video, state = historyGrid)
+                Tab.Subscriptions -> if (services != null) {
+                    val instance = settings.feedInstance ?: profile.serverUrl
+                    // The feed already carries each channel's picture; the list of channels does not.
+                    val avatars = remember(feed.videos) { feed.videos.associate { v -> v.authorId to v.toItem(true).authorThumbnails } }
+                    SubscriptionsScreen(services, avatars.mapValues { (_, t) -> it.micheledg.materialious.data.Thumbs.avatar(t, instance) }, actions.onOpenChannel, channelsList)
+                }
+                Tab.You -> YouScreen(profile, profiles, services, actions)
             }
         }
     }
@@ -215,71 +217,3 @@ fun AvatarMenu(profile: Profile, profiles: List<Profile>, actions: ShellActions,
     }
 }
 
-@Composable
-fun YouScreen(profile: Profile, settings: SyncedSettings, actions: ShellActions) {
-    var pinDialog by rememberSaveable { mutableStateOf(false) }
-    var removeDialog by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-        ListItem(
-            leadingContent = { ProfileAvatar(profile, size = 48.dp) },
-            headlineContent = { Text(profile.label) },
-            supportingContent = { Text(profile.username) },
-        )
-        HorizontalDivider()
-        ListItem(headlineContent = { Text(stringResource(R.string.you_server)) }, supportingContent = { Text(profile.serverUrl.substringAfter("://")) })
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.you_invidious)) },
-            supportingContent = {
-                Text(settings.invidiousLink?.let { l -> listOf(l.username, (l.instance ?: settings.invidiousInstance)?.substringAfter("://")).filterNotNull().filter { it.isNotBlank() }.joinToString(" @ ") } ?: stringResource(R.string.you_invidious_not_linked))
-            },
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.pin)) },
-            trailingContent = {
-                Switch(checked = profile.hasPin, onCheckedChange = { on -> if (on) pinDialog = true else actions.onClearPin() })
-            },
-        )
-        HorizontalDivider()
-        TextButton(onClick = { removeDialog = true }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), modifier = Modifier.padding(8.dp)) {
-            Text(stringResource(R.string.remove_profile))
-        }
-    }
-    }
-    if (pinDialog) SetPinDialog(onDismiss = { pinDialog = false }, onSave = { pinDialog = false; actions.onSetPin(it) })
-    if (removeDialog) {
-        AlertDialog(
-            onDismissRequest = { removeDialog = false },
-            title = { Text(profile.label) },
-            text = { Text(stringResource(R.string.remove_profile_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { removeDialog = false; actions.onRemoveProfile() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.remove)) }
-            },
-            dismissButton = { TextButton(onClick = { removeDialog = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-}
-
-@Composable
-fun SetPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var pin by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_pin)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { v -> if (v.length <= 4 && v.all { it.isDigit() }) pin = v },
-                    label = { Text(stringResource(R.string.pin)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                )
-                Text(stringResource(R.string.pin_device_only), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(pin) }, enabled = ProfileRegistry.isValidPin(pin)) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}

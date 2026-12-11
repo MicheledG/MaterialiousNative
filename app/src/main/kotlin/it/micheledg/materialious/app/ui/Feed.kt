@@ -69,20 +69,23 @@ fun FeedContent(
                 if (cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
             }
         }
+        // On a phone the thumbnails run to the screen edges, as in the YouTube app; wider, they sit in a grid.
+        val edge = it.micheledg.materialious.ui.rememberEdgeToEdge()
+        val side = if (edge) 0.dp else 16.dp
         LazyVerticalGrid(
             state = grid,
             columns = GridCells.Adaptive(300.dp),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             if (filters.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowItems(filters) { f -> FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(f.label), maxLines = 1) }) }
                 }
             }
-            items(cards, key = { it.videoId }) { VideoCard(it, actions) }
+            items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
             } else if (state.loading) {

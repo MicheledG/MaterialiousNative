@@ -6,7 +6,8 @@ import it.micheledg.materialious.network.CaptionRulesDocument
 enum class ThemeMode { System, Light, Dark }
 
 /** The tab the app opens on. */
-enum class StartTab { Subscriptions, Search, Playlists, History, You }
+/** The tab the app opens on; `Home` is the feed, `Channels` the subscribed channels. */
+enum class StartTab { Home, Channels, You }
 
 /** Caption text size: [fontSize] is the web's `subtitleSettings.fontSize` (a percentage of the video height). */
 enum class CaptionSize(val fontSize: Double) {
@@ -42,7 +43,7 @@ data class SettingsState(
     // Appearance (this device)
     val themeMode: ThemeMode = ThemeMode.System,
     val dynamicColor: Boolean = true,
-    val startTab: StartTab = StartTab.Subscriptions,
+    val startTab: StartTab = StartTab.Home,
     // Playback
     val quality: Int? = null,
     val autoplayNext: Boolean = false,

@@ -70,10 +70,8 @@
     <string name="appearance_theme_dark">Dark</string>
     <string name="appearance_dynamic">Dynamic color</string>
     <string name="appearance_start_tab">Start tab</string>
+    <string name="settings_tab_home">Home</string>
     <string name="settings_tab_subscriptions">Subscriptions</string>
-    <string name="settings_tab_search">Search</string>
-    <string name="settings_tab_playlists">Playlists</string>
-    <string name="settings_tab_history">History</string>
     <string name="settings_tab_you">You</string>
 
     <string name="content_sponsorblock">SponsorBlock</string>

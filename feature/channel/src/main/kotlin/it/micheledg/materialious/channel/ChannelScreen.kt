@@ -121,7 +121,7 @@ fun ChannelContent(
                     },
                 ) { v, mode ->
                     val model = VideoCardModel.from(v, instance)
-                    if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video)
+                    if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video, edgeToEdge = mode.edgeToEdge)
                 }
             }
         }

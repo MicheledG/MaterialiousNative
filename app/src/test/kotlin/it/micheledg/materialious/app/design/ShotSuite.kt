@@ -51,26 +51,32 @@ abstract class ShotSuite(private val device: String) {
     @Test fun pin() = shot("pin") { PinScreen(Samples.tablet, "Wrong PIN, 2 tries left", {}, {}) }
 
     @Test fun feed() = shot("feed") {
-        TabSuite(Tab.Subscriptions, onSelect = {}) {
-            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+        TabSuite(Tab.Home, onSelect = {}) {
+            TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
         }
     }
 
     @Test fun feedNotLinked() = shot("feed-not-linked") {
-        TabSuite(Tab.Subscriptions, onSelect = {}) {
-            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
+        TabSuite(Tab.Home, onSelect = {}) {
+            TabScreen(Tab.Home, Samples.michele, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
         }
     }
 
     @Test fun avatarMenu() = shot("avatar-menu", screen = true) {
-        TabSuite(Tab.Subscriptions, onSelect = {}) {
-            TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
+        TabSuite(Tab.Home, onSelect = {}) {
+            TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
         }
     }
 
     @Test fun you() = shot("you") {
         TabSuite(Tab.You, onSelect = {}) {
             TabScreen(Tab.You, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+        }
+    }
+
+    @Test fun subscriptions() = shot("subscriptions") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            it.micheledg.materialious.app.ui.ChannelList(Samples.videos.map { v -> it.micheledg.materialious.data.Subscription(v.author, v.authorId) }, emptyMap(), {})
         }
     }
 }

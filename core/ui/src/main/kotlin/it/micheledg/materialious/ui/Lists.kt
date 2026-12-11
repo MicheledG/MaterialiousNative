@@ -36,7 +36,7 @@ import androidx.window.core.layout.WindowSizeClass
  * How a list lays out on this window: one column of rows on a phone, cards in a grid from a medium window up.
  * Text at 150% and above also takes cards, because a row leaves too little width for the words.
  */
-data class GridMode(val rows: Boolean, val cells: GridCells)
+data class GridMode(val rows: Boolean, val cells: GridCells, val edgeToEdge: Boolean = false)
 
 @Composable
 fun rememberGridMode(): GridMode {
@@ -46,11 +46,16 @@ fun rememberGridMode(): GridMode {
     return remember(wide, big) {
         when {
             wide -> GridMode(rows = false, cells = GridCells.Adaptive(300.dp))
-            big -> GridMode(rows = false, cells = GridCells.Fixed(1))
+            big -> GridMode(rows = false, cells = GridCells.Fixed(1), edgeToEdge = true)
             else -> GridMode(rows = true, cells = GridCells.Fixed(1))
         }
     }
 }
+
+/** True on a window narrower than a medium one: the single column where video thumbnails run edge to edge. */
+@Composable
+fun rememberEdgeToEdge(): Boolean =
+    !currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
 /**
  * A paged list as a grid that adapts to the window. [header] items come first; an item for which [fullSpan]
@@ -72,10 +77,11 @@ fun <T : Any> PagedGrid(
     val mode = rememberGridMode()
     val refresh = items.loadState.refresh
     val cardPadding = if (mode.rows) 0.dp else 16.dp
+    val sidePadding = if (mode.rows || mode.edgeToEdge) 0.dp else 16.dp
     LazyVerticalGrid(
         state = state,
         columns = mode.cells,
-        contentPadding = PaddingValues(horizontal = if (mode.rows) 0.dp else 16.dp, vertical = vertical),
+        contentPadding = PaddingValues(horizontal = sidePadding, vertical = vertical),
         horizontalArrangement = Arrangement.spacedBy(cardPadding),
         verticalArrangement = Arrangement.spacedBy(cardPadding),
         modifier = modifier.fillMaxSize(),

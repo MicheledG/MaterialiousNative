@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingData
 import androidx.paging.insertSeparators
+import androidx.paging.filter
 import androidx.paging.map
 import androidx.paging.cachedIn
 import it.micheledg.materialious.data.DataServices
@@ -16,6 +17,7 @@ import it.micheledg.materialious.data.donePagingData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -27,6 +29,9 @@ sealed interface HistoryRow {
     data class Day(val day: java.time.LocalDate) : HistoryRow
     data class Entry(val entry: HistoryEntry) : HistoryRow
 }
+
+/** The words are in the title or the channel name, whatever the case. */
+fun HistoryEntry.matches(words: String) = title.contains(words, ignoreCase = true) || author.contains(words, ignoreCase = true)
 
 private fun HistoryEntry.day(zone: java.time.ZoneId) = java.time.Instant.ofEpochMilli(watched).atZone(zone).toLocalDate()
 
@@ -60,8 +65,14 @@ class HistoryViewModel(private val services: DataServices) : ViewModel() {
         }
     }.cachedIn(viewModelScope)
 
-    /** [entries] with a heading per day. */
-    val rows: Flow<PagingData<HistoryRow>> = entries.map { groupByDay(it) }.cachedIn(viewModelScope)
+    /** The words the list is narrowed to; the server has no search of its own, so the pages loaded are filtered. */
+    val query = MutableStateFlow("")
+
+    /** [entries] with a heading per day, narrowed by [query]. */
+    val rows: Flow<PagingData<HistoryRow>> = entries.combine(query) { data, q ->
+        val words = q.trim()
+        groupByDay(if (words.isEmpty()) data else data.filter { it.matches(words) })
+    }.cachedIn(viewModelScope)
 
     fun delete(videoId: String) {
         viewModelScope.launch {

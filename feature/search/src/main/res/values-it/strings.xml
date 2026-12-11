@@ -3,6 +3,8 @@
     <string name="search_hint">Cerca</string>
     <string name="search_clear">Cancella</string>
     <string name="search_submit">Cerca</string>
+    <string name="filters">Filtri</string>
+    <string name="filters_active">%d filtri</string>
     <string name="filter_type">Tipo</string>
     <string name="filter_date">Data di caricamento</string>
     <string name="filter_duration">Durata</string>

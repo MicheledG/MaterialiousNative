@@ -129,6 +129,17 @@ fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
     )
 }
 
+/** The channel's picture, or its first letter on a tonal circle when the list carries none. */
+@Composable
+fun ChannelAvatar(url: String?, name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    if (url != null) Avatar(url, size, modifier) else Surface(
+        modifier = modifier.size(size), shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text(name.trim().take(1).uppercase(), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    }
+}
+
 @Composable
 fun Avatar(url: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
@@ -231,30 +242,36 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
     }
 }
 
-/** The vertical card: thumbnail with its length, channel picture, title, channel, views and publish date. */
+/**
+ * The vertical item, as in the YouTube app: the thumbnail with its length and progress, then a row with the channel
+ * picture, the title and one line "channel · views · date", and the menu. [edgeToEdge] runs the thumbnail to the
+ * screen edges (a phone's single column); otherwise it has rounded corners. No container around either.
+ */
 @Composable
-fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
+fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier, edgeToEdge: Boolean = false) {
     val branding = rememberBranding(model.videoId)
     val title = branding?.title ?: model.title
     val open = stringResource(R.string.open_video, model.title)
     var menu by rememberSaveable { mutableStateOf(false) }
     if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
-    Card(
+    Column(
         modifier = modifier.fillMaxWidth().semantics { contentDescription = open }
             .combinedClickable(onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options)),
     ) {
-        Box {
+        Box(if (edgeToEdge) Modifier else Modifier.clip(MaterialTheme.shapes.medium)) {
             Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             DurationBadge(model, Modifier.align(Alignment.BottomEnd))
             WatchedBar(model, Modifier.align(Alignment.BottomCenter))
         }
-        Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (model.avatarUrl != null) Avatar(model.avatarUrl, 36.dp)
+        Row(
+            Modifier.padding(start = if (edgeToEdge) 12.dp else 0.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ChannelAvatar(model.avatarUrl, model.channel, 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(model.channel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val meta = metaLine(model)
-                if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val secondary = listOf(model.channel, metaLine(model)).filter { it.isNotBlank() }.joinToString(" · ")
+                if (secondary.isNotEmpty()) Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             VideoOverflowMenu(model, actions)
         }

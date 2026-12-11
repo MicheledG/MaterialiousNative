@@ -37,6 +37,10 @@ import it.micheledg.materialious.app.link.YouTubeLink
 import it.micheledg.materialious.app.profiles.PinResult
 import it.micheledg.materialious.channel.ChannelActions
 import it.micheledg.materialious.channel.ChannelRoute
+import it.micheledg.materialious.history.HistoryRoute
+import it.micheledg.materialious.playlists.PlaylistsRoute
+import it.micheledg.materialious.search.SearchActions
+import it.micheledg.materialious.search.SearchRoute
 import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.playlists.AddToPlaylistSheet
@@ -53,6 +57,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import it.micheledg.materialious.settings.SettingsState
+import it.micheledg.materialious.settings.StartTab
 import it.micheledg.materialious.settings.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -71,6 +76,15 @@ data class PlaylistKey(val playlistId: String) : NavKey
 
 @Serializable
 data object SettingsKey : NavKey
+
+@Serializable
+data object SearchKey : NavKey
+
+@Serializable
+data object HistoryKey : NavKey
+
+@Serializable
+data object PlaylistsKey : NavKey
 
 @Composable
 fun AppRoot(container: AppContainer, controller: AppController) {
@@ -135,7 +149,13 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
     key(scope.profile.id) {
         // The tab the profile opens on is read once, before the first screen is built; the small file is read
         // right here so no empty frame shows before the first tab.
-        val startTab = remember(scope) { kotlinx.coroutines.runBlocking { scope.localPrefs.values.first().startTab }.let { Tab.valueOf(it.name) } }
+        val startTab = remember(scope) {
+            when (kotlinx.coroutines.runBlocking { scope.localPrefs.values.first().startTab }) {
+                StartTab.Home -> Tab.Home
+                StartTab.Channels -> Tab.Subscriptions
+                StartTab.You -> Tab.You
+            }
+        }
         MainContent(scope, container, controller, startTab)
     }
 }
@@ -155,12 +175,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // Hoisted so the feed keeps its place across tab switches and a visit to a video.
         val gridSaver = androidx.compose.foundation.lazy.grid.LazyGridState.Saver
         val feedGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-        val searchGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-        val historyGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-        // The tabs' view models live as long as the profile is open, so Search keeps its results and the
-        // Playlists and History lists keep their place when another tab is used in between.
-        val tabStore = remember(scope) { TabStore() }
-        DisposableEffect(tabStore) { onDispose { tabStore.viewModelStore.clear() } }
+        val channelsList = androidx.compose.runtime.saveable.rememberSaveable(saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() }
         var reselect by remember { mutableStateOf(0) }
         val backStack = rememberNavBackStack(TabKey(start))
         val top = backStack.lastOrNull()
@@ -181,6 +196,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenChannel = { backStack.add(ChannelKey(it)) },
             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
             onOpenSettings = { if (backStack.lastOrNull() !is SettingsKey) backStack.add(SettingsKey) },
+            onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey) },
+            onOpenHistory = { backStack.add(HistoryKey) },
+            onOpenPlaylists = { backStack.add(PlaylistsKey) },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
@@ -200,7 +218,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 else -> null
             }
             // Start from the feed so back leaves the app's own history in its usual place.
-            if (backStack.size > 1 || currentTab != Tab.Subscriptions) selectTab(Tab.Subscriptions)
+            if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
                 is YouTubeLink.Video -> backStack.add(WatchKey(l.id, l.startSeconds))
                 is YouTubeLink.Playlist -> backStack.add(PlaylistKey(l.id))
@@ -213,22 +231,35 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         TabSuite(currentTab, onSelect = ::selectTab) {
             NavDisplay(
                 backStack = backStack,
-                onBack = { if (backStack.size > 1) backStack.removeLastOrNull() else if (currentTab != Tab.Subscriptions) selectTab(Tab.Subscriptions) },
+                onBack = { if (backStack.size > 1) backStack.removeLastOrNull() else if (currentTab != Tab.Home) selectTab(Tab.Home) },
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
-                        androidx.compose.runtime.CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides tabStore) {
-                            TabScreen(
-                                key.tab, profile, registry.profiles, settings, feed, actions, services = services,
-                                feedGrid = feedGrid, searchGrid = searchGrid, historyGrid = historyGrid, reselect = reselect,
-                            )
-                        }
+                        TabScreen(
+                            key.tab, profile, registry.profiles, settings, feed, actions, services = services,
+                            feedGrid = feedGrid, channelsList = channelsList, reselect = reselect,
+                        )
                     }
                     entry<WatchKey> { key ->
                         WatchHost(scope, settings, services, key.videoId, actions.video, startSeconds = key.startSeconds, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<SettingsKey> {
                         SettingsHost(scope, container, controller, profile, registry.profiles, onBack = { backStack.removeLastOrNull() })
+                    }
+                    entry<SearchKey> {
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
+                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding))
+                        }
+                    }
+                    entry<HistoryKey> {
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = R.string.tab_history) { padding ->
+                            HistoryRoute(services, actions.video, Modifier.padding(padding))
+                        }
+                    }
+                    entry<PlaylistsKey> {
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = R.string.tab_playlists) { padding ->
+                            PlaylistsRoute(services, actions.onOpenPlaylist, Modifier.padding(padding))
+                        }
                     }
                     entry<ChannelKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
@@ -247,21 +278,16 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
     }
 }
 
-/** Holds the view models of the tab screens for as long as the profile is open. */
-private class TabStore : androidx.lifecycle.ViewModelStoreOwner {
-    override val viewModelStore = androidx.lifecycle.ViewModelStore()
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailScaffold(onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+private fun DetailScaffold(onBack: () -> Unit, title: Int? = null, content: @Composable (PaddingValues) -> Unit) {
     val barBehavior = androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(barBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 scrollBehavior = barBehavior,
-                title = {},
+                title = { if (title != null) Text(stringResource(title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
             )
         },
@@ -272,8 +298,6 @@ private fun DetailScaffold(onBack: () -> Unit, content: @Composable (PaddingValu
 /** The bar on a phone, the rail on a wider window; hidden (`null`) while a full-screen destination is up. */
 @Composable
 fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, content: @Composable () -> Unit) {
-    // Labels do not fit five items at large text sizes; icons alone then, with a content description.
-    val showLabels = androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f
     NavigationSuiteScaffold(
         layoutType = if (current == null) NavigationSuiteType.None else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo()),
         navigationSuiteItems = {
@@ -281,8 +305,8 @@ fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, content: @Composable () -> 
                 item(
                     selected = tab == current,
                     onClick = { onSelect(tab) },
-                    icon = { Icon(tab.icon, contentDescription = if (showLabels) null else stringResource(tab.navLabel)) },
-                    label = if (showLabels) ({ Text(stringResource(tab.navLabel), maxLines = 1) }) else null,
+                    icon = { Icon(tab.icon, contentDescription = null) },
+                    label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 )
             }
         },

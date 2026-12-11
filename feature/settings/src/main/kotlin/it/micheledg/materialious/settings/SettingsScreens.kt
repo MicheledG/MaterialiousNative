@@ -506,8 +506,7 @@ private fun AppearancePage(s: SettingsState, change: (SettingsState) -> Unit) {
     ChoiceRow(stringResource(R.string.appearance_theme), themes.first { it.first == s.themeMode }.second, themes, s.themeMode, tag = "theme") { change(s.copy(themeMode = it)) }
     SwitchRow(stringResource(R.string.appearance_dynamic), s.dynamicColor, enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, tag = "dynamic") { change(s.copy(dynamicColor = it)) }
     val tabs = listOf(
-        StartTab.Subscriptions to R.string.settings_tab_subscriptions, StartTab.Search to R.string.settings_tab_search, StartTab.Playlists to R.string.settings_tab_playlists,
-        StartTab.History to R.string.settings_tab_history, StartTab.You to R.string.settings_tab_you,
+        StartTab.Home to R.string.settings_tab_home, StartTab.Channels to R.string.settings_tab_subscriptions, StartTab.You to R.string.settings_tab_you,
     ).map { (v, r) -> v to stringResource(r) }
     ChoiceRow(stringResource(R.string.appearance_start_tab), tabs.first { it.first == s.startTab }.second, tabs, s.startTab, tag = "start-tab") { change(s.copy(startTab = it)) }
 }

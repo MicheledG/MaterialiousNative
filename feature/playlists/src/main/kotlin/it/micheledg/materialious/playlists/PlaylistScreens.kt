@@ -211,7 +211,7 @@ fun PlaylistContent(
             actions.video.onOpen, actions.video.onOpenChannel, actions.video.onAddToPlaylist, actions.video.onShare,
             extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }),
         ) else actions.video
-        if (mode.rows) VideoListItem(model, itemActions) else VideoCard(model, itemActions)
+        if (mode.rows) VideoListItem(model, itemActions) else VideoCard(model, itemActions, edgeToEdge = mode.edgeToEdge)
     }
 }
 

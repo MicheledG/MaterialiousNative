@@ -18,7 +18,7 @@ data class LocalValues(
     /** Null until the viewer picks one; the account's `darkMode` stands in meanwhile. */
     val themeMode: ThemeMode? = null,
     val dynamicColor: Boolean = true,
-    val startTab: StartTab = StartTab.Subscriptions,
+    val startTab: StartTab = StartTab.Home,
     val backgroundPlay: Boolean = true,
     val pictureInPicture: Boolean = true,
 )
@@ -29,7 +29,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         LocalValues(
             themeMode = p[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } },
             dynamicColor = p[DYNAMIC] ?: true,
-            startTab = p[START_TAB]?.let { name -> StartTab.entries.firstOrNull { it.name == name } } ?: StartTab.Subscriptions,
+            startTab = p[START_TAB]?.let { name -> StartTab.entries.firstOrNull { it.name == name } } ?: StartTab.Home,
             backgroundPlay = p[BACKGROUND] ?: true,
             pictureInPicture = p[PIP] ?: true,
         )

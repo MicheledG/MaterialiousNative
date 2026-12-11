@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.data.Subscription
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -66,7 +67,7 @@ class ScreensTest {
         var opened: String? = null
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
+                TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
             }
         }
         compose.onNodeWithContentDescription("Open ${Samples.videos[1].title}").performClick()
@@ -77,7 +78,7 @@ class ScreensTest {
     fun `a feed chip keeps only what it names`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+                TabScreen(Tab.Home, Samples.michele, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
             }
         }
         compose.onNodeWithText(Samples.videos[1].title).assertExists()
@@ -92,10 +93,36 @@ class ScreensTest {
     fun `an account with no Invidious link says so and offers no retry`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Subscriptions, Samples.michele, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
+                TabScreen(Tab.Home, Samples.michele, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
             }
         }
         compose.onNodeWithText("No Invidious account is linked to this profile").assertExists()
         compose.onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a channel row opens the channel`() {
+        var opened: String? = null
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                ChannelList(Samples.videos.map { Subscription(it.author, it.authorId) }, emptyMap(), { opened = it })
+            }
+        }
+        compose.onNodeWithText("Coastal Lab").performClick()
+        assertEquals("UC1", opened)
+    }
+
+    @Test
+    fun `the You page leads to history, playlists and settings`() {
+        val went = mutableListOf<String>()
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                YouScreen(Samples.michele, Samples.profiles, null, ShellActions(onOpenPlaylists = { went += "playlists" }, onOpenSettings = { went += "settings" }))
+            }
+        }
+        compose.onNodeWithText("Playlists").performClick()
+        compose.onNodeWithText("Settings").performClick()
+        assertEquals(listOf("playlists", "settings"), went)
+        compose.onNodeWithText("Ro").assertExists()
     }
 }
