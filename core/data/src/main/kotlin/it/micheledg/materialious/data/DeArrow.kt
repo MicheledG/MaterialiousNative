@@ -35,13 +35,14 @@ class DeArrowClient(
     /** False: titles only, the thumbnail is left as it is. */
     private val thumbnails: Boolean,
 ) {
-    private val cache = ConcurrentHashMap<String, DeArrowBranding?>()
+    // A ConcurrentHashMap takes no null values, so "nothing found" is kept as an empty branding.
+    private val cache = ConcurrentHashMap<String, DeArrowBranding>()
     private val gate = Semaphore(4)
 
     suspend fun branding(videoId: String): DeArrowBranding? {
-        if (cache.containsKey(videoId)) return cache[videoId]
+        cache[videoId]?.let { return it.takeUnless { b -> b.isEmpty } }
         val result = gate.withPermit { withContext(Dispatchers.IO) { fetch(videoId) } }
-        cache[videoId] = result
+        cache[videoId] = result ?: DeArrowBranding(null, null)
         return result
     }
 

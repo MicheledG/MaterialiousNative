@@ -24,4 +24,15 @@ class DeArrowTest {
         assertNull(DeArrowClient.parse("""{"titles":[{"title":"x","original":true,"votes":0,"locked":false}],"thumbnails":[]}""", "a", "https://t", true))
         assertNull(DeArrowClient.parse("nope", "a", "https://t", true))
     }
+
+    @Test fun `a video without branding is answered null and remembered`() = kotlinx.coroutines.test.runTest {
+        val server = okhttp3.mockwebserver.MockWebServer()
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(404))
+        server.start()
+        val client = DeArrowClient(okhttp3.OkHttpClient(), server.url("/").toString(), "https://t.example", thumbnails = true)
+        assertNull(client.branding("abc"))
+        assertNull(client.branding("abc"))
+        assertEquals(1, server.requestCount)
+        server.shutdown()
+    }
 }
