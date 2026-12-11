@@ -3,6 +3,7 @@ package it.micheledg.materialious.player.captions
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.player.chapters.Chapters
 import it.micheledg.materialious.player.playback.captionTracks
+import it.micheledg.materialious.player.playback.defaultAudioTrackId
 import it.micheledg.materialious.player.playback.shortDescription
 import it.micheledg.materialious.player.playback.title
 import it.micheledg.materialious.sabr.PlayerResponse
@@ -61,5 +62,19 @@ class LiveCaptionFixturesTest {
         // 86 characters do not fit one line of 42: two lines, never more.
         assertEquals(listOf("It's sloppily written and rendered at an", "extremely low resolution of 28x28 pixels,"), timeline.linesAt(7_000))
         assertTrue(timeline.linesAt(1_000).isEmpty())
+    }
+
+    @Test
+    fun `a dubbed Italian video lists English automatic captions first but is Italian and gets none by default`() {
+        val dubbed = PlayerResponse.parse(live("player-hoUmjFI3QFA.scrubbed.json"))
+        val tracks = dubbed.captionTracks
+        assertEquals(listOf("en", "it"), tracks.map { it.languageCode })
+        assertTrue(tracks.all { it.isAuto })
+        // The first automatic track is the dub's; the audio that plays is the original, Italian.
+        val spoken = CaptionRules.spokenLanguage(tracks, dubbed.defaultAudioTrackId)
+        assertEquals("it", spoken)
+        assertEquals(CaptionChoice.Off, CaptionRules.DEFAULT.choose(spoken, tracks))
+        // Switching captions on by hand shows what is said.
+        assertEquals("it", (CaptionRules.DEFAULT.pick(spoken, tracks) as CaptionChoice.Track).track.languageCode)
     }
 }

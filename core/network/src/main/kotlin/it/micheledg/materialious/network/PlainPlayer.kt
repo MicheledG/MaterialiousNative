@@ -30,6 +30,8 @@ data class PlainFormat(
     val contentLength: Long,
     val approxDurationMs: Long,
     val audioTrackId: String?,
+    /** `Italian original`, `English (US)`: names the track; the original one says so. */
+    val audioTrackName: String?,
     val audioIsDefault: Boolean,
     val muxed: Boolean,
 ) {
@@ -89,6 +91,7 @@ sealed interface PlainAnswer {
                 contentLength = num("contentLength") ?: 0,
                 approxDurationMs = num("approxDurationMs") ?: 0,
                 audioTrackId = (track?.get("id") as? JsonPrimitive)?.contentOrNull,
+                audioTrackName = (track?.get("displayName") as? JsonPrimitive)?.contentOrNull,
                 audioIsDefault = track == null || (track["isDefault"] as? JsonPrimitive)?.contentOrNull == "true",
                 muxed = str("muxed") == "true",
             )

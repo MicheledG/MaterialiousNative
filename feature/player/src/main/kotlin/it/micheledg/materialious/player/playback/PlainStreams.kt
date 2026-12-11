@@ -30,7 +30,9 @@ class PlainStreams(
                 .mapValues { (_, group) -> group.maxBy { it.bitrate } }
                 .filterKeys { it in 1..maxHeight }
                 .values.sortedByDescending { it.height }
-            val audio = files.filter { it.isAudio && it.mimeType.contains("mp4") && it.codec.startsWith("mp4a") && it.audioIsDefault }
+            val aac = files.filter { it.isAudio && it.mimeType.contains("mp4") && it.codec.startsWith("mp4a") }
+            // The track the video was made in. "Default" is the viewer's language, which on a dubbed video is the dub.
+            val audio = (aac.filter { it.audioTrackName?.contains("original", ignoreCase = true) == true }.ifEmpty { aac.filter { it.audioIsDefault } })
                 .maxByOrNull { it.bitrate } ?: return null
             if (videos.isEmpty()) return null
             val durationMs = if (answer.lengthSeconds > 0) answer.lengthSeconds * 1000 else audio.approxDurationMs

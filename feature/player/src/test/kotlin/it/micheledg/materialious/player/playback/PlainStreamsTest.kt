@@ -30,6 +30,21 @@ class PlainStreamsTest {
     }
 
     @Test
+    fun `a dubbed video plays its original audio even when the dub is the viewer's default`() {
+        val base = answer()
+        // Italian original is not the default track; the English dub is.
+        val formats = base.formats.map { f ->
+            when (f.audioTrackId) {
+                "de.3" -> f.copy(audioTrackId = "it.4", audioTrackName = "Italian original", audioIsDefault = false)
+                "en-US.4" -> f.copy(audioTrackName = "English (US)", audioIsDefault = true)
+                else -> f
+            }
+        }
+        val streams = PlainStreams.build(PlainAnswer.Plain(base.client, formats, base.lengthSeconds, base.captionTracks, base.expiresInSeconds), proxy, 1080)!!
+        assertEquals("it", streams.audioLanguage)
+    }
+
+    @Test
     fun `the height cap drops taller representations and no pair means no plain playback`() {
         assertEquals(listOf(480, 360, 240), PlainStreams.build(answer(), proxy, 480)!!.heights)
         assertNull(PlainStreams.build(answer(), proxy, 100))

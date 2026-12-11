@@ -43,5 +43,6 @@ fun debugReplay(env: PlayerEnvironment, files: File) = PlayerEnvironment(
             }.toString(),
         )
     },
+    recordFixture = { name, content -> File(files, name).writeText(content) },
     log = { Log.i("MatApp", it) },
 )
