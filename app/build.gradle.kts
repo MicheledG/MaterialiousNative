@@ -13,8 +13,10 @@ android {
         applicationId = "it.micheledg.materialious"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.0"
+        // The release workflow derives both from the tag android-vX.Y.Z (code = major * 10000 + minor * 100 + patch);
+        // a local build keeps the placeholders, which the in-app update check never offers an update over.
+        versionCode = providers.environmentVariable("MATERIALIOUS_VERSION_CODE").map(String::toInt).getOrElse(1)
+        versionName = providers.environmentVariable("MATERIALIOUS_VERSION_NAME").getOrElse("0.0.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
