@@ -62,7 +62,7 @@ android {
     }
 }
 
-// `./gradlew :app:recordRoborazziDebug` writes the design shots into android-native/design/shots/.
+// `./gradlew :app:recordRoborazziDebug` writes the design shots into design/shots/.
 roborazzi {
     outputDir.set(rootProject.file("design/shots"))
 }
