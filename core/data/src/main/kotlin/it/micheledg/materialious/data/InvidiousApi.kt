@@ -87,7 +87,7 @@ class HttpInvidiousApi(
             val link = config.link ?: throw BackendException("No Invidious account is linked", 0)
             if (link.token.startsWith("SID=")) b.header("X-Invidious-SID", link.token) else b.header("Authorization", "Bearer ${link.token}")
         }
-        b.method(method, body?.toString()?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody())
+        b.method(method, body?.toString()?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody("application/json".toMediaType()))
         return b.build()
     }
 

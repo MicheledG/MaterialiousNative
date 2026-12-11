@@ -69,12 +69,12 @@ class HttpAccountApi(
 ) : AccountApi {
     private val base = baseUrl.trimEnd('/')
 
-    private fun enc(s: String) = URLEncoder.encode(s, Charsets.UTF_8).replace("+", "%20")
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     private suspend fun call(path: String, method: String = "GET", body: JsonObject? = null): Pair<Int, String> = withContext(Dispatchers.IO) {
         val b = Request.Builder().url(base + path)
         sessionToken?.let { b.header("Authorization", "Bearer $it") }
-        b.method(method, body?.toString()?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody())
+        b.method(method, body?.toString()?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody("application/json".toMediaType()))
         http.newCall(b.build()).execute().use { it.code to it.body.string() }
     }
 

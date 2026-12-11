@@ -89,7 +89,7 @@ class AccountClient(
     private fun call(path: String, method: String = "GET", body: String? = null, bearer: Boolean = true): Pair<Int, String> {
         val b = Request.Builder().url(baseUrl + path)
         if (bearer) sessionToken?.let { b.header("Authorization", "Bearer $it") }
-        b.method(method, body?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody())
+        b.method(method, body?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET" || method == "HEAD") null else ByteArray(0).toRequestBody("application/json".toMediaType()))
         return http.newCall(b.build()).execute().use { it.code to it.body.string() }
     }
 
@@ -210,5 +210,5 @@ class AccountClient(
         runCatching { call("/api/user/logout", "DELETE") }
     }
 
-    private fun enc(s: String) = URLEncoder.encode(s, Charsets.UTF_8).replace("+", "%20")
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 }

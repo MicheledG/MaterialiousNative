@@ -75,7 +75,7 @@ data class SabrFormat(
         fun decodeXtags(xtags: String?): Map<String, String> {
             if (xtags.isNullOrEmpty()) return emptyMap()
             return try {
-                val raw = URLDecoder.decode(xtags, Charsets.UTF_8)
+                val raw = URLDecoder.decode(xtags, "UTF-8")
                 val bytes = decodeBase64Lenient(raw)
                 val out = LinkedHashMap<String, String>()
                 for (f in readFields(bytes)) if (f.number == 1) {

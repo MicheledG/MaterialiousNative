@@ -72,10 +72,12 @@ class BackendClient(
      * cancels the proxied requests under way; their callers retry on the new network at once.
      */
     fun onNetworkChanged() {
-        http.connectionPool.evictAll()
         http.dispatcher.runningCalls()
             .filter { call -> call.request().url.encodedPath.startsWith("/api/proxy") && sameOrigin(call.request().url.toString(), baseUrl) }
             .forEach { it.cancel() }
+        // Closing a TLS socket writes its close alert, which Android refuses on the main thread
+        // (the network callback runs there): evict from a thread of its own.
+        Thread({ http.connectionPool.evictAll() }, "backend-evict").apply { isDaemon = true }.start()
     }
 
     /** Whether the session token is still accepted. */
@@ -89,7 +91,7 @@ class BackendClient(
     /** Signs in with a password and keeps the session token. Returns it. */
     fun login(username: String, password: CharArray, twoFactorToken: String? = null): String {
         val salts = json.parseToJsonElement(
-            send(builder("/api/user/${java.net.URLEncoder.encode(username, Charsets.UTF_8).replace("+", "%20")}/public").get().build()),
+            send(builder("/api/user/${java.net.URLEncoder.encode(username, "UTF-8").replace("+", "%20")}/public").get().build()),
         ).jsonObject
         val salt = SodiumBase64.decode(salts.getValue("passwordSalt").jsonPrimitive.content)
         val hash = LoginCrypto.derivePasswordHash(password, salt)
@@ -162,7 +164,7 @@ class BackendClient(
 
     /** The address a request to [target] has through `/api/proxy`: the target percent-encoded as one path segment. */
     fun proxyUrl(target: String): String =
-        "$baseUrl/api/proxy/" + java.net.URLEncoder.encode(target, Charsets.UTF_8).replace("+", "%20")
+        "$baseUrl/api/proxy/" + java.net.URLEncoder.encode(target, "UTF-8").replace("+", "%20")
 
     companion object {
         /** The fixed request key of the web client's PO token mint (`src/lib/api/youtubejs/video.ts`). */

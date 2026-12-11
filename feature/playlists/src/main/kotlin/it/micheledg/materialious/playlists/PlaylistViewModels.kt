@@ -125,7 +125,7 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
     }
 
     fun remove(indexId: String) {
-        launchCatching { repo.remove(playlistId, indexId); reload.update { it + 1 } }
+        launchCatching({ android.util.Log.w("MatPlaylists", "remove failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}") }) { repo.remove(playlistId, indexId); reload.update { it + 1 } }
     }
 
     companion object {
