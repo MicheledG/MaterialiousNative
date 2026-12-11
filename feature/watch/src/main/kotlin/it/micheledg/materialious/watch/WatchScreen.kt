@@ -88,7 +88,7 @@ fun WatchRoute(
     actions: VideoActions,
     modifier: Modifier = Modifier,
     onLoaded: (VideoRef) -> Unit = {},
-    /** Jumps the player to a chapter (milliseconds); null leaves the chapter list read-only. */
+    /** Called with a position in milliseconds: a chapter, or a time in the description or a comment is tapped. */
     onSeek: ((Long) -> Unit)? = null,
     viewModel: WatchViewModel = viewModel(key = "watch:$videoId", factory = WatchViewModel.factory(services, videoId)),
 ) {
@@ -142,7 +142,7 @@ fun WatchContent(
                     relatedItems(related, instance, actions)
                 }
             }
-            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, repliesOf, onDismiss = { sheet = false })
+            if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, repliesOf, onSeek, onDismiss = { sheet = false })
             if (description) DescriptionSheet(state.details, chapters, onSeek = onSeek?.let { seek -> { ms -> description = false; seek(ms) } }, onDismiss = { description = false })
         }
     }
@@ -270,7 +270,7 @@ private fun DescriptionSheet(d: VideoDetails, chapters: Chapters, onSeek: ((Long
                 }
             }
             if (d.description.isNotBlank()) item {
-                Text(d.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+                Text(rememberTimestampText(d.description, onSeek), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
             }
         }
     }
@@ -314,7 +314,7 @@ private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, inst
 @Composable
 private fun CommentsSheet(
     comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit,
-    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onDismiss: () -> Unit,
+    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit,
 ) {
     var parent by remember { mutableStateOf<Comment?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -338,14 +338,14 @@ private fun CommentsSheet(
             FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
             FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
         }
-        CommentList(comments, onReplies = { parent = it })
+        CommentList(comments, onReplies = { parent = it }, onSeek = onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } })
     }
 }
 
 @Composable
-fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null) {
+fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null) {
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onReplies) } }
+        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onReplies, onSeek) } }
         val refresh = comments.loadState.refresh
         when {
             refresh is LoadState.Loading && comments.itemCount == 0 -> item { Loading(Modifier.fillMaxWidth().padding(32.dp)) }
@@ -363,7 +363,7 @@ fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?) {
+private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?, onSeek: ((Long) -> Unit)? = null) {
     ListItem(
         modifier = if (onReplies != null && (c.replies?.replyCount ?: 0) > 0) Modifier.clickable { onReplies(c) } else Modifier,
         leadingContent = { Avatar(c.authorThumbnail.takeIf { it.isNotBlank() }, 40.dp) },
@@ -376,7 +376,7 @@ private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?) {
             )
             Text(parts.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
-        headlineContent = { Text(c.content, style = MaterialTheme.typography.bodyMedium) },
+        headlineContent = { Text(rememberTimestampText(c.content, onSeek), style = MaterialTheme.typography.bodyMedium) },
         supportingContent = {
             val parts = listOfNotNull(
                 c.likeCount.takeIf { it > 0 }?.let { compactCount(it) },

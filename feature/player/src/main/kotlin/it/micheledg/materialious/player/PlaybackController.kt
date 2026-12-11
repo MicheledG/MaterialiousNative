@@ -99,6 +99,10 @@ class PlaybackController private constructor(private val app: Application) {
     /** A SponsorBlock segment was skipped or is on offer; the screen shows it with its action. */
     val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
 
+    private val _upNext = MutableStateFlow(false)
+    /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
+    val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
+
     private var skipper: SponsorSkipper? = null
     private var skipJob: Job? = null
     private var endedHandled = false
@@ -123,7 +127,10 @@ class PlaybackController private constructor(private val app: Application) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) onEnded()
+                if (playbackState == Player.STATE_ENDED) onEnded() else {
+                    endedHandled = false
+                    _upNext.value = false
+                }
             }
         })
         watchNetwork()
@@ -176,13 +183,26 @@ class PlaybackController private constructor(private val app: Application) {
         val environment = env ?: return
         if (endedHandled || !environment.prefs.autoplayNext) return
         endedHandled = true
-        environment.onEnded?.invoke()
+        if (environment.onEnded != null) _upNext.value = true
+    }
+
+    /** The countdown ran out: opens what comes next. */
+    fun autoplayNow() {
+        if (!_upNext.value) return
+        _upNext.value = false
+        env?.onEnded?.invoke()
+    }
+
+    /** The viewer cancelled the countdown. */
+    fun cancelAutoplay() {
+        _upNext.value = false
     }
 
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         release()
         endedHandled = false
+        _upNext.value = false
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
         _captions.value = null
@@ -245,7 +265,7 @@ class PlaybackController private constructor(private val app: Application) {
                 playback.session.start()
                 autoQuality = AutoQuality(playback.ladder, environment.autoMaxHeight)
                 player.setMediaSource(
-                    SabrMediaSource.create(playback.session, video.videoId, video.durationMs, playback.video, playback.audio, title = video.title),
+                    SabrMediaSource.create(playback.session, video.videoId, video.durationMs, playback.video, playback.audio, title = video.title, metadata = mediaMetadata(video, environment)),
                     startPositionMs,
                 )
             }
@@ -264,6 +284,7 @@ class PlaybackController private constructor(private val app: Application) {
                 phase = Phase.READY,
                 failure = null,
                 title = video.title,
+                author = video.author,
                 durationMs = video.durationMs,
                 isLive = video.isLive,
                 manifestPlayback = video.playback is Playback.Manifest,
@@ -288,6 +309,7 @@ class PlaybackController private constructor(private val app: Application) {
             val segments = withContext(Dispatchers.IO) { SponsorBlockApi.fetch(sponsorHttp, prefs, video.videoId) }
             if (segments.isEmpty()) return@launch
             log("sponsorblock: ${segments.size} segments")
+            if (_state.value.videoId == video.videoId) _state.update { it.copy(segments = segments) }
             val skipper = SponsorSkipper(segments, prefs.categories).also { this@PlaybackController.skipper = it }
             while (isActive) {
                 if (player.isPlaying) when (val action = skipper.check(player.currentPosition)) {
@@ -312,6 +334,14 @@ class PlaybackController private constructor(private val app: Application) {
     /** Skips the segment on offer. */
     fun skipTo(positionMs: Long) = player.seekTo(positionMs)
 
+    /** What the notification and the lock screen show: the title, the channel and a picture. */
+    private fun mediaMetadata(video: LoadedVideo, environment: PlayerEnvironment): MediaMetadata =
+        MediaMetadata.Builder()
+            .setTitle(video.title)
+            .setArtist(video.author)
+            .setArtworkUri(environment.artwork?.invoke(video.videoId)?.toUri())
+            .build()
+
     private fun manifestSource(environment: PlayerEnvironment, video: LoadedVideo, playback: Playback.Manifest): MediaSource {
         val backend = environment.backend
         val proxied = viaProxy[video.videoId] ?: true
@@ -325,7 +355,7 @@ class PlaybackController private constructor(private val app: Application) {
         }
         val item = MediaItem.Builder()
             .setUri(playback.url)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(video.title).build())
+            .setMediaMetadata(mediaMetadata(video, environment))
             .build()
         return when (playback.kind) {
             ManifestKind.HLS -> HlsMediaSource.Factory(factory).createMediaSource(item)
@@ -364,7 +394,7 @@ class PlaybackController private constructor(private val app: Application) {
         val position = player.currentPosition
         val generation = sabr.session.switchVideo(format, position)
         player.setMediaSource(
-            SabrMediaSource.create(sabr.session, video.videoId, video.durationMs, format, sabr.audio, generation, video.title),
+            SabrMediaSource.create(sabr.session, video.videoId, video.durationMs, format, sabr.audio, generation, video.title, env?.let { mediaMetadata(video, it) } ?: MediaMetadata.Builder().setTitle(video.title).build()),
             position,
         )
         player.prepare()

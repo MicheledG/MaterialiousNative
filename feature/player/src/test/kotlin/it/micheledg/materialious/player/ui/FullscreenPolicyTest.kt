@@ -69,4 +69,36 @@ class FullscreenPolicyTest {
         p.onPortraitConfig()
         assertEquals(OrientationRequest.FREE, p.request)
     }
+
+    @Test
+    fun `a vertical video goes full screen upright and leaves the same way`() {
+        val p = FullscreenPolicy()
+        p.toggle(configLandscape = false, verticalVideo = true)
+        assertEquals(OrientationRequest.VERTICAL_VIDEO, p.request)
+        assertTrue(p.isFullscreen(configLandscape = false))
+        p.toggle(configLandscape = false, verticalVideo = true)
+        assertEquals(OrientationRequest.FREE, p.request)
+        assertFalse(p.isFullscreen(configLandscape = false))
+    }
+
+    @Test
+    fun `turning the phone hands a vertical video to the landscape view`() {
+        val p = FullscreenPolicy()
+        p.enterFullscreen(configLandscape = false, verticalVideo = true)
+        p.onSensor(90)
+        assertEquals(OrientationRequest.FREE, p.request)
+        assertTrue(p.isFullscreen(configLandscape = true))
+    }
+
+    @Test
+    fun `swipe up enters and swipe down leaves, and neither toggles back`() {
+        val p = FullscreenPolicy()
+        p.exitFullscreen(configLandscape = false)
+        assertFalse(p.isFullscreen(configLandscape = false))
+        p.enterFullscreen(configLandscape = false)
+        p.enterFullscreen(configLandscape = false)
+        assertEquals(OrientationRequest.LANDSCAPE, p.request)
+        p.exitFullscreen(configLandscape = true)
+        assertFalse(p.isFullscreen(configLandscape = false))
+    }
 }

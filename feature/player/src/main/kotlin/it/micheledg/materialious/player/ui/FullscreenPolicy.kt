@@ -1,7 +1,7 @@
 package it.micheledg.materialious.player.ui
 
 /** What the activity is asked to do with the screen orientation. */
-enum class OrientationRequest { FREE, LANDSCAPE, PORTRAIT }
+enum class OrientationRequest { FREE, LANDSCAPE, PORTRAIT, VERTICAL_VIDEO }
 
 /**
  * When the video is full screen and which orientation the activity is asked for, free of any view.
@@ -9,6 +9,8 @@ enum class OrientationRequest { FREE, LANDSCAPE, PORTRAIT }
  * - Landscape (the phone is held that way) is full screen.
  * - The full screen button forces landscape until the phone is turned upright again, which leaves
  *   full screen; the button and back leave it at once.
+ * - A vertical video goes full screen where it is, upright, without turning the phone
+ *   ([OrientationRequest.VERTICAL_VIDEO]); turning the phone still gives the landscape view.
  * - Leaving full screen from a phone held in landscape forces portrait until the phone is upright,
  *   otherwise the sensor would put it straight back.
  *
@@ -22,11 +24,21 @@ class FullscreenPolicy {
     private var lastSensor = UNKNOWN
 
     fun isFullscreen(configLandscape: Boolean): Boolean =
-        request == OrientationRequest.LANDSCAPE || (configLandscape && request != OrientationRequest.PORTRAIT)
+        request == OrientationRequest.LANDSCAPE || request == OrientationRequest.VERTICAL_VIDEO || (configLandscape && request != OrientationRequest.PORTRAIT)
 
-    /** The full screen button. */
-    fun toggle(configLandscape: Boolean) {
-        if (isFullscreen(configLandscape)) leave(configLandscape) else enter()
+    /** The full screen button, or a swipe; [verticalVideo] keeps a portrait phone upright. */
+    fun toggle(configLandscape: Boolean, verticalVideo: Boolean = false) {
+        if (isFullscreen(configLandscape)) leave(configLandscape) else enter(verticalVideo && !configLandscape)
+    }
+
+    /** Swipe up or pinch out: enters full screen, and does nothing when already there. */
+    fun enterFullscreen(configLandscape: Boolean, verticalVideo: Boolean = false) {
+        if (!isFullscreen(configLandscape)) enter(verticalVideo && !configLandscape)
+    }
+
+    /** Swipe down or pinch in: leaves full screen, and does nothing when not there. */
+    fun exitFullscreen(configLandscape: Boolean) {
+        if (isFullscreen(configLandscape)) leave(configLandscape)
     }
 
     /** Back: true when it left full screen and so is consumed. */
@@ -36,7 +48,11 @@ class FullscreenPolicy {
         return true
     }
 
-    private fun enter() {
+    private fun enter(vertical: Boolean) {
+        if (vertical) {
+            request = OrientationRequest.VERTICAL_VIDEO
+            return
+        }
         request = OrientationRequest.LANDSCAPE
         sawLandscapeSensor = isLandscape(lastSensor)
     }
@@ -54,6 +70,8 @@ class FullscreenPolicy {
                 else if (isUpright(degrees) && sawLandscapeSensor) request = OrientationRequest.FREE
             }
             OrientationRequest.PORTRAIT -> if (isUpright(degrees)) request = OrientationRequest.FREE
+            // Turning the phone on its side hands over to the landscape view, which the sensor then keeps.
+            OrientationRequest.VERTICAL_VIDEO -> if (isLandscape(degrees)) request = OrientationRequest.FREE
             OrientationRequest.FREE -> Unit
         }
     }

@@ -11,6 +11,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveTo
+import androidx.compose.ui.test.up
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -111,11 +117,11 @@ class PlayerControlsTest {
         rule.onNodeWithContentDescription("Video player").performTouchInput { doubleClick(Offset(width * 0.8f, height * 0.5f)) }
         settle(100)
         assertEquals(110_000, player.positionMs)
-        rule.onNodeWithText("+10 s").assertIsDisplayed()
+        rule.onNodeWithText("10 seconds").assertIsDisplayed()
         rule.onNodeWithContentDescription("Video player").performTouchInput { doubleClick(Offset(width * 0.2f, height * 0.5f)) }
         settle(100)
         assertEquals(100_000, player.positionMs)
-        rule.onNodeWithText("-10 s").assertIsDisplayed()
+        rule.onNodeWithText("10 seconds").assertIsDisplayed()
     }
 
     @Test
@@ -262,5 +268,140 @@ class PlayerControlsTest {
         }
         settle(100)
         rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
+    }
+
+    private fun showFullscreen(player: TestPlayer, actions: PlayerActions, fullscreen: Boolean, state: PlayerUiState = ready(), upNext: Boolean = false) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MaterialTheme {
+                PlayerContent(
+                    player, state, null, actions,
+                    modifier = Modifier.fillMaxWidth().height(if (fullscreen) 400.dp else 225.dp),
+                    fullscreen = fullscreen, controlsInitiallyVisible = false, upNext = upNext,
+                )
+            }
+        }
+        settle(100)
+    }
+
+    @Test
+    fun `a second tap after a double tap jumps again and the total grows`() {
+        val player = TestPlayer(positionMs = 100_000, playing = false)
+        show(player, visible = false)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { doubleClick(Offset(width * 0.8f, height * 0.5f)) }
+        settle(100)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { click(Offset(width * 0.8f, height * 0.5f)) }
+        settle(400)
+        assertEquals(120_000, player.positionMs)
+        rule.onNodeWithText("20 seconds").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a swipe up goes full screen and a swipe down leaves it`() {
+        var entered = 0
+        var left = 0
+        val actions = PlayerActions(onEnterFullscreen = { entered++ }, onExitFullscreen = { left++ })
+        showFullscreen(TestPlayer(), actions, fullscreen = false)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { swipeUp() }
+        settle(100)
+        assertEquals(1, entered)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { swipeDown() }
+        settle(100)
+        assertEquals("swipe down does nothing outside full screen", 0, left)
+    }
+
+    @Test
+    fun `in full screen a swipe down leaves and a swipe up does not`() {
+        var entered = 0
+        var left = 0
+        val actions = PlayerActions(onEnterFullscreen = { entered++ }, onExitFullscreen = { left++ })
+        showFullscreen(TestPlayer(), actions, fullscreen = true)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { swipeUp() }
+        settle(100)
+        assertEquals(0, entered)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { swipeDown() }
+        settle(100)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun `pinching out in full screen fills the frame, says so, and pinching in says original`() {
+        val player = TestPlayer(videoWidth = 1280, videoHeight = 720)
+        showFullscreen(player, PlayerActions(), fullscreen = true)
+        rule.onNodeWithContentDescription("Video player").performTouchInput {
+            pinch(Offset(width * 0.45f, height / 2f), Offset(width * 0.4f, height / 2f), Offset(width * 0.55f, height / 2f), Offset(width * 0.6f, height / 2f))
+        }
+        settle(100)
+        rule.onNodeWithText("Zoomed to fill").assertIsDisplayed()
+        settle(1_500)
+        rule.onNodeWithText("Zoomed to fill").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Video player").performTouchInput {
+            pinch(Offset(width * 0.4f, height / 2f), Offset(width * 0.45f, height / 2f), Offset(width * 0.6f, height / 2f), Offset(width * 0.55f, height / 2f))
+        }
+        settle(100)
+        rule.onNodeWithText("Original").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pinching out in portrait asks for full screen and shows no chip`() {
+        var entered = 0
+        showFullscreen(TestPlayer(videoWidth = 1280, videoHeight = 720), PlayerActions(onEnterFullscreen = { entered++ }), fullscreen = false)
+        rule.onNodeWithContentDescription("Video player").performTouchInput {
+            pinch(Offset(width * 0.45f, height / 2f), Offset(width * 0.4f, height / 2f), Offset(width * 0.55f, height / 2f), Offset(width * 0.6f, height / 2f))
+        }
+        settle(100)
+        assertEquals(1, entered)
+        rule.onNodeWithText("Zoomed to fill").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a video whose shape is the screen's offers no zoom`() {
+        val player = TestPlayer(videoWidth = 1000, videoHeight = 1000)
+        showFullscreen(player, PlayerActions(), fullscreen = true)
+        rule.onNodeWithContentDescription("Video player").performTouchInput {
+            pinch(Offset(width * 0.45f, height / 2f), Offset(width * 0.4f, height / 2f), Offset(width * 0.55f, height / 2f), Offset(width * 0.6f, height / 2f))
+        }
+        settle(100)
+        rule.onNodeWithText("Zoomed to fill").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the end of a video with autoplay counts down to the next one and cancel stops it`() {
+        var next = 0
+        var cancelled = 0
+        val ended = TestPlayer(ended = true, playing = false)
+        showFullscreen(ended, PlayerActions(onUpNext = { next++ }, onUpNextCancel = { cancelled++ }), fullscreen = false, upNext = true)
+        rule.onNodeWithText("Next video in 5").assertIsDisplayed()
+        settle(600)
+        rule.onNodeWithText("Next video in 4").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, cancelled)
+        assertEquals(0, next)
+    }
+
+    @Test
+    fun `the countdown ends by opening the next video`() {
+        var next = 0
+        showFullscreen(TestPlayer(ended = true, playing = false), PlayerActions(onUpNext = { next++ }), fullscreen = false, upNext = true)
+        settle(5_500)
+        assertEquals(1, next)
+    }
+
+    @Test
+    fun `scrubbing shows the time and the chapter under the thumb`() {
+        val player = TestPlayer(positionMs = 5_000, playing = false)
+        show(player)
+        rule.onNodeWithContentDescription("Seek bar").performTouchInput { down(Offset(width * 0.4f, height / 2f)); moveTo(Offset(width * 0.45f, height / 2f)) }
+        settle(100)
+        // Around 4:00 to 4:30 of ten minutes is inside "Layers" (3:00 to 6:40); the video itself is at 0:05.
+        rule.onNodeWithText("Layers").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Seek bar").performTouchInput { up() }
+    }
+
+    @Test
+    fun `a thin progress line stays when the controls are hidden`() {
+        show(TestPlayer(positionMs = 300_000, playing = false), visible = false)
+        rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
     }
 }

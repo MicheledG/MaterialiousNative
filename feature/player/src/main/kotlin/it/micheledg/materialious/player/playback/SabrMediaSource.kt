@@ -23,6 +23,7 @@ object SabrMediaSource {
         audio: SabrFormat,
         generation: Int = session.currentGeneration(),
         title: String? = null,
+        metadata: MediaMetadata = MediaMetadata.Builder().setTitle(title).build(),
     ): MediaSource {
         fun track(type: TrackType, format: SabrFormat): MediaSource {
             val extractors = ExtractorsFactory {
@@ -35,7 +36,7 @@ object SabrMediaSource {
                 .createMediaSource(
                     MediaItem.Builder()
                         .setUri("sabr://$videoId/${type.name.lowercase()}")
-                        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                        .setMediaMetadata(metadata)
                         .build(),
                 )
         }

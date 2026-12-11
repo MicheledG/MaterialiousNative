@@ -46,6 +46,7 @@ fun playerEnvironment(
     onProgress: ((videoId: String, positionMs: Long, durationMs: Long) -> Unit)? = null,
     local: LocalValues = LocalValues(),
     onEnded: (() -> Unit)? = null,
+    artwork: ((String) -> String?)? = null,
 ): PlayerEnvironment {
     val base = FormatPreferences(
         maxHeight = settings.defaultQuality ?: 720,
@@ -56,7 +57,7 @@ fun playerEnvironment(
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
     val env = PlayerEnvironment(
         backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
-        prefs = playerPrefs(settings, local), onEnded = onEnded,
+        prefs = playerPrefs(settings, local), onEnded = onEnded, artwork = artwork,
     )
     return if (files == null) env else debugReplay(env, files)
 }
@@ -82,7 +83,7 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
 }
 
 @Composable
-fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0) {
+fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServices, videoId: String, actions: VideoActions, onBack: () -> Unit, startSeconds: Int = 0, stopOnLeave: () -> Boolean = { true }) {
     val files = LocalContext.current.filesDir
     // The reference the history records progress against: known once the details arrive.
     val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
@@ -92,6 +93,7 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
+            artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
                 scope.coroutines.launch {
@@ -109,8 +111,8 @@ fun WatchHost(scope: ProfileScope, settings: SyncedSettings, services: DataServi
     }
     val start = resume
     if (start == null) { Box(Modifier.fillMaxSize()); return }
-    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known)
+    PlayerScreen(videoId = videoId, environment = environment, modifier = Modifier.fillMaxSize(), startPositionMs = start, onBack = onBack, stopOnLeave = stopOnLeave, onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) }) {
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
 

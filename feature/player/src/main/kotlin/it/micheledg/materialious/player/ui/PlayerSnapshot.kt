@@ -22,6 +22,8 @@ data class PlayerSnapshot(
     val bufferedMs: Long = 0,
     val durationMs: Long = 0,
     val speed: Float = 1f,
+    /** Width over height of the picture as shown, null until the first frame is sized. */
+    val videoAspect: Float? = null,
 )
 
 private fun Player.snapshot() = PlayerSnapshot(
@@ -33,6 +35,7 @@ private fun Player.snapshot() = PlayerSnapshot(
     bufferedMs = bufferedPosition.coerceAtLeast(0),
     durationMs = duration.takeIf { it != C.TIME_UNSET } ?: 0,
     speed = playbackParameters.speed,
+    videoAspect = videoSize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width * it.pixelWidthHeightRatio / it.height },
 )
 
 /** The player's state as Compose state: events update it at once, a ticker keeps the position moving. */

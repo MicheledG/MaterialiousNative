@@ -68,5 +68,7 @@ class PlayerEnvironment(
     val prefs: PlayerPrefs = PlayerPrefs(),
     /** The video played to its end and [PlayerPrefs.autoplayNext] is on; the app opens what comes next. */
     val onEnded: (() -> Unit)? = null,
+    /** The address of a picture for the media notification and lock screen; null leaves it without. */
+    val artwork: ((videoId: String) -> String?)? = null,
     val log: (String) -> Unit = {},
 )
