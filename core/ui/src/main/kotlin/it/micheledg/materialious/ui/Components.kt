@@ -62,13 +62,28 @@ class VideoActions(
 
 data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
 
-/** Opens the system share sheet with the video's watch address. */
-fun shareVideo(context: Context, ref: VideoRef) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, ref.title)
-        .putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=${ref.videoId}")
+/** The YouTube addresses the app shares: plain links that open anywhere, never the server's own. */
+object ShareLinks {
+    /** [atSeconds] adds the position (`&t=`); the plain Share leaves it out. */
+    fun video(videoId: String, atSeconds: Int? = null): String =
+        "https://www.youtube.com/watch?v=$videoId" + (atSeconds?.takeIf { it > 0 }?.let { "&t=$it" } ?: "")
+    fun channel(channelId: String): String = "https://www.youtube.com/channel/$channelId"
+    fun playlist(playlistId: String): String = "https://www.youtube.com/playlist?list=$playlistId"
+}
+
+private fun shareText(context: Context, text: String, subject: String?) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    subject?.let { send.putExtra(Intent.EXTRA_SUBJECT, it) }
     context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/** Opens the system share sheet with the video's YouTube address. */
+fun shareVideo(context: Context, ref: VideoRef, atSeconds: Int? = null) =
+    shareText(context, ShareLinks.video(ref.videoId, atSeconds), ref.title)
+
+fun shareChannel(context: Context, channelId: String, name: String?) = shareText(context, ShareLinks.channel(channelId), name)
+
+fun sharePlaylist(context: Context, playlistId: String, title: String?) = shareText(context, ShareLinks.playlist(playlistId), title)
 
 @Composable
 fun Thumbnail(url: String?, modifier: Modifier = Modifier) {

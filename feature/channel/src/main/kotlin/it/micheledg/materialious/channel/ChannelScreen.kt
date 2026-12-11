@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -140,10 +141,15 @@ private fun ChannelTop(header: ChannelHeader.Loaded, tab: ChannelTab, instance: 
                 if (d.subCount > 0) Text(stringResource(UiR.string.subscribers_count, compactCount(d.subCount)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        header.subscribed?.let { subscribed ->
-            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            header.subscribed?.let { subscribed ->
                 if (subscribed) FilledTonalButton(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribed)) }
                 else Button(onClick = onToggleSubscribe, enabled = !header.busy) { Text(stringResource(R.string.subscribe)) }
+            }
+            androidx.compose.material3.TextButton(onClick = { it.micheledg.materialious.ui.shareChannel(context, d.authorId, d.author) }) {
+                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text(stringResource(UiR.string.share), maxLines = 1)
             }
         }
         val tabs = tabsOf(d)
