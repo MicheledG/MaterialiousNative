@@ -10,7 +10,8 @@
         android:enableOnBackInvokedCallback="true"
         android:name=".app.MaterialiousApplication"
         android:allowBackup="false"
-        android:icon="@android:drawable/ic_media_play"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:theme="@style/Theme.Materialious">
         <activity
