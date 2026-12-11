@@ -24,6 +24,7 @@ fun debugReplay(env: PlayerEnvironment, files: File) = PlayerEnvironment(
     fallback = env.fallback,
     onProgress = env.onProgress,
     prefs = env.prefs,
+    plainFirst = env.plainFirst,
     onEnded = env.onEnded,
     replay = { id ->
         val f = File(files, "player-$id.json")

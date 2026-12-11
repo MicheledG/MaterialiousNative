@@ -162,6 +162,29 @@ class BackendClient(
         return NsigResult(solved, o["signatureTimestamp"]?.jsonPrimitive?.contentOrNull?.toIntOrNull())
     }
 
+    /**
+     * `POST /api/plainPlayer`: the backend asks YouTube through the plain-URL clients and answers with
+     * stream addresses, or says the video should play over SABR. Throws when the route is missing
+     * (an older backend) or the call fails; the caller then plays over SABR.
+     */
+    fun plainPlayer(videoId: String): PlainAnswer {
+        val body = buildJsonObject { put("videoId", videoId) }.toString()
+        val client = http.newBuilder().readTimeout(40, TimeUnit.SECONDS).build()
+        val request = builder("/api/plainPlayer").post(body.toRequestBody("application/json".toMediaType())).build()
+        val text = client.newCall(request).execute().use { r ->
+            val t = r.body.string()
+            if (!r.isSuccessful) throw BackendException("POST /api/plainPlayer answered ${r.code}", r.code)
+            t
+        }
+        return PlainAnswer.parse(text)
+    }
+
+    /** `POST /api/plainPlayer/report`: a plain stream was cut off part way (`cutoff`), or the bot wall showed on our own request (`wall`). */
+    fun reportPlain(videoId: String, kind: String) {
+        val body = buildJsonObject { put("videoId", videoId); put("kind", kind) }.toString()
+        runCatching { send(builder("/api/plainPlayer/report").post(body.toRequestBody("application/json".toMediaType())).build()) }
+    }
+
     /** The address a request to [target] has through `/api/proxy`: the target percent-encoded as one path segment. */
     fun proxyUrl(target: String): String =
         "$baseUrl/api/proxy/" + java.net.URLEncoder.encode(target, "UTF-8").replace("+", "%20")

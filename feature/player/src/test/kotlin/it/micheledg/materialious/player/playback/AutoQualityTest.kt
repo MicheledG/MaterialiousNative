@@ -43,6 +43,14 @@ class AutoQualityTest {
     }
 
     @Test
+    fun `a full buffer is never thrown away for a slow estimate`() {
+        val q = AutoQuality(ladder)
+        // 31 s buffered, estimate under the format's bitrate: a switch would stall for longer than any dip.
+        assertNull(q.decide(720, 1_500_000, 31_000, 0))
+        assertEquals(480, q.decide(720, 1_500_000, 7_000, 0))
+    }
+
+    @Test
     fun `respects the cap and an unknown estimate`() {
         val capped = AutoQuality(ladder, maxHeight = 720)
         assertNull(capped.decide(720, 50_000_000, 30_000, 0))

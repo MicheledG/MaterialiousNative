@@ -41,7 +41,7 @@ class SabrSession(
     reloader: PlayerReloader? = null,
     /** Where playback begins: the first request asks from here, and a reader's first open at 0 is read as this position. */
     private val startPositionMs: Long = 0,
-    private val readaheadMs: Long = 30_000,
+    private val readaheadMs: Long = 60_000,
     private val maxQueuedBytes: Long = 64L * 1024 * 1024,
     private val clock: SabrClock = SabrClock.System,
     listener: SabrListener = object : SabrListener {},

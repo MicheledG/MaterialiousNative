@@ -1,5 +1,6 @@
 package it.micheledg.materialious.player.playback
 
+import it.micheledg.materialious.network.PlainAnswer
 import it.micheledg.materialious.player.captions.CaptionRules
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 
@@ -36,6 +37,12 @@ sealed interface Playback {
     /** Native SABR: two tracks fed from [session]; [ladder] has one format per height, best first. */
     class Sabr(val session: SabrSession, val video: SabrFormat, val audio: SabrFormat, val ladder: List<SabrFormat>) : Playback
 
+    /**
+     * Plain stream addresses from the backend's `/api/plainPlayer`, played by Media3's DASH source on a
+     * generated manifest; no playback token and no streaming session. Any trouble falls back to [Sabr].
+     */
+    class Plain(val streams: PlainStreams) : Playback
+
     /** Plain Media3 on a manifest, for videos whose player response has no SABR formats (post-live, premieres). */
     class Manifest(val url: String, val kind: ManifestKind) : Playback
 }
@@ -59,6 +66,9 @@ class LoadedVideo(
     /** The channel's name, for the media notification. */
     val author: String? = null,
 )
+
+/** What the web player response says about a video, besides how to stream it. */
+class PlayerMetadata(val title: String?, val author: String?, val description: String?, val durationMs: Long?)
 
 /** A `/player` answer saved by an earlier load, for debug runs that must not spend a video load. */
 class ReplayedPlayer(
@@ -90,7 +100,12 @@ class VideoLoader(
         preferences: FormatPreferences = FormatPreferences(maxHeight = 720, videoCodecPrefixes = listOf("avc1", "vp09"), audioCodecPrefixes = listOf("mp4a", "opus")),
         /** True on a retry: the playback token is minted again instead of reused. */
         freshToken: Boolean = false,
+        /** False after plain streams failed for this video: it plays over SABR. */
+        allowPlain: Boolean = true,
+        /** Tallest height the plain streams may offer. */
+        plainMaxHeight: Int = 1080,
     ): LoadedVideo {
+        if (replay == null && allowPlain) loadPlain(videoId, plainMaxHeight)?.let { return it }
         val yt = Innertube(fetcher)
         val web: WebSession?
         val playerId: String
@@ -195,6 +210,63 @@ class VideoLoader(
         return LoadedVideo(
             videoId, response.title, durationMs, response.isLive, response.shortDescription, captionTracks, spoken,
             Playback.Sabr(session, video, audio, ladder), throughput, Scrub.response(response), toReplay, response.author,
+        )
+    }
+
+    /**
+     * Asks the backend for plain stream addresses. Null whenever SABR should play instead: the backend
+     * says so, is too old to know the route, answers in a way this phone cannot play, or fails.
+     */
+    private fun loadPlain(videoId: String, maxHeight: Int): LoadedVideo? {
+        val started = System.currentTimeMillis()
+        val answer = try {
+            backend.plainPlayer(videoId)
+        } catch (e: Exception) {
+            log("plain player unavailable (${e.message}); SABR")
+            return null
+        }
+        if (answer !is PlainAnswer.Plain) {
+            log("plain player advises SABR: ${(answer as PlainAnswer.Sabr).reason}")
+            return null
+        }
+        val streams = PlainStreams.build(answer, backend::proxyUrl, maxHeight)
+        if (streams == null) {
+            log("plain streams have no H.264/AAC pair; SABR")
+            return null
+        }
+        val tracks = answer.captionTracks.mapNotNull(::captionTrack)
+        val spoken = CaptionRules.spokenLanguage(tracks, streams.audioLanguage)
+        log("plain streams from ${answer.client} in ${System.currentTimeMillis() - started} ms: ${streams.heights} spoken=$spoken tracks=${tracks.size}")
+        return LoadedVideo(
+            videoId, null, streams.durationMs, false, null, tracks, spoken, Playback.Plain(streams),
+            ThroughputEstimator(), "", null, null,
+        )
+    }
+
+    /**
+     * Title, channel and description from the web player response, for a plain playback that started
+     * without them. Slower than the plain lookup (a session, a script timestamp, `/player`), so the
+     * caller runs it beside playback.
+     */
+    fun loadMetadata(videoId: String): PlayerMetadata {
+        val yt = Innertube(fetcher)
+        val web = yt.createSession()
+        val playerId = yt.playerId()
+        val timestamp = nsig.solve(playerId, emptyList()).signatureTimestamp ?: error("The backend gave no signature timestamp")
+        val response = PlayerResponse.parse(yt.playerResponseText(web, videoId, timestamp))
+        return PlayerMetadata(response.title, response.author, response.shortDescription, response.lengthSeconds?.times(1000))
+    }
+
+    private fun captionTrack(o: kotlinx.serialization.json.JsonObject): CaptionTrackInfo? {
+        fun str(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+        val url = str("baseUrl") ?: return null
+        val name = str("name") ?: str("languageCode") ?: ""
+        return CaptionTrackInfo(
+            baseUrl = url,
+            languageCode = str("languageCode") ?: return null,
+            name = name,
+            isAuto = str("kind") == "asr" || Regex("[?&]kind=asr\\b").containsMatchIn(url) || name.contains("auto-generated", true),
+            isTranslatable = true,
         )
     }
 

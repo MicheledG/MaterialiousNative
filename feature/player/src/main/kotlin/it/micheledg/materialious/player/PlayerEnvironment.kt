@@ -70,5 +70,7 @@ class PlayerEnvironment(
     val onEnded: (() -> Unit)? = null,
     /** The address of a picture for the media notification and lock screen; null leaves it without. */
     val artwork: ((videoId: String) -> String?)? = null,
+    /** Ask the backend for plain stream addresses before opening a SABR session. */
+    val plainFirst: Boolean = true,
     val log: (String) -> Unit = {},
 )

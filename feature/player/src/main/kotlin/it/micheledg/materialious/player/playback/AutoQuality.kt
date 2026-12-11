@@ -16,8 +16,8 @@ class ThroughputEstimator(private val alpha: Double = 0.3) {
 }
 
 /**
- * Picks the video height while the viewer has chosen "Auto". Steps down at once when the network
- * cannot carry the current format or the buffer runs low, steps up one rung at a time after the
+ * Picks the video height while the viewer has chosen "Auto". Steps down when the buffer runs low and
+ * the network cannot carry the current format, steps up one rung at a time after the
  * buffer has been healthy for a while, so a switch (which refills the buffer) is rare.
  */
 class AutoQuality(
@@ -49,7 +49,9 @@ class AutoQuality(
         val fits = rungs.indexOfLast { it.bitrate <= usable }.coerceAtLeast(0)
         val since = nowMs - lastSwitchMs
         val target = when {
-            fits < current && (bufferedAheadMs < lowBufferMs || rungs[current].bitrate > bitsPerSecond) && since >= minGapDownMs -> fits
+            // Only a low buffer steps down: a switch throws the buffer away and the refill is a stall, and the speed of
+            // SABR answers is paced by the server, so on its own it reads lower than the network can carry.
+            fits < current && bufferedAheadMs < lowBufferMs && since >= minGapDownMs -> fits
             fits > current && bufferedAheadMs >= upBufferMs && since >= minGapUpMs -> current + 1
             else -> return null
         }

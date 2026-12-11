@@ -39,6 +39,7 @@ import it.micheledg.materialious.player.playback.LoadedVideo
 import it.micheledg.materialious.player.playback.ManifestKind
 import it.micheledg.materialious.player.playback.Playback
 import it.micheledg.materialious.player.playback.PlayerFailure
+import it.micheledg.materialious.player.playback.PlaybackMetrics
 import it.micheledg.materialious.player.playback.SabrMediaSource
 import it.micheledg.materialious.player.playback.SkipAction
 import it.micheledg.materialious.player.playback.SponsorBlockApi
@@ -63,6 +64,11 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "MatPlayer"
 
+private const val LOAD_MIN_BUFFER_MS = 60_000
+private const val LOAD_MAX_BUFFER_MS = 120_000
+private const val LOAD_BUFFER_FOR_PLAYBACK_MS = 1_500
+private const val LOAD_BUFFER_AFTER_REBUFFER_MS = 4_000
+
 /** A SponsorBlock segment the viewer is told about: [SKIPPED] with Undo, or [OFFER] to skip to [skipToMs]. */
 data class SkipNotice(val category: String, val kind: Kind, val skipToMs: Long = 0) {
     enum class Kind { SKIPPED, OFFER }
@@ -78,6 +84,7 @@ class PlaybackController private constructor(private val app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val player: ExoPlayer = ExoPlayer.Builder(app)
+        .setLoadControl(if (debugFlag(app, "debug-baseline")) androidx.media3.exoplayer.DefaultLoadControl() else loadControl())
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
             /* handleAudioFocus = */ true,
@@ -103,6 +110,13 @@ class PlaybackController private constructor(private val app: Application) {
     /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
     val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
 
+    private val metrics = PlaybackMetrics()
+    private var plainHeights: List<Int> = emptyList()
+    /** Videos whose plain streams were refused: they play over SABR for the rest of this process. */
+    private val plainBlocked = HashSet<String>()
+    private var plainStartRetries = 0
+    private var metadataJob: Job? = null
+
     private var skipper: SponsorSkipper? = null
     private var skipJob: Job? = null
     private var endedHandled = false
@@ -126,7 +140,21 @@ class PlaybackController private constructor(private val app: Application) {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
+            override fun onRenderedFirstFrame() {
+                metrics.firstFrame()
+                log(metrics.summary())
+            }
+            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
+            }
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (loaded?.playback is Playback.Plain && videoSize.height > 0) _state.update { it.copy(playingHeight = videoSize.height) }
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
+                val wasStalls = metrics.stalls
+                metrics.onBuffering(playbackState == Player.STATE_BUFFERING, player.playWhenReady)
+                if (metrics.stalls != wasStalls) log("stall ${metrics.stalls} at ${player.currentPosition} ms, buffered ahead ${(player.bufferedPosition - player.currentPosition).coerceAtLeast(0)} ms")
+                if (playbackState == Player.STATE_READY && metrics.stalls > 0) log(metrics.summary())
                 if (playbackState == Player.STATE_ENDED) onEnded() else {
                     endedHandled = false
                     _upNext.value = false
@@ -156,6 +184,13 @@ class PlaybackController private constructor(private val app: Application) {
             .onFailure { log("could not watch the network: ${it.message}") }
     }
 
+    private fun loadControl() = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        // Buffer a minute ahead and up to two: a stutter is a buffer that ran dry, and memory is cheap by comparison.
+        .setBufferDurationsMs(LOAD_MIN_BUFFER_MS, LOAD_MAX_BUFFER_MS, LOAD_BUFFER_FOR_PLAYBACK_MS, LOAD_BUFFER_AFTER_REBUFFER_MS)
+        .setPrioritizeTimeOverSizeThresholds(true)
+        .setBackBuffer(30_000, true)
+        .build()
+
     private fun log(message: String) {
         android.util.Log.i(TAG, message)
         env?.log?.invoke(message)
@@ -169,6 +204,7 @@ class PlaybackController private constructor(private val app: Application) {
         env = environment
         val current = _state.value
         if (!force && current.videoId == videoId && current.phase != Phase.FAILED && current.phase != Phase.IDLE) return
+        plainStartRetries = 0
         start(videoId, startPositionMs)
     }
 
@@ -201,6 +237,7 @@ class PlaybackController private constructor(private val app: Application) {
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         release()
+        metrics.requested()
         endedHandled = false
         _upNext.value = false
         resumeAfterLoadMs = startPositionMs
@@ -221,7 +258,10 @@ class PlaybackController private constructor(private val app: Application) {
                     ) { attempt ->
                         withContext(Dispatchers.IO) {
                             VideoLoader(environment.backend, log = ::log)
-                                .load(videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences, freshToken = attempt > 1)
+                                .load(
+                                    videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences, freshToken = attempt > 1,
+                                    allowPlain = environment.plainFirst && !debugFlag(app, "debug-baseline") && !debugFlag(app, "debug-no-plain") && videoId !in plainBlocked, plainMaxHeight = environment.autoMaxHeight,
+                                )
                                 .also { v ->
                                     v.replay?.let { environment.saveReplay?.invoke(videoId, it) }
                                     environment.recordFixture?.invoke("player-$videoId.scrubbed.json", v.scrubbedResponse)
@@ -269,6 +309,13 @@ class PlaybackController private constructor(private val app: Application) {
                     startPositionMs,
                 )
             }
+            is Playback.Plain -> {
+                autoQuality = null
+                plainHeights = playback.streams.heights
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setMaxVideoSize(Int.MAX_VALUE, environment.autoMaxHeight).setMinVideoSize(0, 0).build()
+                player.setMediaSource(plainSource(environment, video, playback), startPositionMs)
+            }
             is Playback.Manifest -> {
                 autoQuality = null
                 player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
@@ -288,7 +335,7 @@ class PlaybackController private constructor(private val app: Application) {
                 durationMs = video.durationMs,
                 isLive = video.isLive,
                 manifestPlayback = video.playback is Playback.Manifest,
-                heights = sabr?.ladder?.map { f -> f.height }.orEmpty(),
+                heights = sabr?.ladder?.map { f -> f.height } ?: (video.playback as? Playback.Plain)?.streams?.heights.orEmpty(),
                 playingHeight = sabr?.video?.height,
                 selectedHeight = null,
                 chapters = chapters,
@@ -297,6 +344,48 @@ class PlaybackController private constructor(private val app: Application) {
         }
         if (choice is CaptionChoice.Track) enableCaptions(choice.track)
         startPolling(video)
+        if (video.playback is Playback.Plain) describeInBackground(video, environment)
+    }
+
+    /**
+     * Plain streams start without the title, channel and description (the backend's answer has only
+     * streams), so they are read from the web player response beside playback.
+     */
+    private fun describeInBackground(video: LoadedVideo, environment: PlayerEnvironment) {
+        metadataJob?.cancel()
+        metadataJob = scope.launch {
+            val meta = withContext(Dispatchers.IO) {
+                runCatching { VideoLoader(environment.backend, log = ::log).loadMetadata(video.videoId) }
+                    .onFailure { log("metadata failed: ${it.javaClass.simpleName}: ${it.message}") }
+                    .getOrNull()
+            } ?: return@launch
+            if (_state.value.videoId != video.videoId) return@launch
+            val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(meta.description, video.durationMs)
+            _state.update { it.copy(title = meta.title ?: it.title, author = meta.author ?: it.author, chapters = chapters) }
+            // The notification and lock screen name the video; the same item with its metadata filled in.
+            val current = player.currentMediaItem ?: return@launch
+            player.replaceMediaItem(0, current.buildUpon().setMediaMetadata(
+                MediaMetadata.Builder().setTitle(meta.title).setArtist(meta.author)
+                    .setArtworkUri(environment.artwork?.invoke(video.videoId)?.toUri()).build(),
+            ).build())
+        }
+    }
+
+    private fun plainSource(environment: PlayerEnvironment, video: LoadedVideo, playback: Playback.Plain): MediaSource {
+        val backend = environment.backend
+        // The addresses are on the backend: its own connection pool keeps the connections alive between segments.
+        val http = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(backend.http).also { f ->
+            backend.sessionToken?.let { f.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
+        }
+        val base = "https://plain.invalid/${video.videoId}.mpd"
+        val manifest = androidx.media3.exoplayer.dash.manifest.DashManifestParser()
+            .parse(Uri.parse(base), java.io.ByteArrayInputStream(playback.streams.mpd.toByteArray()))
+        val item = MediaItem.Builder()
+            .setUri(base)
+            .setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD)
+            .setMediaMetadata(mediaMetadata(video, environment))
+            .build()
+        return DashMediaSource.Factory(http).createMediaSource(manifest, item)
     }
 
     /** Fetches the segments of the video and skips (or offers) them as the playhead reaches them. */
@@ -404,6 +493,15 @@ class PlaybackController private constructor(private val app: Application) {
     /** The viewer's choice: a height, or null for Auto. */
     fun selectQuality(height: Int?) {
         val video = loaded ?: return
+        if (video.playback is Playback.Plain) {
+            _state.update { it.copy(selectedHeight = height) }
+            val max = env?.autoMaxHeight ?: 1080
+            log("quality ${_state.value.playingHeight}p -> ${height ?: "auto"}")
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
+                if (height == null) { setMaxVideoSize(Int.MAX_VALUE, max); setMinVideoSize(0, 0) } else { setMaxVideoSize(Int.MAX_VALUE, height); setMinVideoSize(0, height) }
+            }.build()
+            return
+        }
         val sabr = video.playback as? Playback.Sabr ?: return
         _state.update { it.copy(selectedHeight = height) }
         if (height != null && height != _state.value.playingHeight) {
@@ -454,13 +552,25 @@ class PlaybackController private constructor(private val app: Application) {
         }
         environment.recordFixture?.invoke("captions-$videoId-${track.languageCode}${if (track.isAuto) "-asr" else ""}.json3", text)
         log("captions ${track.languageCode}${if (track.isAuto) " (auto)" else ""}: ${text.length} chars")
-        return CaptionTimeline(CaptionParser.parse(text))
+        return CaptionTimeline(CaptionParser.parse(text), rollCues = track.isAuto)
     }
 
     private fun onPlayerError(error: PlaybackException) {
         val video = loaded
         log("player error ${error.errorCodeName}: ${error.cause?.message ?: error.message}")
         val position = player.currentPosition
+        if (video != null && video.playback is Playback.Plain && isRefused(error)) {
+            // A plain address the server refused: before playback began, once more with a fresh answer;
+            // later (or again) the address is cut off for good, so tell the backend and play over SABR.
+            val early = position < 5_000 && plainStartRetries < 1
+            if (early) plainStartRetries++ else {
+                plainBlocked += video.videoId
+                scope.launch(Dispatchers.IO) { env?.backend?.reportPlain(video.videoId, "cutoff") }
+            }
+            log("plain stream refused at $position ms; ${if (early) "asking again" else "SABR from now on"}")
+            start(video.videoId, position)
+            return
+        }
         if (video != null) {
             val sessionAlive = (video.playback as? Playback.Sabr)?.session?.hasFailed != true
             when (val action = recovery.onError(RecoveryPolicy.isNetworkError(error.errorCode) && sessionAlive, System.currentTimeMillis())) {
@@ -488,6 +598,16 @@ class PlaybackController private constructor(private val app: Application) {
         _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
     }
 
+    /** An HTTP 403 or 410 from the stream address: the signed address is no longer accepted. */
+    private fun isRefused(error: PlaybackException): Boolean {
+        var cause: Throwable? = error.cause
+        while (cause != null) {
+            if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException && cause.responseCode in setOf(403, 410)) return true
+            cause = cause.cause
+        }
+        return false
+    }
+
     private fun reportProgress(force: Boolean) {
         val video = loaded ?: return
         val now = System.currentTimeMillis()
@@ -503,6 +623,8 @@ class PlaybackController private constructor(private val app: Application) {
 
     private fun release() {
         loading?.cancel()
+        metadataJob?.cancel()
+        if (loaded != null) log(metrics.summary())
         skipJob?.cancel()
         skipper = null
         poll?.cancel()
@@ -523,6 +645,13 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     companion object {
+        /**
+         * A debuggable build with `files/<name>` present changes how it plays, to measure against: `debug-baseline` plays
+         * as the app did before the buffer and plain-stream work, `debug-no-plain` only skips the plain streams.
+         */
+        private fun debugFlag(app: Application, name: String): Boolean =
+            (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && java.io.File(app.filesDir, name).exists()
+
         @SuppressLint("StaticFieldLeak")
         @Volatile
         private var instance: PlaybackController? = null
