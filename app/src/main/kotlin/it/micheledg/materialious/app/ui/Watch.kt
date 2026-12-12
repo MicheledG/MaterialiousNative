@@ -133,6 +133,8 @@ fun WatchHost(
         started = target.videoId to ms
     }
     val (videoId, start) = started ?: run { Box(Modifier.fillMaxSize()); return }
+    // The title and channel the details give, for the bar when the player has none.
+    var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
     // The reference the history records progress against: known once the details arrive.
     val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
     val environment = remember(scope, services, videoId, settings, local, recorder) {
@@ -157,9 +159,10 @@ fun WatchHost(
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
         queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }),
+        fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; recorder.known(ref) }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
 

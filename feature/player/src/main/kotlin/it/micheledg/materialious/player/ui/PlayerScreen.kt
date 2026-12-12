@@ -42,6 +42,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import it.micheledg.materialious.player.PlaybackController
+import it.micheledg.materialious.player.PlayerUiState
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.R
 import it.micheledg.materialious.player.SkipNotice
@@ -88,6 +89,9 @@ fun PlayerScreen(
     queue: PlayerQueue? = null,
     /** Called when the autoplay switch on the player is flipped, to write the setting back; null hides the switch. */
     onAutoplayChanged: ((Boolean) -> Unit)? = null,
+    /** What the bar names the video when the player has no title of its own (plain streams carry none until the web response arrives). */
+    fallbackTitle: String? = null,
+    fallbackAuthor: String? = null,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -143,8 +147,21 @@ fun PlayerScreen(
     ImmersiveWhile(fullscreen || inPip, activity)
 
     // The video ratio and auto-enter keep picture in picture seamless while something plays; a minimised player is not a candidate.
-    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture, expanded) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = snapshot.isPlaying && prefs.pictureInPicture && expanded)) } }
+    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture))) } }
+    }
+    // Android 11 and earlier have no auto-enter: leaving with a video playing asks for the window then.
+    val leaveWithPip by rememberUpdatedState(pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture))
+    val leaveAspect by rememberUpdatedState(snapshot.videoAspect)
+    DisposableEffect(activity) {
+        val component = activity as? ComponentActivity
+        val listener = Runnable {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S && leaveWithPip) {
+                runCatching { activity?.enterPictureInPictureMode(pipParams(leaveAspect, autoEnter = false)) }
+            }
+        }
+        component?.addOnUserLeaveHintListener(listener)
+        onDispose { component?.removeOnUserLeaveHintListener(listener) }
     }
     KeepScreenOn(snapshot.isPlaying && expanded)
 
@@ -197,7 +214,10 @@ fun PlayerScreen(
         full = fullscreen || inPip,
         onClose = onClose,
         modifier = modifier,
-        miniBar = { MiniPlayerBar(controller.player, state, onClose) },
+        miniBar = {
+            // The title the page already knows stands in until the player has one: the bar is never left with no words.
+            MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose)
+        },
         below = below,
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -301,6 +321,16 @@ internal fun pipRatio(videoAspect: Float?): Rational {
     val a = (videoAspect ?: (16f / 9)).coerceIn(1f / 2.39f, 2.39f)
     return Rational((a * 1000).toInt(), 1000)
 }
+
+/** The state the bar names: the player's own title and channel, or the page's where the player has none. */
+internal fun named(state: PlayerUiState, title: String?, author: String?): PlayerUiState =
+    state.copy(
+        title = state.title?.takeIf { it.isNotBlank() } ?: title,
+        author = state.author?.takeIf { it.isNotBlank() } ?: author,
+    )
+
+/** Leaving the app with a video playing (the page or the bar) takes it into a picture-in-picture window, when the setting allows. */
+internal fun pipOnLeave(playing: Boolean, setting: Boolean): Boolean = playing && setting
 
 private fun pipParams(videoAspect: Float?, autoEnter: Boolean): PictureInPictureParams =
     PictureInPictureParams.Builder()
