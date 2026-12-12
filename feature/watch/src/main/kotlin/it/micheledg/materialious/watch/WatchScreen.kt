@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -133,14 +141,34 @@ fun WatchContent(
             val chapters = remember(state.details.description, state.details.lengthSeconds) {
                 Chapters.fromDescription(state.details.description, state.details.lengthSeconds * 1000L)
             }
-            Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    item { Title(state.details, onClick = { description = true }) }
-                    item { ChannelRow(state, instance, onOpen = { actions.onOpenChannel(state.details.authorId) }, onSubscribe = onSubscribe) }
-                    item { ActionRow(state.details, instance, actions) }
-                    if (!chapters.isEmpty) item { ChaptersTeaser(chapters, onClick = { description = true }) }
-                    item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
-                    relatedItems(related, instance, actions)
+            val pane = it.micheledg.materialious.player.ui.LocalWatchPane.current
+            val details: LazyListScope.() -> Unit = {
+                item { Title(state.details, onClick = { description = true }) }
+                item { ChannelRow(state, instance, onOpen = { actions.onOpenChannel(state.details.authorId) }, onSubscribe = onSubscribe) }
+                item { ActionRow(state.details, instance, actions) }
+                if (!chapters.isEmpty) item { ChaptersTeaser(chapters, onClick = { description = true }) }
+                item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
+            }
+            if (pane == null) {
+                Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                        details()
+                        relatedItems(related, instance, actions)
+                    }
+                }
+            } else {
+                // A wide window, as on a tablet: the video and its details on the left, the related videos in a column of their own
+                // that runs the whole height at the right (the player draws the video over the corner the left column leaves free).
+                val bars = WindowInsets.statusBars.asPaddingValues()
+                val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                Row(modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        Spacer(Modifier.height(pane.videoHeight))
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { details() }
+                    }
+                    LazyColumn(Modifier.width(pane.side).fillMaxHeight(), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = 16.dp + bottom)) {
+                        relatedItems(related, instance, actions)
+                    }
                 }
             }
             if (sheet) CommentsSheet(comments, commentSort, commentCount, onCommentSort, repliesOf, onSeek, onDismiss = { sheet = false })

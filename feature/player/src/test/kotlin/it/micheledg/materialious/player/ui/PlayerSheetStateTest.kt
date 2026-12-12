@@ -136,4 +136,20 @@ class PlayerSheetStateTest {
         assertEquals(240f, g.sheet.left, 0f)
         assertEquals(240f, g.black.left, 0f)
     }
+
+    @Test
+    fun `on a wide window the bar is a card at the right of the area, not a strip across it`() {
+        val g = sheetGeometry(0f, window, SheetDock(240f, 1_200f, 2_400f), 201f, miniVideo, 72f, 675f, false, barMaxWidth = 500f)
+        assertEquals(Rect(700f, 2_199f, 1_200f, 2_400f), g.sheet)
+        assertEquals(700f, g.black.left, 0f)
+        // Expanded it is still the whole window.
+        assertEquals(Rect(0f, 0f, 1_200f, 2_400f), sheetGeometry(1f, window, SheetDock(240f, 1_200f, 2_400f), 201f, miniVideo, 72f, 675f, false, barMaxWidth = 500f).sheet)
+    }
+
+    @Test
+    fun `with the details beside it the video is the left pane only`() {
+        val g = sheetGeometry(1f, window, dock, 201f, miniVideo, 72f, 450f, false, videoWidth = 800f)
+        assertEquals(Rect(0f, 0f, 1_200f, 2_400f), g.sheet)
+        assertEquals(Rect(0f, 0f, 800f, 522f), g.black)
+    }
 }

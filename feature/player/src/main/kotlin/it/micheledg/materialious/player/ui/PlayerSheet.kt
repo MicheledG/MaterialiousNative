@@ -141,6 +141,10 @@ internal fun sheetGeometry(
     statusTop: Float,
     expandedVideoHeight: Float,
     full: Boolean,
+    /** The widest the minimised bar gets: on a wide window it is a card at the right of the area, not a strip across it. */
+    barMaxWidth: Float = Float.MAX_VALUE,
+    /** How wide the video is when expanded: the whole window, or the left pane when the details sit beside it. */
+    videoWidth: Float = window.width,
 ): SheetGeometry {
     if (full) {
         val all = Rect(0f, 0f, window.width, window.height)
@@ -149,12 +153,13 @@ internal fun sheetGeometry(
     val p = progress.coerceIn(0f, 1f)
     fun lerp(a: Float, b: Float) = a + (b - a) * p
     val miniTop = dock.bottom - miniHeight
-    val left = dock.left * (1f - p)
+    val barLeft = maxOf(dock.left, dock.right - barMaxWidth)
+    val left = barLeft * (1f - p)
     val top = miniTop * (1f - p)
     val sheet = Rect(left, top, lerp(dock.right, window.width), lerp(dock.bottom, window.height))
     val videoTop = top + statusTop * p
     val videoBottom = videoTop + lerp(miniVideo.height, expandedVideoHeight)
-    val black = Rect(left, top, left + lerp(miniVideo.width, window.width), videoBottom)
+    val black = Rect(left, top, left + lerp(miniVideo.width, videoWidth), videoBottom)
     return SheetGeometry(sheet, black, videoTop)
 }
 
@@ -176,6 +181,8 @@ fun PlayerSheet(
     full: Boolean,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** True on a window wide enough for the details to sit beside the video instead of under it. */
+    sidePane: Boolean = false,
     miniBar: @Composable () -> Unit,
     below: @Composable ColumnScope.() -> Unit,
     video: @Composable () -> Unit,
@@ -184,6 +191,14 @@ fun PlayerSheet(
     val miniHeight = with(density) { MINI_HEIGHT.toPx() }
     val miniVideo = with(density) { Size(MINI_VIDEO_WIDTH.toPx(), MINI_VIDEO_HEIGHT.toPx()) }
     val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val barMax = with(density) { MINI_BAR_MAX_WIDTH.toPx() }
+    val sideWidth = with(density) { SIDE_PANE_WIDTH.toPx() }
+    // What the details need to know about the page they are drawn on: how much of the left is the video, how wide the right is.
+    val windowWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val pane = if (!sidePane) null else {
+        val videoWidthDp = windowWidthDp - SIDE_PANE_WIDTH
+        WatchPane(SIDE_PANE_WIDTH, with(density) { statusTop.toDp() } + videoWidthDp / inlineAspect(videoAspect))
+    }
     val distance = (dock.bottom - miniHeight).coerceAtLeast(1f)
     SideEffect { state.setDistance(distance) }
     val scope = rememberCoroutineScope()
@@ -217,14 +232,16 @@ fun PlayerSheet(
                     }
                     .pointerInput(Unit) { detectTapGestures { } },
             )
-            Column(
-                Modifier.layoutId(Part.Below)
-                    .drawWithContent {
-                        // The details are cut off where the surface ends while it shrinks.
-                        clipRect(bottom = belowClip.floatValue) { this@drawWithContent.drawContent() }
-                    },
-                content = below,
-            )
+            CompositionLocalProvider(LocalWatchPane provides pane) {
+                Column(
+                    Modifier.layoutId(Part.Below)
+                        .drawWithContent {
+                            // The details are cut off where the surface ends while it shrinks.
+                            clipRect(bottom = belowClip.floatValue) { this@drawWithContent.drawContent() }
+                        },
+                    content = below,
+                )
+            }
             Box(
                 Modifier.layoutId(Part.Video)
                     .background(Color.Black)
@@ -250,7 +267,7 @@ fun PlayerSheet(
                             rememberDraggableState { delta -> scope.launch(start = CoroutineStart.UNDISPATCHED) { away.snapTo(away.value + delta) } },
                             Orientation.Horizontal, enabled = minimized,
                             onDragStopped = { velocity ->
-                                val width = dock.right - dock.left
+                                val width = minOf(dock.right - dock.left, barMax)
                                 if (abs(away.value) > width * 0.4f || abs(velocity) > 1_500f) {
                                     away.animateTo(if (away.value + velocity * 0.1f < 0) -width else width)
                                     onClose()
@@ -264,15 +281,17 @@ fun PlayerSheet(
     ) { measurables, constraints ->
         val w = constraints.maxWidth
         val h = constraints.maxHeight
-        val expandedVideoHeight = w / inlineAspect(videoAspect)
+        val videoWidth = if (sidePane) w - sideWidth else w.toFloat()
+        val expandedVideoHeight = videoWidth / inlineAspect(videoAspect)
         val progress = if (full) 1f else state.progress
-        val g = sheetGeometry(progress, Size(w.toFloat(), h.toFloat()), dock, miniHeight, miniVideo, statusTop, expandedVideoHeight, full)
+        val g = sheetGeometry(progress, Size(w.toFloat(), h.toFloat()), dock, miniHeight, miniVideo, statusTop, expandedVideoHeight, full, barMax, videoWidth)
         val dx = if (full) 0 else away.value.roundToInt()
         fun Rect.fixed() = Constraints.fixed(width.roundToInt().coerceAtLeast(0), height.roundToInt().coerceAtLeast(0))
         val byPart = measurables.associateBy { it.layoutId as Part }
         val blocker = byPart[Part.Blocker]!!.measure(g.sheet.fixed())
         val video = byPart[Part.Video]!!.measure(g.black.fixed())
-        val belowHeight = (h - (statusTop + expandedVideoHeight)).roundToInt().coerceAtLeast(0)
+        // Under the video, or (beside it) the whole page, with the video drawn over the corner it leaves free.
+        val belowHeight = (if (sidePane) h.toFloat() else h - (statusTop + expandedVideoHeight)).roundToInt().coerceAtLeast(0)
         val below = byPart[Part.Below]!!.measure(Constraints.fixed(w, belowHeight))
         val mini = byPart[Part.Mini]?.measure(Constraints.fixed(g.sheet.width.roundToInt().coerceAtLeast(0), miniHeight.roundToInt()))
         layout(w, h) {
@@ -280,8 +299,9 @@ fun PlayerSheet(
             // The details follow the video down and fade; once the sheet is a bar they are not placed, so nothing of them can take a touch.
             // Full screen and picture in picture have none either: composed, never placed.
             if (!full && progress > 0.001f) {
-                belowClip.floatValue = g.sheet.bottom - g.black.bottom
-                below.placeWithLayer(g.sheet.left.roundToInt(), g.black.bottom.roundToInt()) { alpha = ((progress - 0.3f) / 0.7f).coerceIn(0f, 1f) }
+                val belowTop = if (sidePane) g.sheet.top else g.black.bottom
+                belowClip.floatValue = g.sheet.bottom - belowTop
+                below.placeWithLayer(g.sheet.left.roundToInt(), belowTop.roundToInt()) { alpha = ((progress - 0.3f) / 0.7f).coerceIn(0f, 1f) }
             }
             video.place(g.black.left.roundToInt() + dx, g.black.top.roundToInt())
             mini?.placeWithLayer(g.sheet.left.roundToInt() + dx, g.sheet.top.roundToInt()) { alpha = ((BAR_UNTIL - progress) / BAR_UNTIL).coerceIn(0f, 1f) }
@@ -294,5 +314,8 @@ fun PlayerSheet(
 internal val MINI_VIDEO_WIDTH: Dp = 112.dp
 internal val MINI_VIDEO_HEIGHT: Dp = 63.dp
 internal val MINI_HEIGHT: Dp = 67.dp
+
+/** The widest the bar gets. */
+internal val MINI_BAR_MAX_WIDTH: Dp = 440.dp
 private const val BAR_UNTIL = 0.35f
 private const val SCRIM = 0.4f

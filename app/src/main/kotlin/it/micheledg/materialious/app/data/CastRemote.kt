@@ -14,6 +14,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import it.micheledg.materialious.network.CastMedia
+import it.micheledg.materialious.player.PlaybackController
 import it.micheledg.materialious.network.CastSource
 import it.micheledg.materialious.network.RemoteCommand
 import it.micheledg.materialious.network.RemoteQueueItem
@@ -184,6 +185,7 @@ class CastRemote(
         val cast = CastPlayer(castContext!!)
         cast.addListener(playerListener)
         player = cast
+        CastSessionHost.begin(context, cast)
         val device = CastDevice(session.castDevice?.deviceId.orEmpty(), session.castDevice?.friendlyName ?: "Cast")
         _ui.update { it.copy(connected = device, failure = null) }
         main.removeCallbacks(ticker)
@@ -192,6 +194,7 @@ class CastRemote(
 
     private fun detach() {
         main.removeCallbacks(ticker)
+        CastSessionHost.end()
         player?.release()
         player = null
         _ui.update { it.copy(connected = null, state = RemoteState(), stateAt = 0) }
@@ -225,9 +228,11 @@ class CastRemote(
             .setMediaId(item.videoId)
             .setUri(source.manifestUrl)
             .setMimeType(MimeTypes.APPLICATION_MPD)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.author).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.author).setArtworkUri(android.net.Uri.parse(artworkOf(item.videoId))).build())
             .build()
         _ui.update { it.copy(failure = null) }
+        // The video plays on the TV now: the phone's own player pauses and gives its notification up, so one set of controls is left.
+        if (!queueOnly || cast.mediaItemCount == 0) runCatching { PlaybackController.get(context).pauseAndDropSession() }
         if (queueOnly && cast.mediaItemCount > 0) {
             cast.addMediaItem(mediaItem)
             return
@@ -236,6 +241,8 @@ class CastRemote(
         cast.prepare()
         cast.playWhenReady = true
     }
+
+    private fun artworkOf(videoId: String) = "${instance().trimEnd('/')}/vi/$videoId/hqdefault.jpg"
 
     /** The remote's commands, on the receiver. */
     fun send(command: RemoteCommand) {

@@ -120,7 +120,9 @@ fun PlayerScreen(
     // The countdown to the next video belongs to the page; with the bar nothing is there to cancel it.
     LaunchedEffect(upNext, expanded) { if (upNext && !expanded) controller.cancelAutoplay() }
 
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // On a tablet the landscape window is the watch page with the details beside the video; only the button makes it full screen.
+    val sidePane = rememberSidePane()
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !sidePane
     val inPip = rememberPictureInPictureMode(activity)
     PipDismissEffect(activity) { controller.pauseAndDropSession() }
     val policy = remember { FullscreenPolicy() }
@@ -214,6 +216,7 @@ fun PlayerScreen(
         full = fullscreen || inPip,
         onClose = onClose,
         modifier = modifier,
+        sidePane = sidePane,
         miniBar = {
             // The title the page already knows stands in until the player has one: the bar is never left with no words.
             MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose)

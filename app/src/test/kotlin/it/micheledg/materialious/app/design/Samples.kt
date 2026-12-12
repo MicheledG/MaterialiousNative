@@ -54,6 +54,8 @@ object Samples {
     fun fakeImages(context: Context) {
         val engine = FakeImageLoaderEngine.Builder().also { b ->
             palette.forEachIndexed { i, c -> b.intercept(url(i), ColorImage(c.toInt().let { it or 0xFF000000.toInt() }, 320, 180)) }
+            // Any other address (the recorded fixtures' own) gets a flat colour too.
+            b.default(ColorImage(0xFF8FB4C9.toInt(), 320, 180))
         }.build()
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
     }

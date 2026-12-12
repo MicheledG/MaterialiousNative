@@ -109,6 +109,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     // Casting to a Chromecast: the Cast framework (Play services) with Media3's CastPlayer.
     implementation(libs.androidx.media3.cast)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.mediarouter)
     // The Cast framework drags in an old Fragment that lint rejects for the activity-result APIs.
     implementation(libs.androidx.fragment)
@@ -129,6 +130,7 @@ dependencies {
     implementation(libs.jna) { artifact { type = "aar" } }
 
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":core:data")))
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
