@@ -44,6 +44,7 @@ import it.micheledg.materialious.playlists.PlaylistsRoute
 import it.micheledg.materialious.search.SearchActions
 import it.micheledg.materialious.search.SearchRoute
 import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.network.RemoteQueueItem
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.playlists.AddToPlaylistSheet
 import it.micheledg.materialious.playlists.PlaylistActions
@@ -198,6 +199,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         val services = remember(scope, settings) { scope.dataServices(settings) }
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
+        var remoteOpen by remember(scope) { mutableStateOf(false) }
         // The video of the player, expanded or as the bar above the navigation; null when there is none. The player is not a
         // destination of the back stack: it is one surface over all of them, so it can follow a finger between page and bar.
         var watching by remember(scope) { mutableStateOf<WatchTarget?>(null) }
@@ -234,6 +236,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenHistory = { backStack.add(HistoryKey) },
             onOpenPlaylists = { backStack.add(PlaylistsKey) },
             onOpenWatchLater = { coroutines.launch { services.playlists.watchLaterId()?.let { backStack.add(PlaylistKey(it)) } } },
+            onOpenRemote = { remoteOpen = true },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
@@ -262,6 +265,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             }
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
+        if (remoteOpen) RemoteSheet(scope.remote, watching?.let { RemoteQueueItem(it.videoId) }, onDismiss = { remoteOpen = false })
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
         // Where the bar docks: the bottom of the area the destinations use, which the bottom navigation (or the rail) bounds.
         var dock by remember { mutableStateOf<SheetDock?>(null) }

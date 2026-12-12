@@ -18,6 +18,12 @@ import it.micheledg.materialious.app.ui.ProfilePickerScreen
 import it.micheledg.materialious.app.ui.SignInScreen
 import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.PasswordProblem
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import it.micheledg.materialious.app.ui.RemoteControls
+import it.micheledg.materialious.network.RemoteCaptionTrack
+import it.micheledg.materialious.network.RemoteQueueItem
+import it.micheledg.materialious.network.RemoteState
 import it.micheledg.materialious.app.ui.ShellActions
 import it.micheledg.materialious.app.ui.Tab
 import it.micheledg.materialious.app.ui.TabScreen
@@ -71,6 +77,20 @@ abstract class ShotSuite(private val device: String) {
     @Test fun avatarMenu() = shot("avatar-menu", screen = true) {
         TabSuite(Tab.Home, onSelect = {}) {
             TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions(), menuExpanded = true)
+        }
+    }
+
+    @Test fun remote() = shot("remote") {
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+            RemoteControls(
+                RemoteState(
+                    videoId = "aaaaaaaaaaa", title = "La fisica quantistica spiegata ai box", author = "Officina Digitale", status = "paused",
+                    position = 312.0, duration = 1160.0, volume = 0.6, speed = 1.0,
+                    captionTracks = listOf(RemoteCaptionTrack("0", "Italiano")), activeCaption = "0",
+                    queue = listOf(RemoteQueueItem("bbbbbbbbbbb", "Il lievito madre, un anno dopo")),
+                ),
+                stateAt = System.currentTimeMillis(), send = {},
+            )
         }
     }
 

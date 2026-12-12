@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
@@ -100,6 +101,7 @@ class ShellActions(
     val onOpenHistory: () -> Unit = {},
     val onOpenPlaylists: () -> Unit = {},
     val onOpenWatchLater: () -> Unit = {},
+    val onOpenRemote: () -> Unit = {},
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
 ) {
@@ -159,6 +161,9 @@ fun TabScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = actions.onOpenRemote) {
+                        Icon(Icons.Filled.Cast, contentDescription = stringResource(R.string.remote_open))
+                    }
                     IconButton(onClick = actions.onOpenSearch) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search))
                     }

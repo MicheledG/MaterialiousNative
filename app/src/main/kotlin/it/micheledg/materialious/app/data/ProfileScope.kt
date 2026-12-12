@@ -15,6 +15,7 @@ import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.EncryptedValue
 import it.micheledg.materialious.network.FeedVideo
 import it.micheledg.materialious.network.InvidiousClient
+import it.micheledg.materialious.network.RemoteClient
 import it.micheledg.materialious.network.SodiumBase64
 import it.micheledg.materialious.network.SyncedSettings
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +56,9 @@ class ProfileScope(
     val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
     private val httpClient = http
+
+    /** The phone as a remote for the TVs of this account. */
+    val remote: RemoteController by lazy { RemoteController(RemoteClient(backend), coroutines) }
 
     /**
      * What the browsing screens (search, channel, playlists, history, watch details) read and write for this
