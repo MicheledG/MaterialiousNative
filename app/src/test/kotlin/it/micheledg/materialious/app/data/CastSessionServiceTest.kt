@@ -26,14 +26,21 @@ private class OneVideo : SimpleBasePlayer(Looper.getMainLooper()) {
 
 @RunWith(RobolectricTestRunner::class)
 class CastSessionServiceTest {
-    @After fun reset() = CastSessionHost.set(null)
+    private val built = mutableListOf<org.robolectric.android.controller.ServiceController<CastSessionService>>()
+
+    @After fun reset() {
+        built.forEach { it.destroy() }
+        CastSessionHost.set(null)
+    }
+
+    private fun service() = Robolectric.buildService(CastSessionService::class.java).also { built += it }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     @Test fun aCastSessionGetsAMediaSessionBoundToItsPlayer() {
         val player = OneVideo()
         CastSessionHost.set(player)
-        val controller = Robolectric.buildService(CastSessionService::class.java).create()
+        val controller = service().create()
         idle()
         val sessions = controller.get().sessions
         assertEquals(1, sessions.size)
@@ -42,7 +49,7 @@ class CastSessionServiceTest {
     }
 
     @Test fun theSessionFollowsTheServiceWhileItRuns() {
-        val controller = Robolectric.buildService(CastSessionService::class.java).create()
+        val controller = service().create()
         idle()
         assertTrue(controller.get().sessions.isEmpty() || CastSessionHost.player == null)
         CastSessionHost.set(OneVideo())
@@ -51,7 +58,7 @@ class CastSessionServiceTest {
     }
 
     @Test fun endingTheCastSessionRemovesTheSessionAndStopsTheService() {
-        val controller = Robolectric.buildService(CastSessionService::class.java).create()
+        val controller = service().create()
         CastSessionHost.set(OneVideo())
         idle()
         CastSessionHost.set(null)
