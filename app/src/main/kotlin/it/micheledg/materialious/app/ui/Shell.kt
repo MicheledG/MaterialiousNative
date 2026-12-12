@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Home
@@ -67,6 +68,7 @@ import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.playlists.PlaylistsRoute
 import it.micheledg.materialious.search.SearchActions
 import it.micheledg.materialious.search.SearchRoute
+import it.micheledg.materialious.player.ui.ShortsSession
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.ui.VideoCardModel
 import kotlinx.serialization.Serializable
@@ -75,6 +77,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Tab(val label: Int, val icon: ImageVector) {
     Home(R.string.tab_home, Icons.Filled.Home),
+    Shorts(R.string.tab_shorts, Icons.Filled.SmartDisplay),
     Subscriptions(R.string.tab_subscriptions, Icons.Filled.Subscriptions),
     You(R.string.tab_you, Icons.Filled.Person),
 }
@@ -96,6 +99,7 @@ class ShellActions(
     val onOpenSearch: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onOpenPlaylists: () -> Unit = {},
+    val onOpenWatchLater: () -> Unit = {},
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
 ) {
@@ -117,7 +121,13 @@ fun TabScreen(
     subsGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     /** Counts taps on the tab already open: the list goes back to its top and the bar comes back. */
     reselect: Int = 0,
+    /** The player of one Short, drawn by the page in view; the Shorts tab has none without it. */
+    shortsPlayer: @Composable (videoId: String, Modifier) -> Unit = { _, _ -> },
 ) {
+    if (tab == Tab.Shorts) {
+        ShortsTab(settings, profile.serverUrl, feed, actions, shortsPlayer)
+        return
+    }
     // Like YouTube, the bar slides away on the way down and returns on the first move back up.
     val barBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     LaunchedEffect(reselect) {
@@ -125,6 +135,7 @@ fun TabScreen(
         barBehavior.state.heightOffset = 0f
         when (tab) {
             Tab.Home -> feedGrid.animateScrollToItem(0)
+            Tab.Shorts -> Unit
             Tab.Subscriptions -> subsGrid.animateScrollToItem(0)
             Tab.You -> Unit
         }
@@ -169,6 +180,7 @@ fun TabScreen(
                     FeedContent(feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() }, actions.video, grid = feedGrid, filter = filter, filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it })
                 }
                 Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
+                Tab.Shorts -> Unit
                 Tab.You -> YouScreen(profile, profiles, services, actions)
             }
         }
@@ -212,3 +224,26 @@ fun AvatarMenu(profile: Profile, profiles: List<Profile>, actions: ShellActions,
     }
 }
 
+
+/** Shorts from the videos already loaded for the feed; more are asked for while there are none or near the last one. */
+@Composable
+private fun ShortsTab(
+    settings: SyncedSettings,
+    serverUrl: String,
+    feed: FeedState,
+    actions: ShellActions,
+    player: @Composable (videoId: String, Modifier) -> Unit,
+) {
+    val instance = settings.feedInstance ?: serverUrl
+    val shorts = remember(feed.videos, instance, settings.displayThumbnailAvatars) {
+        feed.videos.filter { it.isShort }.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
+    }
+    // The feed pages until it has a Short to show, and stops at the same 150 videos the chips do.
+    LaunchedEffect(shorts.isEmpty(), feed.videos.size, feed.loading, feed.endReached) {
+        if (shorts.isEmpty() && !feed.loading && !feed.endReached && feed.videos.size < 150) actions.onLoadMore()
+    }
+    Box(Modifier.fillMaxSize()) {
+        ShortsSession()
+        ShortsScreen(shorts, actions.video, actions.onLoadMore, player)
+    }
+}

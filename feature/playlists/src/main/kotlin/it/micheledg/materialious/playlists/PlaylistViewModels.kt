@@ -1,5 +1,6 @@
 package it.micheledg.materialious.playlists
 
+import it.micheledg.materialious.data.WATCH_LATER_TITLE
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -165,12 +166,17 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         }
     }
 
-    private suspend fun rows(force: Boolean): List<SaveRow> = repo.all(force).map { p ->
-        val entry = repo.entriesOf(p, video.videoId).firstOrNull()
-        SaveRow(
-            PlaylistSummary(p.playlistId, p.title, if (p.videoCount > 0) p.videoCount else p.videos.size, p.playlistThumbnail, p.isBackend),
-            contains = entry != null, indexId = entry?.indexId,
-        )
+    /** Watch later leads; when it has not been made yet a row stands in for it and is made on the first tick. */
+    private suspend fun rows(force: Boolean): List<SaveRow> {
+        val all = repo.all(force).map { p ->
+            val entry = repo.entriesOf(p, video.videoId).firstOrNull()
+            SaveRow(
+                PlaylistSummary(p.playlistId, p.title, if (p.videoCount > 0) p.videoCount else p.videos.size, p.playlistThumbnail, p.isBackend),
+                contains = entry != null, indexId = entry?.indexId,
+            )
+        }.sortedByDescending { it.playlist.isWatchLater }
+        val stand = SaveRow(PlaylistSummary(PENDING_WATCH_LATER, WATCH_LATER_TITLE, 0, "", false), contains = false)
+        return if (all.any { it.playlist.isWatchLater } || providers.isEmpty()) all else listOf(stand) + all
     }
 
     private fun update(id: String, f: (SaveRow) -> SaveRow) = _state.update { s ->
@@ -183,7 +189,9 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         if (row.busy) return
         update(id) { it.copy(busy = true) }
         launchCatching({ update(id) { r -> r.copy(busy = false) } }) {
-            if (row.contains) repo.remove(id, row.indexId ?: error("No entry id to remove")) else repo.add(id, video)
+            if (id == PENDING_WATCH_LATER) {
+                repo.add(repo.watchLaterId() ?: error("No place for playlists"), video)
+            } else if (row.contains) repo.remove(id, row.indexId ?: error("No entry id to remove")) else repo.add(id, video)
             _state.value = Load.Loaded(rows(force = true))
         }
     }
@@ -200,6 +208,9 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
     }
 
     companion object {
+        /** The id of the row that stands in for a Watch later that does not exist yet. */
+        const val PENDING_WATCH_LATER = "watch-later-pending"
+
         fun factory(services: DataServices, video: VideoRef): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = AddToPlaylistViewModel(services, video) as T

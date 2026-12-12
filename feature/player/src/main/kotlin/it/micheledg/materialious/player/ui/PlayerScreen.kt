@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.playback.Sleep
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,6 +82,10 @@ fun PlayerScreen(
     onClose: () -> Unit = {},
     /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
     onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
+    /** The playlist being played, if any. */
+    queue: PlayerQueue? = null,
+    /** Called when the autoplay switch on the player is flipped, to write the setting back; null hides the switch. */
+    onAutoplayChanged: ((Boolean) -> Unit)? = null,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -92,6 +97,7 @@ fun PlayerScreen(
     val snapshot by rememberPlayerSnapshot(controller.player)
     val upNext by controller.upNext.collectAsState()
     val sleep by controller.sleep.collectAsState()
+    val autoplay by controller.autoplay.collectAsState()
     val vertical = isVertical(snapshot.videoAspect)
     val scope = rememberCoroutineScope()
 
@@ -151,7 +157,7 @@ fun PlayerScreen(
     }
 
     val videoAspect = snapshot.videoAspect
-    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime, sheet) {
+    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime, sheet, onAutoplayChanged != null) {
         PlayerActions(
             onQuality = controller::selectQuality,
             onCaptionsOn = controller::setCaptionsOn,
@@ -175,6 +181,7 @@ fun PlayerScreen(
             onBack = { scope.launch { sheet.minimize() } },
             onShareAtTime = onShareAtTime,
             onSleep = controller::setSleep,
+            onAutoplay = onAutoplayChanged?.let { changed -> { on -> controller.setAutoplay(on); changed(on) } },
         )
     }
 
@@ -201,6 +208,8 @@ fun PlayerScreen(
                 captionStyle = prefs.captionStyle,
                 upNext = upNext,
                 sleep = sleep,
+                autoplay = autoplay,
+                queue = queue,
                 frames = frames,
                 interactive = settledOpen,
                 chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },

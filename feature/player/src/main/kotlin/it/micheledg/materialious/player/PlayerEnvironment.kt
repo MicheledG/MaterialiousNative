@@ -68,6 +68,8 @@ class PlayerEnvironment(
     val prefs: PlayerPrefs = PlayerPrefs(),
     /** The video played to its end and [PlayerPrefs.autoplayNext] is on; the app opens what comes next. */
     val onEnded: (() -> Unit)? = null,
+    /** True while a playlist has a video after this one: it plays on even with autoplay off. Read when the video ends. */
+    val playsOn: () -> Boolean = { false },
     /** The address of a picture for the media notification and lock screen; null leaves it without. */
     val artwork: ((videoId: String) -> String?)? = null,
     /** The sprite sheets of small frames for the seek preview (Invidious storyboards); null leaves the preview without a picture. */

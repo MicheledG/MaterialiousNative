@@ -17,6 +17,7 @@ import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.watch.WatchRoute
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import it.micheledg.materialious.app.debugReplay
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.player.CaptionStyle
@@ -52,6 +53,7 @@ fun playerEnvironment(
     onProgress: ((videoId: String, positionMs: Long, durationMs: Long) -> Unit)? = null,
     local: LocalValues = LocalValues(),
     onEnded: (() -> Unit)? = null,
+    playsOn: () -> Boolean = { false },
     artwork: ((String) -> String?)? = null,
     storyboards: (suspend (String) -> List<it.micheledg.materialious.network.Storyboard>)? = null,
 ): PlayerEnvironment {
@@ -64,7 +66,7 @@ fun playerEnvironment(
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
     val env = PlayerEnvironment(
         backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
-        prefs = playerPrefs(settings, local), onEnded = onEnded, artwork = artwork, storyboards = storyboards,
+        prefs = playerPrefs(settings, local), onEnded = onEnded, playsOn = playsOn, artwork = artwork, storyboards = storyboards,
     )
     return if (files == null) env else debugReplay(env, files)
 }
@@ -107,7 +109,14 @@ fun WatchHost(
     dock: SheetDock,
     actions: VideoActions,
     onClose: () -> Unit,
+    /** The playlist the video came from, read; null when it was not opened from one. */
+    queue: QueueData? = null,
+    /** Opens a video of the queue without leaving it. */
+    onQueueOpen: (String) -> Unit = {},
 ) {
+    val watchLaterName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.R.string.you_watch_later)
+    val latestQueue by rememberUpdatedState(queue)
+    val latestQueueOpen by rememberUpdatedState(onQueueOpen)
     val files = LocalContext.current.filesDir
     val local by scope.localPrefs.values.collectAsState(LocalValues())
     val context = LocalContext.current
@@ -127,11 +136,14 @@ fun WatchHost(
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
+            playsOn = { latestQueue?.after(videoId) != null },
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             storyboards = { id -> services.invidious.storyboards(id) },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
-                scope.coroutines.launch {
+                val inQueue = latestQueue?.after(videoId)
+                if (inQueue != null) latestQueueOpen(inQueue.videoId)
+                else scope.coroutines.launch {
                     val next = runCatching { services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId } }.getOrNull()
                     if (next != null) withContext(Dispatchers.Main) { latestActions.onOpen(next.videoId) }
                 }
@@ -141,6 +153,8 @@ fun WatchHost(
     PlayerScreen(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
+        queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }),
+        onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = recorder::known, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }

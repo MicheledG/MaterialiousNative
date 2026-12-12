@@ -53,4 +53,9 @@
     <string name="sleep_timer">Timer di spegnimento</string>
     <string name="sleep_minutes">%d min</string>
     <string name="sleep_end_of_video">Fine del video</string>
+    <string name="autoplay">Riproduzione automatica</string>
+    <string name="queue">Coda</string>
+    <string name="previous_video">Video precedente</string>
+    <string name="next_video">Video successivo</string>
+    <string name="now_playing">In riproduzione</string>
 </resources>

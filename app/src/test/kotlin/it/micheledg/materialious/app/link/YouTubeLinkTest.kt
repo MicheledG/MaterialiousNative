@@ -35,4 +35,10 @@ class YouTubeLinkTest {
     @Test fun sharedText() = assertEquals(YouTubeLink.Video(id, 5), YouTubeLink.fromText("Look at this https://youtu.be/$id?t=5."))
     @Test fun sharedTextWithoutLink() = assertNull(YouTubeLink.fromText("no link, see https://example.com"))
     @Test fun nullText() = assertNull(YouTubeLink.fromText(null))
+    @Test fun searchResults() = assertEquals(YouTubeLink.Search("synth repair"), YouTubeLink.parse("https://www.youtube.com/results?search_query=synth+repair"))
+    @Test fun searchResultsEncoded() = assertEquals(YouTubeLink.Search("caf\u00e9 \u00e0"), YouTubeLink.parse("https://m.youtube.com/results?search_query=caf%C3%A9+%C3%A0&sp=EgIQAQ%253D%253D"))
+    @Test fun searchWithoutQuery() = assertNull(YouTubeLink.parse("https://www.youtube.com/results"))
+    @Test fun searchWithBlankQuery() = assertNull(YouTubeLink.parse("https://www.youtube.com/results?search_query=+"))
+    @Test fun hashtag() = assertEquals(YouTubeLink.Search("#synth"), YouTubeLink.parse("https://www.youtube.com/hashtag/synth"))
+    @Test fun playlistOfVideoKeepsTheList() = assertEquals(YouTubeLink.Video(id, 0, "PLabc123"), YouTubeLink.parse("https://www.youtube.com/watch?v=$id&list=PLabc123"))
 }

@@ -117,6 +117,12 @@ class PlaybackController private constructor(private val app: Application) {
     private var framesJob: Job? = null
     private var framesFor: String? = null
 
+    private val _autoplay = MutableStateFlow(false)
+    /** Whether a video that ends is followed by the next one; starts from the profile's setting, the player's switch flips it. */
+    val autoplay: StateFlow<Boolean> = _autoplay.asStateFlow()
+
+    fun setAutoplay(on: Boolean) { _autoplay.value = on }
+
     private val _upNext = MutableStateFlow(false)
     /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
     val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
@@ -136,10 +142,10 @@ class PlaybackController private constructor(private val app: Application) {
 
     private var skipper: SponsorSkipper? = null
     private var skipJob: Job? = null
-    private var endedHandled = false
+    internal var endedHandled = false
     private val sponsorHttp by lazy { okhttp3.OkHttpClient() }
 
-    private var env: PlayerEnvironment? = null
+    internal var env: PlayerEnvironment? = null
     private var loaded: LoadedVideo? = null
     private var loading: Job? = null
     private var poll: Job? = null
@@ -223,10 +229,20 @@ class PlaybackController private constructor(private val app: Application) {
      */
     fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long = 0, force: Boolean = false) {
         env = environment
+        followSetting(environment)
         val current = _state.value
         if (!force && current.videoId == videoId && current.phase != Phase.FAILED && current.phase != Phase.IDLE) return
         plainStartRetries = 0
         start(videoId, startPositionMs)
+    }
+
+    private var settingSeen: Boolean? = null
+
+    /** The switch follows the profile's setting whenever that changes; a flip on the player is written back, so both agree. */
+    private fun followSetting(environment: PlayerEnvironment) {
+        if (settingSeen == environment.prefs.autoplayNext) return
+        settingSeen = environment.prefs.autoplayNext
+        _autoplay.value = environment.prefs.autoplayNext
     }
 
     /** Loads the video again from where it stopped. */
@@ -236,12 +252,13 @@ class PlaybackController private constructor(private val app: Application) {
         start(id, position)
     }
 
-    private fun onEnded() {
+    internal fun onEnded() {
         val environment = env ?: return
         if (endedHandled) return
         // "End of video" on the sleep timer wins over autoplay: the viewer fell asleep, the next video must not start.
         if (sleepTimer.videoEnded()) { endedHandled = true; return }
-        if (!environment.prefs.autoplayNext) return
+        // A playlist goes on whatever the autoplay switch says, as in the YouTube app.
+        if (!_autoplay.value && !environment.playsOn()) return
         endedHandled = true
         if (environment.onEnded != null) _upNext.value = true
     }

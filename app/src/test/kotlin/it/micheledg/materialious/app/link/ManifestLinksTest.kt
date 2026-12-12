@@ -38,7 +38,7 @@ class ManifestLinksTest {
 
     private val understood = listOf(
         "watch?v=dQw4w9WgXcQ", "shorts/dQw4w9WgXcQ", "live/dQw4w9WgXcQ", "embed/dQw4w9WgXcQ", "v/dQw4w9WgXcQ",
-        "playlist?list=PLabc123", "@handle", "@handle/videos", "channel/UCabcdefghijklmnopqrstuv", "c/name", "user/name",
+        "playlist?list=PLabc123", "results?search_query=synth+repair", "hashtag/synth", "@handle", "@handle/videos", "channel/UCabcdefghijklmnopqrstuv", "c/name", "user/name",
     )
 
     @Test
@@ -59,6 +59,6 @@ class ManifestLinksTest {
     @Test
     fun `the parser really understands the samples, so the test above is not empty`() {
         val parsed = understood.count { YouTubeLink.parse("https://www.youtube.com/$it") != null }
-        assertTrue("only $parsed of ${understood.size} samples parse", parsed >= 10)
+        assertTrue("only $parsed of ${understood.size} samples parse", parsed >= 12)
     }
 }

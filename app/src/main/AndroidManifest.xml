@@ -38,6 +38,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />
@@ -56,6 +58,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />
@@ -74,6 +78,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />
@@ -92,6 +98,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />
@@ -119,6 +127,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />
@@ -137,6 +147,8 @@
                 <data android:pathPrefix="/embed/" />
                 <data android:pathPrefix="/v/" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/results" />
+                <data android:pathPrefix="/hashtag/" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/channel/" />
                 <data android:pathPrefix="/c/" />

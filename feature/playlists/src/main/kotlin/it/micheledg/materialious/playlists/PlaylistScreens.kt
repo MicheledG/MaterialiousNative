@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -103,7 +104,7 @@ fun PlaylistsContent(
             is Load.Failed -> Problem(problemOf(state.error), onRetry)
             is Load.Loaded -> if (state.value.isEmpty()) Placeholder(stringResource(R.string.no_playlists)) else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
                 items(state.value, key = { it.playlistId }) { p ->
-                    PlaylistListItem(PlaylistRowModel(p.playlistId, p.title, "", p.videoCount, p.thumbnail.takeIf { it.isNotBlank() }?.let { Thumbs.absolute(it, instance) }), onClick = { onOpen(p.playlistId) })
+                    PlaylistListItem(PlaylistRowModel(p.playlistId, playlistTitle(p.title), "", p.videoCount, p.thumbnail.takeIf { it.isNotBlank() }?.let { Thumbs.absolute(it, instance) }), onClick = { onOpen(p.playlistId) })
                 }
             }
         }
@@ -167,6 +168,10 @@ private fun privacyLabel(p: PlaylistPrivacy) = when (p) {
     PlaylistPrivacy.Public -> R.string.privacy_public
 }
 
+/** The name to show: Watch later is stored under one fixed title and shown in the language of the screen. */
+@Composable
+fun playlistTitle(stored: String): String = if (stored == it.micheledg.materialious.data.WATCH_LATER_TITLE) stringResource(R.string.watch_later) else stored
+
 class PlaylistActions(val video: VideoActions, val onDeleted: () -> Unit)
 
 /** One playlist: title, owner and size, the paged videos, and for the owner rename, delete and remove. */
@@ -225,7 +230,7 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
         is Load.Loaded -> {
             val d = head.value.details
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(d.title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(playlistTitle(d.title), style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 val count = if (d.videoCount > 0) d.videoCount else d.videos.size
                 val meta = listOfNotNull(d.author.takeIf { it.isNotBlank() }, pluralStringResource(UiR.plurals.videos_count, count, count)).joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -297,7 +302,8 @@ fun SaveToContent(
             is Load.Loaded -> state.value.forEach { row ->
                 ListItem(
                     modifier = Modifier.selectable(selected = row.contains, role = Role.Checkbox, enabled = !row.busy) { onToggle(row) },
-                    headlineContent = { Text(row.playlist.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    leadingContent = if (row.playlist.isWatchLater) ({ Icon(Icons.Filled.WatchLater, contentDescription = null) }) else null,
+                    headlineContent = { Text(playlistTitle(row.playlist.title), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         if (row.busy) CircularProgressIndicator(Modifier.padding(8.dp), strokeWidth = 2.dp)
                         else Checkbox(checked = row.contains, onCheckedChange = null)

@@ -1,5 +1,7 @@
 package it.micheledg.materialious.player.ui
 
+import it.micheledg.materialious.player.PlayerQueue
+import it.micheledg.materialious.player.QueueEntry
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -129,6 +131,21 @@ class PlayerShotsTest {
     @Test fun sleepLight() = settings(Look.LIGHT, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.After(15))
     @Test fun sleepDark() = settings(Look.DARK, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.After(15))
     @Test fun sleepLargeFont() = settings(Look.LARGE, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.EndOfVideo)
+    private val queue = PlayerQueue(
+        "Road trip 2026",
+        listOf("Packing the van", "Crossing the Brenner pass", "Lake Garda at dawn", "Campsite tour", "The long way home").map { QueueEntry("v", it, "Slow Trails") },
+        2, {},
+    )
+    private fun queueControls(look: Look) = shoot("queue-controls", look) {
+        PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 75_000, playing = true), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}, onAutoplay = {}), modifier = Modifier.fillMaxWidth().height(225.dp), queue = queue, autoplay = true)
+    }
+    @Test fun queueControlsLight() = queueControls(Look.LIGHT)
+    @Test fun queueControlsDark() = queueControls(Look.DARK)
+    @Test fun queueControlsLarge() = queueControls(Look.LARGE)
+    private fun queueSheet(look: Look) = shoot("queue-sheet", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queue) {} } }
+    @Test fun queueSheetLight() = queueSheet(Look.LIGHT)
+    @Test fun queueSheetDark() = queueSheet(Look.DARK)
+    @Test fun queueSheetLarge() = queueSheet(Look.LARGE)
     @Test fun qualityLight() = settings(Look.LIGHT, 1, "quality-sheet")
 
     @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)

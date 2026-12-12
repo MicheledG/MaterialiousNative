@@ -1,9 +1,14 @@
 package it.micheledg.materialious.player.ui
 
+import it.micheledg.materialious.player.PlayerQueue
+import it.micheledg.materialious.player.QueueEntry
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +75,8 @@ class PlayerControlsTest {
         actions: PlayerActions = PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}),
         visible: Boolean = true,
         frames: it.micheledg.materialious.player.playback.FrameSource? = null,
+        queue: PlayerQueue? = null,
+        autoplay: Boolean = false,
     ) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -79,6 +86,8 @@ class PlayerControlsTest {
                     modifier = Modifier.fillMaxWidth().height(225.dp),
                     controlsInitiallyVisible = visible,
                     frames = frames,
+                    queue = queue,
+                    autoplay = autoplay,
                 )
             }
         }
@@ -421,5 +430,59 @@ class PlayerControlsTest {
         show(TestPlayer(positionMs = 300_000, playing = false), visible = false)
         rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
         rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+    }
+
+    private fun queue(index: Int, picked: MutableList<Int>) = PlayerQueue(
+        "Road trip", (0..3).map { QueueEntry("v$it", "Video $it", "Channel $it") }, index, { picked += it },
+    )
+
+    @Test
+    fun `with a queue the side buttons walk it, and the first and last have nothing beyond`() {
+        val picked = mutableListOf<Int>()
+        show(TestPlayer(positionMs = 75_000), queue = queue(1, picked))
+        rule.onNodeWithContentDescription("Next video").performClick()
+        rule.onNodeWithContentDescription("Previous video").performClick()
+        assertEquals(listOf(2, 0), picked)
+        rule.onNodeWithContentDescription("Next chapter").assertDoesNotExist()
+    }
+
+    @Test
+    fun `at the ends of the queue the missing neighbour is disabled`() {
+        show(TestPlayer(), queue = queue(0, mutableListOf()))
+        rule.onNodeWithContentDescription("Previous video").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Next video").assertIsEnabled()
+    }
+
+    @Test
+    fun `without a queue the side buttons stay the chapters`() {
+        show(TestPlayer(positionMs = 75_000))
+        rule.onNodeWithContentDescription("Next chapter").assertExists()
+        rule.onNodeWithContentDescription("Next video").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the queue sheet lists the videos and opens the one tapped`() {
+        val picked = mutableListOf<Int>()
+        show(TestPlayer(), queue = queue(1, picked))
+        rule.onNodeWithContentDescription("Queue").performClick()
+        settle()
+        rule.onNodeWithText("Road trip").assertIsDisplayed()
+        rule.onNodeWithText("Video 3").performClick()
+        assertEquals(listOf(3), picked)
+    }
+
+    @Test
+    fun `the autoplay switch shows the state and reports a flip`() {
+        val flips = mutableListOf<Boolean>()
+        show(TestPlayer(), autoplay = true, actions = PlayerActions(onBack = {}, onAutoplay = { flips += it }))
+        rule.onNodeWithContentDescription("Autoplay").assertIsOn()
+        rule.onNodeWithContentDescription("Autoplay").performClick()
+        assertEquals(listOf(false), flips)
+    }
+
+    @Test
+    fun `no switch is offered when the host cannot keep the setting`() {
+        show(TestPlayer())
+        rule.onNodeWithContentDescription("Autoplay").assertDoesNotExist()
     }
 }

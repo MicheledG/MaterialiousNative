@@ -8,6 +8,9 @@ sealed interface YouTubeLink {
     /** A video; [startSeconds] comes from `t` or `start`, [playlistId] from `list`. */
     data class Video(val id: String, val startSeconds: Int = 0, val playlistId: String? = null) : YouTubeLink
     data class Playlist(val id: String) : YouTubeLink
+
+    /** A search results page (`/results?search_query=`) or a hashtag page, which is the search for `#tag`. */
+    data class Search(val query: String) : YouTubeLink
     data class Channel(val id: String) : YouTubeLink
 
     /** A channel named by `@handle`, `c/name` or `user/name`: the id has to be looked up first. */
@@ -48,6 +51,8 @@ sealed interface YouTubeLink {
                 first in setOf("shorts", "live", "embed", "v") && second == "videoseries" -> list?.let(::Playlist)
                 first in setOf("shorts", "live", "embed", "v") -> video(second)
                 first == "playlist" -> list?.let(::Playlist)
+                first == "results" -> (query["search_query"] ?: query["q"])?.trim()?.takeIf { it.isNotEmpty() }?.let(::Search)
+                first == "hashtag" -> second?.takeIf { it.isNotBlank() }?.let { Search("#$it") }
                 first.startsWith("@") && first.length > 1 -> ChannelPath(first)
                 first == "channel" -> second?.takeIf { channelId.matches(it) }?.let(::Channel)
                 first == "c" || first == "user" -> second?.let { ChannelPath("$first/$it") }

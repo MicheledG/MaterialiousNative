@@ -46,6 +46,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import it.micheledg.materialious.player.PlayerQueue
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -134,6 +138,8 @@ class PlayerActions(
     val onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
     /** Sets the sleep timer; null hides the entry in the settings sheet. */
     val onSleep: ((Sleep) -> Unit)? = null,
+    /** Flips autoplay; null hides the switch. */
+    val onAutoplay: ((Boolean) -> Unit)? = null,
 )
 
 private const val SEEK_STEP_MS = 10_000L
@@ -198,11 +204,15 @@ fun PlayerContent(
     /** How opaque the things over the video are, read where they are drawn, so a drag fades them without recomposing. */
     chromeAlpha: () -> Float = { 1f },
     sleep: Sleep = Sleep.Off,
+    autoplay: Boolean = false,
+    /** The playlist being played; its neighbours take the previous and next buttons and its sheet opens from the top bar. */
+    queue: PlayerQueue? = null,
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
     var interaction by remember { mutableIntStateOf(0) }
     var showChapters by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
@@ -212,7 +222,7 @@ fun PlayerContent(
     var containerAspect by remember { mutableFloatStateOf(0f) }
     val accumulator = remember { SeekAccumulator() }
     val clock = remember { { System.nanoTime() / 1_000_000 } }
-    val sheetOpen = showChapters || showSettings
+    val sheetOpen = showChapters || showSettings || showQueue
 
     fun touched() { interaction++ }
     fun seekBy(delta: Long) {
@@ -364,6 +374,9 @@ fun PlayerContent(
                         onTouched = ::touched,
                         onShowChapters = { showChapters = true },
                         onShowSettings = { showSettings = true },
+                        onShowQueue = { showQueue = true },
+                        autoplay = autoplay,
+                        queue = queue,
                         scrubMs = scrubMs,
                         onScrub = { scrubMs = it },
                         frames = frames,
@@ -385,6 +398,7 @@ fun PlayerContent(
         }
     }
 
+    if (showQueue && queue != null) QueueSheet(queue, onDismiss = { showQueue = false })
     if (showChapters) {
         ChapterSheet(state.chapters, snapshot.positionMs, onSelect = { player.seekTo(it); showChapters = false }, onDismiss = { showChapters = false })
     }
@@ -477,6 +491,9 @@ private fun Controls(
     onTouched: () -> Unit,
     onShowChapters: () -> Unit,
     onShowSettings: () -> Unit,
+    onShowQueue: () -> Unit,
+    autoplay: Boolean,
+    queue: PlayerQueue?,
     scrubMs: Long?,
     onScrub: (Long?) -> Unit,
     frames: FrameSource?,
@@ -503,6 +520,17 @@ private fun Controls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
+            actions.onAutoplay?.let { flip ->
+                val label = stringResource(R.string.autoplay)
+                Switch(
+                    checked = autoplay, onCheckedChange = { onTouched(); flip(it) },
+                    thumbContent = { Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) },
+                    modifier = Modifier.semantics { contentDescription = label },
+                )
+            }
+            if (queue != null) {
+                IconButton(onClick = { onTouched(); onShowQueue() }) { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = stringResource(R.string.queue)) }
+            }
             if (state.captionTracks.isNotEmpty()) {
                 IconButton(onClick = { onTouched(); actions.onCaptionsOn(!state.captionsOn) }) {
                     Icon(
@@ -521,7 +549,12 @@ private fun Controls(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         // While the thumb is held the preview over it says where it is; the buttons make room for it.
         if (scrubMs == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!chapters.isEmpty) {
+            // A playlist's neighbours take these two places; the chapters stay reachable from the bar under the seek line.
+            if (queue != null) {
+                IconButton(onClick = { onTouched(); queue.onSelect(queue.index - 1) }, enabled = queue.hasPrevious) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_video))
+                }
+            } else if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.previous(snapshot.positionMs)?.let(player::seekTo) }) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
                 }
@@ -558,7 +591,11 @@ private fun Controls(
             IconButton(onClick = { onTouched(); player.seekTo(player.currentPosition + 10_000) }) {
                 Icon(Icons.Filled.Forward10, contentDescription = stringResource(R.string.forward_10))
             }
-            if (!chapters.isEmpty) {
+            if (queue != null) {
+                IconButton(onClick = { onTouched(); queue.onSelect(queue.index + 1) }, enabled = queue.hasNext) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_video))
+                }
+            } else if (!chapters.isEmpty) {
                 IconButton(onClick = { onTouched(); chapters.next(snapshot.positionMs)?.let(player::seekTo) }, enabled = chapters.next(snapshot.positionMs) != null) {
                     Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_chapter))
                 }

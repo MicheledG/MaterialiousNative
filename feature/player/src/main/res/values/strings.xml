@@ -53,4 +53,9 @@
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_minutes">%d min</string>
     <string name="sleep_end_of_video">End of video</string>
+    <string name="autoplay">Autoplay</string>
+    <string name="queue">Queue</string>
+    <string name="previous_video">Previous video</string>
+    <string name="next_video">Next video</string>
+    <string name="now_playing">Now playing</string>
 </resources>

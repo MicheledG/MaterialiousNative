@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Share
@@ -23,6 +24,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import it.micheledg.materialious.player.R
 import androidx.compose.ui.unit.dp
+import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.PlayerUiState
 import it.micheledg.materialious.player.playback.Sleep
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
@@ -61,6 +67,40 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
                 },
                 modifier = Modifier.clickable { onSelect(chapter.startMs) },
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QueueSheet(queue: PlayerQueue, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        QueueSheetContent(queue, onSelect = { onDismiss(); queue.onSelect(it) })
+    }
+}
+
+/** The playlist's videos in order, the one playing marked and in view. */
+@Composable
+fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (queue.index - 1).coerceAtLeast(0))
+    Column {
+        Text(queue.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        LazyColumn(state = list) {
+            itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
+                val now = i == queue.index
+                ListItem(
+                    modifier = Modifier.clickable { onSelect(i) },
+                    leadingContent = {
+                        // One width for the number and the marker, so the titles line up.
+                        androidx.compose.foundation.layout.Box(Modifier.width(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            if (now) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.now_playing))
+                            else Text("${i + 1}", style = MaterialTheme.typography.labelLarge)
+                        }
+                    },
+                    headlineContent = { Text(e.title, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (now) MaterialTheme.colorScheme.primary else Color.Unspecified) },
+                    supportingContent = { Text(e.author, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
         }
     }
 }

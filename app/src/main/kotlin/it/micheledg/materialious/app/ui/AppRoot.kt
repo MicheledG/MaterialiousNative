@@ -14,6 +14,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import it.micheledg.materialious.ui.VideoActions
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -86,7 +88,7 @@ data class PlaylistKey(val playlistId: String) : NavKey
 data object SettingsKey : NavKey
 
 @Serializable
-data object SearchKey : NavKey
+data class SearchKey(val query: String = "") : NavKey
 
 @Serializable
 data object HistoryKey : NavKey
@@ -203,12 +205,23 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val sheet = rememberPlayerSheetState(reset = watching == null)
         val coroutines = rememberCoroutineScope()
         fun minimizePlayer() { if (watching != null) coroutines.launch { sheet.minimize() } }
-        fun openVideo(id: String, startSeconds: Int = 0) {
+        // The playlist the open video came from, so its neighbours are one tap away and it plays on.
+        var queue by remember(scope) { mutableStateOf<PlayQueue?>(null) }
+        val queued by produceState<QueueData?>(null, queue?.playlistId, services) {
+            value = queue?.let { loadQueue(services.playlists, it.playlistId) }
+        }
+        fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
+            if (!keepQueue) queue = null
             val up = watching != null
             watching = WatchTarget(id, startSeconds)
             // Already up (as the bar, or another video): it opens to the page; from nothing it starts there.
             if (up) coroutines.launch { sheet.expand() }
         }
+        // Shorts has its own player, so none of the page or the bar is up while it is; and it is gone when the setting hides it.
+        LaunchedEffect(currentTab) { if (currentTab == Tab.Shorts) { watching = null; queue = null } }
+        LaunchedEffect(settings.hideShorts, currentTab) { if (settings.hideShorts && currentTab == Tab.Shorts) selectTab(Tab.Home) }
+        val localValues by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
+        val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, null, localValues) }
         val actions = ShellActions(
             onRefresh = { scope.feed.refresh() },
             onLoadMore = { scope.feed.loadMore() },
@@ -217,9 +230,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenChannel = { minimizePlayer(); backStack.add(ChannelKey(it)) },
             onOpenPlaylist = { minimizePlayer(); backStack.add(PlaylistKey(it)) },
             onOpenSettings = { if (backStack.lastOrNull() !is SettingsKey) backStack.add(SettingsKey) },
-            onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey) },
+            onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey()) },
             onOpenHistory = { backStack.add(HistoryKey) },
             onOpenPlaylists = { backStack.add(PlaylistsKey) },
+            onOpenWatchLater = { coroutines.launch { services.playlists.watchLaterId()?.let { backStack.add(PlaylistKey(it)) } } },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
@@ -241,8 +255,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
-                is YouTubeLink.Video -> openVideo(l.id, l.startSeconds)
+                is YouTubeLink.Video -> { openVideo(l.id, l.startSeconds); l.playlistId?.let { queue = PlayQueue(it) } }
                 is YouTubeLink.Playlist -> { minimizePlayer(); backStack.add(PlaylistKey(l.id)) }
+                is YouTubeLink.Search -> { minimizePlayer(); backStack.add(SearchKey(l.query)) }
                 else -> channel?.let { minimizePlayer(); backStack.add(ChannelKey(it)) }
             }
         }
@@ -253,7 +268,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val navigationBar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
         androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalDeArrow provides deArrow) {
         Box(Modifier.fillMaxSize()) {
-        TabSuite(currentTab, onSelect = ::selectTab) {
+        TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {
             Box(
                 Modifier.fillMaxSize().onGloballyPositioned { c ->
                     val at = c.positionInRoot()
@@ -269,14 +284,15 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                         TabScreen(
                             key.tab, profile, registry.profiles, settings, feed, actions, services = services,
                             feedGrid = feedGrid, subsGrid = subsGrid, reselect = reselect,
+                            shortsPlayer = { id, m -> it.micheledg.materialious.player.ui.ShortPlayer(shortsEnvironment, id, m) },
                         )
                     }
                     entry<SettingsKey> {
                         SettingsHost(scope, container, controller, profile, registry.profiles, onBack = { backStack.removeLastOrNull() })
                     }
-                    entry<SearchKey> {
+                    entry<SearchKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
-                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding))
+                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding), initialQuery = key.query)
                         }
                     }
                     entry<HistoryKey> {
@@ -296,7 +312,13 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                     entry<PlaylistKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
-                            PlaylistRoute(services, key.playlistId, PlaylistActions(actions.video, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
+                            // A video opened from a playlist page plays that playlist.
+                            val v = actions.video
+                            val fromList = VideoActions(
+                                onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
+                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, extras = v.extras,
+                            )
+                            PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
                         }
                     }
                 },
@@ -306,7 +328,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val current = watching
         val placed = dock
         if (current != null && placed != null) {
-            WatchHost(scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null })
+            WatchHost(
+                scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null; queue = null },
+                queue = queued, onQueueOpen = { id -> openVideo(id, keepQueue = true) },
+            )
         }
         }
         }
@@ -332,11 +357,11 @@ private fun DetailScaffold(onBack: () -> Unit, title: Int? = null, content: @Com
 
 /** The bar on a phone, the rail on a wider window; hidden (`null`) while a full-screen destination is up. */
 @Composable
-fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, content: @Composable () -> Unit) {
+fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, hideShorts: Boolean = false, content: @Composable () -> Unit) {
     NavigationSuiteScaffold(
         layoutType = if (current == null) NavigationSuiteType.None else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo()),
         navigationSuiteItems = {
-            Tab.entries.forEach { tab ->
+            Tab.entries.filter { !hideShorts || it != Tab.Shorts }.forEach { tab ->
                 item(
                     selected = tab == current,
                     onClick = { onSelect(tab) },

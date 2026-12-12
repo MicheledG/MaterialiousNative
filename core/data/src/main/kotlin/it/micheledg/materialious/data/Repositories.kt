@@ -58,8 +58,16 @@ class SubscriptionRepository(
     }
 }
 
+/**
+ * The playlist that stands for "Watch later". There is no such list on the servers, so it is an ordinary private playlist
+ * with this exact title, made the first time something is saved to it; screens show it under the translated name.
+ */
+const val WATCH_LATER_TITLE = "Watch later"
+
 /** A playlist row for the library and the "add to playlist" sheet. */
-data class PlaylistSummary(val playlistId: String, val title: String, val videoCount: Int, val thumbnail: String, val backend: Boolean)
+data class PlaylistSummary(val playlistId: String, val title: String, val videoCount: Int, val thumbnail: String, val backend: Boolean) {
+    val isWatchLater: Boolean get() = title == WATCH_LATER_TITLE
+}
 
 /** Where a new playlist is created. */
 enum class PlaylistProvider { Invidious, Materialious }
@@ -107,8 +115,16 @@ class PlaylistRepository(
         read
     }
 
+    /** Watch later first when there is one, then the rest in the order the servers gave. */
     suspend fun summaries(force: Boolean = false): List<PlaylistSummary> = all(force).map {
         PlaylistSummary(it.playlistId, it.title, if (it.videoCount > 0) it.videoCount else it.videos.size, Thumbs.absolute(it.playlistThumbnail, instance), it.isBackend)
+    }.sortedByDescending { it.isWatchLater }
+
+    /** The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists. */
+    suspend fun watchLaterId(): String? {
+        all().firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
+        val provider = providers.firstOrNull() ?: return null
+        return create(WATCH_LATER_TITLE, provider)
     }
 
     suspend fun create(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private): String {

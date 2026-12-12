@@ -76,21 +76,20 @@ class PlaylistViewModelsTest {
     @Test fun savingToAPlaylistAddsAndUntickingRemoves() = runTest {
         val id = account.createPlaylist("Mix")
         val m = AddToPlaylistViewModel(services(), video)
-        val row = (m.state.value as Load.Loaded).value.single()
-        assertFalse(row.contains)
-        m.toggle(row)
-        val added = (m.state.value as Load.Loaded).value.single()
-        assertTrue(added.contains)
+        fun mix() = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
+        assertFalse(mix().contains)
+        m.toggle(mix())
+        assertTrue(mix().contains)
         assertEquals(1, account.lists.single { it.playlistId == id }.videos.size)
-        m.toggle(added)
-        assertFalse((m.state.value as Load.Loaded).value.single().contains)
-        assertTrue(account.lists.single().videos.isEmpty())
+        m.toggle(mix())
+        assertFalse(mix().contains)
+        assertTrue(account.lists.single { it.playlistId == id }.videos.isEmpty())
     }
 
     @Test fun createAndAddPutsTheVideoInANewPlaylist() = runTest {
         val m = AddToPlaylistViewModel(services(), video)
         m.createAndAdd("Fresh", PlaylistProvider.Materialious)
-        val row = (m.state.value as Load.Loaded).value.single()
+        val row = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Fresh" }
         assertEquals("Fresh", row.playlist.title)
         assertTrue(row.contains)
     }
@@ -129,5 +128,48 @@ class PlaylistViewModelsTest {
         m.delete { deleted = true }
         assertTrue(deleted)
         assertTrue(account.lists.isEmpty())
+    }
+
+    @Test fun theSaveSheetLeadsWithWatchLaterEvenBeforeItExists() = runTest {
+        account.createPlaylist("Mix")
+        val rows = (AddToPlaylistViewModel(services(), video).state.value as Load.Loaded).value
+        assertEquals(listOf("Watch later", "Mix"), rows.map { it.playlist.title })
+        assertEquals(AddToPlaylistViewModel.PENDING_WATCH_LATER, rows.first().playlist.playlistId)
+    }
+
+    @Test fun tickingTheStandInMakesWatchLaterAndSavesIntoIt() = runTest {
+        val m = AddToPlaylistViewModel(services(), video)
+        m.toggle((m.state.value as Load.Loaded).value.first())
+        val rows = (m.state.value as Load.Loaded).value
+        assertEquals("Watch later", rows.first().playlist.title)
+        assertTrue(rows.first().contains)
+        assertEquals(1, account.lists.count { it.title == "Watch later" })
+        // A second video goes into the same list, not a new one.
+        val other = AddToPlaylistViewModel(services(), video.copy(videoId = "v2"))
+        other.toggle((other.state.value as Load.Loaded).value.first())
+        assertEquals(1, account.lists.count { it.title == "Watch later" })
+        assertEquals(2, account.lists.single { it.title == "Watch later" }.videos.size)
+    }
+
+    @Test fun watchLaterLeadsTheLibraryAndKeepsItsPlaceWhenItIsNotTheOldest() = runTest {
+        account.createPlaylist("Alpha")
+        account.createPlaylist("Watch later")
+        val m = PlaylistsViewModel(services())
+        assertEquals(listOf("Watch later", "Alpha"), (m.state.value as Load.Loaded).value.map { it.title })
+    }
+
+    @Test fun watchLaterIdMakesItOnceAndNothingWithoutAPlaceForPlaylists() = runTest {
+        val repo = services().playlists
+        val first = repo.watchLaterId()
+        assertEquals(first, repo.watchLaterId())
+        assertEquals(1, account.lists.count { it.title == "Watch later" })
+        val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
+        assertEquals(null, none.playlists.watchLaterId())
+    }
+
+    @Test fun withoutAPlaceForPlaylistsThereIsNoStandInRow() = runTest {
+        val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
+        val rows = (AddToPlaylistViewModel(none, video).state.value as Load.Loaded).value
+        assertTrue(rows.isEmpty())
     }
 }

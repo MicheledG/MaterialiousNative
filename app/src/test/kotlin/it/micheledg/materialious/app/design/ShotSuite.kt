@@ -8,6 +8,10 @@ import it.micheledg.materialious.app.data.FeedError
 import it.micheledg.materialious.app.ui.AddServerScreen
 import it.micheledg.materialious.app.ui.AvatarMenu
 import it.micheledg.materialious.app.ui.ChannelStrip
+import it.micheledg.materialious.app.ui.ShortsScreen
+import it.micheledg.materialious.app.ui.toItem
+import androidx.compose.foundation.background
+import androidx.compose.ui.Modifier
 import it.micheledg.materialious.app.ui.SubscriptionsFeed
 import it.micheledg.materialious.app.ui.PinScreen
 import it.micheledg.materialious.app.ui.ProfilePickerScreen
@@ -90,5 +94,26 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun channelStrip() = shot("channel-strip") {
         ChannelStrip(Samples.channels, emptyMap(), selected = "UC1", onSelect = {}, onAll = {})
+    }
+
+    @Test fun shorts() = shot("shorts") {
+        TabSuite(Tab.Shorts, onSelect = {}) {
+            ShortsScreen(
+                Samples.videos.map { v -> it.micheledg.materialious.ui.VideoCardModel.from(v.toItem(true), "https://yt.example.org") },
+                it.micheledg.materialious.ui.VideoActions({}, {}, onAddToPlaylist = {}),
+                onLoadMore = {},
+                player = { _, m -> androidx.compose.foundation.layout.Box(m.then(Modifier.background(androidx.compose.ui.graphics.Color(0xFF305F9E)))) },
+            )
+        }
+    }
+
+    @Test fun shortsEmpty() = shot("shorts-empty") {
+        TabSuite(Tab.Shorts, onSelect = {}) { ShortsScreen(emptyList(), it.micheledg.materialious.ui.VideoActions({}, {}), {}, { _, _ -> }) }
+    }
+
+    @Test fun navigationWithoutShorts() = shot("tabs-no-shorts") {
+        TabSuite(Tab.Home, onSelect = {}, hideShorts = true) {
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions())
+        }
     }
 }
