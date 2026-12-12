@@ -81,7 +81,13 @@
     <string name="problem_captcha">Verifica rifiutata, riprova</string>
     <string name="problem_sign_in_network">Accesso non riuscito</string>
     <string name="you_watch_later">Guarda più tardi</string>
+    <string name="saved_to_watch_later">Salvato in Guarda più tardi</string>
+    <string name="already_in_watch_later">Già in Guarda più tardi</string>
+    <string name="change_save">Cambia</string>
     <string name="tab_shorts">Shorts</string>
+    <string name="short_comments">Commenti</string>
+    <string name="short_mute">Disattiva audio</string>
+    <string name="short_unmute">Attiva audio</string>
     <string name="save_short">Salva</string>
     <string name="shorts_empty">Nessuno Short dalle tue iscrizioni</string>
     <string name="remote_title">Trasmetti sulla TV</string>

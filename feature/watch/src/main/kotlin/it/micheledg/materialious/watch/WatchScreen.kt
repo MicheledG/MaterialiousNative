@@ -47,7 +47,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -129,6 +134,8 @@ fun WatchContent(
     modifier: Modifier = Modifier,
     commentsOpen: Boolean = false,
     descriptionOpen: Boolean = false,
+    /** Two columns only: the side column opens on Comments instead of Up next. */
+    commentsTab: Boolean = false,
     repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>> = { kotlinx.coroutines.flow.emptyFlow() },
     onSeek: ((Long) -> Unit)? = null,
 ) {
@@ -142,12 +149,13 @@ fun WatchContent(
                 Chapters.fromDescription(state.details.description, state.details.lengthSeconds * 1000L)
             }
             val pane = it.micheledg.materialious.player.ui.LocalWatchPane.current
+            // With two columns the comments live in the side column, a tab next to the related videos; one column keeps the teaser.
             val details: LazyListScope.() -> Unit = {
                 item { Title(state.details, onClick = { description = true }) }
                 item { ChannelRow(state, instance, onOpen = { actions.onOpenChannel(state.details.authorId) }, onSubscribe = onSubscribe) }
                 item { ActionRow(state.details, instance, actions) }
                 if (!chapters.isEmpty) item { ChaptersTeaser(chapters, onClick = { description = true }) }
-                item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
+                if (pane == null) item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
             }
             if (pane == null) {
                 Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -157,17 +165,28 @@ fun WatchContent(
                     }
                 }
             } else {
-                // A wide window, as on a tablet: the video and its details on the left, the related videos in a column of their own
-                // that runs the whole height at the right (the player draws the video over the corner the left column leaves free).
                 val bars = WindowInsets.statusBars.asPaddingValues()
                 val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                Row(modifier.fillMaxSize()) {
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Spacer(Modifier.height(pane.videoHeight))
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { details() }
+                val sideColumn: @Composable (Modifier, Dp) -> Unit = { m, top ->
+                    SideColumn(related, comments, commentSort, commentCount, onCommentSort, repliesOf, onSeek, instance, actions, m, top, bottom, commentsTab)
+                }
+                if (pane.beside) {
+                    // A wide window, as on a tablet on its side: the video and its details on the left, the related videos and the
+                    // comments in a column of their own that runs the whole height at the right (the player draws the video over the
+                    // corner the left column leaves free).
+                    Row(modifier.fillMaxSize()) {
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            Spacer(Modifier.height(pane.videoHeight))
+                            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { details() }
+                        }
+                        sideColumn(Modifier.width(pane.side).fillMaxHeight(), bars.calculateTopPadding())
                     }
-                    LazyColumn(Modifier.width(pane.side).fillMaxHeight(), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = 16.dp + bottom)) {
-                        relatedItems(related, instance, actions)
+                } else {
+                    // A tablet in portrait: the video spans the width, and under it the details sit next to the same side column.
+                    Row(modifier.fillMaxSize()) {
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { details() }
+                        VerticalDivider()
+                        sideColumn(Modifier.width(pane.side).fillMaxHeight(), 0.dp)
                     }
                 }
             }
@@ -334,8 +353,8 @@ private fun CommentsTeaser(count: Long?, comments: LazyPagingItems<Comment>, onC
     HorizontalDivider()
 }
 
-private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, instance: String, actions: VideoActions) {
-    if (related.itemCount > 0) item {
+private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, instance: String, actions: VideoActions, title: Boolean = true) {
+    if (title && related.itemCount > 0) item {
         Text(stringResource(R.string.related_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
     }
     items(count = related.itemCount) { i ->
@@ -348,41 +367,88 @@ private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, inst
     }
 }
 
+/** The comments column of a wide watch page: Up next and Comments as two tabs, one list under them. */
+@Composable
+private fun SideColumn(
+    related: LazyPagingItems<VideoItem>,
+    comments: LazyPagingItems<Comment>,
+    sort: CommentSort,
+    count: Long?,
+    onSort: (CommentSort) -> Unit,
+    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>,
+    onSeek: ((Long) -> Unit)?,
+    instance: String,
+    actions: VideoActions,
+    modifier: Modifier,
+    top: Dp,
+    bottom: Dp,
+    commentsFirst: Boolean = false,
+) {
+    var tab by rememberSaveable { mutableIntStateOf(if (commentsFirst) 1 else 0) }
+    Column(modifier.padding(top = top)) {
+        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.related_title), maxLines = 1) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.comments_title), maxLines = 1) })
+        }
+        if (tab == 0) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { relatedItems(related, instance, actions, title = false) }
+        } else {
+            CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek, title = false, fill = true, bottom = bottom)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(
+internal fun CommentsSheet(
     comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit,
     repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit,
 ) {
-    var parent by remember { mutableStateOf<Comment?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        parent?.let { p ->
-            val replies = remember(p.commentId) { repliesOf(p) }.collectAsLazyPagingItems()
+        CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } }, title = true, fill = false)
+    }
+}
+
+/**
+ * The comments of the video: the sort chips and the list, and the replies of one comment in place of them. [title] adds the
+ * heading (a sheet has one, a tab is its own heading); [fill] makes the list take the height it is given.
+ */
+@Composable
+fun CommentsPanel(
+    comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit,
+    repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onSeek: ((Long) -> Unit)?,
+    title: Boolean, fill: Boolean, bottom: Dp = 0.dp,
+) {
+    var parent by remember { mutableStateOf<Comment?>(null) }
+    Column(if (fill) Modifier.fillMaxSize() else Modifier) {
+        val open = parent
+        if (open != null) {
+            val replies = remember(open.commentId) { repliesOf(open) }.collectAsLazyPagingItems()
             androidx.activity.compose.BackHandler { parent = null }
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { parent = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.back)) }
                 Text(stringResource(R.string.replies_title), style = MaterialTheme.typography.titleMedium)
             }
-            CommentRow(p, onReplies = null)
+            CommentRow(open, onReplies = null)
             HorizontalDivider()
-            CommentList(replies, onReplies = null)
-            return@ModalBottomSheet
+            CommentList(replies, if (fill) Modifier.weight(1f) else Modifier, onReplies = null, bottom = bottom)
+        } else {
+            if (title) Text(
+                if (count != null && count > 0) stringResource(R.string.comments_title_count, compactCount(count)) else stringResource(R.string.comments_title),
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            Row(Modifier.padding(horizontal = 16.dp, vertical = if (title) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
+                FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
+            }
+            CommentList(comments, if (fill) Modifier.weight(1f) else Modifier, onReplies = { parent = it }, onSeek = onSeek, bottom = bottom)
         }
-        Text(
-            if (count != null && count > 0) stringResource(R.string.comments_title_count, compactCount(count)) else stringResource(R.string.comments_title),
-            style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
-            FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
-        }
-        CommentList(comments, onReplies = { parent = it }, onSeek = onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } })
     }
 }
 
 @Composable
-fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null) {
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
+fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null, bottom: Dp = 0.dp) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp + bottom)) {
         items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onReplies, onSeek) } }
         val refresh = comments.loadState.refresh
         when {

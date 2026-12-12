@@ -76,7 +76,7 @@ fun FeedContent(
         val side = if (edge) 0.dp else 16.dp
         LazyVerticalGrid(
             state = grid,
-            columns = GridCells.Adaptive(300.dp),
+            columns = it.micheledg.materialious.ui.VideoGridCells,
             contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

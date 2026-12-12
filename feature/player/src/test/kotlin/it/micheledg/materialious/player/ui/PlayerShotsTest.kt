@@ -134,7 +134,12 @@ class PlayerShotsTest {
     private val queue = PlayerQueue(
         "Road trip 2026",
         listOf("Packing the van", "Crossing the Brenner pass", "Lake Garda at dawn", "Campsite tour", "The long way home").map { QueueEntry("v", it, "Slow Trails") },
-        2, {},
+        2, {}, onShuffle = {}, onRepeat = {},
+    )
+    private val queueOn = PlayerQueue(
+        "Road trip 2026",
+        listOf("Packing the van", "Crossing the Brenner pass", "Lake Garda at dawn", "Campsite tour", "The long way home").map { QueueEntry("v", it, "Slow Trails") },
+        2, {}, shuffle = true, repeat = it.micheledg.materialious.player.QueueRepeat.One, onShuffle = {}, onRepeat = {},
     )
     private fun queueControls(look: Look) = shoot("queue-controls", look) {
         PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 75_000, playing = true), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}, onAutoplay = {}), modifier = Modifier.fillMaxWidth().height(225.dp), queue = queue, autoplay = true)
@@ -143,6 +148,23 @@ class PlayerShotsTest {
     @Test fun queueControlsDark() = queueControls(Look.DARK)
     @Test fun queueControlsLarge() = queueControls(Look.LARGE)
     private fun queueSheet(look: Look) = shoot("queue-sheet", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queue) {} } }
+    private fun queueSheetOn(look: Look) = shoot("queue-sheet-on", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueOn) {} } }
+    @Test fun queueSheetOnLight() = queueSheetOn(Look.LIGHT)
+    @Test fun queueSheetOnDark() = queueSheetOn(Look.DARK)
+    @Test fun queueSheetOnLarge() = queueSheetOn(Look.LARGE)
+
+    // The toast over the page after a video resumed from the history.
+    private fun resumed(look: Look) = shoot("resumed-cue", look) {
+        val snackbar = androidx.compose.material3.SnackbarHostState()
+        Box(Modifier.fillMaxWidth().height(225.dp)) {
+            PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 201_000, playing = true), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = Modifier.fillMaxSize(), controlsInitiallyVisible = false)
+            ResumedCue(snackbar, "v", 201_000)
+            androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+        }
+    }
+    @Test fun resumedCueLight() = resumed(Look.LIGHT)
+    @Test fun resumedCueDark() = resumed(Look.DARK)
+    @Test fun resumedCueLarge() = resumed(Look.LARGE)
     @Test fun queueSheetLight() = queueSheet(Look.LIGHT)
     @Test fun queueSheetDark() = queueSheet(Look.DARK)
     @Test fun queueSheetLarge() = queueSheet(Look.LARGE)

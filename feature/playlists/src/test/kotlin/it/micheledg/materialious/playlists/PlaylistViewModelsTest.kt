@@ -8,6 +8,7 @@ import it.micheledg.materialious.data.FakeInvidiousApi
 import it.micheledg.materialious.data.Fixtures
 import it.micheledg.materialious.data.PlaylistProvider
 import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.data.WatchLaterSave
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -171,5 +172,18 @@ class PlaylistViewModelsTest {
         val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
         val rows = (AddToPlaylistViewModel(none, video).state.value as Load.Loaded).value
         assertTrue(rows.isEmpty())
+    }
+
+    @Test fun savingToWatchLaterMakesTheListAddsOnceAndSaysSoTheSecondTime() = runTest {
+        val repo = services().playlists
+        assertEquals(WatchLaterSave.Added, repo.saveToWatchLater(video))
+        assertEquals(WatchLaterSave.AlreadyThere, repo.saveToWatchLater(video))
+        assertEquals(WatchLaterSave.Added, repo.saveToWatchLater(video.copy(videoId = "v2")))
+        assertEquals(listOf("v1", "v2"), account.lists.single { it.title == "Watch later" }.videos.map { it.videoId })
+    }
+
+    @Test fun savingToWatchLaterWithoutAPlaceForPlaylistsDoesNothing() = runTest {
+        val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
+        assertEquals(null, none.playlists.saveToWatchLater(video))
     }
 }

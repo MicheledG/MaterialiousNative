@@ -113,11 +113,16 @@ fun WatchHost(
     queue: QueueData? = null,
     /** Opens a video of the queue without leaving it. */
     onQueueOpen: (String) -> Unit = {},
+    /** How the playlist plays: shuffled, repeating. */
+    play: PlayQueue? = null,
+    onQueueShuffle: (() -> Unit)? = null,
+    onQueueRepeat: (() -> Unit)? = null,
     /** Sends the open video to a TV from a second; null leaves the entry out of the player menu. */
     onPlayOnTv: ((videoId: String, seconds: Int) -> Unit)? = null,
 ) {
     val watchLaterName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.R.string.you_watch_later)
     val latestQueue by rememberUpdatedState(queue)
+    val latestPlay by rememberUpdatedState(play)
     val latestQueueOpen by rememberUpdatedState(onQueueOpen)
     val files = LocalContext.current.filesDir
     val local by scope.localPrefs.values.collectAsState(LocalValues())
@@ -125,14 +130,15 @@ fun WatchHost(
     val latestActions by rememberUpdatedState(actions)
     // Where the history says the video was left; the player starts once that is known (or after a short wait). Until the
     // answer for a new video is in, the one before keeps playing.
-    var started by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    var started by remember { mutableStateOf<Started?>(null) }
     LaunchedEffect(target, settings.savePlaybackPosition) {
-        val ms = if (target.startSeconds > 0) target.startSeconds * 1000L else if (!settings.savePlaybackPosition) 0L else withTimeoutOrNull(RESUME_WAIT_MS) {
+        val fromLink = target.startSeconds > 0
+        val ms = if (fromLink) target.startSeconds * 1000L else if (!settings.savePlaybackPosition) 0L else withTimeoutOrNull(RESUME_WAIT_MS) {
             runCatching { services.history.of(listOf(target.videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) }
         } ?: 0L
-        started = target.videoId to ms
+        started = Started(target.videoId, ms, resumed = !fromLink && ms > 0)
     }
-    val (videoId, start) = started ?: run { Box(Modifier.fillMaxSize()); return }
+    val (videoId, start, resumed) = started ?: run { Box(Modifier.fillMaxSize()); return }
     // The title and channel the details give, for the bar when the player has none.
     var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
     // The reference the history records progress against: known once the details arrive.
@@ -140,12 +146,12 @@ fun WatchHost(
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
-            playsOn = { latestQueue?.after(videoId) != null },
+            playsOn = { latestQueue?.next(videoId, latestPlay) != null },
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             storyboards = { id -> services.invidious.storyboards(id) },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
-                val inQueue = latestQueue?.after(videoId)
+                val inQueue = latestQueue?.next(videoId, latestPlay)
                 if (inQueue != null) latestQueueOpen(inQueue.videoId)
                 else scope.coroutines.launch {
                     val next = runCatching { services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId } }.getOrNull()
@@ -158,13 +164,17 @@ fun WatchHost(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
-        queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }),
+        queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }, play = play, onShuffle = onQueueShuffle, onRepeat = onQueueRepeat),
+        resumedAtMs = if (resumed) start else 0L,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
         WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; recorder.known(ref) }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
+
+/** What the player starts a video with: where, and whether the history said so (the cue "Resumed at" is for that case only). */
+private data class Started(val videoId: String, val positionMs: Long, val resumed: Boolean)
 
 private const val RESUME_WAIT_MS = 2_500L
 

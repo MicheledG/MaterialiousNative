@@ -18,6 +18,14 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -53,6 +61,13 @@ fun ShortsScreen(
     player: @Composable (videoId: String, Modifier) -> Unit,
     modifier: Modifier = Modifier,
     initialPage: Int = 0,
+    /** The sound is off; [onMuted] flips it. */
+    muted: Boolean = false,
+    onMuted: () -> Unit = {},
+    /** The comments of a Short, drawn as a sheet over the page; null leaves the comments button out. */
+    comments: (@Composable (videoId: String, onDismiss: () -> Unit) -> Unit)? = null,
+    /** Opens with the comments of the first page shown (a preview). */
+    commentsOpen: Boolean = false,
 ) {
     if (shorts.isEmpty()) { Placeholder(stringResource(R.string.shorts_empty)); return }
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, shorts.lastIndex)) { shorts.size }
@@ -60,6 +75,7 @@ fun ShortsScreen(
         snapshotFlow { pager.settledPage }.collect { if (it >= shorts.size - 3) onLoadMore() }
     }
     val context = LocalContext.current
+    var commentsOf by rememberSaveable { mutableStateOf(if (commentsOpen) shorts[initialPage.coerceIn(0, shorts.lastIndex)].videoId else null) }
     VerticalPager(pager, modifier.fillMaxSize().background(Color.Black), beyondViewportPageCount = 0, key = { shorts[it].videoId }) { page ->
         val short = shorts[page]
         val share = { (actions.onShare ?: { r -> shareVideo(context, r) })(short.ref) }
@@ -71,6 +87,11 @@ fun ShortsScreen(
                 Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(onClick = share, colors = buttonColors) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(it.micheledg.materialious.ui.R.string.share))
+                    }
+                    comments?.let {
+                        IconButton(onClick = { commentsOf = short.videoId }, colors = buttonColors) {
+                            Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = stringResource(R.string.short_comments))
+                        }
                     }
                     actions.onAddToPlaylist?.let { add ->
                         IconButton(onClick = { add(short.ref) }, colors = buttonColors) {
@@ -84,7 +105,8 @@ fun ShortsScreen(
                 else Thumbnail(short.thumbnailUrl, Modifier.fillMaxSize())
                 // Over the picture: the same dark veil the player's controls use, so white text reads on any video.
                 Column(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth(if (column) 1f else 0.8f).background(Color.Black.copy(alpha = 0.45f)).padding(12.dp),
+                    // Clear of the progress line along the foot of the picture.
+                    Modifier.align(Alignment.BottomStart).padding(bottom = SHORT_LINE_CLEARANCE).fillMaxWidth(if (column) 1f else 0.8f).background(Color.Black.copy(alpha = 0.45f)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(Modifier.clickable { actions.onOpenChannel(short.channelId) }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -93,7 +115,13 @@ fun ShortsScreen(
                     }
                     Text(short.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                if (!column) buttons(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 12.dp))
+                if (!column) buttons(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 12.dp + SHORT_LINE_CLEARANCE))
+                IconButton(onClick = onMuted, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp), colors = buttonColors) {
+                    Icon(
+                        if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = stringResource(if (muted) R.string.short_unmute else R.string.short_mute),
+                    )
+                }
             }
             if (column) {
                 // Right of the picture, at its bottom, where the thumb rests.
@@ -102,7 +130,12 @@ fun ShortsScreen(
             }
         }
     }
+    val open = commentsOf
+    if (open != null && comments != null) comments(open) { commentsOf = null }
 }
+
+/** The height the progress line takes along the foot of the picture. */
+private val SHORT_LINE_CLEARANCE = 4.dp
 
 /** A Short is a vertical picture, 9:16. */
 private const val SHORT_ASPECT = 9f / 16f

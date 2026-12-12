@@ -183,6 +183,8 @@ fun PlayerSheet(
     modifier: Modifier = Modifier,
     /** True on a window wide enough for the details to sit beside the video instead of under it. */
     sidePane: Boolean = false,
+    /** True on a medium window: the video keeps the width and the details are in two columns under it. */
+    columns: Boolean = false,
     miniBar: @Composable () -> Unit,
     below: @Composable ColumnScope.() -> Unit,
     video: @Composable () -> Unit,
@@ -195,9 +197,13 @@ fun PlayerSheet(
     val sideWidth = with(density) { SIDE_PANE_WIDTH.toPx() }
     // What the details need to know about the page they are drawn on: how much of the left is the video, how wide the right is.
     val windowWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-    val pane = if (!sidePane) null else {
-        val videoWidthDp = windowWidthDp - SIDE_PANE_WIDTH
-        WatchPane(SIDE_PANE_WIDTH, with(density) { statusTop.toDp() } + videoWidthDp / inlineAspect(videoAspect))
+    val pane = when {
+        sidePane -> {
+            val videoWidthDp = windowWidthDp - SIDE_PANE_WIDTH
+            WatchPane(SIDE_PANE_WIDTH, with(density) { statusTop.toDp() } + videoWidthDp / inlineAspect(videoAspect))
+        }
+        columns -> WatchPane(COLUMN_PANE_WIDTH, 0.dp, beside = false)
+        else -> null
     }
     val distance = (dock.bottom - miniHeight).coerceAtLeast(1f)
     SideEffect { state.setDistance(distance) }

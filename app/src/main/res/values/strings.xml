@@ -81,8 +81,14 @@
     <string name="problem_captcha">The check was refused, try again</string>
     <string name="problem_sign_in_network">Could not sign in</string>
     <string name="you_watch_later">Watch later</string>
+    <string name="saved_to_watch_later">Saved to Watch later</string>
+    <string name="already_in_watch_later">Already in Watch later</string>
+    <string name="change_save">Change</string>
     <string name="tab_shorts">Shorts</string>
     <string name="save_short">Save</string>
+    <string name="short_comments">Comments</string>
+    <string name="short_mute">Mute</string>
+    <string name="short_unmute">Unmute</string>
     <string name="shorts_empty">No Shorts from your subscriptions</string>
     <string name="remote_title">Cast to TV</string>
     <string name="remote_open">TV remote</string>

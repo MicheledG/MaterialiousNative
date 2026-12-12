@@ -25,6 +25,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import it.micheledg.materialious.player.PlayerQueue
+import it.micheledg.materialious.player.QueueRepeat
+import androidx.media3.common.Player
 import it.micheledg.materialious.player.playback.Sleep
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,6 +94,8 @@ fun PlayerScreen(
     /** What the bar names the video when the player has no title of its own (plain streams carry none until the web response arrives). */
     fallbackTitle: String? = null,
     fallbackAuthor: String? = null,
+    /** The position the video resumed at from the history: a toast says so once; 0 says nothing (a link's time, a fresh start). */
+    resumedAtMs: Long = 0,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -111,6 +115,13 @@ fun PlayerScreen(
     LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
     val snackbar = remember { SnackbarHostState() }
     SkipNotices(controller, snackbar)
+    ResumedCue(snackbar, videoId, resumedAtMs)
+    // Repeat one on the queue plays the same video again instead of ending.
+    val repeatOne = queue?.repeat == QueueRepeat.One
+    DisposableEffect(controller, repeatOne) {
+        if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_ONE
+        onDispose { if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_OFF }
+    }
     LeaveBehaviour(prefs.backgroundPlay, activity) { controller.player.pause() }
 
     // Resting open: the page the viewer watches on. Everything that belongs to watching (orientation, bars, wake lock,
@@ -122,6 +133,7 @@ fun PlayerScreen(
 
     // On a tablet the landscape window is the watch page with the details beside the video; only the button makes it full screen.
     val sidePane = rememberSidePane()
+    val columns = rememberColumnPane()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !sidePane
     val inPip = rememberPictureInPictureMode(activity)
     PipDismissEffect(activity) { controller.pauseAndDropSession() }
@@ -217,6 +229,7 @@ fun PlayerScreen(
         onClose = onClose,
         modifier = modifier,
         sidePane = sidePane,
+        columns = columns,
         miniBar = {
             // The title the page already knows stands in until the player has one: the bar is never left with no words.
             MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose)
@@ -267,6 +280,18 @@ fun PlayerLayout(
             video(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(inlineAspect(videoAspect)))
         }
         if (!full) below()
+    }
+}
+
+/** The toast "Resumed at 3:21" for a video that started where the history left it; nothing for a start from the beginning. */
+@Composable
+internal fun ResumedCue(snackbar: SnackbarHostState, videoId: String, resumedAtMs: Long) {
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    LaunchedEffect(videoId, resumedAtMs) {
+        if (resumedAtMs > 0) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(resources.getString(R.string.resumed_at, formatClock(resumedAtMs)), duration = SnackbarDuration.Short)
+        }
     }
 }
 

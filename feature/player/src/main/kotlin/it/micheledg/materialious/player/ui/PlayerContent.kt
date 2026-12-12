@@ -554,7 +554,7 @@ private fun Controls(
         if (scrubMs == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A playlist's neighbours take these two places; the chapters stay reachable from the bar under the seek line.
             if (queue != null) {
-                IconButton(onClick = { onTouched(); queue.onSelect(queue.index - 1) }, enabled = queue.hasPrevious) {
+                IconButton(onClick = { onTouched(); queue.previousIndex?.let(queue.onSelect) }, enabled = queue.hasPrevious) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_video))
                 }
             } else if (!chapters.isEmpty) {
@@ -595,7 +595,7 @@ private fun Controls(
                 Icon(Icons.Filled.Forward10, contentDescription = stringResource(R.string.forward_10))
             }
             if (queue != null) {
-                IconButton(onClick = { onTouched(); queue.onSelect(queue.index + 1) }, enabled = queue.hasNext) {
+                IconButton(onClick = { onTouched(); queue.nextIndex?.let(queue.onSelect) }, enabled = queue.hasNext) {
                     Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_video))
                 }
             } else if (!chapters.isEmpty) {

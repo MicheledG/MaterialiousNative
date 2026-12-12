@@ -9,17 +9,21 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 
 /**
- * The watch page when the details sit beside the video: the right pane is [side] wide and runs the whole height, and the
- * left pane starts [videoHeight] down (below the status bar and the video). Null in the single column of a phone.
+ * The watch page in two columns: the right pane is [side] wide. When [beside] holds (a wide window) it runs the whole
+ * height and the left pane starts [videoHeight] down, below the status bar and the video. Otherwise (a tablet in portrait)
+ * the video spans the width and both panes sit under it. Null in the single column of a phone.
  */
 @Immutable
-data class WatchPane(val side: Dp, val videoHeight: Dp)
+data class WatchPane(val side: Dp, val videoHeight: Dp, val beside: Boolean = true)
 
 /** Read by the details drawn under (or beside) the video. */
 val LocalWatchPane = compositionLocalOf<WatchPane?> { null }
 
 /** The right pane of the watch page: the related videos, next to the video and its details. */
 internal val SIDE_PANE_WIDTH: Dp = 400.dp
+
+/** The right column under the video of a medium window (a tablet in portrait). */
+internal val COLUMN_PANE_WIDTH: Dp = 360.dp
 
 /**
  * Wide and tall enough for list and detail side by side: an expanded window (840 dp and up) that is also at least a medium
@@ -29,5 +33,17 @@ internal val SIDE_PANE_WIDTH: Dp = 400.dp
 fun rememberSidePane(): Boolean {
     val size = currentWindowAdaptiveInfo().windowSizeClass
     return size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+        size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+}
+
+/**
+ * A medium window (600 dp up to the expanded one) that is also at least a medium height: a tablet in portrait. The video
+ * keeps the full width and the details and the related videos sit in two columns under it.
+ */
+@Composable
+fun rememberColumnPane(): Boolean {
+    val size = currentWindowAdaptiveInfo().windowSizeClass
+    return !rememberSidePane() &&
+        size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) &&
         size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 }

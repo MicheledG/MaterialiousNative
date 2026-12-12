@@ -69,6 +69,9 @@ data class PlaylistSummary(val playlistId: String, val title: String, val videoC
     val isWatchLater: Boolean get() = title == WATCH_LATER_TITLE
 }
 
+/** What a quick save to Watch later did. */
+enum class WatchLaterSave { Added, AlreadyThere }
+
 /** Where a new playlist is created. */
 enum class PlaylistProvider { Invidious, Materialious }
 
@@ -125,6 +128,18 @@ class PlaylistRepository(
         all().firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
         val provider = providers.firstOrNull() ?: return null
         return create(WATCH_LATER_TITLE, provider)
+    }
+
+    /**
+     * Puts [video] into Watch later without a question, making the list on the first use. Null when the profile has nowhere to
+     * keep playlists; [WatchLaterSave.AlreadyThere] leaves a video that is in the list alone.
+     */
+    suspend fun saveToWatchLater(video: VideoRef): WatchLaterSave? {
+        val id = watchLaterId() ?: return null
+        val list = all().firstOrNull { it.playlistId == id }
+        if (list != null && entriesOf(list, video.videoId).isNotEmpty()) return WatchLaterSave.AlreadyThere
+        add(id, video)
+        return WatchLaterSave.Added
     }
 
     suspend fun create(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private): String {

@@ -204,6 +204,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val services = remember(scope, settings) { scope.dataServices(settings) }
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
         var remoteOpen by remember(scope) { mutableStateOf(false) }
+        val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+        val savedText = stringResource(R.string.saved_to_watch_later)
+        val alreadyText = stringResource(R.string.already_in_watch_later)
+        val changeText = stringResource(R.string.change_save)
         var offer by remember(scope) { mutableStateOf<RemoteOffer?>(null) }
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
@@ -261,6 +265,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onPlayOnTv = { toTv(itemOf(it), queueOnly = false) },
             onAddToTvQueue = { toTv(itemOf(it), queueOnly = true) },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
+            // One tap, no sheet: a toast says it is done and offers the sheet to pick another list.
+            onSaveToWatchLater = if (services.playlists.providers.isNotEmpty()) ({ ref ->
+                coroutines.launch {
+                    val saved = runCatching { services.playlists.saveToWatchLater(ref) }.getOrNull()
+                    if (saved != null) {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(if (saved == it.micheledg.materialious.data.WatchLaterSave.Added) savedText else alreadyText, changeText, duration = androidx.compose.material3.SnackbarDuration.Short)
+                        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) saveTarget = ref
+                    }
+                }
+            }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
             onSetPin = { container.registry.setPin(profile.id, it) },
@@ -343,13 +358,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             val v = actions.video
                             val fromList = VideoActions(
                                 onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
-                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras,
+                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater,
                             )
                             PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
                         }
                     }
                 },
             )
+            androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = if (watching != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f)))
             }
         }
         val current = watching
@@ -358,6 +374,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             WatchHost(
                 scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null; queue = null },
                 queue = queued, onQueueOpen = { id -> openVideo(id, keepQueue = true) },
+                play = queue,
+                onQueueShuffle = { queue?.let { q -> queued?.let { d -> queue = q.toggleShuffle(d.videos.map { v -> v.videoId }, current.videoId) } } },
+                onQueueRepeat = { queue = queue?.cycleRepeat() },
                 onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )
         }

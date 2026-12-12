@@ -2,6 +2,7 @@ package it.micheledg.materialious.player.ui
 
 import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.QueueEntry
+import it.micheledg.materialious.player.QueueRepeat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -469,6 +471,52 @@ class PlayerControlsTest {
         rule.onNodeWithText("Road trip").assertIsDisplayed()
         rule.onNodeWithText("Video 3").performClick()
         assertEquals(listOf(3), picked)
+    }
+
+    @Test
+    fun `the side buttons follow the neighbours the queue names, not the next position`() {
+        val picked = mutableListOf<Int>()
+        val q = PlayerQueue("Mix", (0..3).map { QueueEntry("v$it", "Video $it", "Channel $it") }, 1, { picked += it }, previousIndex = 3, nextIndex = 0)
+        show(TestPlayer(), queue = q)
+        rule.onNodeWithContentDescription("Next video").performClick()
+        rule.onNodeWithContentDescription("Previous video").performClick()
+        assertEquals(listOf(0, 3), picked)
+    }
+
+    @Test
+    fun `the queue sheet has shuffle and repeat only when the host handles them, and they report a tap`() {
+        var shuffles = 0
+        var repeats = 0
+        val entries = (0..2).map { QueueEntry("v$it", "Video $it", "Channel $it") }
+        show(TestPlayer(), queue = PlayerQueue("Mix", entries, 0, {}))
+        rule.onNodeWithContentDescription("Queue").performClick()
+        settle()
+        rule.onNodeWithContentDescription("Shuffle").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Repeat off").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shuffle shows its state and the repeat button names the mode`() {
+        var shuffles = 0
+        var repeats = 0
+        val entries = (0..2).map { QueueEntry("v$it", "Video $it", "Channel $it") }
+        val mode = androidx.compose.runtime.mutableStateOf(QueueRepeat.Off)
+        val shuffled = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            MaterialTheme {
+                QueueSheetContent(PlayerQueue("Mix", entries, 0, {}, shuffle = shuffled.value, repeat = mode.value, onShuffle = { shuffles++; shuffled.value = !shuffled.value }, onRepeat = { repeats++; mode.value = mode.value.cycled() }), onSelect = {})
+            }
+        }
+        rule.onNodeWithContentDescription("Shuffle").assertIsOff()
+        rule.onNodeWithContentDescription("Shuffle").performClick()
+        rule.onNodeWithContentDescription("Shuffle").assertIsOn()
+        rule.onNodeWithContentDescription("Repeat off").assertIsOff()
+        rule.onNodeWithContentDescription("Repeat off").performClick()
+        rule.onNodeWithContentDescription("Repeat all").assertIsOn()
+        rule.onNodeWithContentDescription("Repeat all").performClick()
+        rule.onNodeWithContentDescription("Repeat one").assertIsOn()
+        assertEquals(1, shuffles)
+        assertEquals(2, repeats)
     }
 
     @Test

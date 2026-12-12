@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -72,6 +73,8 @@ class VideoActions(
     val onAddToTvQueue: ((VideoRef) -> Unit)? = null,
     /** Entries a screen adds to the menu (remove from the playlist, from the history). */
     val extras: List<VideoMenuEntry> = emptyList(),
+    /** Saves to Watch later with no sheet; null hides the entry. */
+    val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
 )
 
 data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
@@ -217,6 +220,13 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
                 model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
+            actions.onSaveToWatchLater?.let { save ->
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); save(model.ref) },
+                    leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.save_to_watch_later)) },
+                )
+            }
             actions.onAddToPlaylist?.let { add ->
                 ListItem(
                     modifier = Modifier.clickable { onDismiss(); add(model.ref) },

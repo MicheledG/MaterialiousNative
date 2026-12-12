@@ -2,6 +2,12 @@ package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.IconToggleButton
+import it.micheledg.materialious.player.QueueRepeat
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,7 +91,20 @@ fun QueueSheet(queue: PlayerQueue, onDismiss: () -> Unit) {
 fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (queue.index - 1).coerceAtLeast(0))
     Column {
-        Text(queue.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(queue.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            queue.onShuffle?.let { flip ->
+                IconToggleButton(checked = queue.shuffle, onCheckedChange = { flip() }) {
+                    Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.shuffle))
+                }
+            }
+            queue.onRepeat?.let { flip ->
+                val label = stringResource(when (queue.repeat) { QueueRepeat.Off -> R.string.repeat_off; QueueRepeat.All -> R.string.repeat_all; QueueRepeat.One -> R.string.repeat_one })
+                IconToggleButton(checked = queue.repeat != QueueRepeat.Off, onCheckedChange = { flip() }) {
+                    Icon(if (queue.repeat == QueueRepeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, contentDescription = label)
+                }
+            }
+        }
         LazyColumn(state = list) {
             itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
                 val now = i == queue.index

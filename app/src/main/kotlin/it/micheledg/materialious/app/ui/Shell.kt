@@ -63,6 +63,7 @@ import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.app.profiles.ProfileRegistry
 import it.micheledg.materialious.data.DataServices
+import it.micheledg.materialious.watch.VideoCommentsSheet
 import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.history.HistoryRoute
 import it.micheledg.materialious.network.SyncedSettings
@@ -106,8 +107,10 @@ class ShellActions(
     val onAddToTvQueue: ((VideoRef) -> Unit)? = null,
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
+    /** Null hides "Save to Watch later": the profile has no place to keep playlists. */
+    val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
 ) {
-    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue)
+    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,7 +132,7 @@ fun TabScreen(
     shortsPlayer: @Composable (videoId: String, Modifier) -> Unit = { _, _ -> },
 ) {
     if (tab == Tab.Shorts) {
-        ShortsTab(settings, profile.serverUrl, feed, actions, shortsPlayer)
+        ShortsTab(settings, profile.serverUrl, feed, actions, shortsPlayer, services)
         return
     }
     // Like YouTube, the bar slides away on the way down and returns on the first move back up.
@@ -240,6 +243,7 @@ private fun ShortsTab(
     feed: FeedState,
     actions: ShellActions,
     player: @Composable (videoId: String, Modifier) -> Unit,
+    services: DataServices?,
 ) {
     val instance = settings.feedInstance ?: serverUrl
     val shorts = remember(feed.videos, instance, settings.displayThumbnailAvatars) {
@@ -250,7 +254,11 @@ private fun ShortsTab(
         if (shorts.isEmpty() && !feed.loading && !feed.endReached && feed.videos.size < 150) actions.onLoadMore()
     }
     Box(Modifier.fillMaxSize()) {
-        ShortsSession()
-        ShortsScreen(shorts, actions.video, actions.onLoadMore, player)
+        var muted by rememberSaveable { mutableStateOf(false) }
+        ShortsSession(muted)
+        ShortsScreen(
+            shorts, actions.video, actions.onLoadMore, player, muted = muted, onMuted = { muted = !muted },
+            comments = services?.let { s -> { id, dismiss -> VideoCommentsSheet(s, id, dismiss) } },
+        )
     }
 }

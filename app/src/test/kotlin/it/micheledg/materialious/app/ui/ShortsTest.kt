@@ -1,6 +1,8 @@
 package it.micheledg.materialious.app.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -33,12 +35,54 @@ class ShortsTest {
 
     private val shorts = Samples.videos.take(4).map { VideoCardModel.from(it.toItem(true), "https://yt.example.org") }
 
-    private fun show(actions: VideoActions = VideoActions({}, {}), onLoadMore: () -> Unit = {}, list: List<VideoCardModel> = shorts) {
+    private fun show(
+        actions: VideoActions = VideoActions({}, {}), onLoadMore: () -> Unit = {}, list: List<VideoCardModel> = shorts,
+        muted: Boolean = false, onMuted: () -> Unit = {}, comments: (@androidx.compose.runtime.Composable (String, () -> Unit) -> Unit)? = null,
+    ) {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                ShortsScreen(list, actions, onLoadMore, player = { id, m -> Box(m.testTag("player-$id")) })
+                ShortsScreen(list, actions, onLoadMore, player = { id, m -> Box(m.testTag("player-$id")) }, muted = muted, onMuted = onMuted, comments = comments)
             }
         }
+    }
+
+    @Test
+    fun `the mute button names what it does and reports a tap`() {
+        var taps = 0
+        show(onMuted = { taps++ })
+        compose.onNodeWithContentDescription("Mute").performClick()
+        compose.onNodeWithContentDescription("Unmute").assertDoesNotExist()
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun `when muted the button offers the sound back`() {
+        show(muted = true)
+        compose.onNodeWithContentDescription("Unmute").assertExists()
+        compose.onNodeWithContentDescription("Mute").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the comments button opens the comments of the short in view and the sheet goes away on dismiss`() {
+        val seen = mutableListOf<String>()
+        show(comments = { id, dismiss -> seen += id; Text("Comments of $id", Modifier.clickable(onClick = dismiss)) })
+        compose.onNodeWithContentDescription("Comments").performClick()
+        compose.onNodeWithText("Comments of ${shorts[0].videoId}").assertExists()
+        compose.onNodeWithText("Comments of ${shorts[0].videoId}").performClick()
+        compose.onNodeWithText("Comments of ${shorts[0].videoId}").assertDoesNotExist()
+        assertEquals(true, seen.all { it == shorts[0].videoId })
+    }
+
+    @Test
+    fun `without a place to read comments there is no comments button`() {
+        show()
+        compose.onAllNodesWithContentDescription("Comments").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the progress line shows how far the short has played`() {
+        compose.setContent { MaterialiousTheme(dynamic = false) { it.micheledg.materialious.player.ui.ShortProgressLine(0.4f) } }
+        compose.onNode(androidx.compose.ui.test.hasProgressBarRangeInfo(androidx.compose.ui.semantics.ProgressBarRangeInfo(0.4f, 0f..1f))).assertExists()
     }
 
     @Test

@@ -33,6 +33,21 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.window.core.layout.WindowSizeClass
 
 /**
+ * Cards at least 300 dp wide, and never fewer than three columns once the grid has 600 dp: a tablet in portrait (about 700 dp
+ * of grid) shows three columns, as the YouTube app does, instead of two wide ones.
+ */
+object VideoGridCells : GridCells {
+    override fun androidx.compose.ui.unit.Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val byWidth = ((availableSize + spacing) / (300.dp.roundToPx() + spacing)).coerceAtLeast(1)
+        val count = if (availableSize >= 600.dp.roundToPx()) maxOf(byWidth, 3) else byWidth
+        val usable = availableSize - spacing * (count - 1)
+        val base = usable / count
+        val extra = usable % count
+        return List(count) { base + if (it < extra) 1 else 0 }
+    }
+}
+
+/**
  * How a list lays out on this window: one column of rows on a phone, cards in a grid from a medium window up.
  * Text at 150% and above also takes cards, because a row leaves too little width for the words.
  */
@@ -45,7 +60,7 @@ fun rememberGridMode(): GridMode {
     val wide = sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     return remember(wide, big) {
         when {
-            wide -> GridMode(rows = false, cells = GridCells.Adaptive(300.dp))
+            wide -> GridMode(rows = false, cells = VideoGridCells)
             big -> GridMode(rows = false, cells = GridCells.Fixed(1), edgeToEdge = true)
             else -> GridMode(rows = true, cells = GridCells.Fixed(1))
         }

@@ -4,9 +4,29 @@ import it.micheledg.materialious.data.PlaylistRepository
 import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.QueueEntry
+import it.micheledg.materialious.player.QueueRepeat
+import kotlin.random.Random
 
 /** The playlist the open video was started from: the videos after it play on, and the ones before it are one step back. */
-data class PlayQueue(val playlistId: String)
+data class PlayQueue(
+    val playlistId: String,
+    val shuffle: Boolean = false,
+    val repeat: QueueRepeat = QueueRepeat.Off,
+    /** The order the videos play in while [shuffle] is on (video ids, the one playing first); null is the playlist's order. */
+    val order: List<String>? = null,
+) {
+    /** Shuffle flipped: on makes a new order that starts with [current], off goes back to the playlist's order. */
+    fun toggleShuffle(videos: List<String>, current: String, random: Random = Random): PlayQueue =
+        if (shuffle) copy(shuffle = false, order = null) else copy(shuffle = true, order = shuffledOrder(videos, current, random))
+
+    fun cycleRepeat(): PlayQueue = copy(repeat = repeat.cycled())
+}
+
+/** [videos] without repeats in a random order, [current] first so nothing before it is shuffled in front of the one on screen. */
+fun shuffledOrder(videos: List<String>, current: String, random: Random = Random): List<String> {
+    val rest = videos.distinct().filter { it != current }.shuffled(random)
+    return if (current in videos) listOf(current) + rest else rest
+}
 
 /** A playlist read for playing: its title and videos in order. */
 data class QueueData(val title: String, val videos: List<PlaylistVideo>)
@@ -34,11 +54,51 @@ private const val PAGE = 100
 /** Where [videoId] stands in [queue], or -1. */
 fun QueueData.indexOf(videoId: String): Int = videos.indexOfFirst { it.videoId == videoId }
 
-/** What the player shows for [queue] at [videoId]; null when the video is not in it or it has nothing to walk. */
-fun QueueData.forPlayer(videoId: String, onOpen: (String) -> Unit, titleOf: (String) -> String = { it }): PlayerQueue? {
+/** The videos in the order they play: the shuffled order of [play] when there is one, the playlist's order otherwise. */
+fun QueueData.sequence(play: PlayQueue?): List<PlaylistVideo> {
+    val order = play?.takeIf { it.shuffle }?.order ?: return videos
+    val byId = videos.associateBy { it.videoId }
+    val ordered = order.mapNotNull { byId[it] }
+    // A video the order does not know (the list was read again, longer) plays after the rest.
+    return ordered + videos.filter { it.videoId !in order }.distinctBy { it.videoId }
+}
+
+/** The video that plays after [videoId]: the next of the sequence, the first again when the queue repeats, null at the end. */
+fun QueueData.next(videoId: String, play: PlayQueue?): PlaylistVideo? {
+    val seq = sequence(play)
+    val at = seq.indexOfFirst { it.videoId == videoId }
+    if (at < 0) return null
+    return seq.getOrNull(at + 1) ?: if (play?.repeat == QueueRepeat.All && seq.size > 1) seq.first() else null
+}
+
+/** The video before [videoId] in the sequence, the last one when the queue repeats, null at the start. */
+fun QueueData.previous(videoId: String, play: PlayQueue?): PlaylistVideo? {
+    val seq = sequence(play)
+    val at = seq.indexOfFirst { it.videoId == videoId }
+    if (at < 0) return null
+    return seq.getOrNull(at - 1) ?: if (play?.repeat == QueueRepeat.All && seq.size > 1) seq.last() else null
+}
+
+/**
+ * What the player shows for [queue] at [videoId]; null when the video is not in it or it has nothing to walk. [play] says how the
+ * neighbours are chosen (shuffle, repeat); [onShuffle] and [onRepeat] are the two buttons of the queue sheet.
+ */
+fun QueueData.forPlayer(
+    videoId: String,
+    onOpen: (String) -> Unit,
+    play: PlayQueue? = null,
+    onShuffle: (() -> Unit)? = null,
+    onRepeat: (() -> Unit)? = null,
+    titleOf: (String) -> String = { it },
+): PlayerQueue? {
     val at = indexOf(videoId)
     if (at < 0 || videos.size < 2) return null
-    return PlayerQueue(titleOf(title), videos.map { QueueEntry(it.videoId, it.title, it.author) }, at) { i -> videos.getOrNull(i)?.let { onOpen(it.videoId) } }
+    return PlayerQueue(
+        titleOf(title), videos.map { QueueEntry(it.videoId, it.title, it.author) }, at, { i -> videos.getOrNull(i)?.let { onOpen(it.videoId) } },
+        previousIndex = previous(videoId, play)?.let { indexOf(it.videoId) }?.takeIf { it >= 0 },
+        nextIndex = next(videoId, play)?.let { indexOf(it.videoId) }?.takeIf { it >= 0 },
+        shuffle = play?.shuffle == true, repeat = play?.repeat ?: QueueRepeat.Off, onShuffle = onShuffle, onRepeat = onRepeat,
+    )
 }
 
 /** The video after [videoId], or null at the end. */

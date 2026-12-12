@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,15 +31,24 @@ import it.micheledg.materialious.player.R
  * away. The pages come and go as the viewer swipes, so this lives above them.
  */
 @Composable
-fun ShortsSession() {
+fun ShortsSession(muted: Boolean = false) {
     val controller = PlaybackController.get(LocalContext.current)
     DisposableEffect(controller) {
         controller.player.repeatMode = Player.REPEAT_MODE_ONE
         onDispose {
             controller.player.repeatMode = Player.REPEAT_MODE_OFF
+            controller.player.volume = 1f
             controller.stop()
         }
     }
+    // Mute is the player's volume, so it holds from one Short to the next and is given back when Shorts is left.
+    LaunchedEffect(controller, muted) { controller.player.volume = if (muted) 0f else 1f }
+}
+
+/** How far a Short has played, as a line along the foot of the picture. */
+@Composable
+fun ShortProgressLine(progress: Float, modifier: Modifier = Modifier) {
+    LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
 }
 
 /** One Short on the shared player: it loads [videoId] when composed, a tap pauses and resumes. */
@@ -52,5 +63,6 @@ fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modif
     ) {
         PlayerSurface(player = controller.player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
         if (!snapshot.playWhenReady) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(72.dp))
+        if (snapshot.durationMs > 0) ShortProgressLine(snapshot.positionMs.toFloat() / snapshot.durationMs, Modifier.align(Alignment.BottomCenter))
     }
 }

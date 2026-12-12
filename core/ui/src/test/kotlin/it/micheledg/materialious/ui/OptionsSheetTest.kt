@@ -49,4 +49,20 @@ class OptionsSheetTest {
         rule.onNodeWithText("Add to playlist").performClick()
         assertEquals(listOf(model.videoId), saved)
     }
+
+    @Test fun saveToWatchLaterIsOneTapAndOnlyWhenTheProfileCanKeepPlaylists() {
+        val saved = mutableListOf<String>()
+        rule.setContent { VideoListItem(model, VideoActions(onOpen = {}, onOpenChannel = {})) }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Save to Watch later").assertDoesNotExist()
+    }
+
+    @Test fun theWatchLaterEntryActsOnTheVideoAndClosesTheSheet() {
+        val saved = mutableListOf<String>()
+        rule.setContent { VideoListItem(model, VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}, onSaveToWatchLater = { saved += it.videoId })) }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Save to Watch later").performClick()
+        assertEquals(listOf(model.videoId), saved)
+        rule.onNodeWithText("Save to Watch later").assertDoesNotExist()
+    }
 }
