@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
@@ -65,6 +67,9 @@ class VideoActions(
     val onOpenChannel: (channelId: String) -> Unit,
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
     val onShare: ((VideoRef) -> Unit)? = null,
+    /** Null hides the TV entries: the profile cannot reach a TV. */
+    val onPlayOnTv: ((VideoRef) -> Unit)? = null,
+    val onAddToTvQueue: ((VideoRef) -> Unit)? = null,
     /** Entries a screen adds to the menu (remove from the playlist, from the history). */
     val extras: List<VideoMenuEntry> = emptyList(),
 )
@@ -217,6 +222,20 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
                     modifier = Modifier.clickable { onDismiss(); add(model.ref) },
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_to_playlist)) },
+                )
+            }
+            actions.onPlayOnTv?.let { play ->
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); play(model.ref) },
+                    leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.play_on_tv)) },
+                )
+            }
+            actions.onAddToTvQueue?.let { queue ->
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); queue(model.ref) },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.add_to_tv_queue)) },
                 )
             }
             ListItem(

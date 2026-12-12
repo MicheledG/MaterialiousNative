@@ -44,6 +44,10 @@ import it.micheledg.materialious.playlists.PlaylistsRoute
 import it.micheledg.materialious.search.SearchActions
 import it.micheledg.materialious.search.SearchRoute
 import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.app.data.CastRemote
+import it.micheledg.materialious.app.data.RemoteLink
+import it.micheledg.materialious.network.CastMedia
+import it.micheledg.materialious.network.RemoteCommand
 import it.micheledg.materialious.network.RemoteQueueItem
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.playlists.AddToPlaylistSheet
@@ -200,6 +204,23 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val services = remember(scope, settings) { scope.dataServices(settings) }
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
         var remoteOpen by remember(scope) { mutableStateOf(false) }
+        var offer by remember(scope) { mutableStateOf<RemoteOffer?>(null) }
+        val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
+        DisposableEffect(cast) { onDispose { cast.close() } }
+        // A video for a TV goes at once to the one in use (the app's own or a Cast device); with none, the picker opens holding it.
+        fun toTv(item: RemoteQueueItem, queueOnly: Boolean, startSeconds: Double? = null) {
+            val relay = scope.remote.ui.value
+            val casting = cast.ui.value.connected != null
+            when {
+                casting -> cast.play(item, startSeconds, queueOnly)
+                relay.selected != null && relay.link == RemoteLink.Live ->
+                    scope.remote.send(if (queueOnly) RemoteCommand.QueueAdd(item) else RemoteCommand.Load(item.videoId, startSeconds))
+                else -> offer = RemoteOffer(item, queueOnly)
+            }
+            remoteOpen = true
+        }
+        fun itemOf(ref: VideoRef) = RemoteQueueItem(ref.videoId, ref.title, ref.author, ref.lengthSeconds.toDouble())
         // The video of the player, expanded or as the bar above the navigation; null when there is none. The player is not a
         // destination of the back stack: it is one surface over all of them, so it can follow a finger between page and bar.
         var watching by remember(scope) { mutableStateOf<WatchTarget?>(null) }
@@ -237,6 +258,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenPlaylists = { backStack.add(PlaylistsKey) },
             onOpenWatchLater = { coroutines.launch { services.playlists.watchLaterId()?.let { backStack.add(PlaylistKey(it)) } } },
             onOpenRemote = { remoteOpen = true },
+            onPlayOnTv = { toTv(itemOf(it), queueOnly = false) },
+            onAddToTvQueue = { toTv(itemOf(it), queueOnly = true) },
             onAddToPlaylist = if (services.playlists.providers.isNotEmpty()) ({ saveTarget = it }) else null,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
@@ -265,7 +288,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             }
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
-        if (remoteOpen) RemoteSheet(scope.remote, watching?.let { RemoteQueueItem(it.videoId) }, onDismiss = { remoteOpen = false })
+        if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null })
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
         // Where the bar docks: the bottom of the area the destinations use, which the bottom navigation (or the rail) bounds.
         var dock by remember { mutableStateOf<SheetDock?>(null) }
@@ -320,7 +343,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             val v = actions.video
                             val fromList = VideoActions(
                                 onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
-                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, extras = v.extras,
+                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras,
                             )
                             PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
                         }
@@ -335,6 +358,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             WatchHost(
                 scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null; queue = null },
                 queue = queued, onQueueOpen = { id -> openVideo(id, keepQueue = true) },
+                onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )
         }
         }

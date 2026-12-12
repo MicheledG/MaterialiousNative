@@ -102,10 +102,12 @@ class ShellActions(
     val onOpenPlaylists: () -> Unit = {},
     val onOpenWatchLater: () -> Unit = {},
     val onOpenRemote: () -> Unit = {},
+    val onPlayOnTv: ((VideoRef) -> Unit)? = null,
+    val onAddToTvQueue: ((VideoRef) -> Unit)? = null,
     /** Null hides "Add to playlist": the profile has no place to keep playlists. */
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
 ) {
-    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist)
+    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -82,6 +82,8 @@ fun PlayerScreen(
     onClose: () -> Unit = {},
     /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
     onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
+    /** Sends the video to a TV from a position in seconds; null leaves the entry out of the player menu. */
+    onPlayOnTv: ((positionSeconds: Int) -> Unit)? = null,
     /** The playlist being played, if any. */
     queue: PlayerQueue? = null,
     /** Called when the autoplay switch on the player is flipped, to write the setting back; null hides the switch. */
@@ -157,7 +159,7 @@ fun PlayerScreen(
     }
 
     val videoAspect = snapshot.videoAspect
-    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime, sheet, onAutoplayChanged != null) {
+    val actions = remember(controller, activity, landscape, vertical, videoAspect, prefs.pictureInPicture, onShareAtTime, onPlayOnTv, sheet, onAutoplayChanged != null) {
         PlayerActions(
             onQuality = controller::selectQuality,
             onCaptionsOn = controller::setCaptionsOn,
@@ -180,6 +182,7 @@ fun PlayerScreen(
             onRetry = controller::retry,
             onBack = { scope.launch { sheet.minimize() } },
             onShareAtTime = onShareAtTime,
+            onPlayOnTv = onPlayOnTv,
             onSleep = controller::setSleep,
             onAutoplay = onAutoplayChanged?.let { changed -> { on -> controller.setAutoplay(on); changed(on) } },
         )

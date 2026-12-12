@@ -112,4 +112,6 @@
     <string name="remote_queue">Prossimi</string>
     <string name="remote_queue_remove">Rimuovi</string>
     <string name="remote_disconnect">Disconnetti</string>
+    <string name="remote_add_queue">Aggiungi alla coda della TV</string>
+    <string name="remote_not_castable">Questo video non si può trasmettere</string>
 </resources>

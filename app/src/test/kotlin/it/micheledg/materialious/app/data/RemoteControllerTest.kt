@@ -31,7 +31,7 @@ class RemoteControllerTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
                 request.path == "/api/user/remote/receivers" -> MockResponse().setBody("""{"receivers":[{"id":"abcdefgh","name":"Living room","own":true,"nowPlaying":null}]}""")
                 request.path!!.startsWith("/api/user/remote/session/abcdefgh/command") -> { commands += request.body.readUtf8(); MockResponse().setResponseCode(202) }
-                request.path == "/api/user/remote/session/abcdefgh" -> MockResponse().setHeader("Content-Type", "text/event-stream")
+                request.path!!.substringBefore("?") == "/api/user/remote/session/abcdefgh" -> MockResponse().setHeader("Content-Type", "text/event-stream")
                     .setBody("""data: {"event":"state","sent":1,"state":{"videoId":"aaaaaaaaaaa","title":"Clip","author":"A","status":"paused","position":5,"duration":50,"volume":1,"muted":false,"speed":1,"live":false,"captions":{"tracks":[],"active":null},"queue":[],"index":-1}}""" + "\n\n")
                 else -> MockResponse().setResponseCode(404)
             }

@@ -30,6 +30,8 @@ data class RemoteUi(
     /** When [state] arrived, to move the position between reports. */
     val stateAt: Long = 0,
     val loaded: Boolean = false,
+    /** The list of TVs could not be had (no network, signed out): shown instead of "no TV". */
+    val loadFailed: Boolean = false,
     /** The last pairing attempt failed: the code was not valid, or too many were tried. */
     val pairFailed: PairFailure? = null,
 )
@@ -53,9 +55,11 @@ class RemoteController(
 
     fun refresh() {
         coroutines.launch {
-            val list = runCatching { withContext(Dispatchers.IO) { client.receivers() } }.getOrNull()
+            val result = runCatching { withContext(Dispatchers.IO) { client.receivers() } }
+            result.exceptionOrNull()?.let { android.util.Log.w("Remote", "the TV list failed", it) }
+            val list = result.getOrNull()
             _ui.update { ui ->
-                if (list == null) ui.copy(loaded = true) else ui.copy(receivers = list, loaded = true, selected = ui.selected?.let { s -> list.firstOrNull { it.id == s.id } ?: s })
+                if (list == null) ui.copy(loaded = true, loadFailed = true) else ui.copy(receivers = list, loaded = true, loadFailed = false, selected = ui.selected?.let { s -> list.firstOrNull { it.id == s.id } ?: s })
             }
         }
     }
@@ -78,7 +82,7 @@ class RemoteController(
         while (currentCoroutineContext().isActive) {
             try {
                 withContext(Dispatchers.IO) {
-                    client.follow(receiver.id) { event ->
+                    client.follow(receiver.id, deviceName) { event ->
                         attempt = 0
                         when (event) {
                             is RemoteEvent.State -> _ui.update { it.copy(link = RemoteLink.Live, state = event.state, stateAt = now()) }

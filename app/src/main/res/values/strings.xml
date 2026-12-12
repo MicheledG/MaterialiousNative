@@ -112,4 +112,6 @@
     <string name="remote_queue">Up next</string>
     <string name="remote_queue_remove">Remove</string>
     <string name="remote_disconnect">Disconnect</string>
+    <string name="remote_add_queue">Add to TV queue</string>
+    <string name="remote_not_castable">This video cannot be cast</string>
 </resources>

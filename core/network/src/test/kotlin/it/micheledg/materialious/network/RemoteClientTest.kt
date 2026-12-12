@@ -74,7 +74,7 @@ class RemoteClientTest {
             """data: {"event":"offline"}""" + "\n\n"
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
         val events = mutableListOf<RemoteEvent>()
-        client.follow("abcdefgh") { events += it }
+        client.follow("abcdefgh", "Pixel") { events += it }
         assertEquals(2, events.size)
         val state = (events[0] as RemoteEvent.State).state
         assertEquals("Clip", state.title)
@@ -84,11 +84,12 @@ class RemoteClientTest {
         assertEquals("English", state.captionTracks.single().label)
         assertEquals("Next", state.queue.single().title)
         assertEquals(RemoteEvent.Offline, events[1])
+        assertEquals("/api/user/remote/session/abcdefgh?name=Pixel", server.takeRequest().path)
     }
 
     @Test fun followThrowsWhenTheLinkIsGone() {
         server.enqueue(MockResponse().setResponseCode(404))
-        val error = runCatching { client.follow("abcdefgh") {} }.exceptionOrNull() as BackendException
+        val error = runCatching { client.follow("abcdefgh", "Pixel") {} }.exceptionOrNull() as BackendException
         assertEquals(404, error.code)
     }
 
@@ -104,5 +105,42 @@ class RemoteClientTest {
         val parser = SseParser { got += it }
         listOf("data: a", "data: b", "", ": comment", "", "data:c", "").forEach(parser::line)
         assertEquals(listOf("a\nb", "c"), got)
+    }
+}
+
+class CastMediaTest {
+    private lateinit var server: MockWebServer
+
+    @Before fun setUp() { server = MockWebServer().also { it.start() } }
+    @After fun tearDown() = server.shutdown()
+
+    private fun media() = CastMedia(BackendClient(server.url("/").toString(), sessionToken = "tok"))
+
+    @Test fun aServedManifestIsCastableThroughTheTicketedRoute() {
+        server.enqueue(MockResponse().setBody("""{"ticket":"pay.sig","instance":"https://inv.example"}"""))
+        server.enqueue(MockResponse().setBody("<?xml version=\"1.0\"?><MPD></MPD>"))
+        val source = media().source("aaaaaaaaaaa", "https://inv.example/")
+        val url = (source as CastSource.Playable).manifestUrl
+        assertTrue(url.startsWith(server.url("/").toString() + "api/castMedia/manifest/aaaaaaaaaaa/pay.sig?"))
+        assertTrue(url.contains("u=https%3A%2F%2Finv.example%2Fapi%2Fmanifest%2Fdash%2Fid%2Faaaaaaaaaaa"))
+        assertTrue(url.contains("o=https%3A%2F%2Finv.example"))
+        val mint = server.takeRequest()
+        assertEquals("Bearer tok", mint.getHeader("Authorization"))
+        assertEquals("""{"videoId":"aaaaaaaaaaa","instance":"https://inv.example"}""", mint.body.readUtf8())
+        assertNull(server.takeRequest().getHeader("Authorization"))
+    }
+
+    @Test fun noConfiguredInstanceMeansNothingIsCastable() {
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(CastSource.NotConfigured, media().source("aaaaaaaaaaa", "https://inv.example"))
+    }
+
+    @Test fun aManifestTheInstanceCannotServeIsNotCastable() {
+        server.enqueue(MockResponse().setBody("""{"ticket":"pay.sig"}"""))
+        server.enqueue(MockResponse().setResponseCode(502))
+        assertEquals(CastSource.NotCastable, media().source("aaaaaaaaaaa", "https://inv.example"))
+        server.enqueue(MockResponse().setBody("""{"ticket":"pay.sig"}"""))
+        server.enqueue(MockResponse().setBody("not a manifest"))
+        assertEquals(CastSource.NotCastable, media().source("aaaaaaaaaaa", "https://inv.example"))
     }
 }

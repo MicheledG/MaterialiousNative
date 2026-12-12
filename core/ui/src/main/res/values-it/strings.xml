@@ -8,6 +8,8 @@
     <string name="short_label">Short</string>
     <string name="more_options">Altre opzioni</string>
     <string name="add_to_playlist">Aggiungi a una playlist</string>
+    <string name="play_on_tv">Riproduci sulla TV</string>
+    <string name="add_to_tv_queue">Aggiungi alla coda della TV</string>
     <string name="share">Condividi</string>
     <string name="go_to_channel">Vai al canale</string>
     <string name="retry">Riprova</string>

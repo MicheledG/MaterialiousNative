@@ -113,6 +113,8 @@ fun WatchHost(
     queue: QueueData? = null,
     /** Opens a video of the queue without leaving it. */
     onQueueOpen: (String) -> Unit = {},
+    /** Sends the open video to a TV from a second; null leaves the entry out of the player menu. */
+    onPlayOnTv: ((videoId: String, seconds: Int) -> Unit)? = null,
 ) {
     val watchLaterName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.R.string.you_watch_later)
     val latestQueue by rememberUpdatedState(queue)
@@ -153,6 +155,7 @@ fun WatchHost(
     PlayerScreen(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
+        onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
         queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }),
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {

@@ -107,6 +107,11 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    // Casting to a Chromecast: the Cast framework (Play services) with Media3's CastPlayer.
+    implementation(libs.androidx.media3.cast)
+    implementation(libs.androidx.mediarouter)
+    // The Cast framework drags in an old Fragment that lint rejects for the activity-result APIs.
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

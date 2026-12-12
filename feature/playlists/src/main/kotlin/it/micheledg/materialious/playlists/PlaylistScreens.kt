@@ -213,7 +213,7 @@ fun PlaylistContent(
     ) { v, mode ->
         val model = VideoCardModel.from(v, instance)
         val itemActions = if (owned && v.indexId.isNotEmpty()) VideoActions(
-            actions.video.onOpen, actions.video.onOpenChannel, actions.video.onAddToPlaylist, actions.video.onShare,
+            actions.video.onOpen, actions.video.onOpenChannel, actions.video.onAddToPlaylist, actions.video.onShare, actions.video.onPlayOnTv, actions.video.onAddToTvQueue,
             extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }),
         ) else actions.video
         if (mode.rows) VideoListItem(model, itemActions) else VideoCard(model, itemActions, edgeToEdge = mode.edgeToEdge)

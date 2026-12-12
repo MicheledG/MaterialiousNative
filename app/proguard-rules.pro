@@ -28,3 +28,6 @@
 -keep class com.goterl.lazysodium.** { *; }
 -keepclassmembers class com.goterl.lazysodium.** { *; }
 -dontwarn com.goterl.lazysodium.**
+
+# The Cast framework reads its options provider by the name in the manifest.
+-keep class it.micheledg.materialious.app.CastOptionsProvider { *; }

@@ -74,7 +74,7 @@ fun HistoryContent(
     var confirming by rememberSaveable { mutableStateOf(false) }
     val removeLabel = stringResource(R.string.remove_from_history)
     val rowActions = VideoActions(
-        actions.onOpen, actions.onOpenChannel, actions.onAddToPlaylist, actions.onShare,
+        actions.onOpen, actions.onOpenChannel, actions.onAddToPlaylist, actions.onShare, actions.onPlayOnTv, actions.onAddToTvQueue,
         extras = listOf(VideoMenuEntry(removeLabel) { onDelete(it.videoId) }),
     )
     PagedGrid(

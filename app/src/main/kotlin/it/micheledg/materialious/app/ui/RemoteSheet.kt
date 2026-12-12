@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
@@ -47,6 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.PairFailure
+import it.micheledg.materialious.app.data.CastFailure
+import it.micheledg.materialious.app.data.CastRemote
 import it.micheledg.materialious.app.data.RemoteController
 import it.micheledg.materialious.app.data.RemoteLink
 import it.micheledg.materialious.network.RemoteCommand
@@ -65,28 +68,51 @@ fun remoteClock(seconds: Double): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
+/** A video waiting for a TV to be picked: it goes there (or to its queue) as soon as one is connected. */
+data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false)
+
 /**
- * The remote: the TVs to pick (or a code to link one), then what the picked TV plays with its controls.
- * [watching] is the video open on the phone, offered to the TV.
+ * The remote: the TVs of the account and the Cast devices to pick from (or a code to link another account's TV), then
+ * what the picked one plays with its controls. [offer] is a video the user asked to send.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RemoteSheet(remote: RemoteController, watching: RemoteQueueItem?, onDismiss: () -> Unit) {
+fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?, onDismiss: () -> Unit) {
     val ui by remote.ui.collectAsState()
-    LaunchedEffect(Unit) { remote.refresh() }
+    val castUi by cast.ui.collectAsState()
+    LaunchedEffect(Unit) { remote.refresh(); cast.start(); cast.startDiscovery() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cast.stopDiscovery() } }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val selected = ui.selected
-            if (selected == null) {
+            val casting = castUi.connected
+            if (casting != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Cast, null)
+                    Text(casting.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    TextButton(onClick = cast::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
+                }
+                offer?.let { OfferButton(it, castUi.state.videoId) { o -> cast.play(o.item, queueOnly = o.queueOnly) } }
+                castUi.failure?.let { Text(stringResource(if (it == CastFailure.Network) R.string.remote_code_network else R.string.remote_not_castable), color = MaterialTheme.colorScheme.error) }
+                RemoteControls(castUi.state, castUi.stateAt, cast::send)
+            } else if (selected == null) {
                 Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
-                if (ui.receivers.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
+                if (ui.loadFailed) Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
+                else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
                 LazyColumn {
-                    itemsIndexed(ui.receivers, key = { _, r -> r.id }) { _, r ->
+                    itemsIndexed(ui.receivers, key = { _, r -> "tv-" + r.id }) { _, r ->
                         ListItem(
                             modifier = Modifier.fillMaxWidth().clickable { remote.select(r) },
                             leadingContent = { Icon(Icons.Filled.Tv, null) },
                             headlineContent = { Text(r.name) },
                             supportingContent = r.nowPlayingTitle?.let { { Text(it, maxLines = 1) } },
+                        )
+                    }
+                    itemsIndexed(castUi.devices, key = { _, d -> "cast-" + d.id }) { _, d ->
+                        ListItem(
+                            modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
+                            leadingContent = { Icon(Icons.Filled.Cast, null) },
+                            headlineContent = { Text(d.name) },
                         )
                     }
                 }
@@ -102,14 +128,18 @@ fun RemoteSheet(remote: RemoteController, watching: RemoteQueueItem?, onDismiss:
                     RemoteLink.Offline, RemoteLink.Off -> Text(stringResource(R.string.remote_offline), color = MaterialTheme.colorScheme.error)
                     RemoteLink.Live -> Unit
                 }
-                if (watching != null && ui.state.videoId != watching.videoId) {
-                    Button(onClick = { remote.send(RemoteCommand.Load(watching.videoId)) }, Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.remote_play_here))
-                    }
-                }
+                offer?.let { OfferButton(it, ui.state.videoId) { o -> remote.send(if (o.queueOnly) RemoteCommand.QueueAdd(o.item) else RemoteCommand.Load(o.item.videoId)) } }
                 RemoteControls(ui.state, ui.stateAt, remote::send)
             }
         }
+    }
+}
+
+@Composable
+private fun OfferButton(offer: RemoteOffer, playingId: String?, send: (RemoteOffer) -> Unit) {
+    if (!offer.queueOnly && playingId == offer.item.videoId) return
+    Button(onClick = { send(offer) }, Modifier.fillMaxWidth()) {
+        Text(stringResource(if (offer.queueOnly) R.string.remote_add_queue else R.string.remote_play_here))
     }
 }
 

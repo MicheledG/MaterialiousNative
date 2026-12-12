@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (BuildConfig.PROBES && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
         val app = application as MaterialiousApplication
+        if (BuildConfig.DEBUG) debugProfile(app, intent)
         if (savedInstanceState == null) app.controller.openLink(linkOf(intent))
         askForNotifications()
         // Debug and probe builds carry a placeholder version, so they would always see an update.
@@ -31,6 +32,21 @@ class MainActivity : ComponentActivity() {
             AppRoot(app.container, app.controller)
             UpdatePrompt(app.updates)
         }
+    }
+
+    /**
+     * Debug builds only: a device test signs in without typing a password (the login derives its key with
+     * a 1 GiB Argon2id), by handing over a session the test already holds.
+     */
+    private fun debugProfile(app: MaterialiousApplication, intent: Intent) {
+        val url = intent.getStringExtra("debug_profile_url") ?: return
+        val token = intent.getStringExtra("debug_profile_token") ?: return
+        val key = intent.getStringExtra("debug_profile_key") ?: return
+        val registry = app.container.registry
+        // The test's own profile is made again each time: its session belongs to the server of this run.
+        registry.profiles.filter { it.label == "device-test" }.forEach { registry.remove(it.id) }
+        val profile = registry.add(url, "device-test", it.micheledg.materialious.app.profiles.Credentials(token, key), label = "device-test")
+        registry.setActive(profile.id)
     }
 
     override fun onNewIntent(intent: Intent) {

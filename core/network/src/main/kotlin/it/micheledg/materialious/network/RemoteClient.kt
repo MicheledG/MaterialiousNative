@@ -208,11 +208,12 @@ class RemoteClient(private val backend: BackendClient, private val json: Json = 
     }
 
     /**
-     * Follows a TV until the stream ends, which blocks the calling thread; the caller reconnects.
+     * Follows a TV (telling it who connects, as [deviceName]) until the stream ends, which blocks the calling thread; the caller reconnects.
      * A 404 means the TV is gone or the link was revoked: that throws [BackendException] with code 404.
      */
-    fun follow(receiverId: String, onEvent: (RemoteEvent) -> Unit) {
-        val call = streamHttp.newCall(request("/session/$receiverId").header("Accept", "text/event-stream").get().build())
+    fun follow(receiverId: String, deviceName: String, onEvent: (RemoteEvent) -> Unit) {
+        val url = (backend.baseUrl + "/api/user/remote/session/$receiverId").toHttpUrl().newBuilder().addQueryParameter("name", deviceName).build()
+        val call = streamHttp.newCall(request("/session/$receiverId").url(url).header("Accept", "text/event-stream").get().build())
         call.execute().use { r ->
             if (!r.isSuccessful) throw BackendException("session answered ${r.code}", r.code)
             val parser = SseParser { payload -> parseEvent(payload)?.let(onEvent) }

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -120,9 +121,10 @@ fun SettingsSheet(
     onShareAtTime: (() -> Unit)? = null,
     sleep: Sleep = Sleep.Off,
     onSleep: ((Sleep) -> Unit)? = null,
+    onPlayOnTv: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep)
+        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep, onPlayOnTv = onPlayOnTv)
     }
 }
 
@@ -140,6 +142,7 @@ fun SettingsSheetContent(
     sleep: Sleep = Sleep.Off,
     /** Null hides the sleep timer entry. */
     onSleep: ((Sleep) -> Unit)? = null,
+    onPlayOnTv: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(SettingsPage.entries[initialPage]) }
     run {
@@ -194,6 +197,13 @@ fun SettingsSheetContent(
                             supportingContent = { Text(sleepLabel(sleep)) },
                             leadingContent = { Icon(Icons.Filled.Bedtime, contentDescription = null) },
                             modifier = Modifier.clickable { page = SettingsPage.SLEEP },
+                        )
+                    }
+                    onPlayOnTv?.let { play ->
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.play_on_tv)) },
+                            leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
+                            modifier = Modifier.clickable { onDismiss(); play() },
                         )
                     }
                     onShareAtTime?.let { share ->

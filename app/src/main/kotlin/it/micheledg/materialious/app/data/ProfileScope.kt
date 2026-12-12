@@ -58,7 +58,7 @@ class ProfileScope(
     private val httpClient = http
 
     /** The phone as a remote for the TVs of this account. */
-    val remote: RemoteController by lazy { RemoteController(RemoteClient(backend), coroutines) }
+    val remote: RemoteController by lazy { RemoteController(RemoteClient(backend), coroutines, android.os.Build.MODEL) }
 
     /**
      * What the browsing screens (search, channel, playlists, history, watch details) read and write for this

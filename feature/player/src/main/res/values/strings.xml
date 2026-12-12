@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="share_at_time">Share at current time</string>
+    <string name="play_on_tv">Play on TV</string>
     <string name="sponsorblock_skipped">Skipped %1$s</string>
     <string name="sponsorblock_offer">%1$s segment</string>
     <string name="sponsorblock_undo">Undo</string>

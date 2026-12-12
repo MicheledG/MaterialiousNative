@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="share_at_time">Condividi al momento attuale</string>
+    <string name="play_on_tv">Riproduci sulla TV</string>
     <string name="sponsorblock_skipped">Saltato: %1$s</string>
     <string name="sponsorblock_offer">Segmento: %1$s</string>
     <string name="sponsorblock_undo">Annulla</string>

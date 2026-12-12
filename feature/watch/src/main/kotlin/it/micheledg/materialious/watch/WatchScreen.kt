@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Verified
@@ -219,6 +220,15 @@ private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) 
                 leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                 label = { Text(stringResource(UiR.string.share), maxLines = 1) },
             )
+        }
+        actions.onPlayOnTv?.let { play ->
+            item {
+                AssistChip(
+                    onClick = { play(ref) },
+                    leadingIcon = { Icon(Icons.Filled.Cast, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    label = { Text(stringResource(UiR.string.play_on_tv), maxLines = 1) },
+                )
+            }
         }
         actions.onAddToPlaylist?.let { add ->
             item {

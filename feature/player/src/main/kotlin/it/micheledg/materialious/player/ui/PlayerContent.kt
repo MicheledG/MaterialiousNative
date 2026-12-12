@@ -136,6 +136,8 @@ class PlayerActions(
     val onBack: (() -> Unit)? = null,
     /** Shares the video's address at the current position; null hides the entry. */
     val onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
+    /** Sends the video, from the current position, to a TV; null hides the entry. */
+    val onPlayOnTv: ((positionSeconds: Int) -> Unit)? = null,
     /** Sets the sleep timer; null hides the entry in the settings sheet. */
     val onSleep: ((Sleep) -> Unit)? = null,
     /** Flips autoplay; null hides the switch. */
@@ -411,6 +413,7 @@ fun PlayerContent(
             onCaptionsOff = { actions.onCaptionsOn(false) },
             onCaptionTrack = actions.onCaptionTrack,
             onShareAtTime = actions.onShareAtTime?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
+            onPlayOnTv = actions.onPlayOnTv?.let { play -> { play((snapshot.positionMs / 1000).toInt()) } },
             sleep = sleep,
             onSleep = actions.onSleep,
             onDismiss = { showSettings = false },
