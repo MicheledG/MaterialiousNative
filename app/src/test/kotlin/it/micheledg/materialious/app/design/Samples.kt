@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.design
 
+import it.micheledg.materialious.data.Subscription
 import android.content.Context
 import coil3.ColorImage
 import coil3.ImageLoader
@@ -44,6 +45,10 @@ object Samples {
     }
 
     val feed = FeedState(videos = videos, endReached = false)
+
+    /** The channels followed: those of the feed, then three with nothing in it yet. */
+    val channels = videos.map { Subscription(it.author, it.authorId) } +
+        listOf(Subscription("Analog Corner", "UC10"), Subscription("Mountain Weather Desk", "UC11"), Subscription("Zed", "UC12"))
 
     /** Thumbnails are coloured blocks: the shots judge layout, not network images. */
     fun fakeImages(context: Context) {

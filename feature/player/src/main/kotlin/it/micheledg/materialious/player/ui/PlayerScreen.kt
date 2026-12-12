@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import it.micheledg.materialious.player.playback.Sleep
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,7 @@ fun PlayerScreen(
     val frames by controller.frames.collectAsState()
     val snapshot by rememberPlayerSnapshot(controller.player)
     val upNext by controller.upNext.collectAsState()
+    val sleep by controller.sleep.collectAsState()
     val vertical = isVertical(snapshot.videoAspect)
     val scope = rememberCoroutineScope()
 
@@ -172,6 +174,7 @@ fun PlayerScreen(
             onRetry = controller::retry,
             onBack = { scope.launch { sheet.minimize() } },
             onShareAtTime = onShareAtTime,
+            onSleep = controller::setSleep,
         )
     }
 
@@ -197,6 +200,7 @@ fun PlayerScreen(
                 inPictureInPicture = inPip,
                 captionStyle = prefs.captionStyle,
                 upNext = upNext,
+                sleep = sleep,
                 frames = frames,
                 interactive = settledOpen,
                 chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },

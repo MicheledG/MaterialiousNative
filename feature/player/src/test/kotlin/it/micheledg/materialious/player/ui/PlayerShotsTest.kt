@@ -117,15 +117,18 @@ class PlayerShotsTest {
     @Test fun chapterSheetDark() = shoot("chapter-sheet", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
     @Test fun chapterSheetLargeFont() = shoot("chapter-sheet", Look.LARGE) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
 
-    private fun settings(look: Look, page: Int, name: String) = shoot(name, look) {
+    private fun settings(look: Look, page: Int, name: String, sleep: it.micheledg.materialious.player.playback.Sleep = it.micheledg.materialious.player.playback.Sleep.Off) = shoot(name, look) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            SettingsSheetContent(ready, 1f, {}, {}, {}, {}, {}, initialPage = page)
+            SettingsSheetContent(ready, 1f, {}, {}, {}, {}, {}, initialPage = page, sleep = sleep, onSleep = {})
         }
     }
 
     @Test fun settingsLight() = settings(Look.LIGHT, 0, "settings-sheet")
     @Test fun settingsDark() = settings(Look.DARK, 0, "settings-sheet")
     @Test fun settingsLargeFont() = settings(Look.LARGE, 0, "settings-sheet")
+    @Test fun sleepLight() = settings(Look.LIGHT, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.After(15))
+    @Test fun sleepDark() = settings(Look.DARK, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.After(15))
+    @Test fun sleepLargeFont() = settings(Look.LARGE, 4, "sleep-sheet", it.micheledg.materialious.player.playback.Sleep.EndOfVideo)
     @Test fun qualityLight() = settings(Look.LIGHT, 1, "quality-sheet")
 
     @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)

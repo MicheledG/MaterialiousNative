@@ -25,6 +25,8 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import it.micheledg.materialious.network.ProxyFetcher
 import it.micheledg.materialious.network.Storyboard
+import it.micheledg.materialious.player.playback.Sleep
+import it.micheledg.materialious.player.playback.SleepTimer
 import it.micheledg.materialious.player.playback.FrameSource
 import it.micheledg.materialious.player.playback.StoryboardFrames
 import it.micheledg.materialious.player.captions.CaptionChoice
@@ -118,6 +120,12 @@ class PlaybackController private constructor(private val app: Application) {
     private val _upNext = MutableStateFlow(false)
     /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
     val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
+
+    /** Pauses at the set time or at the end of the video; see [setSleep]. */
+    private val sleepTimer = SleepTimer(scope) { player.pause() }
+    val sleep: StateFlow<Sleep> = sleepTimer.state
+
+    fun setSleep(choice: Sleep) = sleepTimer.set(choice)
 
     private val metrics = PlaybackMetrics()
     private var plainHeights: List<Int> = emptyList()
@@ -230,7 +238,10 @@ class PlaybackController private constructor(private val app: Application) {
 
     private fun onEnded() {
         val environment = env ?: return
-        if (endedHandled || !environment.prefs.autoplayNext) return
+        if (endedHandled) return
+        // "End of video" on the sleep timer wins over autoplay: the viewer fell asleep, the next video must not start.
+        if (sleepTimer.videoEnded()) { endedHandled = true; return }
+        if (!environment.prefs.autoplayNext) return
         endedHandled = true
         if (environment.onEnded != null) _upNext.value = true
     }

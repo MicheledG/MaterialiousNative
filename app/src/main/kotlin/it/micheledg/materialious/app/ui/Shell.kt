@@ -114,7 +114,7 @@ fun TabScreen(
     menuExpanded: Boolean = false,
     services: DataServices? = null,
     feedGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
-    channelsList: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    subsGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     /** Counts taps on the tab already open: the list goes back to its top and the bar comes back. */
     reselect: Int = 0,
 ) {
@@ -125,7 +125,7 @@ fun TabScreen(
         barBehavior.state.heightOffset = 0f
         when (tab) {
             Tab.Home -> feedGrid.animateScrollToItem(0)
-            Tab.Subscriptions -> channelsList.animateScrollToItem(0)
+            Tab.Subscriptions -> subsGrid.animateScrollToItem(0)
             Tab.You -> Unit
         }
     }
@@ -168,12 +168,7 @@ fun TabScreen(
                     // A narrow filter would page through the whole feed to fill the screen; it stops at 150 loaded videos.
                     FeedContent(feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() }, actions.video, grid = feedGrid, filter = filter, filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it })
                 }
-                Tab.Subscriptions -> if (services != null) {
-                    val instance = settings.feedInstance ?: profile.serverUrl
-                    // The feed already carries each channel's picture; the list of channels does not.
-                    val avatars = remember(feed.videos) { feed.videos.associate { v -> v.authorId to v.toItem(true).authorThumbnails } }
-                    SubscriptionsScreen(services, avatars.mapValues { (_, t) -> it.micheledg.materialious.data.Thumbs.avatar(t, instance) }, actions.onOpenChannel, channelsList)
-                }
+                Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
                 Tab.You -> YouScreen(profile, profiles, services, actions)
             }
         }

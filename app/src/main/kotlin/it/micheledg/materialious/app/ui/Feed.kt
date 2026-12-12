@@ -62,6 +62,8 @@ fun FeedContent(
     filter: FeedFilter = FeedFilter.All,
     filters: List<FeedFilter> = emptyList(),
     onFilter: (FeedFilter) -> Unit = {},
+    /** Scrolls with the feed, above the chips: the channel strip of the Subscriptions tab. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LaunchedEffect(grid, cards.size) {
@@ -80,6 +82,7 @@ fun FeedContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            header?.let { h -> item(span = { GridItemSpan(maxLineSpan) }, key = "header") { h() } }
             if (filters.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
                 LazyRow(contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowItems(filters) { f -> FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(f.label), maxLines = 1) }) }

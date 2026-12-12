@@ -183,7 +183,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // Hoisted so the feed keeps its place across tab switches and a visit to a video.
         val gridSaver = androidx.compose.foundation.lazy.grid.LazyGridState.Saver
         val feedGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-        val channelsList = androidx.compose.runtime.saveable.rememberSaveable(saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() }
+        val subsGrid = androidx.compose.runtime.saveable.rememberSaveable(saver = gridSaver) { androidx.compose.foundation.lazy.grid.LazyGridState() }
         var reselect by remember { mutableStateOf(0) }
         val backStack = rememberNavBackStack(TabKey(start))
         val top = backStack.lastOrNull()
@@ -268,7 +268,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     entry<TabKey> { key ->
                         TabScreen(
                             key.tab, profile, registry.profiles, settings, feed, actions, services = services,
-                            feedGrid = feedGrid, channelsList = channelsList, reselect = reselect,
+                            feedGrid = feedGrid, subsGrid = subsGrid, reselect = reselect,
                         )
                     }
                     entry<SettingsKey> {

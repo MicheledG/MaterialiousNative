@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Share
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import it.micheledg.materialious.player.R
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.player.PlayerUiState
+import it.micheledg.materialious.player.playback.Sleep
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 import it.micheledg.materialious.player.chapters.Chapters
 
@@ -63,7 +65,7 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
     }
 }
 
-private enum class SettingsPage { MAIN, QUALITY, SPEED, CAPTIONS }
+private enum class SettingsPage { MAIN, QUALITY, SPEED, CAPTIONS, SLEEP }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,9 +78,11 @@ fun SettingsSheet(
     onCaptionTrack: (CaptionTrackInfo) -> Unit,
     onDismiss: () -> Unit,
     onShareAtTime: (() -> Unit)? = null,
+    sleep: Sleep = Sleep.Off,
+    onSleep: ((Sleep) -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime)
+        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep)
     }
 }
 
@@ -93,6 +97,9 @@ fun SettingsSheetContent(
     onDismiss: () -> Unit,
     initialPage: Int = 0,
     onShareAtTime: (() -> Unit)? = null,
+    sleep: Sleep = Sleep.Off,
+    /** Null hides the sleep timer entry. */
+    onSleep: ((Sleep) -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(SettingsPage.entries[initialPage]) }
     run {
@@ -104,6 +111,7 @@ fun SettingsSheetContent(
                             when (page) {
                                 SettingsPage.QUALITY -> stringResource(R.string.quality)
                                 SettingsPage.SPEED -> stringResource(R.string.playback_speed)
+                                SettingsPage.SLEEP -> stringResource(R.string.sleep_timer)
                                 else -> stringResource(R.string.captions)
                             },
                             style = MaterialTheme.typography.titleMedium,
@@ -140,6 +148,14 @@ fun SettingsSheetContent(
                             modifier = Modifier.clickable { page = SettingsPage.CAPTIONS },
                         )
                     }
+                    onSleep?.let {
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.sleep_timer)) },
+                            supportingContent = { Text(sleepLabel(sleep)) },
+                            leadingContent = { Icon(Icons.Filled.Bedtime, contentDescription = null) },
+                            modifier = Modifier.clickable { page = SettingsPage.SLEEP },
+                        )
+                    }
                     onShareAtTime?.let { share ->
                         ListItem(
                             headlineContent = { Text(stringResource(R.string.share_at_time)) },
@@ -153,6 +169,7 @@ fun SettingsSheetContent(
                     for (h in state.heights) RadioRow("${h}p", state.selectedHeight == h) { onQuality(h); onDismiss() }
                 }
                 SettingsPage.SPEED -> for (s in SPEEDS) RadioRow(formatSpeed(s), s == speed) { onSpeed(s); onDismiss() }
+                SettingsPage.SLEEP -> for (c in Sleep.choices) RadioRow(sleepLabel(c), c == sleep) { onSleep?.invoke(c); onDismiss() }
                 SettingsPage.CAPTIONS -> {
                     RadioRow(stringResource(R.string.off), !state.captionsOn) { onCaptionsOff(); onDismiss() }
                     for (t in captionTracksSorted(state)) RadioRow(captionLabel(t), state.captionsOn && state.activeCaption?.baseUrl == t.baseUrl) {
@@ -163,6 +180,13 @@ fun SettingsSheetContent(
             }
         }
     }
+}
+
+@Composable
+internal fun sleepLabel(s: Sleep): String = when (s) {
+    Sleep.Off -> stringResource(R.string.off)
+    is Sleep.After -> stringResource(R.string.sleep_minutes, s.minutes)
+    Sleep.EndOfVideo -> stringResource(R.string.sleep_end_of_video)
 }
 
 /** The language of the active or the first track first, uploaded before automatic, then the rest by name. */

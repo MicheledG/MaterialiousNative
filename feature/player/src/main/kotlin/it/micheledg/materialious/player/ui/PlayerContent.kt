@@ -108,6 +108,7 @@ import it.micheledg.materialious.player.CaptionStyle
 import it.micheledg.materialious.player.captions.CaptionTimeline
 import it.micheledg.materialious.player.captions.CaptionTrackInfo
 import it.micheledg.materialious.player.playback.PlayerFailure
+import it.micheledg.materialious.player.playback.Sleep
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -131,6 +132,8 @@ class PlayerActions(
     val onBack: (() -> Unit)? = null,
     /** Shares the video's address at the current position; null hides the entry. */
     val onShareAtTime: ((positionSeconds: Int) -> Unit)? = null,
+    /** Sets the sleep timer; null hides the entry in the settings sheet. */
+    val onSleep: ((Sleep) -> Unit)? = null,
 )
 
 private const val SEEK_STEP_MS = 10_000L
@@ -194,6 +197,7 @@ fun PlayerContent(
     chromeVisible: Boolean = true,
     /** How opaque the things over the video are, read where they are drawn, so a drag fades them without recomposing. */
     chromeAlpha: () -> Float = { 1f },
+    sleep: Sleep = Sleep.Off,
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
@@ -393,6 +397,8 @@ fun PlayerContent(
             onCaptionsOff = { actions.onCaptionsOn(false) },
             onCaptionTrack = actions.onCaptionTrack,
             onShareAtTime = actions.onShareAtTime?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
+            sleep = sleep,
+            onSleep = actions.onSleep,
             onDismiss = { showSettings = false },
         )
     }

@@ -7,6 +7,8 @@ import it.micheledg.materialious.app.data.AddProblem
 import it.micheledg.materialious.app.data.FeedError
 import it.micheledg.materialious.app.ui.AddServerScreen
 import it.micheledg.materialious.app.ui.AvatarMenu
+import it.micheledg.materialious.app.ui.ChannelStrip
+import it.micheledg.materialious.app.ui.SubscriptionsFeed
 import it.micheledg.materialious.app.ui.PinScreen
 import it.micheledg.materialious.app.ui.ProfilePickerScreen
 import it.micheledg.materialious.app.ui.SignInScreen
@@ -76,7 +78,17 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun subscriptions() = shot("subscriptions") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            it.micheledg.materialious.app.ui.ChannelList(Samples.videos.map { v -> it.micheledg.materialious.data.Subscription(v.author, v.authorId) }, emptyMap(), {})
+            SubscriptionsFeed(Samples.channels, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions())
         }
+    }
+
+    @Test fun channelsAll() = shot("subscriptions-all", screen = true) {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            SubscriptionsFeed(Samples.channels, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), allOpen = true)
+        }
+    }
+
+    @Test fun channelStrip() = shot("channel-strip") {
+        ChannelStrip(Samples.channels, emptyMap(), selected = "UC1", onSelect = {}, onAll = {})
     }
 }

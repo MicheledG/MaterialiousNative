@@ -50,4 +50,7 @@
     <string name="auto">Auto</string>
     <string name="close">Close</string>
     <string name="expand_player">Open player</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_minutes">%d min</string>
+    <string name="sleep_end_of_video">End of video</string>
 </resources>

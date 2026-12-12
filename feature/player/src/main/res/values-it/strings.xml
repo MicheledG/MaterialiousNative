@@ -50,4 +50,7 @@
     <string name="auto">Auto</string>
     <string name="close">Chiudi</string>
     <string name="expand_player">Apri il lettore</string>
+    <string name="sleep_timer">Timer di spegnimento</string>
+    <string name="sleep_minutes">%d min</string>
+    <string name="sleep_end_of_video">Fine del video</string>
 </resources>

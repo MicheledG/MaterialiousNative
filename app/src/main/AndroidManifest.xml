@@ -30,6 +30,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="youtube.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
@@ -47,6 +48,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="www.youtube.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
@@ -64,6 +66,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="m.youtube.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
@@ -81,6 +84,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="music.youtube.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
@@ -98,6 +102,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="youtu.be" />
                 <data android:pathPrefix="/" />
             </intent-filter>
@@ -106,6 +111,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="youtube-nocookie.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
@@ -123,6 +129,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
                 <data android:host="www.youtube-nocookie.com" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
