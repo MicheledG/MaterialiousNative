@@ -66,6 +66,8 @@ fun HistoryContent(
     state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     query: String = "",
     onQuery: (String) -> Unit = {},
+    /** The clock of the day headings and the "Watched ... ago" lines; a test pins it. */
+    nowMillis: Long = System.currentTimeMillis(),
 ) {
     if (!available) {
         Placeholder(stringResource(R.string.history_unavailable), modifier)
@@ -100,11 +102,11 @@ fun HistoryContent(
     ) { row, mode ->
         when (row) {
             is HistoryRow.Day -> Text(
-                dayLabel(row.day), style = MaterialTheme.typography.titleMedium,
+                dayLabel(row.day, nowMillis), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
             is HistoryRow.Entry -> {
-                val model = VideoCardModel.from(row.entry)
+                val model = VideoCardModel.from(row.entry, nowMillis)
                 if (mode.rows) VideoListItem(model, rowActions) else VideoCard(model, rowActions, edgeToEdge = mode.edgeToEdge)
             }
         }
@@ -122,8 +124,8 @@ fun HistoryContent(
 
 /** Today, Yesterday, or the date in the viewer's language. */
 @Composable
-private fun dayLabel(day: java.time.LocalDate): String {
-    val today = java.time.LocalDate.now()
+private fun dayLabel(day: java.time.LocalDate, nowMillis: Long): String {
+    val today = java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
     return when (day) {
         today -> stringResource(R.string.day_today)
         today.minusDays(1) -> stringResource(R.string.day_yesterday)

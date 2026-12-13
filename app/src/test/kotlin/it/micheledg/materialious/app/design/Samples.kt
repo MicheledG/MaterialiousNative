@@ -46,6 +46,8 @@ object Samples {
 
     val feed = FeedState(videos = videos, endReached = false)
 
+    private fun hoursAgo(n: Int) = if (n == 1) "1 hour ago" else "$n hours ago"
+
     /** The clock of the ranked Home shot, so the order does not move with the day it is recorded. */
     const val NOW = 1_800_000_000L
 
@@ -54,7 +56,7 @@ object Samples {
         videos = (1..8).map { i ->
             FeedVideo(
                 videoId = "flood$i", title = "Full match replay, round $i", author = "Sports Network", authorId = "UCFLOOD",
-                lengthSeconds = 5400, viewCount = 90_000L, published = NOW - i * 1_800L, publishedText = "${i / 2 + 1} hours ago",
+                lengthSeconds = 5400, viewCount = 90_000L, published = NOW - i * 1_800L, publishedText = hoursAgo(i / 2 + 1),
                 videoThumbnails = listOf(Thumbnail("medium", url(i % 6), 320, 180)),
             )
         } + videos.mapIndexed { i, v -> v.copy(published = NOW - (3 + i) * 3_600L) },

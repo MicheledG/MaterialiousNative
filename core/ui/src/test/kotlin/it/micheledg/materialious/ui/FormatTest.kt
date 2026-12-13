@@ -22,6 +22,15 @@ class FormatTest {
     private fun video(block: (VideoItem) -> VideoItem = { it }) =
         block(VideoItem(videoId = "v", title = "T", author = "A", authorId = "UC", lengthSeconds = 125, viewCount = 1_234_567, publishedText = "3 days ago"))
 
+    @Test fun computedRelativeTimesUseTheSingularForOne() {
+        val now = 1_800_000_000_000L
+        val hour = VideoCardModel.publishedLabel("", now / 1000 - 3600, now)
+        val two = VideoCardModel.publishedLabel("", now / 1000 - 7200, now)
+        assertTrue(hour, hour.startsWith("1 hr"))
+        assertTrue(two, two.startsWith("2 hr"))
+        assertTrue(VideoCardModel.publishedLabel("", now / 1000 - 86_400, now).startsWith("1 day") || VideoCardModel.publishedLabel("", now / 1000 - 86_400, now).startsWith("Yesterday"))
+    }
+
     @Test fun clockFormatsMinutesAndHours() {
         assertEquals("0:05", VideoCardModel.clock(5))
         assertEquals("2:05", VideoCardModel.clock(125))
