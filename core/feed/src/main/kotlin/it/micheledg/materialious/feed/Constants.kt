@@ -1,0 +1,92 @@
+package it.micheledg.materialious.feed
+
+/**
+ * Every tunable of the feed engine. The values are part of the spec (the web fork's
+ * `docs/home-feed-engine.md`); the golden vectors fail when one drifts.
+ */
+object FeedConstants {
+    const val DAY_MS = 86_400_000L
+    const val MINUTE_MS = 60_000L
+
+    const val AFFINITY_HALF_LIFE_DAYS = 90.0
+    const val FRESHNESS_HALF_LIFE_DAYS = 3.0
+    const val FRESHNESS_UNKNOWN = 0.35
+    const val FRESHNESS_FLOOR = 0.05
+
+    const val WATCH_MIN_SECONDS = 10.0
+    const val TAKEOUT_COMPLETION = 0.7
+
+    const val IMPRESSION_MIN_RATIO = 0.5
+    const val IMPRESSION_MIN_MS = 1000L
+
+    const val AFFINITY_K = 3.0
+    const val LIKE_AFFINITY = 2.0
+    const val LIKE_TOPIC_WEIGHT = 1.0
+
+    const val CTR_PRIOR_CLICKS = 1.0
+    const val CTR_PRIOR_IMPRESSIONS = 5.0
+    const val CTR_FACTOR_MIN = 0.2
+    const val CTR_FACTOR_MAX = 1.25
+
+    const val AFFINITY_SCALE = 0.85
+
+    const val FOLLOW_TOPIC_FACTOR = 1.5
+    const val TOPIC_BOOST_MAX = 0.5
+    const val TOPIC_SIM_SATURATION = 1.0
+    const val TOPIC_REASON_MIN_SIM = 0.5
+
+    const val DISCOVERY_DEFAULT = 30
+    const val DISCOVERY_PERMILLE_PER_POINT = 5
+    const val MMR_LAMBDA_MAX = 0.85
+    const val MMR_LAMBDA_PER_POINT = 0.003
+
+    const val CANDIDATE_CAP = 300
+    const val DEFAULT_LIMIT = 100
+    const val CHANNEL_CAP_WINDOW = 20
+    const val CHANNEL_CAP = 2
+    const val MAX_LIVE = 1
+    const val WATCHED_DROP = 0.9
+
+    const val CONTINUE_MIN = 0.05
+    const val CONTINUE_MAX = 0.9
+    const val CONTINUE_LIMIT = 10
+    const val BECAUSE_SHELVES = 2
+    const val BECAUSE_MIN_ITEMS = 3
+    const val BECAUSE_MAX_ITEMS = 8
+    const val BECAUSE_SEED_MIN_COMPLETION = 0.5
+    const val DIGEST_MIN_UPLOADS = 6
+    const val DIGEST_WINDOW_DAYS = 7
+    const val DIGEST_MAX_ITEMS = 12
+    const val EXPLORE_MIN_DISCOVERY = 50
+    const val EXPLORE_MIN_ITEMS = 4
+    const val EXPLORE_MAX_ITEMS = 8
+
+    const val MAX_CHANNELS = 500
+    const val MAX_TOPICS = 300
+    const val MAX_PROFILE_BYTES = 60_000
+    const val KEYVALUE_CHUNK = 2000
+    const val TOPICS_PER_TITLE = 12
+    const val BIGRAM_MIN_COUNT = 3
+    const val TAKEOUT_DEVICE = "tk"
+
+    fun affinityBase(s: Source): Double = when (s) {
+        Source.Subscription -> 0.15
+        Source.TakeoutChannel -> 0.10
+        else -> 0.30
+    }
+
+    fun sourceBoost(s: Source): Double = when (s) {
+        Source.Subscription -> 1.0
+        Source.TakeoutChannel -> 0.9
+        Source.RelatedRecent, Source.RelatedLiked -> 0.8
+        Source.Trending -> 0.5
+        Source.Popular -> 0.4
+    }
+
+    fun priorityFactor(p: Priority): Double = when (p) {
+        Priority.More -> 1.6
+        Priority.Normal -> 1.0
+        Priority.Less -> 0.4
+        Priority.Never -> 0.0
+    }
+}

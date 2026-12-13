@@ -1,0 +1,86 @@
+{
+	"name": "takeout-english",
+	"description": "English Takeout layout: history JSON, subscriptions CSV, liked CSV (current layout).",
+	"case": {
+		"kind": "takeout",
+		"input": {
+			"now": 1796904000000,
+			"files": {
+				"watchHistory": "[{\"header\":\"YouTube\",\"title\":\"Watched Formula 1 qualifying recap\",\"titleUrl\":\"https://www.youtube.com/watch?v=aaaaaaaaaa1\",\"subtitles\":[{\"name\":\"Motori\",\"url\":\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\"}],\"time\":\"2026-12-08T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched Formula 1 race highlights\",\"titleUrl\":\"https://www.youtube.com/watch?v=aaaaaaaaaa2\",\"subtitles\":[{\"name\":\"Motori\",\"url\":\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\"}],\"time\":\"2026-12-01T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched Formula 1 tyre strategy\",\"titleUrl\":\"https://www.youtube.com/watch?v=aaaaaaaaaa3\",\"subtitles\":[{\"name\":\"Motori\",\"url\":\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\"}],\"time\":\"2026-10-31T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched Pasta alla carbonara perfetta\",\"titleUrl\":\"https://www.youtube.com/watch?v=bbbbbbbbbb1\",\"subtitles\":[{\"name\":\"Cucina\",\"url\":\"https://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb\"}],\"time\":\"2026-08-12T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched Ragù napoletano della domenica\",\"titleUrl\":\"https://www.youtube.com/watch?v=bbbbbbbbbb2\",\"subtitles\":[{\"name\":\"Cucina\",\"url\":\"https://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb\"}],\"time\":\"2025-11-05T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched Sponsored thing\",\"titleUrl\":\"https://www.youtube.com/watch?v=cccccccccc1\",\"subtitles\":[{\"name\":\"Ads\",\"url\":\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\"}],\"time\":\"2026-12-09T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"],\"details\":[{\"name\":\"From Google Ads\"}]},{\"header\":\"YouTube\",\"title\":\"Watched a video that has been removed\",\"titleUrl\":\"https://www.youtube.com/watch?v=dddddddddd1\",\"time\":\"2026-12-05T12:00:00.000Z\",\"products\":[\"YouTube\"]},{\"header\":\"YouTube Music\",\"title\":\"Watched Music track\",\"titleUrl\":\"https://www.youtube.com/watch?v=eeeeeeeeee1\",\"subtitles\":[{\"name\":\"Artist\",\"url\":\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\"}],\"time\":\"2026-12-07T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]},{\"header\":\"YouTube\",\"title\":\"Watched A short\",\"titleUrl\":\"https://www.youtube.com/shorts/ffffffffff1\",\"subtitles\":[{\"name\":\"Shorts\",\"url\":\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\"}],\"time\":\"2026-12-07T12:00:00.000Z\",\"products\":[\"YouTube\"],\"activityControls\":[\"YouTube watch history\"]}]",
+				"subscriptions": "Channel ID,Channel URL,Channel title\r\nUCaaaaaaaaaaaaaaaaaaaaaa,http://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa,Motori\r\nUCbbbbbbbbbbbbbbbbbbbbbb,http://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb,\"Cucina, quella buona\"\r\n",
+				"liked": "Video ID,Playlist Video Creation Timestamp\r\naaaaaaaaaa2,2026-12-02T12:00:00.000Z\r\nzzzzzzzzzz9,2026-11-10T12:00:00.000Z\r\n"
+			}
+		}
+	},
+	"expected": {
+		"likedVideoIds": ["aaaaaaaaaa2", "zzzzzzzzzz9"],
+		"profile": {
+			"channels": {
+				"UCaaaaaaaaaaaaaaaaaaaaaa": {
+					"tk": [2.653, 1.857, 0.94, 20795, 29948400, 0, 0]
+				},
+				"UCbbbbbbbbbbbbbbbbbbbbbb": {
+					"tk": [0.443, 0.31, 0, 20677, 29948400, 0, 0]
+				}
+			},
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {}
+			},
+			"topics": {
+				"carbonara": {
+					"tk": [0.278, 29948400]
+				},
+				"domenica": {
+					"tk": [0.032, 29948400]
+				},
+				"formula": {
+					"tk": [2.797, 29948400]
+				},
+				"highlights": {
+					"tk": [1.593, 29948400]
+				},
+				"napoletano": {
+					"tk": [0.032, 29948400]
+				},
+				"pasta": {
+					"tk": [0.278, 29948400]
+				},
+				"perfetta": {
+					"tk": [0.278, 29948400]
+				},
+				"qualifying": {
+					"tk": [0.689, 29948400]
+				},
+				"race": {
+					"tk": [1.593, 29948400]
+				},
+				"ragu": {
+					"tk": [0.032, 29948400]
+				},
+				"recap": {
+					"tk": [0.689, 29948400]
+				},
+				"strategy": {
+					"tk": [0.514, 29948400]
+				},
+				"tyre": {
+					"tk": [0.514, 29948400]
+				}
+			},
+			"v": 1
+		},
+		"stats": {
+			"channels": 2,
+			"historyEntries": 5,
+			"liked": 2,
+			"subscriptions": 2
+		},
+		"subscribedChannelIds": ["UCaaaaaaaaaaaaaaaaaaaaaa", "UCbbbbbbbbbbbbbbbbbbbbbb"]
+	}
+}

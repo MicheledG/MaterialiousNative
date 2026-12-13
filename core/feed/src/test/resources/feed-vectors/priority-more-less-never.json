@@ -1,0 +1,188 @@
+{
+	"name": "priority-more-less-never",
+	"description": "More lifts a channel, Less sinks it, Never removes it.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 10, 4]
+					},
+					"chB": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 10, 4]
+					},
+					"chC": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 10, 4]
+					},
+					"chD": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 10, 4]
+					}
+				},
+				"topics": {
+					"show": {
+						"d1": [10.555, 29941200]
+					},
+					"cha": {
+						"d1": [2.7, 29941200]
+					},
+					"chb": {
+						"d1": [2.7, 29941200]
+					},
+					"chc": {
+						"d1": [2.7, 29941200]
+					},
+					"chd": {
+						"d1": [2.7, 29941200]
+					}
+				},
+				"prefs": {
+					"priority": {
+						"chA": ["more", 1796817600000],
+						"chB": ["never", 1796817600000],
+						"chD": ["less", 1796817600000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "chA-1",
+					"title": "episode one chA",
+					"channelId": "chA",
+					"publishedMs": 1796868000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chA-2",
+					"title": "episode two chA",
+					"channelId": "chA",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chB-1",
+					"title": "episode one chB",
+					"channelId": "chB",
+					"publishedMs": 1796864400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chB-2",
+					"title": "episode two chB",
+					"channelId": "chB",
+					"publishedMs": 1796792400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chC-1",
+					"title": "episode one chC",
+					"channelId": "chC",
+					"publishedMs": 1796860800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chC-2",
+					"title": "episode two chC",
+					"channelId": "chC",
+					"publishedMs": 1796788800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chD-1",
+					"title": "episode one chD",
+					"channelId": "chD",
+					"publishedMs": 1796857200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "chD-2",
+					"title": "episode two chD",
+					"channelId": "chD",
+					"publishedMs": 1796785200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"discovery": 0
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "chA-1",
+				"channelId": "chA",
+				"score": 0.757785,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "chC-1",
+				"channelId": "chC",
+				"score": 0.464584,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "chA-2",
+				"channelId": "chA",
+				"score": 0.625067,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "chC-2",
+				"channelId": "chC",
+				"score": 0.383217,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "chD-1",
+				"channelId": "chD",
+				"score": 0.184053,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "chD-2",
+				"channelId": "chD",
+				"score": 0.151818,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
+}

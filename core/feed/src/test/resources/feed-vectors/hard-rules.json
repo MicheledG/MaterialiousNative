@@ -1,0 +1,140 @@
+{
+	"name": "hard-rules",
+	"description": "Shorts, watched >= 90 %, hidden items and second lives are dropped; duplicates keep the subscription copy.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {
+						"chZ": ["normal", 1796904000000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "h1",
+					"title": "regular video one",
+					"channelId": "chA",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "h2",
+					"title": "a short clip",
+					"channelId": "chB",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": true,
+					"source": "subscription"
+				},
+				{
+					"videoId": "h3",
+					"title": "already watched video",
+					"channelId": "chC",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "h4",
+					"title": "live stream one",
+					"channelId": "chD",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "h5",
+					"title": "live stream two",
+					"channelId": "chE",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "h1",
+					"title": "regular video one",
+					"channelId": "chA",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending"
+				},
+				{
+					"videoId": "h6",
+					"title": "duplicate via related",
+					"channelId": "chF",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "h1"
+				},
+				{
+					"videoId": "h6",
+					"title": "duplicate via related",
+					"channelId": "chF",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"progress": {
+					"h3": 0.95
+				},
+				"discovery": 50
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "h4",
+				"channelId": "chD",
+				"score": 0.148563,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "h1",
+				"channelId": "chA",
+				"score": 0.14573,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "h6",
+				"channelId": "chF",
+				"score": 0.144334,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
+}

@@ -1,0 +1,124 @@
+package it.micheledg.materialious.feed
+
+import it.micheledg.materialious.feed.FeedConstants.DAY_MS
+import it.micheledg.materialious.feed.FeedConstants.MINUTE_MS
+import kotlin.math.max
+import kotlin.math.min
+
+data class WatchSignal(
+    val channelId: String,
+    val title: String,
+    val keywords: List<String> = emptyList(),
+    val watchedSeconds: Double,
+    val durationSeconds: Double,
+)
+
+/** Folds playback, likes, clicks and impressions into a profile; every function returns a new one. */
+object Signals {
+    private fun minutes(ms: Long) = Math.floorDiv(ms, MINUTE_MS)
+
+    /** Bigram tokens (containing a space) already present in the profile. */
+    fun knownBigrams(p: Profile): Set<String> = p.topics.keys.filterTo(HashSet()) { ' ' in it }
+
+    private fun addTopic(topics: MutableMap<String, MutableMap<String, TopicEntry>>, dev: String, token: String, weight: Double, now: Long) {
+        val devs = topics.getOrPut(token) { LinkedHashMap() }
+        val cur = devs[dev]
+        val f = if (cur != null) Maths.decay(now - cur.updatedAtMin * MINUTE_MS) else 1.0
+        devs[dev] = TopicEntry(Maths.r3((if (cur != null) cur.weight * f else 0.0) + weight), minutes(now))
+    }
+
+    private fun mutableTopics(p: Profile): MutableMap<String, MutableMap<String, TopicEntry>> =
+        p.topics.mapValuesTo(LinkedHashMap()) { LinkedHashMap(it.value) }
+
+    private fun bump(
+        channels: MutableMap<String, MutableMap<String, ChannelEntry>>,
+        dev: String, channelId: String, now: Long, dn: Double, dc: Double, dl: Double, watchedAt: Long?,
+    ) {
+        val s = channels.getOrPut(channelId) { LinkedHashMap() }
+        val cur = s[dev]
+        val f = if (cur != null) Maths.decay(now - cur.updatedAtMin * MINUTE_MS) else 1.0
+        val lw = max(cur?.lastWatchedDay ?: 0L, if (watchedAt == null) 0L else Math.floorDiv(watchedAt, DAY_MS))
+        s[dev] = ChannelEntry(
+            Maths.r3((if (cur != null) cur.n * f else 0.0) + dn),
+            Maths.r3((if (cur != null) cur.c * f else 0.0) + dc),
+            Maths.r3((if (cur != null) cur.l * f else 0.0) + dl),
+            lw, minutes(now), cur?.impressions ?: 0, cur?.clicks ?: 0,
+        )
+    }
+
+    private fun mutableChannels(p: Profile): MutableMap<String, MutableMap<String, ChannelEntry>> =
+        p.channels.mapValuesTo(LinkedHashMap()) { LinkedHashMap(it.value) }
+
+    /** completion = watched / duration capped at 1; null when the watch is ignored. */
+    fun completionOf(watchedSeconds: Double, durationSeconds: Double): Double? {
+        if (!(durationSeconds > 0) || !(watchedSeconds >= FeedConstants.WATCH_MIN_SECONDS)) return null
+        return min(1.0, watchedSeconds / durationSeconds)
+    }
+
+    fun recordWatch(p: Profile, dev: String, now: Long, w: WatchSignal): Profile {
+        val completion = completionOf(w.watchedSeconds, w.durationSeconds)
+        if (completion == null || w.channelId.isEmpty()) return p
+        val channels = mutableChannels(p)
+        bump(channels, dev, w.channelId, now, 1.0, completion, 0.0, now)
+        val topics = mutableTopics(p)
+        for (t in Topics.tokenize((listOf(w.title) + w.keywords).joinToString(" "), knownBigrams(p))) addTopic(topics, dev, t, completion, now)
+        return p.copy(channels = channels, topics = topics)
+    }
+
+    fun recordLike(p: Profile, dev: String, now: Long, channelId: String, title: String): Profile {
+        val channels = mutableChannels(p)
+        bump(channels, dev, channelId, now, 0.0, 0.0, 1.0, null)
+        val topics = mutableTopics(p)
+        for (t in Topics.tokenize(title, knownBigrams(p))) addTopic(topics, dev, t, FeedConstants.LIKE_TOPIC_WEIGHT, now)
+        return p.copy(channels = channels, topics = topics)
+    }
+
+    private fun counter(channels: MutableMap<String, MutableMap<String, ChannelEntry>>, dev: String, channelId: String, now: Long, edit: (ChannelEntry) -> ChannelEntry) {
+        val s = channels.getOrPut(channelId) { LinkedHashMap() }
+        val cur = s[dev] ?: ChannelEntry(0.0, 0.0, 0.0, 0, minutes(now), 0, 0)
+        s[dev] = edit(cur)
+    }
+
+    fun recordClick(p: Profile, dev: String, now: Long, channelId: String): Profile {
+        val channels = mutableChannels(p)
+        counter(channels, dev, channelId, now) { it.copy(clicks = it.clicks + 1) }
+        return p.copy(channels = channels)
+    }
+
+    /** One entry per counted impression. */
+    fun recordImpressions(p: Profile, dev: String, now: Long, channelIds: List<String>): Profile {
+        if (channelIds.isEmpty()) return p
+        val channels = mutableChannels(p)
+        for (id in channelIds) counter(channels, dev, id, now) { it.copy(impressions = it.impressions + 1) }
+        return p.copy(channels = channels)
+    }
+}
+
+/**
+ * Impression state machine. A card counts once per session when it has been at least half visible
+ * for a second without interruption. Feed it visibility reports.
+ */
+class ImpressionTracker {
+    private val since = HashMap<String, Long>()
+    private val counted = HashSet<String>()
+
+    /** True when this report completes an impression. */
+    fun report(videoId: String, ratio: Double, nowMs: Long): Boolean {
+        if (videoId in counted) return false
+        if (ratio < FeedConstants.IMPRESSION_MIN_RATIO) {
+            since.remove(videoId)
+            return false
+        }
+        val start = since[videoId]
+        if (start == null) {
+            since[videoId] = nowMs
+            return false
+        }
+        if (nowMs - start >= FeedConstants.IMPRESSION_MIN_MS) {
+            since.remove(videoId)
+            counted.add(videoId)
+            return true
+        }
+        return false
+    }
+}

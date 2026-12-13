@@ -1,0 +1,29 @@
+{
+	"name": "tokenizer",
+	"description": "Folding, stopwords (en + it), short tokens, numbers, emoji; bigrams only when frequent in the corpus.",
+	"case": {
+		"kind": "tokenize",
+		"input": {
+			"texts": [
+				"Perché il Formula 1 è così? 🔥🔥 TOP 10 moments of 2024!",
+				"The BEST Pasta Carbonara — ricetta ufficiale (4K)",
+				"Formula qualifying: Verstappen vs Norris"
+			],
+			"corpus": [
+				"formula qualifying race",
+				"formula qualifying",
+				"formula qualifying tyres",
+				"pasta carbonara",
+				"pasta carbonara 2",
+				"pasta carbonara light"
+			]
+		}
+	},
+	"expected": {
+		"tokens": [
+			["formula", "moments"],
+			["pasta", "carbonara", "ricetta", "pasta carbonara"],
+			["formula", "qualifying", "verstappen", "norris", "formula qualifying"]
+		]
+	}
+}

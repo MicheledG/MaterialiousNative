@@ -1,0 +1,124 @@
+package it.micheledg.materialious.feed
+
+import it.micheledg.materialious.feed.FeedConstants.DAY_MS
+
+data class PartialWatch(val videoId: String, val title: String, val channelId: String, val progress: Double, val at: Long)
+data class RecentWatch(val videoId: String, val title: String, val channelId: String, val at: Long, val completion: Double)
+
+data class FeedContext(
+    val now: Long,
+    val limit: Int = FeedConstants.DEFAULT_LIMIT,
+    val groupId: String? = null,
+    val progress: Map<String, Double> = emptyMap(),
+    val discovery: Int? = null,
+    val partial: List<PartialWatch> = emptyList(),
+    val recentWatches: List<RecentWatch> = emptyList(),
+)
+
+data class ShelfItem(val videoId: String, val channelId: String, val reason: String, val score: Double)
+
+sealed interface Section {
+    val items: List<ShelfItem>
+
+    data class Continue(override val items: List<ShelfItem>) : Section
+    data class ForYou(override val items: List<ShelfItem>) : Section
+    data class Group(val groupId: String, override val items: List<ShelfItem>) : Section
+    data class Because(val seedVideoId: String, val seedTitle: String, override val items: List<ShelfItem>) : Section
+    data class Digest(val channelId: String, override val items: List<ShelfItem>) : Section
+    data class Explore(override val items: List<ShelfItem>) : Section
+}
+
+object Shelves {
+    private fun toItem(r: RankedItem) = ShelfItem(r.videoId, r.channelId, r.reason, r.score)
+
+    private fun options(ctx: FeedContext, discovery: Int) =
+        RankOptions(ctx.now, ctx.limit, ctx.groupId, ctx.progress, discovery)
+
+    fun build(candidates: List<Candidate>, profile: Profile, ctx: FeedContext): List<Section> {
+        val now = ctx.now
+        val discovery = ctx.discovery ?: Profiles.discoveryOf(profile)
+        val sections = ArrayList<Section>()
+        val group = ctx.groupId?.let { id -> Profiles.activeGroups(profile).firstOrNull { it.id == id } }
+        val groupSet = group?.channelIds?.toSet()
+
+        val continueItems = ctx.partial
+            .filter {
+                it.progress >= FeedConstants.CONTINUE_MIN && it.progress < FeedConstants.CONTINUE_MAX &&
+                    Profiles.priorityOf(profile, it.channelId) != Priority.Never && (groupSet == null || it.channelId in groupSet)
+            }
+            .sortedWith { a, b -> if (a.at != b.at) b.at.compareTo(a.at) else a.videoId.compareTo(b.videoId) }
+            .take(FeedConstants.CONTINUE_LIMIT)
+            .map { ShelfItem(it.videoId, it.channelId, "continue", 0.0) }
+        if (continueItems.isNotEmpty()) sections.add(Section.Continue(continueItems))
+        val continueIds = continueItems.map { it.videoId }.toSet()
+        var pool = candidates.filter { it.videoId !in continueIds }
+
+        if (group != null && ctx.groupId != null) {
+            sections.add(Section.Group(ctx.groupId, Ranker.rank(pool, profile, options(ctx, discovery)).map(::toItem)))
+            return sections
+        }
+
+        // Digest: a prolific channel the user rarely clicks becomes one shelf.
+        val kept = Ranker.filter(pool, profile, ctx.progress, ctx.groupId)
+        val mean = Profiles.meanCtr(profile, now)
+        val recent = LinkedHashMap<String, MutableList<Candidate>>()
+        for (c in kept) {
+            val p = c.publishedMs ?: continue
+            if (p > now || now - p > FeedConstants.DIGEST_WINDOW_DAYS * DAY_MS) continue
+            recent.getOrPut(c.channelId) { ArrayList() }.add(c)
+        }
+        val digests = ArrayList<Section>()
+        val digestIds = HashSet<String>()
+        for (channelId in recent.keys.sorted()) {
+            val list = recent.getValue(channelId)
+            if (list.size < FeedConstants.DIGEST_MIN_UPLOADS) continue
+            if (Profiles.priorityOf(profile, channelId) == Priority.More) continue
+            val v = Profiles.channelView(profile, channelId, now)
+            val ctr = (v.clk + FeedConstants.CTR_PRIOR_CLICKS) / (v.imp + FeedConstants.CTR_PRIOR_IMPRESSIONS)
+            if (!(ctr < mean)) continue
+            val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
+            val items = list
+                .sortedWith { a, b ->
+                    val pa = a.publishedMs ?: 0L
+                    val pb = b.publishedMs ?: 0L
+                    if (pa != pb) pb.compareTo(pa) else a.videoId.compareTo(b.videoId)
+                }
+                .take(FeedConstants.DIGEST_MAX_ITEMS)
+                .map { ShelfItem(it.videoId, channelId, scored.getValue(it.videoId).reason, scored.getValue(it.videoId).rel) }
+            list.forEach { digestIds.add(it.videoId) }
+            digests.add(Section.Digest(channelId, items))
+        }
+        pool = pool.filter { it.videoId !in digestIds }
+
+        var ranked = Ranker.rank(pool, profile, options(ctx, discovery))
+        val because = ArrayList<Section>()
+        val seeds = ctx.recentWatches
+            .filter { it.completion >= FeedConstants.BECAUSE_SEED_MIN_COMPLETION }
+            .sortedWith { a, b -> if (a.at != b.at) b.at.compareTo(a.at) else a.videoId.compareTo(b.videoId) }
+        for (seed in seeds) {
+            if (because.size >= FeedConstants.BECAUSE_SHELVES) break
+            val items = ranked.filter { it.reason == "because:${seed.videoId}" }
+            if (items.size < FeedConstants.BECAUSE_MIN_ITEMS) continue
+            val taken = items.take(FeedConstants.BECAUSE_MAX_ITEMS)
+            val ids = taken.map { it.videoId }.toSet()
+            ranked = ranked.filter { it.videoId !in ids }
+            because.add(Section.Because(seed.videoId, seed.title, taken.map(::toItem)))
+        }
+
+        var explore: Section? = null
+        if (discovery >= FeedConstants.EXPLORE_MIN_DISCOVERY) {
+            val items = ranked.filter { it.pool == Pool.Explore && (it.reason == "explore" || it.reason == "trending") }.take(FeedConstants.EXPLORE_MAX_ITEMS)
+            if (items.size >= FeedConstants.EXPLORE_MIN_ITEMS) {
+                val ids = items.map { it.videoId }.toSet()
+                ranked = ranked.filter { it.videoId !in ids }
+                explore = Section.Explore(items.map(::toItem))
+            }
+        }
+
+        sections.add(Section.ForYou(ranked.map(::toItem)))
+        sections.addAll(because)
+        sections.addAll(digests)
+        explore?.let { sections.add(it) }
+        return sections
+    }
+}

@@ -1,0 +1,304 @@
+{
+	"name": "because-and-continue",
+	"description": "Continue shelf takes 5-90 % watches; Because shelves need three items from one seed.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 0, 0]
+					},
+					"chB": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 0, 0]
+					}
+				},
+				"topics": {
+					"rust": {
+						"d1": [3.6, 29939760]
+					},
+					"programming": {
+						"d1": [3.6, 29939760]
+					},
+					"tutorial": {
+						"d1": [3.6, 29939760]
+					},
+					"cooking": {
+						"d1": [3.6, 29939760]
+					},
+					"pasta": {
+						"d1": [3.6, 29939760]
+					},
+					"recipe": {
+						"d1": [3.6, 29939760]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "b1",
+					"title": "rust programming tutorial two",
+					"channelId": "chA",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "r1",
+					"title": "rust ownership explained",
+					"channelId": "chR1",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wA"
+				},
+				{
+					"videoId": "r2",
+					"title": "rust lifetimes explained",
+					"channelId": "chR2",
+					"publishedMs": 1796824800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wA"
+				},
+				{
+					"videoId": "r3",
+					"title": "rust traits explained",
+					"channelId": "chR3",
+					"publishedMs": 1796817600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wA"
+				},
+				{
+					"videoId": "r4",
+					"title": "pasta fresca da zero",
+					"channelId": "chR4",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wB"
+				},
+				{
+					"videoId": "r5",
+					"title": "pasta ripiena da zero",
+					"channelId": "chR5",
+					"publishedMs": 1796788800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wB"
+				},
+				{
+					"videoId": "r6",
+					"title": "pasta al forno da zero",
+					"channelId": "chR6",
+					"publishedMs": 1796781600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "wB"
+				},
+				{
+					"videoId": "r7",
+					"title": "one lonely related video",
+					"channelId": "chR7",
+					"publishedMs": 1796774400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedLiked",
+					"seedVideoId": "wC"
+				},
+				{
+					"videoId": "c1",
+					"title": "partially watched video",
+					"channelId": "chA",
+					"publishedMs": 1796868000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"discovery": 30,
+				"partial": [
+					{
+						"videoId": "c1",
+						"title": "partially watched video",
+						"channelId": "chA",
+						"progress": 0.4,
+						"at": 1796900400000
+					},
+					{
+						"videoId": "c2",
+						"title": "barely started",
+						"channelId": "chB",
+						"progress": 0.02,
+						"at": 1796896800000
+					},
+					{
+						"videoId": "c3",
+						"title": "nearly done",
+						"channelId": "chB",
+						"progress": 0.95,
+						"at": 1796893200000
+					},
+					{
+						"videoId": "c4",
+						"title": "older partial",
+						"channelId": "chB",
+						"progress": 0.6,
+						"at": 1796886000000
+					}
+				],
+				"recentWatches": [
+					{
+						"videoId": "wA",
+						"title": "Rust programming tutorial",
+						"channelId": "chA",
+						"at": 1796896800000,
+						"completion": 0.9
+					},
+					{
+						"videoId": "wB",
+						"title": "Cooking pasta recipe",
+						"channelId": "chB",
+						"at": 1796889600000,
+						"completion": 0.8
+					},
+					{
+						"videoId": "wC",
+						"title": "Skipped quickly",
+						"channelId": "chC",
+						"at": 1796900400000,
+						"completion": 0.2
+					},
+					{
+						"videoId": "wD",
+						"title": "Older seed",
+						"channelId": "chD",
+						"at": 1796871600000,
+						"completion": 1
+					}
+				]
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "continue",
+				"items": [
+					{
+						"videoId": "c1",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "c4",
+						"channelId": "chB",
+						"reason": "continue",
+						"score": 0
+					}
+				]
+			},
+			{
+				"kind": "forYou",
+				"items": [
+					{
+						"videoId": "b1",
+						"channelId": "chA",
+						"reason": "subscribed",
+						"score": 0.771001
+					},
+					{
+						"videoId": "r7",
+						"channelId": "chR7",
+						"reason": "because:wC",
+						"score": 0.169706
+					}
+				]
+			},
+			{
+				"kind": "because",
+				"seed": {
+					"videoId": "wA",
+					"title": "Rust programming tutorial"
+				},
+				"items": [
+					{
+						"videoId": "r1",
+						"channelId": "chR1",
+						"reason": "because:wA",
+						"score": 0.227966
+					},
+					{
+						"videoId": "r2",
+						"channelId": "chR2",
+						"reason": "because:wA",
+						"score": 0.223618
+					},
+					{
+						"videoId": "r3",
+						"channelId": "chR3",
+						"reason": "because:wA",
+						"score": 0.219354
+					}
+				]
+			},
+			{
+				"kind": "because",
+				"seed": {
+					"videoId": "wB",
+					"title": "Cooking pasta recipe"
+				},
+				"items": [
+					{
+						"videoId": "r4",
+						"channelId": "chR4",
+						"reason": "because:wB",
+						"score": 0.209763
+					},
+					{
+						"videoId": "r5",
+						"channelId": "chR5",
+						"reason": "because:wB",
+						"score": 0.205763
+					},
+					{
+						"videoId": "r6",
+						"channelId": "chR6",
+						"reason": "because:wB",
+						"score": 0.201839
+					}
+				]
+			}
+		]
+	}
+}

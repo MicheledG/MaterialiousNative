@@ -1,0 +1,228 @@
+package it.micheledg.materialious.feed
+
+import it.micheledg.materialious.feed.FeedConstants.DAY_MS
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+
+/** Where a candidate came from. The enum order is the duplicate precedence. */
+enum class Source(val wire: String) {
+    Subscription("subscription"), TakeoutChannel("takeoutChannel"), RelatedRecent("relatedRecent"),
+    RelatedLiked("relatedLiked"), Trending("trending"), Popular("popular");
+
+    val isDiscover: Boolean get() = this != Subscription && this != TakeoutChannel
+
+    companion object {
+        fun of(wire: String): Source = entries.first { it.wire == wire }
+    }
+}
+
+data class Candidate(
+    val videoId: String,
+    val title: String,
+    val channelId: String,
+    /** ms since epoch, null when unknown. */
+    val publishedMs: Long?,
+    val lengthSeconds: Int = 0,
+    val isLive: Boolean = false,
+    val isShort: Boolean = false,
+    val source: Source,
+    /** The watched or liked video a related candidate came from. */
+    val seedVideoId: String? = null,
+    val keywords: List<String> = emptyList(),
+)
+
+data class RankOptions(
+    val now: Long,
+    val limit: Int = FeedConstants.DEFAULT_LIMIT,
+    /** Show only this group's channels. */
+    val groupId: String? = null,
+    /** videoId to fraction watched in [0, 1]. */
+    val progress: Map<String, Double> = emptyMap(),
+    /** Overrides the profile's discovery value. */
+    val discovery: Int? = null,
+)
+
+enum class Pool(val wire: String) { Main("main"), Explore("explore") }
+
+data class RankedItem(val videoId: String, val channelId: String, val score: Double, val reason: String, val pool: Pool)
+
+internal class Scored(val c: Candidate, val rel: Double, var relN: Double, val tokens: List<String>, val reason: String, val pool: Pool)
+
+object Ranker {
+    private fun textOf(c: Candidate) = (listOf(c.title) + c.keywords).joinToString(" ")
+
+    /** Hard filters and duplicate collapse. Output order is the input order. */
+    fun filter(candidates: List<Candidate>, profile: Profile, progress: Map<String, Double>, groupId: String?): List<Candidate> {
+        val block = Profiles.activePhrases(profile, PhraseKind.Block)
+        val group = groupId?.let { id -> Profiles.activeGroups(profile).firstOrNull { it.id == id } }
+        val groupSet = group?.channelIds?.toSet()
+
+        val best = HashMap<String, Candidate>()
+        for (c in candidates) {
+            val cur = best[c.videoId]
+            if (cur == null || c.source.ordinal < cur.source.ordinal) best[c.videoId] = c
+        }
+        val out = ArrayList<Candidate>()
+        val seen = HashSet<String>()
+        for (c in candidates) {
+            if (best[c.videoId] !== c || !seen.add(c.videoId)) continue
+            if (c.isShort) continue
+            if (Profiles.isHidden(profile, HiddenKind.Videos, c.videoId)) continue
+            if (Profiles.isHidden(profile, HiddenKind.Channels, c.channelId)) continue
+            if (Profiles.priorityOf(profile, c.channelId) == Priority.Never) continue
+            if ((progress[c.videoId] ?: 0.0) >= FeedConstants.WATCHED_DROP) continue
+            if (groupSet != null && c.channelId !in groupSet) continue
+            if (block.isNotEmpty()) {
+                val text = Topics.words(textOf(c)).joinToString(" ")
+                if (block.any { Topics.containsPhrase(text, it) }) continue
+            }
+            out.add(c)
+        }
+        return out
+    }
+
+    private fun freshness(c: Candidate, now: Long): Double {
+        val published = c.publishedMs ?: return FeedConstants.FRESHNESS_UNKNOWN
+        val ageDays = max(0L, now - published).toDouble() / DAY_MS
+        return max(FeedConstants.FRESHNESS_FLOOR, 0.5.pow(ageDays / FeedConstants.FRESHNESS_HALF_LIFE_DAYS))
+    }
+
+    internal fun score(candidates: List<Candidate>, profile: Profile, now: Long): List<Scored> {
+        val bigrams = Signals.knownBigrams(profile)
+        val weights = Profiles.topicWeights(profile, now)
+        var wmax = 0.0
+        for (w in weights.values) wmax = max(wmax, w)
+        val follow = Profiles.activePhrases(profile, PhraseKind.Follow)
+        val mean = Profiles.meanCtr(profile, now)
+        val tokenLists = candidates.map { Topics.tokenize(textOf(it), bigrams) }
+        val idf = Topics.idfTable(tokenLists)
+
+        return candidates.mapIndexed { i, c ->
+            val tokens = tokenLists[i]
+            val view = Profiles.channelView(profile, c.channelId, now)
+            val affinity = FeedConstants.affinityBase(c.source) + FeedConstants.AFFINITY_SCALE * Profiles.affinityNorm(view)
+            val ctr = (view.clk + FeedConstants.CTR_PRIOR_CLICKS) / (view.imp + FeedConstants.CTR_PRIOR_IMPRESSIONS)
+            val ctrFactor = min(FeedConstants.CTR_FACTOR_MAX, max(FeedConstants.CTR_FACTOR_MIN, ctr / mean))
+
+            var s = 0.0
+            var topToken = ""
+            var topVal = 0.0
+            if (wmax > 0) {
+                for (t in tokens.sorted()) {
+                    val w = weights[t] ?: continue
+                    if (w == 0.0) continue
+                    val v = (w / wmax) * idf(t)
+                    s += v
+                    if (v > topVal) { topVal = v; topToken = t }
+                }
+            }
+            val topicSim = s / (s + FeedConstants.TOPIC_SIM_SATURATION)
+            val topicBoost = 1 + FeedConstants.TOPIC_BOOST_MAX * topicSim
+
+            val text = Topics.words(textOf(c)).joinToString(" ")
+            val followed = follow.firstOrNull { Topics.containsPhrase(text, it) }
+            val rel = Maths.round6(
+                affinity * ctrFactor * topicBoost * freshness(c, now) *
+                    FeedConstants.priorityFactor(Profiles.priorityOf(profile, c.channelId)) *
+                    (if (followed != null) FeedConstants.FOLLOW_TOPIC_FACTOR else 1.0) *
+                    FeedConstants.sourceBoost(c.source),
+            )
+
+            val reason = when {
+                followed != null -> "followTopic:$followed"
+                c.source.isDiscover && c.seedVideoId == null && topicSim >= FeedConstants.TOPIC_REASON_MIN_SIM && topToken != "" -> "topic:$topToken"
+                c.source == Source.Subscription -> "subscribed"
+                c.source == Source.TakeoutChannel -> "takeoutChannel"
+                c.source == Source.Trending -> "trending"
+                c.source == Source.Popular -> "explore"
+                else -> if (c.seedVideoId != null) "because:${c.seedVideoId}" else "explore"
+            }
+            Scored(c, rel, 0.0, tokens, reason, if (c.source.isDiscover) Pool.Explore else Pool.Main)
+        }
+    }
+
+    private fun byRel(a: Scored, b: Scored): Int {
+        val d = b.rel - a.rel
+        return if (d != 0.0) (if (d < 0) -1 else 1) else a.c.videoId.compareTo(b.c.videoId)
+    }
+
+    private fun normalize(pool: List<Scored>) {
+        val maxRel = if (pool.isNotEmpty()) pool[0].rel else 0.0
+        for (s in pool) s.relN = if (maxRel > 0) s.rel / maxRel else 0.0
+    }
+
+    fun mmrLambda(discovery: Int): Double = Maths.round6(FeedConstants.MMR_LAMBDA_MAX - FeedConstants.MMR_LAMBDA_PER_POINT * discovery)
+
+    /** Integer Bresenham: does slot [i] (0-based) go to the explore pool? */
+    fun exploreSlot(i: Int, discovery: Int): Boolean {
+        val p = discovery.toLong() * FeedConstants.DISCOVERY_PERMILLE_PER_POINT
+        return Math.floorDiv((i + 1) * p, 1000L) > Math.floorDiv(i * p, 1000L)
+    }
+
+    fun rank(candidates: List<Candidate>, profile: Profile, opts: RankOptions): List<RankedItem> {
+        val now = opts.now
+        val discovery = (opts.discovery ?: Profiles.discoveryOf(profile)).coerceIn(0, 100)
+        val limit = opts.limit
+        val lambda = mmrLambda(discovery)
+
+        val all = score(filter(candidates, profile, opts.progress, opts.groupId), profile, now)
+            .sortedWith(::byRel).take(FeedConstants.CANDIDATE_CAP)
+        var main = all.filter { it.pool == Pool.Main }.toMutableList()
+        val explore = (if (discovery == 0) emptyList() else all.filter { it.pool == Pool.Explore }).toMutableList()
+        if (discovery == 0 && main.isEmpty()) main = all.toMutableList()
+        normalize(main)
+        normalize(explore)
+
+        val selected = ArrayList<Scored>()
+        val perChannel = HashMap<String, Int>()
+        var live = 0
+
+        fun eligible(s: Scored, relax: Int, i: Int): Boolean {
+            if (s.c.isLive && live >= FeedConstants.MAX_LIVE) return false
+            if (relax < 1 && selected.isNotEmpty() && selected.last().c.channelId == s.c.channelId) return false
+            if (relax < 2 && i < FeedConstants.CHANNEL_CAP_WINDOW && (perChannel[s.c.channelId] ?: 0) >= FeedConstants.CHANNEL_CAP) return false
+            return true
+        }
+
+        fun pick(pool: List<Scored>, relax: Int, i: Int): Scored? {
+            var best: Scored? = null
+            var bestVal = 0.0
+            for (s in pool) {
+                if (!eligible(s, relax, i)) continue
+                var maxSim = 0.0
+                for (t in selected) {
+                    val sim = if (t.c.channelId == s.c.channelId) 1.0 else Topics.jaccard(s.tokens, t.tokens)
+                    if (sim > maxSim) maxSim = sim
+                }
+                val v = Maths.round6(lambda * s.relN - (1 - lambda) * maxSim)
+                if (best == null || v > bestVal || (v == bestVal && byRel(s, best) < 0)) {
+                    best = s
+                    bestVal = v
+                }
+            }
+            return best
+        }
+
+        for (i in 0 until limit) {
+            val order = if (exploreSlot(i, discovery)) listOf(explore, main) else listOf(main, explore)
+            var chosen: Scored? = null
+            var from: MutableList<Scored>? = null
+            var relax = 0
+            while (relax < 3 && chosen == null) {
+                for (pool in order) {
+                    val s = pick(pool, relax, i)
+                    if (s != null) { chosen = s; from = pool; break }
+                }
+                relax++
+            }
+            if (chosen == null || from == null) break
+            from.remove(chosen)
+            selected.add(chosen)
+            perChannel[chosen.c.channelId] = (perChannel[chosen.c.channelId] ?: 0) + 1
+            if (chosen.c.isLive) live++
+        }
+        return selected.map { RankedItem(it.c.videoId, it.c.channelId, it.rel, it.reason, it.pool) }
+    }
+}

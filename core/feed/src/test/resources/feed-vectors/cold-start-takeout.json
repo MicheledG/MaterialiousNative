@@ -1,0 +1,214 @@
+{
+	"name": "cold-start-takeout",
+	"description": "Fresh install: only the Takeout seed, no impressions. Takeout channels lead, trending fills.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"channels": {
+					"UCaaaaaaaaaaaaaaaaaaaaaa": {
+						"tk": [2.653, 1.857, 0.94, 20795, 29948400, 0, 0]
+					},
+					"UCbbbbbbbbbbbbbbbbbbbbbb": {
+						"tk": [0.443, 0.31, 0, 20677, 29948400, 0, 0]
+					}
+				},
+				"prefs": {
+					"block": {},
+					"discovery": null,
+					"follow": {},
+					"groups": {},
+					"hiddenChannels": {},
+					"hiddenVideos": {},
+					"priority": {}
+				},
+				"topics": {
+					"carbonara": {
+						"tk": [0.278, 29948400]
+					},
+					"domenica": {
+						"tk": [0.032, 29948400]
+					},
+					"formula": {
+						"tk": [2.797, 29948400]
+					},
+					"highlights": {
+						"tk": [1.593, 29948400]
+					},
+					"napoletano": {
+						"tk": [0.032, 29948400]
+					},
+					"pasta": {
+						"tk": [0.278, 29948400]
+					},
+					"perfetta": {
+						"tk": [0.278, 29948400]
+					},
+					"qualifying": {
+						"tk": [0.689, 29948400]
+					},
+					"race": {
+						"tk": [1.593, 29948400]
+					},
+					"ragu": {
+						"tk": [0.032, 29948400]
+					},
+					"recap": {
+						"tk": [0.689, 29948400]
+					},
+					"strategy": {
+						"tk": [0.514, 29948400]
+					},
+					"tyre": {
+						"tk": [0.514, 29948400]
+					}
+				},
+				"v": 1
+			},
+			"candidates": [
+				{
+					"videoId": "k1",
+					"title": "Formula 1 sprint recap",
+					"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel"
+				},
+				{
+					"videoId": "k2",
+					"title": "Formula 1 paddock news",
+					"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel"
+				},
+				{
+					"videoId": "k3",
+					"title": "Pasta cacio e pepe",
+					"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel"
+				},
+				{
+					"videoId": "k4",
+					"title": "Ragù bianco di cinghiale",
+					"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+					"publishedMs": 1796724000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel"
+				},
+				{
+					"videoId": "s1",
+					"title": "Formula 1 season preview",
+					"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+					"publishedMs": 1796860800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "n1",
+					"title": "Formula 1 history of safety",
+					"channelId": "chNew1",
+					"publishedMs": 1796760000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"seedVideoId": "aaaaaaaaaa1"
+				},
+				{
+					"videoId": "n2",
+					"title": "Unrelated gadget unboxing",
+					"channelId": "chNew2",
+					"publishedMs": 1796875200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending"
+				},
+				{
+					"videoId": "n3",
+					"title": "Pasta fresca ripiena",
+					"channelId": "chNew3",
+					"publishedMs": 1796846400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "popular"
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"limit": 20
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "forYou",
+				"items": [
+					{
+						"videoId": "s1",
+						"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+						"reason": "subscribed",
+						"score": 0.659252
+					},
+					{
+						"videoId": "k3",
+						"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+						"reason": "takeoutChannel",
+						"score": 0.148613
+					},
+					{
+						"videoId": "k1",
+						"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+						"reason": "takeoutChannel",
+						"score": 0.599292
+					},
+					{
+						"videoId": "k4",
+						"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+						"reason": "takeoutChannel",
+						"score": 0.108778
+					},
+					{
+						"videoId": "n1",
+						"channelId": "chNew1",
+						"reason": "because:aaaaaaaaaa1",
+						"score": 0.18804
+					},
+					{
+						"videoId": "n2",
+						"channelId": "chNew2",
+						"reason": "trending",
+						"score": 0.138881
+					},
+					{
+						"videoId": "n3",
+						"channelId": "chNew3",
+						"reason": "explore",
+						"score": 0.105724
+					},
+					{
+						"videoId": "k2",
+						"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+						"reason": "takeoutChannel",
+						"score": 0.460106
+					}
+				]
+			}
+		]
+	}
+}

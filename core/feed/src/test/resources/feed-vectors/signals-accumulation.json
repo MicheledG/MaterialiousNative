@@ -1,0 +1,106 @@
+{
+	"name": "signals-accumulation",
+	"description": "Watch under 10 s is ignored, completion is capped at 1, decay is applied between events.",
+	"case": {
+		"kind": "signals",
+		"input": {
+			"events": [
+				{
+					"type": "watch",
+					"dev": "d1",
+					"now": 1796040000000,
+					"channelId": "chA",
+					"title": "Rust programming tutorial",
+					"watchedSeconds": 600,
+					"durationSeconds": 600
+				},
+				{
+					"type": "watch",
+					"dev": "d1",
+					"now": 1796472000000,
+					"channelId": "chA",
+					"title": "Rust programming tutorial",
+					"watchedSeconds": 9,
+					"durationSeconds": 600
+				},
+				{
+					"type": "watch",
+					"dev": "d1",
+					"now": 1796472000000,
+					"channelId": "chA",
+					"title": "Rust programming tutorial",
+					"watchedSeconds": 900,
+					"durationSeconds": 600
+				},
+				{
+					"type": "watch",
+					"dev": "d1",
+					"now": 1796558400000,
+					"channelId": "chB",
+					"title": "Pasta carbonara",
+					"watchedSeconds": 150,
+					"durationSeconds": 600
+				},
+				{
+					"type": "like",
+					"dev": "d1",
+					"now": 1796644800000,
+					"channelId": "chB",
+					"title": "Pasta carbonara"
+				},
+				{
+					"type": "impressions",
+					"dev": "d1",
+					"now": 1796731200000,
+					"channelIds": ["chA", "chB", "chB"]
+				},
+				{
+					"type": "click",
+					"dev": "d2",
+					"now": 1796817600000,
+					"channelId": "chB"
+				}
+			]
+		}
+	},
+	"expected": {
+		"profile": {
+			"channels": {
+				"chA": {
+					"d1": [1.962, 1.962, 0, 20792, 29941200, 1, 0]
+				},
+				"chB": {
+					"d1": [0.992, 0.248, 1, 20793, 29944080, 2, 0],
+					"d2": [0, 0, 0, 0, 29946960, 0, 1]
+				}
+			},
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {}
+			},
+			"topics": {
+				"carbonara": {
+					"d1": [1.248, 29944080]
+				},
+				"pasta": {
+					"d1": [1.248, 29944080]
+				},
+				"programming": {
+					"d1": [1.962, 29941200]
+				},
+				"rust": {
+					"d1": [1.962, 29941200]
+				},
+				"tutorial": {
+					"d1": [1.962, 29941200]
+				}
+			},
+			"v": 1
+		}
+	}
+}
