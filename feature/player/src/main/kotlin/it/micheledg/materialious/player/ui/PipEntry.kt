@@ -17,7 +17,13 @@ import androidx.compose.runtime.rememberUpdatedState
 interface TopResumedNotifier {
     fun addOnTopResumedLostListener(listener: Runnable)
     fun removeOnTopResumedLostListener(listener: Runnable)
+
+    /** The [android.os.SystemClock.uptimeMillis] of the last activity or permission dialog this app put on top of itself, or null. */
+    fun lastOwnLaunchUptime(): Long?
 }
+
+/** An app's own dialog or activity (permission prompt, share sheet, browser) taking the top within this long is not the viewer leaving. */
+internal const val OWN_LAUNCH_WINDOW_MS = 1500L
 
 /** Which activity signal asks for the picture-in-picture window. */
 internal enum class PipSignal { TopResumedLost, UserLeaveHint }
@@ -31,8 +37,17 @@ internal enum class PipSignal { TopResumedLost, UserLeaveHint }
 internal fun pipSignal(sdk: Int, notifier: Boolean): PipSignal =
     if (sdk >= Build.VERSION_CODES.S && notifier) PipSignal.TopResumedLost else PipSignal.UserLeaveHint
 
-/** A sleeping screen is not the viewer leaving the app, and a window already in picture in picture has nothing to enter. */
-internal fun shouldEnterPip(wanted: Boolean, inPip: Boolean, interactive: Boolean): Boolean = wanted && !inPip && interactive
+/**
+ * A sleeping screen, a split-screen focus change and the app's own launches (permission prompt, share sheet, browser, account chooser)
+ * are not the viewer leaving the app, and a window already in picture in picture has nothing to enter.
+ */
+internal fun shouldEnterPip(
+    wanted: Boolean,
+    inPip: Boolean,
+    interactive: Boolean,
+    multiWindow: Boolean = false,
+    sinceOwnLaunchMs: Long? = null,
+): Boolean = wanted && !inPip && interactive && !multiWindow && (sinceOwnLaunchMs == null || sinceOwnLaunchMs > OWN_LAUNCH_WINDOW_MS)
 
 /** Asks for the picture-in-picture window when the viewer leaves the app while [wanted] holds (a video is playing and the setting is on). */
 @Composable
@@ -46,7 +61,11 @@ internal fun PipOnLeaveEffect(activity: Activity?, wanted: Boolean, aspect: Floa
         val signal = pipSignal(Build.VERSION.SDK_INT, notifier != null)
         val listener = Runnable {
             val interactive = (activity?.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive != false
-            val enter = shouldEnterPip(wantedNow, activity?.isInPictureInPictureMode == true, interactive)
+            val ownLaunch = notifier?.lastOwnLaunchUptime()?.let { android.os.SystemClock.uptimeMillis() - it }
+            val enter = shouldEnterPip(
+                wantedNow, activity?.isInPictureInPictureMode == true, interactive,
+                multiWindow = activity?.isInMultiWindowMode == true, sinceOwnLaunchMs = ownLaunch,
+            )
             android.util.Log.i("MatPlayer", "leave signal=$signal enter=$enter")
             if (enter) {
                 runCatching { activity?.enterPictureInPictureMode(pipParams(aspectNow, autoEnter = true, sourceRect = boundsNow)) }

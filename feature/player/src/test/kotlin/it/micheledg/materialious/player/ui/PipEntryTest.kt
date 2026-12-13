@@ -30,4 +30,17 @@ class PipEntryTest {
         assertEquals(false, shouldEnterPip(wanted = true, inPip = true, interactive = true))
         assertEquals(false, shouldEnterPip(wanted = true, inPip = false, interactive = false))
     }
+
+    @Test
+    fun `an own launch just before the loss is not the viewer leaving`() {
+        assertEquals(false, shouldEnterPip(true, false, true, sinceOwnLaunchMs = 200))
+        assertEquals(false, shouldEnterPip(true, false, true, sinceOwnLaunchMs = OWN_LAUNCH_WINDOW_MS))
+        assertEquals(true, shouldEnterPip(true, false, true, sinceOwnLaunchMs = OWN_LAUNCH_WINDOW_MS + 1))
+        assertEquals(true, shouldEnterPip(true, false, true, sinceOwnLaunchMs = null))
+    }
+
+    @Test
+    fun `split screen focus changes never enter the window`() {
+        assertEquals(false, shouldEnterPip(true, false, true, multiWindow = true))
+    }
 }

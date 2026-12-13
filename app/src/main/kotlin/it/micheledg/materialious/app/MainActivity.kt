@@ -27,6 +27,24 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
     override fun addOnTopResumedLostListener(listener: Runnable) { topResumedLost.add(listener) }
     override fun removeOnTopResumedLostListener(listener: Runnable) { topResumedLost.remove(listener) }
 
+    @Volatile private var ownLaunch: Long? = null
+    override fun lastOwnLaunchUptime(): Long? = ownLaunch
+    private fun markOwnLaunch() { ownLaunch = android.os.SystemClock.uptimeMillis() }
+
+    // Anything this app puts on top of itself (share sheet, browser, account chooser, permission prompt) is not the viewer leaving.
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        markOwnLaunch()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun startIntentSenderForResult(
+        intent: android.content.IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int,
+        extraFlags: Int, options: Bundle?,
+    ) {
+        markOwnLaunch()
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+    }
+
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         if (!isTopResumedActivity) topResumedLost.forEach(Runnable::run)
@@ -89,6 +107,7 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         if (prefs.getBoolean("notificationsAsked", false)) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         prefs.edit().putBoolean("notificationsAsked", true).apply()
+        markOwnLaunch()
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
