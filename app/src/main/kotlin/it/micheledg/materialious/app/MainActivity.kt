@@ -16,11 +16,22 @@ import androidx.lifecycle.lifecycleScope
 import it.micheledg.materialious.app.ui.AppRoot
 import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlaybackController
+import it.micheledg.materialious.player.ui.TopResumedNotifier
 import it.micheledg.materialious.app.ui.UpdatePrompt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), TopResumedNotifier {
+    private val topResumedLost = java.util.concurrent.CopyOnWriteArrayList<Runnable>()
+
+    override fun addOnTopResumedLostListener(listener: Runnable) { topResumedLost.add(listener) }
+    override fun removeOnTopResumedLostListener(listener: Runnable) { topResumedLost.remove(listener) }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (!isTopResumedActivity) topResumedLost.forEach(Runnable::run)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

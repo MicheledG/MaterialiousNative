@@ -178,24 +178,8 @@ fun PlayerScreen(
     LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture, videoBounds) {
         activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture), sourceRect = videoBounds)) } }
     }
-    // Auto-enter covers the gesture to the home screen; the quick switch and the recents screen only tell the activity the viewer is
-    // leaving, so the window is asked for then (Android 11 and earlier have no auto-enter at all).
-    val leaveWithPip by rememberUpdatedState(pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture))
-    val leaveAspect by rememberUpdatedState(snapshot.videoAspect)
-    val leaveBounds by rememberUpdatedState(videoBounds)
-    DisposableEffect(activity) {
-        val component = activity as? ComponentActivity
-        val listener = Runnable {
-            android.util.Log.i("MatPlayer", "user leave hint: pip=$leaveWithPip inPip=${activity?.isInPictureInPictureMode}")
-            if (leaveWithPip && activity?.isInPictureInPictureMode != true) {
-                runCatching { activity?.enterPictureInPictureMode(pipParams(leaveAspect, autoEnter = true, sourceRect = leaveBounds)) }
-                    .onSuccess { android.util.Log.i("MatPlayer", "entered pip: $it") }
-                    .onFailure { android.util.Log.w("MatPlayer", "pip refused: ${it.message}") }
-            }
-        }
-        component?.addOnUserLeaveHintListener(listener)
-        onDispose { component?.removeOnUserLeaveHintListener(listener) }
-    }
+    // Auto-enter covers the gesture to the home screen; the quick switch and the recents screen need the window asked for as the viewer leaves.
+    PipOnLeaveEffect(activity, pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture), snapshot.videoAspect, videoBounds)
     KeepScreenOn(snapshot.isPlaying && expanded)
 
     DisposableEffect(controller) {
@@ -386,7 +370,7 @@ internal fun named(state: PlayerUiState, title: String?, author: String?): Playe
 /** Leaving the app with a video playing (the page or the bar) takes it into a picture-in-picture window, when the setting allows. */
 internal fun pipOnLeave(playing: Boolean, setting: Boolean): Boolean = playing && setting
 
-private fun pipParams(videoAspect: Float?, autoEnter: Boolean, sourceRect: android.graphics.Rect? = null): PictureInPictureParams =
+internal fun pipParams(videoAspect: Float?, autoEnter: Boolean, sourceRect: android.graphics.Rect? = null): PictureInPictureParams =
     PictureInPictureParams.Builder()
         .setAspectRatio(pipRatio(videoAspect))
         .setAutoEnterEnabled(autoEnter)
