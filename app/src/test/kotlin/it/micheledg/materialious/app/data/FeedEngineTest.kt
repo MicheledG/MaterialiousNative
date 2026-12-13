@@ -5,6 +5,7 @@ import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profile
 import it.micheledg.materialious.feed.ProfileWire
 import it.micheledg.materialious.feed.Profiles
+import it.micheledg.materialious.feed.Signals
 import it.micheledg.materialious.feed.Takeout
 import it.micheledg.materialious.feed.TakeoutInput
 import it.micheledg.materialious.network.EncryptedValue
@@ -186,14 +187,19 @@ class FeedEngineTest {
         assertEquals(once, Profiles.serialize(e.profile.value, clock))
     }
 
-    @Test fun `reset empties the profile and the account's rows`() = runBlocking {
+    @Test fun `reset forgets what was learned, keeps the preferences and reaches the account`() = runBlocking {
         val rows = FakeRows()
         val e = engine(rows = rows); e.start()
         e.recordWatch("UC1", "alpha", 300.0, 600.0); e.setPriority("UC1", Priority.Never); e.syncNow()
-        assertTrue(rows.rows.isNotEmpty())
         e.reset()
-        assertEquals(Profile.EMPTY, e.profile.value)
-        assertTrue(rows.rows.isEmpty())
+        val p = e.profile.value
+        assertTrue(p.channels.isEmpty() && p.topics.isEmpty())
+        assertTrue(p.epoch > 0)
+        assertEquals(Priority.Never, Profiles.priorityOf(p, "UC1"))
+        // Another device still holding the old signals adopts the epoch and loses them.
+        val stale = Signals.recordClick(Profile.EMPTY, "other", clock - 1000, "UC1")
+        assertTrue(Profiles.merge(stale, p).channels.isEmpty())
+        assertEquals(p.epoch, Profiles.parse(Profiles.serialize(Profiles.merge(stale, p), clock)).epoch)
     }
 
     @Test fun `hiding a channel can be taken back and the hidden channels reset`() = runBlocking {

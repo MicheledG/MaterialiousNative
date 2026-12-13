@@ -165,16 +165,19 @@ class FeedEngine(
         return TakeoutSummary(seed.stats.historyEntries, seed.stats.channels, seed.stats.subscriptions)
     }
 
-    /** Forgets everything learned and every preference, here and in the account's copy. */
+    /**
+     * Forgets what was learned (counters and topics) and keeps the explicit preferences. The new reset epoch travels
+     * with the profile, so every other device drops its older signals the next time it syncs.
+     */
     suspend fun reset() {
         lock.withLock {
             saveJob?.cancel()
-            _profile.value = Profile.EMPTY
-            dirtyForSync = false
-            prefs.writeFeedProfile(Profiles.serialize(Profile.EMPTY, clock()))
-            runCatching { sync?.clear() }
+            _profile.update { Profiles.resetLearning(it, clock()) }
+            dirtyForSync = true
+            prefs.writeFeedProfile(Profiles.serialize(_profile.value, clock()))
         }
         bump()
+        syncNow()
     }
 
     fun deviceId(): String = device

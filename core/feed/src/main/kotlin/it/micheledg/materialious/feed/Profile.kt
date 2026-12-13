@@ -59,6 +59,8 @@ data class Profile(
     /** token -> device id -> accumulator. */
     val topics: Map<String, Map<String, TopicEntry>> = emptyMap(),
     val prefs: Prefs = Prefs(),
+    /** Reset epoch, a millisecond timestamp; 0 is absent. The higher epoch wins a merge and the lower side's counters and topics are dropped. */
+    val epoch: Long = 0,
 ) {
     companion object {
         val EMPTY = Profile()
@@ -234,10 +236,16 @@ object Profiles {
 
     /** Commutative, associative, idempotent merge of two profiles. */
     fun merge(a: Profile, b: Profile): Profile {
+        val epoch = maxOf(a.epoch, b.epoch)
+        // A side behind the winning epoch contributes no counters and no topics.
+        val ca = if (a.epoch == epoch) a.channels else emptyMap()
+        val cb = if (b.epoch == epoch) b.channels else emptyMap()
+        val ta = if (a.epoch == epoch) a.topics else emptyMap()
+        val tb = if (b.epoch == epoch) b.topics else emptyMap()
         val channels = LinkedHashMap<String, Map<String, ChannelEntry>>()
-        for (id in a.channels.keys + b.channels.keys) channels[id] = mergeChannel(a.channels[id].orEmpty(), b.channels[id].orEmpty())
+        for (id in ca.keys + cb.keys) channels[id] = mergeChannel(ca[id].orEmpty(), cb[id].orEmpty())
         val topics = LinkedHashMap<String, Map<String, TopicEntry>>()
-        for (t in a.topics.keys + b.topics.keys) topics[t] = mergeTopic(a.topics[t].orEmpty(), b.topics[t].orEmpty())
+        for (t in ta.keys + tb.keys) topics[t] = mergeTopic(ta[t].orEmpty(), tb[t].orEmpty())
         val pa = a.prefs
         val pb = b.prefs
         val bool: (Boolean) -> JsonElement = { JsonPrimitive(it) }
@@ -254,8 +262,13 @@ object Profiles {
                 hiddenVideos = mergeRegs(pa.hiddenVideos, pb.hiddenVideos, bool),
                 hiddenChannels = mergeRegs(pa.hiddenChannels, pb.hiddenChannels, bool),
             ),
+            epoch,
         )
     }
+
+    /** Forgets what was learned (counters and topics), keeps the explicit prefs, and starts a new epoch. */
+    fun resetLearning(p: Profile, now: Long): Profile =
+        p.copy(channels = emptyMap(), topics = emptyMap(), epoch = maxOf(now, p.epoch + 1))
 
     // ---- serializer ----
 
@@ -330,7 +343,7 @@ object ProfileJson {
         JsonObject(m.mapValues { (_, r) -> JsonArray(listOf(v(r.value), num(r.at))) })
 
     fun profile(p: Profile): JsonElement = JsonObject(
-        mapOf(
+        (if (p.epoch > 0) mapOf("epoch" to JsonPrimitive(p.epoch)) else emptyMap()) + mapOf(
             "v" to JsonPrimitive(1),
             "channels" to JsonObject(p.channels.mapValues { (_, devs) -> JsonObject(devs.mapValues { entry(it.value) }) }),
             "topics" to JsonObject(p.topics.mapValues { (_, devs) -> JsonObject(devs.mapValues { topic(it.value) }) }),
@@ -408,6 +421,7 @@ object ProfileJson {
                 hiddenVideos = readRegs(pr["hiddenVideos"], bool),
                 hiddenChannels = readRegs(pr["hiddenChannels"], bool),
             ),
+            (o["epoch"] as? JsonPrimitive)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }?.takeIf { it > 0 } ?: 0L,
         )
     }
 

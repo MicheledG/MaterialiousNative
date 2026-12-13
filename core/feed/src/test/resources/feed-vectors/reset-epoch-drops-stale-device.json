@@ -1,0 +1,101 @@
+{
+	"name": "reset-epoch-drops-stale-device",
+	"description": "A device that had not seen the reset adopts the epoch and loses its older signals, whichever side it is merged from.",
+	"case": {
+		"kind": "merge",
+		"input": {
+			"a": {
+				"v": 1,
+				"channels": {
+					"chC": {
+						"d1": [1, 1, 0, 20797, 29948340, 0, 0]
+					}
+				},
+				"topics": {
+					"baking": {
+						"d1": [1, 29948340]
+					},
+					"sourdough": {
+						"d1": [1, 29948340]
+					},
+					"bread": {
+						"d1": [1, 29948340]
+					}
+				},
+				"prefs": {
+					"priority": {
+						"chA": ["more", 1796644800000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				},
+				"epoch": 1796817600000
+			},
+			"b": {
+				"v": 1,
+				"channels": {
+					"chB": {
+						"d2": [1, 0.5, 0, 20795, 29945520, 0, 0]
+					}
+				},
+				"topics": {
+					"gardening": {
+						"d2": [0.5, 29945520]
+					},
+					"tips": {
+						"d2": [0.5, 29945520]
+					},
+					"spring": {
+						"d2": [0.5, 29945520]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			}
+		}
+	},
+	"expected": {
+		"merged": {
+			"channels": {
+				"chC": {
+					"d1": [1, 1, 0, 20797, 29948340, 0, 0]
+				}
+			},
+			"epoch": 1796817600000,
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {
+					"chA": ["more", 1796644800000]
+				}
+			},
+			"topics": {
+				"baking": {
+					"d1": [1, 29948340]
+				},
+				"bread": {
+					"d1": [1, 29948340]
+				},
+				"sourdough": {
+					"d1": [1, 29948340]
+				}
+			},
+			"v": 1
+		}
+	}
+}

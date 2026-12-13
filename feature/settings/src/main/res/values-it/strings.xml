@@ -115,5 +115,5 @@
     <plurals name="feed_import_subscriptions"><item quantity="one">%1$d iscrizione</item><item quantity="other">%1$d iscrizioni</item></plurals>
     <string name="feed_reset">Azzera il profilo dei consigli</string>
     <string name="feed_reset_confirm">Azzera</string>
-    <string name="feed_reset_note">Gli altri dispositivi tengono la loro copia finché non vengono azzerati.</string>
+    <string name="feed_reset_note">Vale per tutti i dispositivi.</string>
 </resources>
