@@ -84,14 +84,14 @@ object VectorRunner {
             "merge" -> JsonObject(mapOf("merged" to ProfileJson.profile(Profiles.merge(profileOf(input["a"]), profileOf(input["b"])))))
             "takeout" -> {
                 val files = input.getValue("files").o()
-                val seed = Takeout.buildSeed(TakeoutInput(files["watchHistory"].sOrNull(), files["subscriptions"].sOrNull(), files["liked"].sOrNull()), input.getValue("now").l())
+                val seed = Takeout.buildSeed(TakeoutInput(files["watchHistory"].sOrNull(), files["searchHistory"].sOrNull(), files["subscriptions"].sOrNull(), files["liked"].sOrNull()), input.getValue("now").l())
                 JsonObject(mapOf(
                     "profile" to ProfileJson.profile(seed.profile),
                     "subscribedChannelIds" to JsonArray(seed.subscribedChannelIds.map { JsonPrimitive(it) }),
                     "likedVideoIds" to JsonArray(seed.likedVideoIds.map { JsonPrimitive(it) }),
                     "stats" to JsonObject(mapOf(
                         "historyEntries" to JsonPrimitive(seed.stats.historyEntries), "channels" to JsonPrimitive(seed.stats.channels),
-                        "subscriptions" to JsonPrimitive(seed.stats.subscriptions), "liked" to JsonPrimitive(seed.stats.liked),
+                        "subscriptions" to JsonPrimitive(seed.stats.subscriptions), "liked" to JsonPrimitive(seed.stats.liked), "searches" to JsonPrimitive(seed.stats.searches),
                     )),
                 ))
             }

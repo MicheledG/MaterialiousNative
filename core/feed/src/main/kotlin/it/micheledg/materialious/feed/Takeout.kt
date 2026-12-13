@@ -19,9 +19,24 @@ data class HistoryEntry(val videoId: String, val title: String, val channelId: S
 data class SubscriptionEntry(val channelId: String, val title: String)
 data class LikedEntry(val videoId: String, val at: Long?)
 
-data class TakeoutInput(val watchHistory: String? = null, val subscriptions: String? = null, val liked: String? = null)
+data class TakeoutInput(
+    /** JSON or HTML text of the watch history (told apart by the first character). */
+    val watchHistory: String? = null,
+    /** JSON or HTML text of the search history. */
+    val searchHistory: String? = null,
+    val subscriptions: String? = null,
+    val liked: String? = null,
+)
 
-data class TakeoutStats(val historyEntries: Int, val channels: Int, val subscriptions: Int, val liked: Int)
+data class TakeoutParsed(
+    val watch: List<HistoryEntry>,
+    val searches: List<SearchEntry>,
+    val subscriptions: List<SubscriptionEntry>,
+    val liked: List<LikedEntry>,
+    val skipped: Map<SkipReason, Int>,
+)
+
+data class TakeoutStats(val historyEntries: Int, val channels: Int, val subscriptions: Int, val liked: Int, val searches: Int = 0)
 
 data class TakeoutSeed(
     /** Profile holding only the `tk` device entries. */
@@ -29,9 +44,10 @@ data class TakeoutSeed(
     val subscribedChannelIds: List<String>,
     val likedVideoIds: List<String>,
     val stats: TakeoutStats,
+    val skipped: Map<SkipReason, Int> = emptyMap(),
 )
 
-enum class TakeoutKind { WatchHistory, Subscriptions, Liked }
+enum class TakeoutKind { WatchHistory, Subscriptions, Liked, History, Csv }
 
 object Takeout {
     private val CHANNEL_ID = Regex("^UC[\\w-]{22}$")
@@ -41,6 +57,9 @@ object Takeout {
     private val CHANNEL_URL = Regex("/channel/(UC[\\w-]{22})")
     private val ISO_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}")
     private val HTTP = Regex("^https?://")
+
+    /** Weight of one search query next to a watch (completion 0.7). */
+    const val SEARCH_WEIGHT = 0.3
 
     // ---- CSV ----
 
@@ -104,40 +123,82 @@ object Takeout {
         return null
     }
 
-    // ---- watch-history.json ----
-
-    private val PREFIXES = listOf("watched", "hai guardato", "visto", "has visto", "vous avez regarde", "angesehen", "viewed")
-
-    private fun stripKnownPrefix(title: String): String {
-        val lower = title.lowercase(java.util.Locale.ROOT)
-        for (p in PREFIXES) if (lower.startsWith("$p ")) return title.substring(p.length + 1).trim()
-        return title
-    }
+    // ---- history, JSON and HTML ----
 
     private fun str(o: JsonObject, key: String): String? = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    /** Entries of `watch-history.json`; ads, YouTube Music, removed videos, Shorts and non watch URLs are skipped. */
-    fun parseWatchHistory(text: String): List<HistoryEntry> {
-        val data = runCatching { Json.parseToJsonElement(if (text.isNotEmpty() && text[0] == '﻿') text.substring(1) else text) }.getOrNull() as? JsonArray
-            ?: return emptyList()
-        val raw = ArrayList<HistoryEntry>()
+    private fun decodeQuery(url: String): String? {
+        val m = Regex("[?&]search_query=([^&#]*)").find(url) ?: return null
+        return runCatching { java.net.URLDecoder.decode(m.groupValues[1].replace("+", " "), "UTF-8").trim() }.getOrNull()
+    }
+
+    /**
+     * Entries of the JSON history files. Skips ads (any non-empty `details`), YouTube Music, removed videos, Shorts,
+     * posts and anything that is not a watch URL; search entries come back as searches.
+     */
+    fun parseHistoryJson(text: String): HistoryParse {
+        val data = runCatching { Json.parseToJsonElement(if (text.isNotEmpty() && text[0] == '\uFEFF') text.substring(1) else text) }.getOrNull() as? JsonArray
+            ?: return HistoryParse.EMPTY
+        val watch = ArrayList<HistoryEntry>()
+        val searches = ArrayList<SearchEntry>()
+        val skipped = LinkedHashMap<SkipReason, Int>()
+        fun skip(r: SkipReason) { skipped[r] = (skipped[r] ?: 0) + 1 }
         for (el in data) {
             val e = el as? JsonObject ?: continue
-            if (str(e, "header") == "YouTube Music") continue
-            val details = e["details"] as? JsonArray
-            if (details != null && details.any { d -> (d as? JsonObject)?.let { str(it, "name") }?.contains("Google Ads") == true }) continue
+            if (str(e, "header") == "YouTube Music") { skip(SkipReason.Music); continue }
+            if ((e["details"] as? JsonArray)?.isNotEmpty() == true) { skip(SkipReason.Ad); continue }
             val url = str(e, "titleUrl") ?: ""
-            if ("/shorts/" in url) continue
+            val at = str(e, "time")?.let(::parseTime)
+            val query = decodeQuery(url)
+            if (query != null) {
+                if (query != "" && at != null) searches.add(SearchEntry(query, at)) else skip(SkipReason.Invalid)
+                continue
+            }
+            if ("/shorts/" in url) { skip(SkipReason.Shorts); continue }
+            if ("/post/" in url) { skip(SkipReason.Post); continue }
             val videoId = videoIdOfUrl(url)
             val sub = (e["subtitles"] as? JsonArray)?.firstOrNull() as? JsonObject
             val channelId = sub?.let { str(it, "url") }?.let(::channelIdOfUrl)
-            val at = str(e, "time")?.let(::parseTime)
-            if (videoId == null || channelId == null || at == null) continue
-            val title = stripKnownPrefix(str(e, "title") ?: "")
-            if (title == "" || title == url || HTTP.containsMatchIn(title)) continue
-            raw.add(HistoryEntry(videoId, title, channelId, sub?.let { str(it, "name") } ?: "", at))
+            if (videoId == null || at == null) { skip(SkipReason.Other); continue }
+            val title = HtmlHistory.stripVerb(str(e, "title") ?: "")
+            if (channelId == null || title == "" || title == url || HTTP.containsMatchIn(title)) { skip(SkipReason.Removed); continue }
+            watch.add(HistoryEntry(videoId, title, channelId, sub?.let { str(it, "name") } ?: "", at))
         }
-        return stripCommonVerb(raw)
+        return HistoryParse(stripCommonVerb(watch), searches, skipped)
+    }
+
+    private fun isHtml(text: CharSequence): Boolean? {
+        for (i in 0 until minOf(text.length, 64)) {
+            val ch = text[i]
+            if (ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t' || ch == '\uFEFF') continue
+            return ch == '<'
+        }
+        return null
+    }
+
+    /** JSON or HTML, told apart by the first character. */
+    fun parseHistoryText(text: String): HistoryParse = when (isHtml(text)) {
+        null -> HistoryParse.EMPTY
+        true -> HtmlHistory.parse(text)
+        false -> parseHistoryJson(text)
+    }
+
+    /** Watch entries of a JSON or HTML history text. */
+    fun parseWatchHistory(text: String): List<HistoryEntry> = parseHistoryText(text).watch
+
+    /** JSON is read whole; HTML is parsed block by block as the characters arrive. */
+    fun parseHistoryStream(stream: InputStream): HistoryParse {
+        val reader = java.io.BufferedReader(java.io.InputStreamReader(stream, Charsets.UTF_8), 1 shl 16)
+        reader.mark(256)
+        val head = CharArray(256)
+        val n = reader.read(head)
+        reader.reset()
+        if (n <= 0) return HistoryParse.EMPTY
+        return when (isHtml(String(head, 0, n))) {
+            null -> HistoryParse.EMPTY
+            true -> HtmlHistory.parse(reader)
+            false -> parseHistoryJson(reader.readText())
+        }
     }
 
     private fun stripCommonVerb(entries: List<HistoryEntry>): List<HistoryEntry> {
@@ -203,11 +264,28 @@ object Takeout {
 
     private class Acc(var n: Double = 0.0, var c: Double = 0.0, var l: Double = 0.0, var lw: Long = 0)
 
-    fun buildSeed(input: TakeoutInput, now: Long): TakeoutSeed {
-        val history = parseWatchHistory(input.watchHistory ?: "").sortedWith { a, b -> if (a.at != b.at) a.at.compareTo(b.at) else a.videoId.compareTo(b.videoId) }
-        val subs = parseSubscriptions(input.subscriptions ?: "")
-        val liked = parseLikedVideos(input.liked ?: "")
-        val bigrams = Topics.frequentBigrams(history.map { it.title })
+    fun parseTexts(input: TakeoutInput): TakeoutParsed {
+        val watch = ArrayList<HistoryEntry>()
+        val searches = ArrayList<SearchEntry>()
+        val skipped = LinkedHashMap<SkipReason, Int>()
+        for (text in listOf(input.watchHistory, input.searchHistory)) {
+            if (text.isNullOrEmpty()) continue
+            val r = parseHistoryText(text)
+            watch += r.watch; searches += r.searches
+            for ((k, v) in r.skipped) skipped[k] = (skipped[k] ?: 0) + v
+        }
+        return TakeoutParsed(watch, searches, parseSubscriptions(input.subscriptions ?: ""), parseLikedVideos(input.liked ?: ""), skipped)
+    }
+
+    fun buildSeed(input: TakeoutInput, now: Long): TakeoutSeed = seedFromParsed(parseTexts(input), now)
+
+    /** Seed from parsed Takeout data. Duplicate (video, time) entries count once. */
+    fun seedFromParsed(parsed: TakeoutParsed, now: Long): TakeoutSeed {
+        val seen = HashSet<String>()
+        val history = parsed.watch.filter { seen.add("${it.videoId}@${it.at}") }
+            .sortedWith { a, b -> if (a.at != b.at) a.at.compareTo(b.at) else a.videoId.compareTo(b.videoId) }
+        val searches = parsed.searches.sortedWith { a, b -> if (a.at != b.at) a.at.compareTo(b.at) else a.query.compareTo(b.query) }
+        val bigrams = Topics.frequentBigrams(history.map { it.title } + searches.map { it.query })
         val dev = FeedConstants.TAKEOUT_DEVICE
         val u = Math.floorDiv(now, MINUTE_MS)
 
@@ -226,8 +304,9 @@ object Takeout {
             addTopics(h.title, f * FeedConstants.TAKEOUT_COMPLETION)
             byVideo[h.videoId] = h
         }
+        for (q in searches) addTopics(q.query, SEARCH_WEIGHT * Maths.decay(now - q.at))
         val likedIds = ArrayList<String>()
-        for (l in liked) {
+        for (l in parsed.liked) {
             likedIds.add(l.videoId)
             val h = byVideo[l.videoId] ?: continue
             val f = Maths.decay(now - (l.at ?: h.at))
@@ -245,8 +324,8 @@ object Takeout {
             if (w > 0) topicMap[t] = mapOf(dev to TopicEntry(w, u))
         }
         return TakeoutSeed(
-            Profile(channels, topicMap), subs.map { it.channelId }, likedIds,
-            TakeoutStats(history.size, ch.size, subs.size, liked.size),
+            Profile(channels, topicMap), parsed.subscriptions.map { it.channelId }, likedIds,
+            TakeoutStats(history.size, ch.size, parsed.subscriptions.size, parsed.liked.size, searches.size), parsed.skipped,
         )
     }
 
@@ -266,50 +345,95 @@ object Takeout {
 
     // ---- zip ----
 
-    /** Folder and file names differ per locale, so match several. */
+    private val LIKED_NAME = Regex("(liked|piaciut|gradit|gust|aim[eé]s?|favoris|gefallen)")
+
+    /**
+     * Shape of a path inside a Takeout zip, in any locale: the folder holding everything has "youtube" in its name;
+     * a CSV in a subfolder of it may be the subscriptions (decided by content: [TakeoutKind.Csv]); a JSON or HTML file
+     * in a subfolder may be a history ([TakeoutKind.History]: watch and search entries are told apart by their links).
+     * A CSV whose name says "liked" in a language we know is the liked list.
+     */
     fun classifyPath(path: String): TakeoutKind? {
-        val p = path.lowercase(java.util.Locale.ROOT)
-        if (p.endsWith("/")) return null
-        if (Regex("(^|/)(playlists?|elenchi)/").containsMatchIn(p) && p.endsWith(".csv")) {
-            return if (Regex("(liked|piaciut|gradit|gust|aim[eé]s?|favoris|gefallen)").containsMatchIn(p)) TakeoutKind.Liked else null
+        if (path.endsWith("/")) return null
+        val segs = path.lowercase(java.util.Locale.ROOT).split('/')
+        val file = segs.last()
+        val ext = file.substringAfterLast('.', "")
+        val yt = segs.withIndex().indexOfFirst { (i, s) -> i < segs.size - 1 && "youtube" in s }
+        if (yt < 0 || segs.size - 1 - yt < 1) return null
+        val deep = segs.size - 1 - yt >= 2
+        if (ext == "csv") {
+            if (LIKED_NAME.containsMatchIn(file)) return TakeoutKind.Liked
+            return if (deep) TakeoutKind.Csv else null
         }
-        if (p.endsWith(".csv") && Regex("(^|/)(subscriptions|iscrizioni)[^/]*\\.csv$").containsMatchIn(p)) return TakeoutKind.Subscriptions
-        if (p.endsWith(".json") && Regex("(^|/)(history|cronologia)/").containsMatchIn(p) && !Regex("search|ricerc").containsMatchIn(p)) return TakeoutKind.WatchHistory
+        if ((ext == "json" || ext == "html") && deep) {
+            return if (Regex("^watch-history\\.").containsMatchIn(file)) TakeoutKind.WatchHistory else TakeoutKind.History
+        }
         return null
     }
 
-    /** Streams the archive, reading only the three files that matter, and builds the seed. */
-    fun importZip(stream: InputStream, now: Long): TakeoutSeed {
-        val found = HashMap<TakeoutKind, String>()
-        ZipInputStream(stream).use { zip ->
-            while (true) {
-                val e = zip.nextEntry ?: break
-                val kind = classifyPath(e.name)
-                if (kind == null || kind in found) continue
-                found[kind] = String(zip.readBytes(), Charsets.UTF_8)
+    /** A file picked on its own keeps only its display name: guess by extension, name and content. */
+    private fun classifyLoose(name: String): TakeoutKind? {
+        val n = name.lowercase(java.util.Locale.ROOT)
+        return when {
+            n.endsWith(".json") || n.endsWith(".html") -> TakeoutKind.History
+            n.endsWith(".csv") -> if (LIKED_NAME.containsMatchIn(n)) TakeoutKind.Liked else TakeoutKind.Csv
+            else -> null
+        }
+    }
+
+    private fun firstCellIsChannelId(text: String): Boolean = parseCsv(text).take(3).any { CHANNEL_ID.matches((it.firstOrNull() ?: "").trim()) }
+
+    /** Collects what each file holds; only the files that can matter are read, one at a time, streaming. */
+    class Reader {
+        private val watch = ArrayList<HistoryEntry>()
+        private val searches = ArrayList<SearchEntry>()
+        private val subs = ArrayList<SubscriptionEntry>()
+        private val liked = ArrayList<LikedEntry>()
+        private val skipped = LinkedHashMap<SkipReason, Int>()
+        private val seenSub = HashSet<String>()
+        private val seenLiked = HashSet<String>()
+
+        private fun add(kind: TakeoutKind, stream: InputStream) {
+            if (kind == TakeoutKind.History || kind == TakeoutKind.WatchHistory) {
+                val r = parseHistoryStream(stream)
+                watch += r.watch; searches += r.searches
+                for ((k, v) in r.skipped) skipped[k] = (skipped[k] ?: 0) + v
+                return
+            }
+            val text = String(stream.readBytes(), Charsets.UTF_8)
+            if (kind == TakeoutKind.Liked) {
+                for (l in parseLikedVideos(text)) if (seenLiked.add(l.videoId)) liked += l
+            } else if (firstCellIsChannelId(text)) {
+                for (s in parseSubscriptions(text)) if (seenSub.add(s.channelId)) subs += s
             }
         }
-        return buildSeed(TakeoutInput(found[TakeoutKind.WatchHistory], found[TakeoutKind.Subscriptions], found[TakeoutKind.Liked]), now)
+
+        /** A file inside a Takeout archive (full path) or picked alone (display name). */
+        fun addFile(path: String, open: () -> InputStream) {
+            val kind = classifyPath(path) ?: classifyLoose(path.substringAfterLast('/')) ?: return
+            open().use { add(kind, it) }
+        }
+
+        /** Streams the archive, reading only the files whose path says they can matter. */
+        fun addZip(stream: InputStream) {
+            val zip = ZipInputStream(stream)
+            while (true) {
+                val e = zip.nextEntry ?: break
+                val kind = classifyPath(e.name) ?: continue
+                add(kind, zip)
+            }
+        }
+
+        fun parsed() = TakeoutParsed(watch, searches, subs, liked, skipped)
     }
+
+    /** Streams the archive and builds the seed. */
+    fun importZip(stream: InputStream, now: Long): TakeoutSeed = seedFromParsed(Reader().also { it.addZip(stream) }.parsed(), now)
 
     /** Several loose files (a user picks the individual exports): each is classified by its name. */
     fun importFiles(files: List<Pair<String, ByteArray>>, now: Long): TakeoutSeed {
-        val found = HashMap<TakeoutKind, String>()
-        for ((name, bytes) in files) {
-            val kind = classifyPath(name) ?: classifyLoose(name, bytes) ?: continue
-            if (kind !in found) found[kind] = String(bytes, Charsets.UTF_8)
-        }
-        return buildSeed(TakeoutInput(found[TakeoutKind.WatchHistory], found[TakeoutKind.Subscriptions], found[TakeoutKind.Liked]), now)
-    }
-
-    /** A file picked outside its Takeout folder keeps only its own name: guess by name and content shape. */
-    private fun classifyLoose(name: String, bytes: ByteArray): TakeoutKind? {
-        val n = name.lowercase(java.util.Locale.ROOT)
-        return when {
-            n.endsWith(".json") && Regex("history|cronologia").containsMatchIn(n) && !Regex("search|ricerc").containsMatchIn(n) -> TakeoutKind.WatchHistory
-            n.endsWith(".csv") && Regex("subscriptions|iscrizioni").containsMatchIn(n) -> TakeoutKind.Subscriptions
-            n.endsWith(".csv") && Regex("liked|piaciut|gradit|gust|aim[eé]s?|favoris|gefallen").containsMatchIn(n) -> TakeoutKind.Liked
-            else -> null
-        }
+        val r = Reader()
+        for ((name, bytes) in files) r.addFile(name) { bytes.inputStream() }
+        return seedFromParsed(r.parsed(), now)
     }
 }

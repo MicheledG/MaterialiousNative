@@ -51,3 +51,20 @@ class FeedVectorsTest {
         assertTrue("vector failures:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 }
+
+/** The comparison itself must fail on a real difference, or the vector test proves nothing. */
+class VectorComparisonTest {
+    private fun run(actualJson: String, expectedJson: String) {
+        val t = FeedVectorsTest()
+        val m = FeedVectorsTest::class.java.getDeclaredMethod("assertClose", JsonElement::class.java, JsonElement::class.java, String::class.java)
+        m.isAccessible = true
+        try {
+            m.invoke(t, Json.parseToJsonElement(actualJson), Json.parseToJsonElement(expectedJson), "$")
+        } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException }
+    }
+
+    @Test fun `numbers within the tolerance match`() = run("""{"a":[1.000001]}""", """{"a":[1]}""")
+    @Test(expected = AssertionError::class) fun `a different number fails`() = run("""{"a":[1.01]}""", """{"a":[1]}""")
+    @Test(expected = AssertionError::class) fun `a different order fails`() = run("""["x","y"]""", """["y","x"]""")
+    @Test(expected = AssertionError::class) fun `a missing key fails`() = run("""{"a":1}""", """{"a":1,"b":2}""")
+}
