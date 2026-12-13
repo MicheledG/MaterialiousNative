@@ -286,6 +286,13 @@ class PlaybackController private constructor(private val app: Application) {
         _captions.value = null
         loadFrames(videoId, environment)
         ensureService()
+        environment.debugClip?.invoke(videoId)?.let { item ->
+            player.setMediaItem(item, startPositionMs)
+            player.prepare()
+            player.playWhenReady = true
+            _state.update { it.copy(phase = Phase.READY, title = item.mediaMetadata.title?.toString(), author = item.mediaMetadata.artist?.toString()) }
+            return
+        }
         loading = scope.launch {
             val result = runCatching {
                 try {
@@ -710,6 +717,15 @@ class PlaybackController private constructor(private val app: Application) {
         reportProgress(force = true)
         app.stopService(Intent(app, PlaybackService::class.java))
     }
+
+    /**
+     * What the previous and next buttons of the media notification, the lock screen and a headset do: the screen sets it
+     * while it is up (the queue's neighbours, or the video that autoplay would open), null leaves them to restart and nothing.
+     */
+    @Volatile var skips: MediaSkips? = null
+
+    /** The player as the media session sees it: with previous and next, which the queue and autoplay answer. */
+    val sessionPlayer: Player by lazy { SessionPlayer(player) { skips } }
 
     /** Ends playback and the notification; the screen calls it when the viewer leaves the video. */
     fun stop() {

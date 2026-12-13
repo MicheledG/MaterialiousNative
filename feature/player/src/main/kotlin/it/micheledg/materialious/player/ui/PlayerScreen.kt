@@ -34,6 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import it.micheledg.materialious.player.MediaSkips
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +126,16 @@ fun PlayerScreen(
         onDispose { if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_OFF }
     }
     LeaveBehaviour(prefs.backgroundPlay, activity) { controller.player.pause() }
+    // The previous and next of the media notification, the lock screen and a headset open what the queue or autoplay would.
+    val latestQueue by rememberUpdatedState(queue)
+    val latestEnv by rememberUpdatedState(environment)
+    DisposableEffect(controller) {
+        controller.skips = MediaSkips(
+            previous = { latestQueue?.let { q -> q.previousIndex?.let(q.onSelect) ?: controller.player.seekTo(0) } ?: controller.player.seekTo(0) },
+            next = { latestQueue?.let { q -> q.nextIndex?.let(q.onSelect) ?: latestEnv.onEnded?.invoke() } ?: latestEnv.onEnded?.invoke() },
+        )
+        onDispose { controller.skips = null }
+    }
 
     // Resting open: the page the viewer watches on. Everything that belongs to watching (orientation, bars, wake lock,
     // picture in picture) follows this, not the moving sheet, so a drag that is let go back does not flicker any of it.
@@ -161,17 +174,23 @@ fun PlayerScreen(
     ImmersiveWhile(fullscreen || inPip, activity)
 
     // The video ratio and auto-enter keep picture in picture seamless while something plays; a minimised player is not a candidate.
-    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture))) } }
+    var videoBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
+    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture, videoBounds) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture), sourceRect = videoBounds)) } }
     }
-    // Android 11 and earlier have no auto-enter: leaving with a video playing asks for the window then.
+    // Auto-enter covers the gesture to the home screen; the quick switch and the recents screen only tell the activity the viewer is
+    // leaving, so the window is asked for then (Android 11 and earlier have no auto-enter at all).
     val leaveWithPip by rememberUpdatedState(pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture))
     val leaveAspect by rememberUpdatedState(snapshot.videoAspect)
+    val leaveBounds by rememberUpdatedState(videoBounds)
     DisposableEffect(activity) {
         val component = activity as? ComponentActivity
         val listener = Runnable {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S && leaveWithPip) {
-                runCatching { activity?.enterPictureInPictureMode(pipParams(leaveAspect, autoEnter = false)) }
+            android.util.Log.i("MatPlayer", "user leave hint: pip=$leaveWithPip inPip=${activity?.isInPictureInPictureMode}")
+            if (leaveWithPip && activity?.isInPictureInPictureMode != true) {
+                runCatching { activity?.enterPictureInPictureMode(pipParams(leaveAspect, autoEnter = true, sourceRect = leaveBounds)) }
+                    .onSuccess { android.util.Log.i("MatPlayer", "entered pip: $it") }
+                    .onFailure { android.util.Log.w("MatPlayer", "pip refused: ${it.message}") }
             }
         }
         component?.addOnUserLeaveHintListener(listener)
@@ -252,7 +271,14 @@ fun PlayerScreen(
                 frames = frames,
                 interactive = settledOpen,
                 chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxSize(),
+                // The window the video fills at rest: the picture in picture window opens from it, not from the whole screen.
+                modifier = Modifier.fillMaxSize().onGloballyPositioned { c ->
+                    if (settledOpen && !inPip) {
+                        val b = c.boundsInWindow()
+                        val r = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
+                        if (!r.isEmpty && r != videoBounds) videoBounds = r
+                    }
+                },
             )
             if (!inPip && settledOpen) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
@@ -360,11 +386,12 @@ internal fun named(state: PlayerUiState, title: String?, author: String?): Playe
 /** Leaving the app with a video playing (the page or the bar) takes it into a picture-in-picture window, when the setting allows. */
 internal fun pipOnLeave(playing: Boolean, setting: Boolean): Boolean = playing && setting
 
-private fun pipParams(videoAspect: Float?, autoEnter: Boolean): PictureInPictureParams =
+private fun pipParams(videoAspect: Float?, autoEnter: Boolean, sourceRect: android.graphics.Rect? = null): PictureInPictureParams =
     PictureInPictureParams.Builder()
         .setAspectRatio(pipRatio(videoAspect))
         .setAutoEnterEnabled(autoEnter)
-        .setSeamlessResizeEnabled(false)
+        .setSeamlessResizeEnabled(true)
+        .also { b -> sourceRect?.let { b.setSourceRectHint(it) } }
         .build()
 
 @Composable

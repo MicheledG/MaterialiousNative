@@ -28,6 +28,7 @@ fun debugReplay(env: PlayerEnvironment, files: File) = PlayerEnvironment(
     onEnded = env.onEnded,
     artwork = env.artwork,
     storyboards = env.storyboards,
+    debugClip = { id -> debugClipItem(id, files) },
     replay = { id ->
         val f = File(files, "player-$id.json")
         if (!f.exists()) null else {
@@ -48,3 +49,15 @@ fun debugReplay(env: PlayerEnvironment, files: File) = PlayerEnvironment(
     recordFixture = { name, content -> File(files, name).writeText(content) },
     log = { Log.i("MatApp", it) },
 )
+
+/**
+ * Debug builds: a video id starting with "debugclip" plays `files/debug-clip.mp4` (pushed by the device test) through the real
+ * player and media session, named and drawn from `files/debug-clip.jpg`. The constant check lets R8 drop all of it from release.
+ */
+private fun debugClipItem(id: String, files: File): androidx.media3.common.MediaItem? {
+    if (!it.micheledg.materialious.BuildConfig.DEBUG || !id.startsWith("debugclip")) return null
+    val clip = File(files, "debug-clip.mp4").takeIf { it.exists() } ?: return null
+    val meta = androidx.media3.common.MediaMetadata.Builder().setTitle("Debug clip").setArtist("Debug channel")
+    File(files, "debug-clip.jpg").takeIf { it.exists() }?.let { meta.setArtworkData(it.readBytes(), androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+    return androidx.media3.common.MediaItem.Builder().setUri(android.net.Uri.fromFile(clip)).setMediaMetadata(meta.build()).build()
+}

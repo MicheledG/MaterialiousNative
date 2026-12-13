@@ -23,6 +23,7 @@ object CastSessionHost {
 
     fun set(player: Player?) {
         this.player = player
+        it.micheledg.materialious.player.service.LocalSessionGate.yieldTo(player != null)
         listeners.forEach { it(player) }
     }
 

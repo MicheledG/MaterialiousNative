@@ -14,7 +14,10 @@ import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.link.YouTubeLink
 import androidx.lifecycle.lifecycleScope
 import it.micheledg.materialious.app.ui.AppRoot
+import it.micheledg.materialious.player.Phase
+import it.micheledg.materialious.player.PlaybackController
 import it.micheledg.materialious.app.ui.UpdatePrompt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +28,11 @@ class MainActivity : ComponentActivity() {
         val app = application as MaterialiousApplication
         if (BuildConfig.DEBUG) debugProfile(app, intent)
         if (savedInstanceState == null) app.controller.openLink(linkOf(intent))
-        askForNotifications()
+        // The notification permission is asked when the first video starts playing, not at launch.
+        lifecycleScope.launch {
+            PlaybackController.get(this@MainActivity).state.first { it.phase == Phase.READY }
+            askForNotifications()
+        }
         // Debug and probe builds carry a placeholder version, so they would always see an update.
         if (!BuildConfig.PROBES) lifecycleScope.launch { app.updates.checkIfDue() }
         setContent {

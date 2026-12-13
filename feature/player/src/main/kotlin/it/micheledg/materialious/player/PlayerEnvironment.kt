@@ -76,5 +76,7 @@ class PlayerEnvironment(
     val storyboards: (suspend (videoId: String) -> List<it.micheledg.materialious.network.Storyboard>)? = null,
     /** Ask the backend for plain stream addresses before opening a SABR session. */
     val plainFirst: Boolean = true,
+    /** Debug builds: a local clip for a test video id, played through the real player and session instead of loading; null in release. */
+    val debugClip: ((videoId: String) -> androidx.media3.common.MediaItem?)? = null,
     val log: (String) -> Unit = {},
 )
