@@ -94,4 +94,26 @@
     <string name="update_title">Update available</string>
     <string name="content_reset_hidden">Reset hidden channels</string>
     <string name="content_reset_hidden_done">Hidden channels are back on Home</string>
+    <string name="settings_home_feed">Home feed</string>
+    <string name="feed_discovery">Discovery</string>
+    <string name="feed_discovery_low">Familiar</string>
+    <string name="feed_discovery_high">New</string>
+    <string name="feed_topics_follow">Topics to follow</string>
+    <string name="feed_topics_block">Topics to block</string>
+    <string name="feed_topic_hint">Add a topic</string>
+    <string name="feed_topic_add">Add</string>
+    <string name="feed_topic_remove">Remove %1$s</string>
+    <string name="feed_groups">Groups</string>
+    <string name="feed_group_new">New group</string>
+    <string name="feed_group_edit">Edit group</string>
+    <string name="feed_group_name">Name</string>
+    <string name="feed_group_delete">Delete group</string>
+    <string name="feed_import">Import from Google Takeout</string>
+    <string name="feed_import_failed">No watch history found in these files</string>
+    <plurals name="feed_import_videos"><item quantity="one">%1$d video</item><item quantity="other">%1$d videos</item></plurals>
+    <plurals name="feed_import_channels"><item quantity="one">%1$d channel</item><item quantity="other">%1$d channels</item></plurals>
+    <plurals name="feed_import_subscriptions"><item quantity="one">%1$d subscription</item><item quantity="other">%1$d subscriptions</item></plurals>
+    <string name="feed_reset">Reset recommendations profile</string>
+    <string name="feed_reset_confirm">Reset</string>
+    <string name="feed_reset_note">Other devices keep their own copy until they are reset too.</string>
 </resources>

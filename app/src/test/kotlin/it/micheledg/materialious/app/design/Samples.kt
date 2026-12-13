@@ -68,9 +68,12 @@ object Samples {
         recommendations = listOf(
             "Why moss grows on one side" to "Quiet Science", "How a mechanical watch keeps time" to "Gear Talk", "Bread, but with a grandmother's rules" to "Nonna Lab",
         ).mapIndexed { i, (t, a) ->
-            it.micheledg.materialious.data.VideoItem(
-                videoId = "rec$i", title = t, author = a, authorId = "UCREC$i", lengthSeconds = 600 + i * 120, viewCount = 40_000L + i,
-                videoThumbnails = listOf(it.micheledg.materialious.data.Thumbnail("medium", url(i + 2), 320, 180)),
+            it.micheledg.materialious.app.data.Recommendation(
+                it.micheledg.materialious.data.VideoItem(
+                    videoId = "rec$i", title = t, author = a, authorId = "UCREC$i", lengthSeconds = 600 + i * 120, viewCount = 40_000L + i,
+                    videoThumbnails = listOf(it.micheledg.materialious.data.Thumbnail("medium", url(i + 2), 320, 180)),
+                ),
+                it.micheledg.materialious.feed.Source.Popular,
             )
         },
     )

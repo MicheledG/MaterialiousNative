@@ -10,6 +10,7 @@ import it.micheledg.materialious.settings.StartTab
 import it.micheledg.materialious.settings.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -76,6 +77,23 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         if (next.isEmpty()) p.remove(HIDDEN_CHANNELS) else p[HIDDEN_CHANNELS] = next.joinToString("\n")
     }
 
+    /** Empties the legacy hidden lists once the engine profile has taken them over. */
+    suspend fun clearHomeHidden() = store.edit { p -> p.remove(HIDDEN_VIDEOS); p.remove(HIDDEN_CHANNELS) }
+
+    /** The Home feed profile as the canonical JSON the engine stores (see `core/feed`); null before the first write. */
+    val feedProfile: Flow<String?> = store.data.map { p -> p[FEED_PROFILE] }
+
+    suspend fun writeFeedProfile(text: String) { store.edit { p -> p[FEED_PROFILE] = text } }
+
+    /** This install's id in the feed profile, made once: a device writes only its own counters. */
+    suspend fun feedDeviceId(): String {
+        store.data.first()[FEED_DEVICE]?.let { return it }
+        val fresh = java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+        var chosen = fresh
+        store.edit { p -> chosen = p[FEED_DEVICE] ?: fresh.also { p[FEED_DEVICE] = it } }
+        return chosen
+    }
+
     /** Settings, Content: every channel is on Home again. */
     suspend fun resetHiddenChannels() = store.edit { p -> p.remove(HIDDEN_CHANNELS) }
 
@@ -107,6 +125,8 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val SEARCHES = stringPreferencesKey("searchHistory")
         private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
         private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")
+        private val FEED_PROFILE = stringPreferencesKey("feedProfile")
+        private val FEED_DEVICE = stringPreferencesKey("feedDevice")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })
 

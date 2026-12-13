@@ -28,6 +28,18 @@ import it.micheledg.materialious.settings.ContentActions
 import it.micheledg.materialious.settings.ProfileRow
 import it.micheledg.materialious.settings.SettingsRoute
 import it.micheledg.materialious.settings.SettingsState
+import it.micheledg.materialious.app.data.PickedFile
+import it.micheledg.materialious.app.data.TakeoutImport
+import it.micheledg.materialious.feed.Group
+import it.micheledg.materialious.feed.PhraseKind
+import it.micheledg.materialious.feed.Profiles
+import it.micheledg.materialious.settings.ChannelChoice
+import it.micheledg.materialious.settings.FeedGroup
+import it.micheledg.materialious.settings.HomeFeedActions
+import it.micheledg.materialious.settings.HomeFeedState
+import it.micheledg.materialious.settings.TakeoutResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -68,14 +80,52 @@ fun SettingsHost(
     val updates = (context.applicationContext as MaterialiousApplication).updates
     val update by updates.state.collectAsState()
     val uriHandler = LocalUriHandler.current
-    val hidden by scope.localPrefs.homeHidden.collectAsState(it.micheledg.materialious.app.data.HomeHidden())
+    val engine = scope.feedEngine
+    val feed by engine.profile.collectAsState()
+    val hiddenChannels = feed.prefs.hiddenChannels.count { it.value.value }
+    var channels by remember(scope) { mutableStateOf<List<ChannelChoice>>(emptyList()) }
+    LaunchedEffect(scope) {
+        channels = runCatching { scope.dataServices(scope.settings.first()).subscriptions.list() }.getOrDefault(emptyList())
+            .map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() }
+    }
+    var importing by remember { mutableStateOf(false) }
+    var imported by remember { mutableStateOf<TakeoutResult?>(null) }
+    var importFailed by remember { mutableStateOf(false) }
+    val homeFeed = HomeFeedState(
+        discovery = Profiles.discoveryOf(feed),
+        follow = Profiles.activePhrases(feed, PhraseKind.Follow), block = Profiles.activePhrases(feed, PhraseKind.Block),
+        groups = Profiles.activeGroups(feed).map { FeedGroup(it.id, it.name, it.channelIds) },
+        channels = channels, importing = importing, imported = imported, importFailed = importFailed,
+    )
+    val homeFeedActions = HomeFeedActions(
+        onDiscovery = engine::setDiscovery,
+        onAddTopic = { block, phrase -> engine.setTopic(if (block) PhraseKind.Block else PhraseKind.Follow, phrase, true) },
+        onRemoveTopic = { block, phrase -> engine.setTopic(if (block) PhraseKind.Block else PhraseKind.Follow, phrase, false) },
+        onSaveGroup = { id, name, ids -> engine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), Group(name, ids)) },
+        onDeleteGroup = engine::deleteGroup,
+        onImport = { uris ->
+            importing = true; importFailed = false; imported = null
+            coroutines.launch {
+                val seed = withContext(Dispatchers.IO) {
+                    runCatching {
+                        TakeoutImport.read(uris.map { u -> PickedFile(displayName(context, u)) { context.contentResolver.openInputStream(u) ?: error("cannot open") } }, System.currentTimeMillis())
+                    }.getOrNull()
+                }
+                if (seed == null) importFailed = true else imported = engine.importTakeout(seed).let { TakeoutResult(it.videos, it.channels, it.subscriptions) }
+                importing = false
+            }
+        },
+        onReset = { coroutines.launch { engine.reset(); imported = null; importFailed = false } },
+    )
     SettingsRoute(
         updates = UpdateActions(
             status = update.status,
             onCheck = { coroutines.launch { updates.check() } },
             onDownload = { uriHandler.openUri(update.download) },
         ),
-        content = ContentActions(hidden.channels.size) { coroutines.launch { scope.localPrefs.resetHiddenChannels() } },
+        content = ContentActions(hiddenChannels) { engine.resetHiddenChannels() },
+        homeFeed = homeFeed,
+        homeFeedActions = homeFeedActions,
         state = state,
         onChange = { new -> coroutines.launch { scope.saveSettings(state, new) } },
         profile = profile.row(),
@@ -93,3 +143,11 @@ fun SettingsHost(
         modifier = modifier,
     )
 }
+
+/** The name a picked document carries, which tells a Takeout file from another. */
+private fun displayName(context: android.content.Context, uri: android.net.Uri): String =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment.orEmpty()

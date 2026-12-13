@@ -94,4 +94,26 @@
     <string name="update_title">Aggiornamento disponibile</string>
     <string name="content_reset_hidden">Reimposta canali nascosti</string>
     <string name="content_reset_hidden_done">I canali nascosti sono tornati nella Home</string>
+    <string name="settings_home_feed">Feed Home</string>
+    <string name="feed_discovery">Scoperta</string>
+    <string name="feed_discovery_low">Familiare</string>
+    <string name="feed_discovery_high">Novità</string>
+    <string name="feed_topics_follow">Argomenti da seguire</string>
+    <string name="feed_topics_block">Argomenti da bloccare</string>
+    <string name="feed_topic_hint">Aggiungi un argomento</string>
+    <string name="feed_topic_add">Aggiungi</string>
+    <string name="feed_topic_remove">Rimuovi %1$s</string>
+    <string name="feed_groups">Gruppi</string>
+    <string name="feed_group_new">Nuovo gruppo</string>
+    <string name="feed_group_edit">Modifica gruppo</string>
+    <string name="feed_group_name">Nome</string>
+    <string name="feed_group_delete">Elimina gruppo</string>
+    <string name="feed_import">Importa da Google Takeout</string>
+    <string name="feed_import_failed">Nessuna cronologia trovata in questi file</string>
+    <plurals name="feed_import_videos"><item quantity="one">%1$d video</item><item quantity="other">%1$d video</item></plurals>
+    <plurals name="feed_import_channels"><item quantity="one">%1$d canale</item><item quantity="other">%1$d canali</item></plurals>
+    <plurals name="feed_import_subscriptions"><item quantity="one">%1$d iscrizione</item><item quantity="other">%1$d iscrizioni</item></plurals>
+    <string name="feed_reset">Azzera il profilo dei consigli</string>
+    <string name="feed_reset_confirm">Azzera</string>
+    <string name="feed_reset_note">Gli altri dispositivi tengono la loro copia finché non vengono azzerati.</string>
 </resources>

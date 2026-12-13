@@ -34,7 +34,7 @@ class HomeRecommenderTest {
         val history = (1..8).map { entry("v$it", watchedAt = it.toLong()) }
         val out = recommender(calls, history).load()
         assertEquals(setOf("v8", "v7", "v6", "v5", "v4"), calls.related.toSet())
-        assertEquals(listOf("v8-1", "v7-1", "v6-1", "v5-1", "v4-1", "v8-2"), out.recommendations.map { it.videoId }.take(6))
+        assertEquals(listOf("v8-1", "v7-1", "v6-1", "v5-1", "v4-1", "v8-2"), out.recommendations.map { it.item.videoId }.take(6))
         assertEquals(0, calls.popular)
     }
 
@@ -47,15 +47,15 @@ class HomeRecommenderTest {
 
     @Test fun `with no history popular stands in, and trending when popular is switched off`() = runTest {
         val calls = Calls()
-        assertEquals(listOf("pop"), recommender(calls, emptyList()).load().recommendations.map { it.videoId })
+        assertEquals(listOf("pop"), recommender(calls, emptyList()).load().recommendations.map { it.item.videoId })
         val off = recommender(Calls(), emptyList(), popular = { throw java.io.IOException("403") })
-        assertEquals(listOf("trend"), off.load().recommendations.map { it.videoId })
+        assertEquals(listOf("trend"), off.load().recommendations.map { it.item.videoId })
     }
 
     @Test fun `a seed that fails does not take the others down`() = runTest {
         val history = listOf(entry("bad", 2), entry("good", 1))
         val out = recommender(Calls(), history, related = { if (it == "bad") throw java.io.IOException("x") else listOf(item("g")) }).load()
-        assertEquals(listOf("g"), out.recommendations.map { it.videoId })
+        assertEquals(listOf("g"), out.recommendations.map { it.item.videoId })
     }
 
     @Test fun `every source failing leaves Home with just its subscriptions`() = runTest {
@@ -80,6 +80,6 @@ class HomeRecommenderTest {
     @Test fun `a repeated video is listed once`() = runTest {
         val history = listOf(entry("a", 2), entry("b", 1))
         val out = recommender(Calls(), history, related = { listOf(item("same"), item("only-$it")) }).load()
-        assertEquals(listOf("same", "only-a", "only-b"), out.recommendations.map { it.videoId })
+        assertEquals(listOf("same", "only-a", "only-b"), out.recommendations.map { it.item.videoId })
     }
 }

@@ -76,6 +76,11 @@ class VideoActions(
     /** Saves to Watch later with no sheet; null hides the entry. */
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
 ) {
+    /** The same actions with [open] in place of the open action (a list that counts what the viewer opens). */
+    fun withOpen(open: (videoId: String) -> Unit) = VideoActions(
+        open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater,
+    )
+
     /** The same actions with [more] added at the end of the menu. */
     fun withExtras(more: List<VideoMenuEntry>) = VideoActions(
         onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater,

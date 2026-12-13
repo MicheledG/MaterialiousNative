@@ -233,7 +233,7 @@ private fun ChannelsPane(
                 channels.isEmpty() -> item(key = "empty") { Placeholder(stringResource(R.string.subscriptions_empty)) }
                 shown.isEmpty() -> item(key = "none") { Placeholder(stringResource(R.string.channels_none_match)) }
                 else -> items(shown, key = { it.authorId }) { ch ->
-                    ChannelRow(ch, avatars[ch.authorId], onOpen = { actions.onOpenChannel(ch.authorId) }, onUnsubscribe = { onUnsubscribe(ch) })
+                    ChannelRow(ch, avatars[ch.authorId], onOpen = { actions.onOpenChannel(ch.authorId) }, onUnsubscribe = { onUnsubscribe(ch) }, menu = { ChannelMenu(ch, actions.home) })
                 }
             }
         }
@@ -269,7 +269,7 @@ private fun ChannelsFailed(onRetry: () -> Unit) {
 
 /** A channel followed: its picture and name open it, the Subscribed button unsubscribes. */
 @Composable
-fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUnsubscribe: () -> Unit, modifier: Modifier = Modifier) {
+fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUnsubscribe: () -> Unit, modifier: Modifier = Modifier, menu: (@Composable () -> Unit)? = null) {
     // With very large text the button would squeeze the name into broken words: it goes under the name instead.
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f
     val button: @Composable () -> Unit = {
@@ -282,6 +282,11 @@ fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUns
         leadingContent = { ChannelAvatar(avatar, channel.author, 48.dp) },
         headlineContent = { Text(channel.author, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = if (stacked) button else null,
-        trailingContent = if (stacked) null else button,
+        trailingContent = if (stacked && menu == null) null else ({
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!stacked) button()
+                menu?.invoke()
+            }
+        }),
     )
 }

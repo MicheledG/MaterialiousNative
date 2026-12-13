@@ -86,6 +86,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":feature:player"))
     implementation(project(":core:data"))
+    implementation(project(":core:feed"))
     implementation(project(":core:ui"))
     implementation(project(":feature:search"))
     implementation(project(":feature:channel"))

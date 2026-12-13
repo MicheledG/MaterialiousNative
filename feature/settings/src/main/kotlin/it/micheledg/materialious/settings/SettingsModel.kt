@@ -143,3 +143,39 @@ val LICENCES: List<Pair<String, String>> = listOf(
     "JNA" to "Apache-2.0 / LGPL-2.1",
     "libsodium" to "ISC",
 )
+
+/** A group of channels the viewer filters Home by. */
+data class FeedGroup(val id: String, val name: String, val channelIds: List<String>)
+
+/** A subscribed channel the group editor can pick. */
+data class ChannelChoice(val id: String, val name: String)
+
+/** What a Takeout import found, for the line under the import row. */
+data class TakeoutResult(val videos: Int, val channels: Int, val subscriptions: Int)
+
+/** The Home feed page: what the viewer chose and the last import. */
+data class HomeFeedState(
+    /** 0 (what I already watch) to 100 (new things). */
+    val discovery: Int = 30,
+    val follow: List<String> = emptyList(),
+    val block: List<String> = emptyList(),
+    val groups: List<FeedGroup> = emptyList(),
+    /** Every channel followed, for the group editor. */
+    val channels: List<ChannelChoice> = emptyList(),
+    val importing: Boolean = false,
+    val imported: TakeoutResult? = null,
+    val importFailed: Boolean = false,
+)
+
+/** What the Home feed page does; the screens never reach into the engine. */
+class HomeFeedActions(
+    val onDiscovery: (Int) -> Unit = {},
+    val onAddTopic: (block: Boolean, phrase: String) -> Unit = { _, _ -> },
+    val onRemoveTopic: (block: Boolean, phrase: String) -> Unit = { _, _ -> },
+    /** [id] null creates a group. */
+    val onSaveGroup: (id: String?, name: String, channelIds: List<String>) -> Unit = { _, _, _ -> },
+    val onDeleteGroup: (id: String) -> Unit = {},
+    /** The files picked: one Takeout zip, or the individual exports. */
+    val onImport: (List<android.net.Uri>) -> Unit = {},
+    val onReset: () -> Unit = {},
+)

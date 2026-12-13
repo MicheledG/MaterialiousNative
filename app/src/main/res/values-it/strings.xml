@@ -137,4 +137,30 @@
     <string name="home_dont_recommend_channel">Non consigliare il canale</string>
     <string name="home_video_hidden">Video nascosto dalla Home</string>
     <string name="home_channel_hidden">%1$s nascosto dalla Home</string>
+    <string name="home_continue">Continua a guardare</string>
+    <string name="home_because">Perché hai guardato %1$s</string>
+    <plurals name="home_digest"><item quantity="one">%1$s · %2$d nuovo video</item><item quantity="other">%1$s · %2$d nuovi video</item></plurals>
+    <string name="home_explore">Esplora</string>
+    <string name="home_why">Perché questo video</string>
+    <string name="home_show_more">Più video da questo canale</string>
+    <string name="home_show_less">Meno video da questo canale</string>
+    <string name="home_shown_more">Più video da %1$s</string>
+    <string name="home_shown_less">Meno video da %1$s</string>
+    <string name="home_group_new">Nuovo gruppo</string>
+    <string name="why_subscribed">Dalle tue iscrizioni</string>
+    <string name="why_because">Perché hai guardato %1$s</string>
+    <string name="why_topic">Argomento: %1$s</string>
+    <string name="why_follow">Argomento che segui: %1$s</string>
+    <string name="why_takeout">Da un canale che hai guardato</string>
+    <string name="why_trending">Di tendenza</string>
+    <string name="why_continue">Hai iniziato a guardarlo</string>
+    <string name="why_explore">Consigliato per esplorare</string>
+    <string name="priority_more">Più spesso</string>
+    <string name="priority_normal">Normale</string>
+    <string name="priority_less">Meno spesso</string>
+    <string name="priority_never">Mai in Home</string>
+    <string name="channel_more_options">Altre opzioni per %1$s</string>
+    <string name="channel_home_priority">In Home</string>
+    <string name="channel_add_to_group">Aggiungi a un gruppo</string>
+    <string name="done">Fatto</string>
 </resources>

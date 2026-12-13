@@ -57,6 +57,9 @@ class ProfileScope(
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
     private val httpClient = http
 
+    /** What this account's Home feed has learned on this device, kept in step with its other devices. */
+    val feedEngine: FeedEngine by lazy { FeedEngine(coroutines, this.localPrefs, FeedProfileSync(AccountKeyValueRows(account), masterKey)) }
+
     /** The phone as a remote for the TVs of this account. */
     val remote: RemoteController by lazy { RemoteController(RemoteClient(backend), coroutines, android.os.Build.MODEL) }
 

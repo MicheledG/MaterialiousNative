@@ -34,9 +34,10 @@ import it.micheledg.materialious.app.Screen
 import it.micheledg.materialious.app.data.AddProfileController
 import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
-import it.micheledg.materialious.app.data.HomeHidden
 import it.micheledg.materialious.app.data.HomeRecommender
 import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.feed.Priority
+import it.micheledg.materialious.feed.Profiles
 import it.micheledg.materialious.app.data.ProfileScope
 import it.micheledg.materialious.data.SearchType
 import it.micheledg.materialious.app.link.YouTubeLink
@@ -217,7 +218,22 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
         val homeSignals by produceState(HomeSignals(), recommender, homeReload) { value = recommender.load(force = homeReload > 0) }
-        val hidden by scope.localPrefs.homeHidden.collectAsState(HomeHidden())
+        val feedEngine = scope.feedEngine
+        LaunchedEffect(feedEngine) { feedEngine.start() }
+        val feedProfile by feedEngine.profile.collectAsState()
+        val feedEpoch by feedEngine.epoch.collectAsState()
+        val followed by produceState(emptyList<it.micheledg.materialious.data.Subscription>(), services) {
+            value = runCatching { services.subscriptions.list() }.getOrDefault(emptyList())
+        }
+        // The engine's copy goes to the device and the account when the app is left.
+        val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(lifecycle, feedEngine) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) scope.coroutines.launch { feedEngine.flush(); feedEngine.syncNow() }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
         var remoteOpen by remember(scope) { mutableStateOf(false) }
         val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
@@ -274,6 +290,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         LaunchedEffect(settings.hideShorts, currentTab) { if (settings.hideShorts && currentTab == Tab.Shorts) selectTab(Tab.Home) }
         val localValues by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
         val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, null, localValues) }
+        val moreText = stringResource(R.string.home_shown_more)
+        val lessText = stringResource(R.string.home_shown_less)
+        // Show more or less from a channel: a message that takes it back to the priority it had.
+        fun steer(ref: VideoRef, priority: Priority) {
+            if (ref.authorId.isBlank()) return
+            val before = Profiles.priorityOf(feedProfile, ref.authorId)
+            feedEngine.setPriority(ref.authorId, priority)
+            coroutines.launch {
+                undoable(String.format(if (priority == Priority.More) moreText else lessText, ref.author), undoText) { feedEngine.setPriority(ref.authorId, before) }
+            }
+        }
         val actions = ShellActions(
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
@@ -303,16 +330,26 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             }) else null,
             onNotInterested = { ref ->
                 coroutines.launch {
-                    scope.localPrefs.hideVideo(ref.videoId)
-                    undoable(videoHiddenText, undoText) { scope.localPrefs.unhideVideo(ref.videoId) }
+                    feedEngine.hideVideo(ref.videoId)
+                    undoable(videoHiddenText, undoText) { feedEngine.hideVideo(ref.videoId, hidden = false) }
                 }
             },
             onDontRecommendChannel = { ref ->
                 if (ref.authorId.isNotBlank()) coroutines.launch {
-                    scope.localPrefs.hideChannel(ref.authorId)
-                    undoable(String.format(channelHiddenText, ref.author), undoText) { scope.localPrefs.unhideChannel(ref.authorId) }
+                    feedEngine.hideChannel(ref.authorId)
+                    undoable(String.format(channelHiddenText, ref.author), undoText) { feedEngine.hideChannel(ref.authorId, hidden = false) }
                 }
             },
+            onShowMore = { ref -> steer(ref, Priority.More) },
+            onShowLess = { ref -> steer(ref, Priority.Less) },
+            home = HomeActions(
+                profile = feedProfile, epoch = feedEpoch, channels = followed,
+                onImpression = { _, channelId -> feedEngine.recordImpression(channelId) },
+                onCardOpened = feedEngine::recordClick,
+                onSetPriority = feedEngine::setPriority,
+                onSaveGroup = { id, name, ids -> feedEngine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), it.micheledg.materialious.feed.Group(name, ids)) },
+                onDeleteGroup = feedEngine::deleteGroup,
+            ),
             onAddChannel = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey(channelsOnly = true)) },
             onUndoable = { message, action, onUndo -> coroutines.launch { undoable(message, action) { onUndo() } } },
             onSwitchProfile = { controller.choose(it.id) },
@@ -363,7 +400,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
                         TabScreen(
-                            key.tab, profile, registry.profiles, settings, feed, actions, services = services, home = homeSignals, hidden = hidden,
+                            key.tab, profile, registry.profiles, settings, feed, actions, services = services, home = homeSignals,
                             feedGrid = feedGrid, subsGrid = subsGrid, reselect = reselect,
                             shortsPlayer = { id, m -> it.micheledg.materialious.player.ui.ShortPlayer(shortsEnvironment, id, m) },
                         )

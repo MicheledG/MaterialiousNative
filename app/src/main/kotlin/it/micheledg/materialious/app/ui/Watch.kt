@@ -142,7 +142,10 @@ fun WatchHost(
     // The title and channel the details give, for the bar when the player has none.
     var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
     // The reference the history records progress against: known once the details arrive.
-    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) }
+    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) { ref, watched, duration ->
+        scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
+    } }
+    androidx.compose.runtime.DisposableEffect(recorder) { onDispose { recorder.finish() } }
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
@@ -188,8 +191,20 @@ class ProgressRecorder(
     private val history: HistoryRepository,
     /** False when the profile does not keep playback positions: the video still enters the history. */
     private val saveProgress: Boolean = true,
+    /** Told once, when the video is left, how many seconds of how many were watched: what the feed engine learns from. */
+    private val onWatched: ((ref: VideoRef, watchedSeconds: Double, durationSeconds: Double) -> Unit)? = null,
 ) {
     @Volatile private var ref: VideoRef? = null
+    @Volatile private var furthestMs = 0L
+    @Volatile private var durationMs = 0L
+
+    /** The viewer left the video: the engine hears how far it got. */
+    fun finish() {
+        val r = ref ?: return
+        val duration = if (durationMs > 0) durationMs / 1000.0 else r.lengthSeconds.toDouble()
+        onWatched?.invoke(r, furthestMs / 1000.0, duration)
+        furthestMs = 0
+    }
 
     fun known(ref: VideoRef) {
         this.ref = ref
@@ -198,6 +213,8 @@ class ProgressRecorder(
 
     fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
+        if (positionMs > furthestMs) furthestMs = positionMs
+        if (durationMs > 0) this.durationMs = durationMs
         if (!saveProgress || positionMs < 5_000) return
         coroutines.launch { runCatching { history.record(ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds), (positionMs / 1000).toInt()) } }
     }

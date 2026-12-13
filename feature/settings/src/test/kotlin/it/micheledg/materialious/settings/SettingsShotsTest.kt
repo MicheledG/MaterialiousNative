@@ -11,8 +11,14 @@ import org.robolectric.annotation.GraphicsMode
 
 private val sample = SettingsState(quality = 1080, captionSize = CaptionSize.Large, themeMode = ThemeMode.Dark, speed = 1.25f)
 
+private val feedSample = HomeFeedState(
+    discovery = 60, follow = listOf("formula 1", "rust"), block = listOf("gossip"),
+    groups = listOf(FeedGroup("g1", "Tech", listOf("a", "b")), FeedGroup("g2", "Cooking", listOf("c"))),
+    imported = TakeoutResult(1240, 86, 42),
+)
+
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.shot(device: String, page: SettingsPage) =
-    shootAllLooks(device, "settings-${page.name.lowercase()}") { SettingsHarness(initial = sample, page = page) }
+    shootAllLooks(device, "settings-${page.name.lowercase()}") { SettingsHarness(initial = sample, page = page, homeFeed = feedSample) }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -26,6 +32,7 @@ class PhoneSettingsShots {
     @Test fun appearance() = rule.shot("phone", SettingsPage.Appearance)
     @Test fun content() = rule.shot("phone", SettingsPage.Content)
     @Test fun about() = rule.shot("phone", SettingsPage.About)
+    @Test fun homeFeed() = rule.shot("phone", SettingsPage.HomeFeed)
 }
 
 @RunWith(RobolectricTestRunner::class)

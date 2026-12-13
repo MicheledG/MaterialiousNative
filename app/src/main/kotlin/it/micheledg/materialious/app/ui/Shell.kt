@@ -60,7 +60,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
-import it.micheledg.materialious.app.data.HomeHidden
 import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.app.profiles.ProfileRegistry
@@ -114,6 +113,11 @@ class ShellActions(
     /** Null hides "Not interested" and "Don't recommend channel": only Home offers them. */
     val onNotInterested: ((VideoRef) -> Unit)? = null,
     val onDontRecommendChannel: ((VideoRef) -> Unit)? = null,
+    /** Null hides "Show more / less from this channel": only Home offers them. */
+    val onShowMore: ((VideoRef) -> Unit)? = null,
+    val onShowLess: ((VideoRef) -> Unit)? = null,
+    /** What the feed engine has learned and how to steer it. */
+    val home: HomeActions = HomeActions(),
     /** Subscriptions, "Add channel": the search, narrowed to channels. */
     val onAddChannel: () -> Unit = {},
     /** Tells the viewer what just happened, with one action to take it back. */
@@ -132,9 +136,8 @@ fun TabScreen(
     feed: FeedState,
     actions: ShellActions,
     menuExpanded: Boolean = false,
-    /** What Home learns from the history, and what the viewer hid from it. */
+    /** What Home learns from the history. */
     home: HomeSignals = HomeSignals(),
-    hidden: HomeHidden = HomeHidden(),
     /** The clock of the ranking, epoch seconds; a screenshot sets it so the order stays put. */
     now: Long? = null,
     services: DataServices? = null,
@@ -193,7 +196,7 @@ fun TabScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
-                Tab.Home -> HomeTab(settings, profile.serverUrl, feed, home, hidden, actions, feedGrid, nowSeconds = now)
+                Tab.Home -> HomeTab(settings, profile.serverUrl, feed, home, actions, feedGrid, nowSeconds = now)
                 Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
                 Tab.Shorts -> Unit
                 Tab.You -> YouScreen(profile, profiles, services, actions)

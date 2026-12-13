@@ -2,6 +2,9 @@ package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.data.HistoryEntry
 import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.feed.PartialWatch
+import it.micheledg.materialious.feed.RecentWatch
+import it.micheledg.materialious.feed.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -9,13 +12,26 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** A video suggested for Home and where the suggestion came from; [seedVideoId] is the watched video it is related to. */
+data class Recommendation(val item: VideoItem, val source: Source, val seedVideoId: String? = null)
+
 /** What the Home feed learns from the history besides the subscriptions: videos to suggest, and what is already done. */
 data class HomeSignals(
-    val recommendations: List<VideoItem> = emptyList(),
+    val recommendations: List<Recommendation> = emptyList(),
     /** Watched to 90% or more. */
     val watched: Set<String> = emptySet(),
     /** Anywhere in the history. */
     val seen: Set<String> = emptySet(),
+    /** Fraction watched of each video in the history that has a length. */
+    val progress: Map<String, Double> = emptyMap(),
+    /** Started but not finished, for the Continue watching row. */
+    val partial: List<PartialWatch> = emptyList(),
+    /** The latest videos watched, for the "Because you watched" shelves. */
+    val recentWatches: List<RecentWatch> = emptyList(),
+    /** Title of every video in the history, to word a reason. */
+    val titles: Map<String, String> = emptyMap(),
+    /** The history's videos as list items, for the Continue watching row (they may be in no feed). */
+    val historyItems: Map<String, VideoItem> = emptyMap(),
 )
 
 /**
@@ -51,16 +67,27 @@ class HomeRecommender(
         val entries = guarded { history() }.sortedByDescending { it.watched }
         val watched = entries.filter { it.lengthSeconds > 0 && it.progress >= it.lengthSeconds * WATCHED }.mapTo(HashSet()) { it.videoId }
         val seen = entries.mapTo(HashSet()) { it.videoId }
+        val seedIds = entries.map { it.videoId }.distinct().take(seeds)
         val lists = coroutineScope {
-            entries.map { it.videoId }.distinct().take(seeds).map { id -> async { fromCache("seed:$id") { related(id) } } }.awaitAll()
+            seedIds.map { id -> async { fromCache("seed:$id") { related(id) }.map { Recommendation(it, Source.RelatedRecent, id) } } }.awaitAll()
         }
         var recommendations = interleave(lists.map { it.take(perSeed) })
-        if (recommendations.isEmpty()) recommendations = fromCache("popular") { popular() }
-        if (recommendations.isEmpty()) recommendations = fromCache("trending") { trending() }
-        val result = HomeSignals(recommendations, watched, seen)
+        if (recommendations.isEmpty()) recommendations = fromCache("popular") { popular() }.map { Recommendation(it, Source.Popular) }
+        if (recommendations.isEmpty()) recommendations = fromCache("trending") { trending() }.map { Recommendation(it, Source.Trending) }
+        val progress = entries.filter { it.lengthSeconds > 0 }.associate { it.videoId to (it.progress.toDouble() / it.lengthSeconds).coerceIn(0.0, 1.0) }
+        val partial = entries.filter { it.lengthSeconds > 0 && it.authorId != null && (progress[it.videoId] ?: 0.0).let { p -> p >= 0.05 && p < 0.9 } }
+            .map { PartialWatch(it.videoId, it.title, it.authorId.orEmpty(), progress.getValue(it.videoId), it.watched) }
+        val recent = entries.filter { it.lengthSeconds > 0 }.take(RECENT)
+            .map { RecentWatch(it.videoId, it.title, it.authorId.orEmpty(), it.watched, progress.getValue(it.videoId)) }
+        val result = HomeSignals(recommendations, watched, seen, progress, partial, recent, entries.associate { it.videoId to it.title }, entries.take(HISTORY_ITEMS).associate { it.videoId to it.toItem() })
         lock.withLock { signals = result; signalsAt = clock() }
         return result
     }
+
+    private fun HistoryEntry.toItem() = VideoItem(
+        videoId = videoId, title = title, author = author, authorId = authorId.orEmpty(),
+        videoThumbnails = if (thumbnail.isBlank()) emptyList() else listOf(it.micheledg.materialious.data.Thumbnail(url = thumbnail)), lengthSeconds = lengthSeconds,
+    )
 
     private suspend fun fromCache(key: String, fetch: suspend () -> List<VideoItem>): List<VideoItem> {
         lock.withLock { cache[key]?.takeIf { clock() - it.at < ttlMillis }?.let { return it.items } }
@@ -74,11 +101,11 @@ class HomeRecommender(
         try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
 
     /** One from each list in turn, so no single seed owns the front; repeats dropped. */
-    private fun interleave(lists: List<List<VideoItem>>): List<VideoItem> {
-        val out = ArrayList<VideoItem>()
+    private fun interleave(lists: List<List<Recommendation>>): List<Recommendation> {
+        val out = ArrayList<Recommendation>()
         val seen = HashSet<String>()
         for (i in 0 until (lists.maxOfOrNull { it.size } ?: 0)) {
-            for (l in lists) l.getOrNull(i)?.let { if (seen.add(it.videoId)) out += it }
+            for (l in lists) l.getOrNull(i)?.let { if (seen.add(it.item.videoId)) out += it }
         }
         return out
     }
@@ -86,6 +113,8 @@ class HomeRecommender(
     companion object {
         const val SEEDS = 5
         const val PER_SEED = 10
+        const val RECENT = 10
+        const val HISTORY_ITEMS = 50
         private const val WATCHED = 0.9
     }
 }

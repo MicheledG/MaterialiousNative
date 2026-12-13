@@ -64,6 +64,10 @@ fun FeedContent(
     onFilter: (FeedFilter) -> Unit = {},
     /** Scrolls with the feed, above the chips: the channel strip of the Subscriptions tab. */
     header: (@Composable () -> Unit)? = null,
+    /** Chips drawn in place of [filters]' plain row (Home adds its groups to them). */
+    chipRow: (@Composable (edge: Boolean) -> Unit)? = null,
+    /** The body of the grid in place of the plain list of [cards] (Home lays its shelves here). */
+    body: (androidx.compose.foundation.lazy.grid.LazyGridScope.(edge: Boolean) -> Unit)? = null,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LaunchedEffect(grid, cards.size) {
@@ -83,12 +87,13 @@ fun FeedContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             header?.let { h -> item(span = { GridItemSpan(maxLineSpan) }, key = "header") { h() } }
-            if (filters.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
+            if (chipRow != null) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") { chipRow(edge) }
+            else if (filters.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
                 LazyRow(contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowItems(filters) { f -> FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(f.label), maxLines = 1) }) }
                 }
             }
-            items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
+            if (body != null) body(edge) else items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
             } else if (state.loading) {

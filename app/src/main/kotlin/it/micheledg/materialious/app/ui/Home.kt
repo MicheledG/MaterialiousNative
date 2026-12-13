@@ -1,60 +1,143 @@
 package it.micheledg.materialious.app.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
-import it.micheledg.materialious.app.data.HomeHidden
 import it.micheledg.materialious.app.data.HomeSignals
-import it.micheledg.materialious.data.HomeFeedRanker
-import it.micheledg.materialious.data.RankCandidate
-import it.micheledg.materialious.data.RankOptions
-import it.micheledg.materialious.data.RankSignals
 import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.feed.Candidate
+import it.micheledg.materialious.feed.FeedContext
+import it.micheledg.materialious.feed.Profiles
+import it.micheledg.materialious.feed.Section
+import it.micheledg.materialious.feed.Shelves
+import it.micheledg.materialious.feed.Source
 import it.micheledg.materialious.network.FeedVideo
 import it.micheledg.materialious.network.SyncedSettings
+import it.micheledg.materialious.settings.ChannelChoice
+import it.micheledg.materialious.settings.FeedGroup
+import it.micheledg.materialious.settings.GroupEditor
+import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.VideoCard
 import it.micheledg.materialious.ui.VideoCardModel
 import it.micheledg.materialious.ui.VideoMenuEntry
+import kotlinx.coroutines.delay
 
-/** The Home feed's order for a chip: the subscriptions and the recommendations through [HomeFeedRanker]. */
-fun homeOrder(
-    videos: List<FeedVideo>,
-    recommendations: List<VideoItem>,
-    home: HomeSignals,
-    hidden: HomeHidden,
-    filter: FeedFilter,
-    nowSeconds: Long,
-): List<RankCandidate> {
-    val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
-        RankCandidate(it.videoId, it.authorId, it.published, isShort = it.isShort, isLive = it.liveNow || it.isUpcoming)
+/** One chip of the Home row: a filter of the loaded videos, or a group of channels. */
+sealed interface HomeChip {
+    data class Filter(val filter: FeedFilter) : HomeChip
+    data class Group(val id: String) : HomeChip
+
+    val key: String get() = when (this) { is Filter -> "f:${filter.name}"; is Group -> "g:$id" }
+
+    companion object {
+        fun of(key: String): HomeChip =
+            if (key.startsWith("g:")) Group(key.removePrefix("g:")) else Filter(FeedFilter.entries.firstOrNull { "f:${it.name}" == key } ?: FeedFilter.All)
     }
-    val recs = recommendations.filter { filter.accepts(it.toFeedVideo(), nowSeconds) }.map {
-        // A related item does not say it is a Short; a video of a minute or less is taken for one.
-        val short = it.hiddenByHideShorts || it.lengthSeconds in 1..60
-        RankCandidate(it.videoId, it.authorId, it.published, isShort = short, isLive = it.liveNow || it.isUpcoming, recommended = true)
-    }
-    val options = RankOptions(
-        maxLive = if (filter == FeedFilter.Live) Int.MAX_VALUE else 1,
-        allowShorts = filter == FeedFilter.Shorts,
-    )
-    val signals = RankSignals(home.watched, home.seen, hidden.videos.toSet(), hidden.channels)
-    return HomeFeedRanker.rank(subs, recs, nowSeconds, signals, options)
+}
+
+/** What Home shows: the engine's sections, and the videos they point to. */
+class HomeFeed(val sections: List<Section>, val items: Map<String, VideoItem>) {
+    /** The reason code of each video on screen. */
+    val reasons: Map<String, String> = sections.flatMap { s -> s.items.map { it.videoId to it.reason } }.toMap()
+    val channelOf: Map<String, String> = sections.flatMap { s -> s.items.map { it.videoId to it.channelId } }.toMap()
 }
 
 /**
- * Home, the diversified feed: the subscriptions first, the recommendations laid in as they arrive, no channel
- * flooding the top. What is on screen keeps its place when the recommendations arrive; only what is below it moves.
+ * The Home sections for a chip: the subscriptions and the recommendations through the engine. A filter chip narrows
+ * the videos before the engine ranks them; a group chip limits them to its channels. The Live chip lists every live
+ * video, the Shorts chip the Shorts, which the engine otherwise drops.
+ */
+fun homeFeed(
+    videos: List<FeedVideo>,
+    home: HomeSignals,
+    profile: it.micheledg.materialious.feed.Profile,
+    chip: HomeChip,
+    nowSeconds: Long,
+    items: Map<String, VideoItem> = emptyMap(),
+): HomeFeed {
+    val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
+    val groupId = (chip as? HomeChip.Group)?.id
+    val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
+        Candidate(
+            videoId = it.videoId, title = it.title, channelId = it.authorId, publishedMs = it.published.takeIf { p -> p > 0 }?.times(1000),
+            lengthSeconds = it.lengthSeconds, isLive = (it.liveNow || it.isUpcoming) && filter != FeedFilter.Live,
+            isShort = it.isShort && filter != FeedFilter.Shorts, source = Source.Subscription,
+        )
+    }
+    val recs = home.recommendations.filter { it.item.videoId !in home.seen && filter.accepts(it.item.toFeedVideo(), nowSeconds) }.map {
+        val v = it.item
+        // A related item does not say it is a Short; a video of a minute or less is taken for one.
+        val short = (v.hiddenByHideShorts || v.lengthSeconds in 1..60) && filter != FeedFilter.Shorts
+        Candidate(
+            videoId = v.videoId, title = v.title, channelId = v.authorId, publishedMs = v.published.takeIf { p -> p > 0 }?.times(1000),
+            lengthSeconds = v.lengthSeconds, isLive = (v.liveNow || v.isUpcoming) && filter != FeedFilter.Live, isShort = short,
+            source = it.source, seedVideoId = it.seedVideoId,
+        )
+    }
+    val ctx = FeedContext(
+        now = nowSeconds * 1000, groupId = groupId, progress = home.progress,
+        partial = if (filter == FeedFilter.All) home.partial else emptyList(), recentWatches = home.recentWatches,
+    )
+    val sections = Shelves.build(subs + recs, profile, ctx)
+    return HomeFeed(sections, items)
+}
+
+/**
+ * Keeps the first [keep] entries of [previous] where they are and lays the rest of [ranked] after them, so a list that
+ * changes under the viewer's finger changes only below what is on screen.
+ */
+fun keepingPrefix(previous: List<String>, keep: Int, ranked: List<String>): List<String> {
+    val still = ranked.toHashSet()
+    val head = previous.take(keep.coerceAtLeast(0)).filter { it in still }
+    val headSet = head.toHashSet()
+    return head + ranked.filterNot { it in headSet }
+}
+
+private const val LEAD = 4
+
+/**
+ * Home, the engine's feed: Continue watching, then the For you list with the shelves laid between its rows (what you
+ * watched, a channel that floods, new things), and a row of chips for the filters and the groups. What is on screen
+ * keeps its place when new videos arrive; only what is below it moves.
  */
 @Composable
 fun HomeTab(
@@ -62,49 +145,207 @@ fun HomeTab(
     serverUrl: String,
     feed: FeedState,
     home: HomeSignals,
-    hidden: HomeHidden,
     actions: ShellActions,
     grid: LazyGridState = rememberLazyGridState(),
     /** Epoch seconds the freshness is measured from; null reads the clock when the inputs change. */
     nowSeconds: Long? = null,
 ) {
     val instance = settings.feedInstance ?: serverUrl
-    var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
-    val items = remember(feed.videos, home.recommendations, settings.displayThumbnailAvatars) {
+    val engine = actions.home
+    var chipKey by rememberSaveable { mutableStateOf(HomeChip.Filter(FeedFilter.All).key) }
+    val groups = remember(engine.profile.prefs.groups) { Profiles.activeGroups(engine.profile) }
+    val chip = HomeChip.of(chipKey).let { c -> if (c is HomeChip.Group && groups.none { it.id == c.id }) HomeChip.Filter(FeedFilter.All) else c }
+    val items = remember(feed.videos, home, settings.displayThumbnailAvatars) {
         val byId = LinkedHashMap<String, VideoItem>()
+        home.historyItems.forEach { (id, v) -> byId[id] = v }
+        home.recommendations.forEach { byId[it.item.videoId] = it.item }
         feed.videos.forEach { byId[it.videoId] = it.toItem(settings.displayThumbnailAvatars) }
-        home.recommendations.forEach { byId.putIfAbsent(it.videoId, it) }
         byId
     }
-    val ranked = remember(feed.videos, home, hidden, filter) {
-        homeOrder(feed.videos, home.recommendations, home, hidden, filter, nowSeconds ?: (System.currentTimeMillis() / 1000)).map { it.videoId }
+    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds) {
+        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items)
     }
-    val shown = remember(filter) { Shown() }
-    val order = remember(ranked) {
+    val shown = remember(chip) { Shown() }
+    val sections = remember(built) {
         // Read without subscribing: the scroll position decides how much of the old order stays, it must not re-run this.
         val keep = Snapshot.withoutReadObservation {
             val info = grid.layoutInfo
             if (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0) 0
             else (info.visibleItemsInfo.lastOrNull()?.index ?: 0) + 1
         }
-        HomeFeedRanker.keepingPrefix(shown.ids, keep, ranked).also { shown.ids = it }
+        val lists = built.sections.filter { it is Section.ForYou || it is Section.Group }
+        val head = lists.firstOrNull()
+        if (head == null) built.sections else {
+            val ids = keepingPrefix(shown.ids, keep, head.items.map { it.videoId })
+            shown.ids = ids
+            val byId = head.items.associateBy { it.videoId }
+            val ordered = ids.mapNotNull { byId[it] }
+            built.sections.map { s ->
+                if (s !== head) s else when (s) {
+                    is Section.ForYou -> s.copy(items = ordered)
+                    is Section.Group -> s.copy(items = ordered)
+                    else -> s
+                }
+            }
+        }
     }
-    val cards = order.mapNotNull { id -> items[id]?.let { VideoCardModel.from(it, instance) } }
-    val chips = FeedFilter.entries.filter { !settings.hideShorts || it != FeedFilter.Shorts }
+    fun model(id: String, progress: Float = 0f): VideoCardModel? = items[id]?.let { VideoCardModel.from(it, instance).copy(progress = progress) }
+    val forYou = sections.firstOrNull { it is Section.ForYou || it is Section.Group }?.items.orEmpty().mapNotNull { model(it.videoId) }
+    val cards = remember(sections, items) {
+        sections.flatMap { s -> s.items.mapNotNull { model(it.videoId) } }
+    }
+
+    // What the viewer can do with a card; the reasons stay in `built` so the menu can word them.
+    var whyId by rememberSaveable { mutableStateOf<String?>(null) }
     val notInterested = stringResource(R.string.home_not_interested)
     val dontRecommend = stringResource(R.string.home_dont_recommend_channel)
-    val menu = remember(actions, notInterested, dontRecommend) {
+    val why = stringResource(R.string.home_why)
+    val more = stringResource(R.string.home_show_more)
+    val less = stringResource(R.string.home_show_less)
+    val menu = remember(actions, notInterested, dontRecommend, why, more, less) {
         listOfNotNull(
             actions.onNotInterested?.let { f -> VideoMenuEntry(notInterested, Icons.Filled.VisibilityOff) { f(it) } },
             actions.onDontRecommendChannel?.let { f -> VideoMenuEntry(dontRecommend, Icons.Filled.Block) { f(it) } },
+            VideoMenuEntry(why, Icons.Filled.Info) { whyId = it.videoId },
+            actions.onShowMore?.let { f -> VideoMenuEntry(more, Icons.Filled.Add) { f(it) } },
+            actions.onShowLess?.let { f -> VideoMenuEntry(less, Icons.Filled.Remove) { f(it) } },
         )
     }
+    val videoActions = remember(actions, menu, built) {
+        actions.video.withExtras(menu).withOpen { id ->
+            built.channelOf[id]?.let(engine.onCardOpened)
+            actions.onOpenVideo(id)
+        }
+    }
+
+    ImpressionEffect(grid, built, engine)
+
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    val choices = remember(engine.channels) { engine.channels.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() } }
+    val chips = FeedFilter.entries.filter { !settings.hideShorts || it != FeedFilter.Shorts }
+
     // A narrow chip would page through the whole feed to fill the screen; it stops at 150 loaded videos.
     FeedContent(
-        feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() },
-        actions.video.withExtras(menu), grid = grid, filter = filter,
-        filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
+        feed, cards, actions.onRefresh, { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < 150) actions.onLoadMore() },
+        videoActions, grid = grid,
+        filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All,
+        filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { chipKey = HomeChip.Filter(it).key },
+        chipRow = if (feed.videos.isEmpty()) null else { edge ->
+            ChipRow(chips, groups.map { FeedGroup(it.id, it.name, it.channelIds) }, chip, edge, engine.onSaveGroup != null,
+                onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
+        },
+        body = { edge -> homeBody(sections, forYou, ::model, built, home, videoActions, edge) },
     )
+
+    whyId?.let { id ->
+        val reason = built.reasons[id] ?: "explore"
+        WhySheet(items[id]?.title.orEmpty(), reason, { home.titles[it] }, onDismiss = { whyId = null })
+    }
+    if (creating) {
+        GroupEditor(null, choices, onDismiss = { creating = false }, onSave = { name, ids -> creating = false; engine.onSaveGroup?.invoke(null, name, ids) }, onDelete = null)
+    }
+    editing?.let { id ->
+        val g = groups.firstOrNull { it.id == id }
+        if (g == null) editing = null else GroupEditor(
+            FeedGroup(g.id, g.name, g.channelIds), choices, onDismiss = { editing = null },
+            onSave = { name, ids -> editing = null; engine.onSaveGroup?.invoke(id, name, ids) },
+            onDelete = engine.onDeleteGroup?.let { del -> { editing = null; chipKey = HomeChip.Filter(FeedFilter.All).key; del(id) } },
+        )
+    }
+}
+
+@Composable
+private fun ChipRow(
+    filters: List<FeedFilter>, groups: List<FeedGroup>, selected: HomeChip, edge: Boolean, canGroup: Boolean,
+    onSelect: (HomeChip) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit,
+) {
+    LazyRow(Modifier.testTag("home-chips"), contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        rowItems(filters) { f ->
+            val c = HomeChip.Filter(f)
+            FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(stringResource(f.label), maxLines = 1) })
+        }
+        rowItems(groups, key = { "g:${it.id}" }) { g ->
+            val c = HomeChip.Group(g.id)
+            // Tapping the open group again edits it.
+            FilterChip(selected = c == selected, onClick = { if (c == selected) onEdit(g.id) else onSelect(c) }, label = { Text(g.name, maxLines = 1) }, modifier = Modifier.testTag("chip-group-${g.id}"))
+        }
+        if (canGroup) item(key = "new") {
+            val label = stringResource(R.string.home_group_new)
+            AssistChip(
+                onClick = onNew, label = { Icon(Icons.Filled.Add, contentDescription = null) },
+                modifier = Modifier.testTag("chip-group-new").semantics { contentDescription = label },
+            )
+        }
+    }
+}
+
+/** The grid items: Continue watching first, then For you with the shelves between its rows. */
+private fun LazyGridScope.homeBody(
+    sections: List<Section>, forYou: List<VideoCardModel>, model: (String, Float) -> VideoCardModel?, built: HomeFeed,
+    home: HomeSignals, actions: VideoActions, edge: Boolean,
+) {
+    val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(span = { GridItemSpan(maxLineSpan) }, key = key) { content() } }
+    sections.filterIsInstance<Section.Continue>().firstOrNull()?.let { s ->
+        val cards = s.items.mapNotNull { model(it.videoId, (home.progress[it.videoId] ?: 0.0).toFloat()) }
+        if (cards.isNotEmpty()) full("shelf-continue") { Shelf(stringResource(R.string.home_continue), cards, actions, edge) }
+    }
+    val shelves = sections.filter { it is Section.Because || it is Section.Digest || it is Section.Explore }
+    var next = 0
+    fun lay(count: Int) {
+        val part = forYou.drop(next).take(count)
+        next += part.size
+        items(part, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
+    }
+    lay(LEAD)
+    shelves.forEachIndexed { i, s ->
+        val cards = s.items.mapNotNull { model(it.videoId, 0f) }
+        if (cards.size >= 2 || (s is Section.Explore && cards.isNotEmpty())) full("shelf-$i") {
+            val title = when (s) {
+                is Section.Because -> stringResource(R.string.home_because, s.seedTitle)
+                is Section.Digest -> pluralStringResource(R.plurals.home_digest, s.items.size, cards.first().channel, s.items.size)
+                else -> stringResource(R.string.home_explore)
+            }
+            Shelf(title, cards, actions, edge)
+        }
+        lay(LEAD)
+    }
+    lay(Int.MAX_VALUE)
+}
+
+@Composable
+private fun Shelf(title: String, cards: List<VideoCardModel>, actions: VideoActions, edge: Boolean) {
+    val side = if (edge) 16.dp else 0.dp
+    Column(Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(start = side, end = side, bottom = 8.dp))
+        LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            rowItems(cards, key = { it.videoId }) { VideoCard(it, actions, modifier = Modifier.width(280.dp)) }
+        }
+    }
+}
+
+/** Counts a card as seen once it has been at least half on screen for a second (the engine's rule), once per session. */
+@Composable
+private fun ImpressionEffect(grid: LazyGridState, built: HomeFeed, engine: HomeActions) {
+    val report = engine.onImpression ?: return
+    val channelOf by rememberUpdatedState(built.channelOf)
+    val latest by rememberUpdatedState(report)
+    val tracker = remember { it.micheledg.materialious.feed.ImpressionTracker() }
+    LaunchedEffect(grid) {
+        while (true) {
+            val info = grid.layoutInfo
+            val now = System.currentTimeMillis()
+            for (item in info.visibleItemsInfo) {
+                val id = item.key as? String ?: continue
+                val channel = channelOf[id] ?: continue
+                val top = item.offset.y
+                val height = item.size.height.coerceAtLeast(1)
+                val visible = (minOf(info.viewportEndOffset, top + height) - maxOf(info.viewportStartOffset, top)).coerceAtLeast(0)
+                if (tracker.report(id, visible.toDouble() / height, now)) latest(id, channel)
+            }
+            delay(250)
+        }
+    }
 }
 
 /** The order on screen, kept between rankings. */

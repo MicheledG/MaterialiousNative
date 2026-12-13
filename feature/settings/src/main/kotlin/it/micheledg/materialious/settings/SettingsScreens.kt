@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Delete
@@ -93,6 +94,7 @@ enum class SettingsPage(@StringRes val label: Int, val icon: ImageVector) {
     Captions(R.string.settings_captions, Icons.Filled.ClosedCaption),
     Appearance(R.string.settings_appearance, Icons.Filled.Palette),
     Content(R.string.settings_content, Icons.Filled.Tune),
+    HomeFeed(R.string.settings_home_feed, Icons.Filled.AutoAwesome),
     About(R.string.settings_about, Icons.Filled.Info),
 }
 
@@ -117,6 +119,8 @@ fun SettingsRoute(
     initialPage: SettingsPage = SettingsPage.Home,
     updates: UpdateActions = UpdateActions(),
     content: ContentActions = ContentActions(),
+    homeFeed: HomeFeedState = HomeFeedState(),
+    homeFeedActions: HomeFeedActions = HomeFeedActions(),
 ) {
     var page by rememberSaveable { mutableStateOf(initialPage) }
     val snackbar = remember { SnackbarHostState() }
@@ -138,7 +142,7 @@ fun SettingsRoute(
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             val content: @Composable () -> Unit = {
-                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates, content)
+                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates, content, homeFeed, homeFeedActions)
             }
             if (wide) {
                 Row(Modifier.padding(padding).fillMaxSize()) {
@@ -184,6 +188,8 @@ private fun PageContent(
     avatar: @Composable (ProfileRow, Dp) -> Unit,
     updates: UpdateActions,
     content: ContentActions,
+    homeFeed: HomeFeedState,
+    homeFeedActions: HomeFeedActions,
 ) {
     when (page) {
         SettingsPage.Account -> AccountPage(profile, profiles, account, avatar)
@@ -191,6 +197,7 @@ private fun PageContent(
         SettingsPage.Captions -> CaptionsPage(s, change)
         SettingsPage.Appearance -> AppearancePage(s, change)
         SettingsPage.Content -> ContentPage(s, change, content, snackbar)
+        SettingsPage.HomeFeed -> HomeFeedPage(homeFeed, homeFeedActions)
         SettingsPage.About -> AboutPage(about, s, snackbar, updates)
         SettingsPage.Home -> Unit
     }
@@ -199,7 +206,7 @@ private fun PageContent(
 // ---- shared rows ----
 
 @Composable
-private fun SectionHeader(text: String) {
+internal fun SectionHeader(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
 }
 
