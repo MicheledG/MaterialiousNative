@@ -42,9 +42,11 @@ fun SettingsHarness(
     initial: SettingsState = SettingsState(),
     page: SettingsPage = SettingsPage.Home,
     profile: ProfileRow = alice,
+    content: ContentActions = ContentActions(),
 ) {
     var state by remember { mutableStateOf(initial) }
     SettingsRoute(
+        content = content,
         state = state,
         onChange = { state = it; calls.states += it },
         profile = profile,

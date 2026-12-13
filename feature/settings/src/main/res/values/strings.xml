@@ -92,4 +92,6 @@
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
     <string name="update_title">Update available</string>
+    <string name="content_reset_hidden">Reset hidden channels</string>
+    <string name="content_reset_hidden_done">Hidden channels are back on Home</string>
 </resources>

@@ -11,6 +11,7 @@ import it.micheledg.materialious.data.DefaultPaging
 import it.micheledg.materialious.data.donePagingData
 import it.micheledg.materialious.data.SearchFilters
 import it.micheledg.materialious.data.SearchItem
+import it.micheledg.materialious.data.SearchType
 import it.micheledg.materialious.data.numberedSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -40,14 +41,14 @@ internal fun SearchItem.key(): String = when (this) {
  * suggestions for the text, and the paged results of the submitted query.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class SearchViewModel(private val services: DataServices, initialQuery: String = "") : ViewModel() {
+class SearchViewModel(private val services: DataServices, initialQuery: String = "", initialType: SearchType = SearchType.All) : ViewModel() {
     private val _text = MutableStateFlow(initialQuery)
     val text: StateFlow<String> = _text.asStateFlow()
 
     private val _submitted = MutableStateFlow(initialQuery.trim().takeIf { it.isNotEmpty() })
     val submitted: StateFlow<String?> = _submitted.asStateFlow()
 
-    private val _filters = MutableStateFlow(SearchFilters())
+    private val _filters = MutableStateFlow(SearchFilters(type = initialType))
     val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
 
     /** Suggestions follow the text 250 ms after the last key and are empty once a search is submitted. */
@@ -101,9 +102,9 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
     fun setFilters(update: (SearchFilters) -> SearchFilters) = _filters.update(update)
 
     companion object {
-        fun factory(services: DataServices, initialQuery: String = ""): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        fun factory(services: DataServices, initialQuery: String = "", initialType: SearchType = SearchType.All): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(services, initialQuery) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(services, initialQuery, initialType) as T
         }
     }
 }

@@ -120,4 +120,21 @@
     <string name="remote_disconnect">Disconnect</string>
     <string name="remote_add_queue">Add to TV queue</string>
     <string name="remote_not_castable">This video cannot be cast</string>
+    <string name="subscriptions_channels">Channels</string>
+    <string name="subscriptions_videos">Videos</string>
+    <string name="channels_search">Search channels</string>
+    <string name="channels_search_clear">Clear search</string>
+    <string name="channels_sort">Sort</string>
+    <string name="channels_sort_name">A to Z</string>
+    <string name="channels_sort_recent">Recently active</string>
+    <string name="channels_add">Add channel</string>
+    <string name="channels_none_match">No channel matches</string>
+    <string name="channels_failed">Could not load your channels</string>
+    <string name="channel_subscribed">Subscribed</string>
+    <string name="channel_unsubscribed">Unsubscribed from %1$s</string>
+    <string name="undo">Undo</string>
+    <string name="home_not_interested">Not interested</string>
+    <string name="home_dont_recommend_channel">Don\'t recommend channel</string>
+    <string name="home_video_hidden">Video hidden from Home</string>
+    <string name="home_channel_hidden">%1$s hidden from Home</string>
 </resources>

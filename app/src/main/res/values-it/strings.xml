@@ -120,4 +120,21 @@
     <string name="remote_disconnect">Disconnetti</string>
     <string name="remote_add_queue">Aggiungi alla coda della TV</string>
     <string name="remote_not_castable">Questo video non si può trasmettere</string>
+    <string name="subscriptions_channels">Canali</string>
+    <string name="subscriptions_videos">Video</string>
+    <string name="channels_search">Cerca canali</string>
+    <string name="channels_search_clear">Cancella ricerca</string>
+    <string name="channels_sort">Ordina</string>
+    <string name="channels_sort_name">Dalla A alla Z</string>
+    <string name="channels_sort_recent">Attivi di recente</string>
+    <string name="channels_add">Aggiungi canale</string>
+    <string name="channels_none_match">Nessun canale corrisponde</string>
+    <string name="channels_failed">Impossibile caricare i canali</string>
+    <string name="channel_subscribed">Iscritto</string>
+    <string name="channel_unsubscribed">Iscrizione annullata: %1$s</string>
+    <string name="undo">Annulla</string>
+    <string name="home_not_interested">Non mi interessa</string>
+    <string name="home_dont_recommend_channel">Non consigliare il canale</string>
+    <string name="home_video_hidden">Video nascosto dalla Home</string>
+    <string name="home_channel_hidden">%1$s nascosto dalla Home</string>
 </resources>

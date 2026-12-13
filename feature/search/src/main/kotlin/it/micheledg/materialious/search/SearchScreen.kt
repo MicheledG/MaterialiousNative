@@ -81,8 +81,10 @@ fun SearchRoute(
     actions: SearchActions,
     modifier: Modifier = Modifier,
     initialQuery: String = "",
+    /** The result type the screen opens on: Subscriptions' "Add channel" opens it on channels. */
+    initialType: SearchType = SearchType.All,
     state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
-    viewModel: SearchViewModel = viewModel(key = "search:$initialQuery", factory = SearchViewModel.factory(services, initialQuery)),
+    viewModel: SearchViewModel = viewModel(key = "search:$initialQuery:${initialType.name}", factory = SearchViewModel.factory(services, initialQuery, initialType)),
 ) {
     val text by viewModel.text.collectAsStateWithLifecycle()
     val submitted by viewModel.submitted.collectAsStateWithLifecycle()

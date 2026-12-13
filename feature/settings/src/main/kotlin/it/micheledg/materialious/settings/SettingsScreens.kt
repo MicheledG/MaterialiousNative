@@ -116,6 +116,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     initialPage: SettingsPage = SettingsPage.Home,
     updates: UpdateActions = UpdateActions(),
+    content: ContentActions = ContentActions(),
 ) {
     var page by rememberSaveable { mutableStateOf(initialPage) }
     val snackbar = remember { SnackbarHostState() }
@@ -137,7 +138,7 @@ fun SettingsRoute(
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             val content: @Composable () -> Unit = {
-                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates)
+                PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates, content)
             }
             if (wide) {
                 Row(Modifier.padding(padding).fillMaxSize()) {
@@ -182,13 +183,14 @@ private fun PageContent(
     snackbar: SnackbarHostState,
     avatar: @Composable (ProfileRow, Dp) -> Unit,
     updates: UpdateActions,
+    content: ContentActions,
 ) {
     when (page) {
         SettingsPage.Account -> AccountPage(profile, profiles, account, avatar)
         SettingsPage.Playback -> PlaybackPage(s, change)
         SettingsPage.Captions -> CaptionsPage(s, change)
         SettingsPage.Appearance -> AppearancePage(s, change)
-        SettingsPage.Content -> ContentPage(s, change)
+        SettingsPage.Content -> ContentPage(s, change, content, snackbar)
         SettingsPage.About -> AboutPage(about, s, snackbar, updates)
         SettingsPage.Home -> Unit
     }
@@ -514,12 +516,24 @@ private fun AppearancePage(s: SettingsState, change: (SettingsState) -> Unit) {
 }
 
 @Composable
-private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit) {
+private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit, content: ContentActions, snackbar: SnackbarHostState) {
+    val scope = rememberCoroutineScope()
+    val done = stringResource(R.string.content_reset_hidden_done)
     SwitchRow(stringResource(R.string.content_hide_shorts), s.hideShorts, tag = "hide-shorts") { change(s.copy(hideShorts = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock), s.sponsorBlock, tag = "sponsorblock") { change(s.copy(sponsorBlock = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock_toast), s.sponsorBlockToast, enabled = s.sponsorBlock, tag = "sponsorblock-toast") { change(s.copy(sponsorBlockToast = it)) }
     SwitchRow(stringResource(R.string.content_dearrow), s.deArrow, tag = "dearrow") { change(s.copy(deArrow = it)) }
     SwitchRow(stringResource(R.string.content_dearrow_titles), s.deArrowTitlesOnly, enabled = s.deArrow, tag = "dearrow-titles") { change(s.copy(deArrowTitlesOnly = it)) }
+    val any = content.hiddenChannels > 0
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.content_reset_hidden)) },
+        trailingContent = { Text(content.hiddenChannels.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        modifier = Modifier.clickable(enabled = any) {
+            content.onResetHiddenChannels()
+            scope.launch { snackbar.showSnackbar(done) }
+        }.testTag("reset-hidden"),
+        colors = if (any) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
+    )
 }
 
 // ---- about ----

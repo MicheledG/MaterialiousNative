@@ -52,6 +52,12 @@ interface InvidiousApi {
     suspend fun channelPlaylists(channelId: String, continuation: String?): Paged<PlaylistItem>
     suspend fun video(videoId: String): VideoDetails
 
+    /** The instance's popular list; Invidious may have it switched off (403), and an old fake has none. */
+    suspend fun popular(): List<VideoItem> = emptyList()
+
+    /** The instance's trending list. */
+    suspend fun trending(): List<VideoItem> = emptyList()
+
     /** The sprite sheets of small frames the seek preview is cut from; empty when the video has none. */
     suspend fun storyboards(videoId: String): List<Storyboard> = emptyList()
     suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): CommentsPage
@@ -156,6 +162,10 @@ class HttpInvidiousApi(
         val details = json.decodeFromJsonElement(VideoDetails.serializer(), JsonObject(o - "recommendedVideos"))
         return details.copy(recommendedVideos = parseVideos(o["recommendedVideos"]))
     }
+
+    override suspend fun popular(): List<VideoItem> = parseVideos(element(request("popular")))
+
+    override suspend fun trending(): List<VideoItem> = parseVideos(element(request("trending")))
 
     override suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): CommentsPage {
         val params = buildList {

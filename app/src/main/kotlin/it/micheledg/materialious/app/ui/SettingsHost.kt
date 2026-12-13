@@ -24,6 +24,7 @@ import it.micheledg.materialious.app.data.ProfileScope
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.settings.AboutInfo
 import it.micheledg.materialious.settings.AccountActions
+import it.micheledg.materialious.settings.ContentActions
 import it.micheledg.materialious.settings.ProfileRow
 import it.micheledg.materialious.settings.SettingsRoute
 import it.micheledg.materialious.settings.SettingsState
@@ -67,12 +68,14 @@ fun SettingsHost(
     val updates = (context.applicationContext as MaterialiousApplication).updates
     val update by updates.state.collectAsState()
     val uriHandler = LocalUriHandler.current
+    val hidden by scope.localPrefs.homeHidden.collectAsState(it.micheledg.materialious.app.data.HomeHidden())
     SettingsRoute(
         updates = UpdateActions(
             status = update.status,
             onCheck = { coroutines.launch { updates.check() } },
             onDownload = { uriHandler.openUri(update.download) },
         ),
+        content = ContentActions(hidden.channels.size) { coroutines.launch { scope.localPrefs.resetHiddenChannels() } },
         state = state,
         onChange = { new -> coroutines.launch { scope.saveSettings(state, new) } },
         profile = profile.row(),

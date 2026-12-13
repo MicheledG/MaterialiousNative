@@ -34,7 +34,11 @@ import it.micheledg.materialious.app.Screen
 import it.micheledg.materialious.app.data.AddProfileController
 import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
+import it.micheledg.materialious.app.data.HomeHidden
+import it.micheledg.materialious.app.data.HomeRecommender
+import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.data.ProfileScope
+import it.micheledg.materialious.data.SearchType
 import it.micheledg.materialious.app.link.YouTubeLink
 import it.micheledg.materialious.app.profiles.PinResult
 import it.micheledg.materialious.channel.ChannelActions
@@ -93,7 +97,7 @@ data class PlaylistKey(val playlistId: String) : NavKey
 data object SettingsKey : NavKey
 
 @Serializable
-data class SearchKey(val query: String = "") : NavKey
+data class SearchKey(val query: String = "", val channelsOnly: Boolean = false) : NavKey
 
 @Serializable
 data object HistoryKey : NavKey
@@ -202,12 +206,33 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             backStack.add(TabKey(tab))
         }
         val services = remember(scope, settings) { scope.dataServices(settings) }
+        // Home asks for its recommendations on the side: the subscriptions are on screen before they arrive.
+        val recommender = remember(services) {
+            HomeRecommender(
+                history = { services.history.page(1) },
+                related = { id -> services.invidious.video(id).recommendedVideos },
+                popular = { services.invidious.popular() },
+                trending = { services.invidious.trending() },
+            )
+        }
+        var homeReload by remember(recommender) { mutableStateOf(0) }
+        val homeSignals by produceState(HomeSignals(), recommender, homeReload) { value = recommender.load(force = homeReload > 0) }
+        val hidden by scope.localPrefs.homeHidden.collectAsState(HomeHidden())
         var saveTarget by remember(scope) { mutableStateOf<VideoRef?>(null) }
         var remoteOpen by remember(scope) { mutableStateOf(false) }
         val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
         val savedText = stringResource(R.string.saved_to_watch_later)
         val alreadyText = stringResource(R.string.already_in_watch_later)
         val changeText = stringResource(R.string.change_save)
+        val undoText = stringResource(R.string.undo)
+        val videoHiddenText = stringResource(R.string.home_video_hidden)
+        val channelHiddenText = stringResource(R.string.home_channel_hidden)
+        // A message with one action that takes it back; a new one replaces the one showing.
+        suspend fun undoable(message: String, action: String, onUndo: suspend () -> Unit) {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, action, duration = androidx.compose.material3.SnackbarDuration.Long)
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onUndo()
+        }
         var offer by remember(scope) { mutableStateOf<RemoteOffer?>(null) }
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
@@ -250,7 +275,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val localValues by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
         val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, null, localValues) }
         val actions = ShellActions(
-            onRefresh = { scope.feed.refresh() },
+            onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
             // A related video replaces the one playing, so one player is ever up.
             onOpenVideo = { id -> openVideo(id) },
@@ -276,6 +301,20 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                 }
             }) else null,
+            onNotInterested = { ref ->
+                coroutines.launch {
+                    scope.localPrefs.hideVideo(ref.videoId)
+                    undoable(videoHiddenText, undoText) { scope.localPrefs.unhideVideo(ref.videoId) }
+                }
+            },
+            onDontRecommendChannel = { ref ->
+                if (ref.authorId.isNotBlank()) coroutines.launch {
+                    scope.localPrefs.hideChannel(ref.authorId)
+                    undoable(String.format(channelHiddenText, ref.author), undoText) { scope.localPrefs.unhideChannel(ref.authorId) }
+                }
+            },
+            onAddChannel = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey(channelsOnly = true)) },
+            onUndoable = { message, action, onUndo -> coroutines.launch { undoable(message, action) { onUndo() } } },
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
             onSetPin = { container.registry.setPin(profile.id, it) },
@@ -324,7 +363,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 entryProvider = entryProvider {
                     entry<TabKey> { key ->
                         TabScreen(
-                            key.tab, profile, registry.profiles, settings, feed, actions, services = services,
+                            key.tab, profile, registry.profiles, settings, feed, actions, services = services, home = homeSignals, hidden = hidden,
                             feedGrid = feedGrid, subsGrid = subsGrid, reselect = reselect,
                             shortsPlayer = { id, m -> it.micheledg.materialious.player.ui.ShortPlayer(shortsEnvironment, id, m) },
                         )
@@ -334,7 +373,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                     entry<SearchKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
-                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding), initialQuery = key.query)
+                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding), initialQuery = key.query, initialType = if (key.channelsOnly) SearchType.Channel else SearchType.All)
                         }
                     }
                     entry<HistoryKey> {

@@ -13,3 +13,10 @@ fun FeedVideo.toItem(showAvatars: Boolean = true): VideoItem = VideoItem(
     lengthSeconds = lengthSeconds, viewCount = viewCount, published = published, publishedText = publishedText,
     liveNow = liveNow, isUpcoming = isUpcoming, premiereTimestamp = premiereTimestamp,
 )
+
+/** A recommendation as a feed entry, for the chips' rule; it carries no date, so "Today" never takes it. */
+fun VideoItem.toFeedVideo(): FeedVideo = FeedVideo(
+    type = type, videoId = videoId, title = title, author = author, authorId = authorId,
+    lengthSeconds = lengthSeconds, viewCount = viewCount, published = published, publishedText = publishedText,
+    liveNow = liveNow, isUpcoming = isUpcoming, premiereTimestamp = premiereTimestamp,
+)

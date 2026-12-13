@@ -7,12 +7,13 @@ import it.micheledg.materialious.app.data.AddProblem
 import it.micheledg.materialious.app.data.FeedError
 import it.micheledg.materialious.app.ui.AddServerScreen
 import it.micheledg.materialious.app.ui.AvatarMenu
-import it.micheledg.materialious.app.ui.ChannelStrip
+import it.micheledg.materialious.app.data.ChannelsState
+import it.micheledg.materialious.app.ui.SubscriptionsMode
+import it.micheledg.materialious.app.ui.SubscriptionsScreen
 import it.micheledg.materialious.app.ui.ShortsScreen
 import it.micheledg.materialious.app.ui.toItem
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
-import it.micheledg.materialious.app.ui.SubscriptionsFeed
 import it.micheledg.materialious.app.ui.PinScreen
 import it.micheledg.materialious.app.ui.ProfilePickerScreen
 import it.micheledg.materialious.app.ui.SignInScreen
@@ -100,20 +101,33 @@ abstract class ShotSuite(private val device: String) {
         }
     }
 
+    private val channelsState = ChannelsState(Samples.channels)
+
     @Test fun subscriptions() = shot("subscriptions") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsFeed(Samples.channels, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions())
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions())
         }
     }
 
-    @Test fun channelsAll() = shot("subscriptions-all", screen = true) {
+    @Test fun subscriptionsVideos() = shot("subscriptions-videos") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsFeed(Samples.channels, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), allOpen = true)
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Videos)
         }
     }
 
-    @Test fun channelStrip() = shot("channel-strip") {
-        ChannelStrip(Samples.channels, emptyMap(), selected = "UC1", onSelect = {}, onAll = {})
+    @Test fun subscriptionsSearch() = shot("subscriptions-search") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialQuery = "o")
+        }
+    }
+
+    @Test fun homeForYou() = shot("home-for-you") {
+        TabSuite(Tab.Home, onSelect = {}) {
+            TabScreen(
+                Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.floodFeed, ShellActions(),
+                home = Samples.homeSignals, now = Samples.NOW,
+            )
+        }
     }
 
     @Test fun shorts() = shot("shorts") {

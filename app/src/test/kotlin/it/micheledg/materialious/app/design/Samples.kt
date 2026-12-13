@@ -46,6 +46,33 @@ object Samples {
 
     val feed = FeedState(videos = videos, endReached = false)
 
+    /** The clock of the ranked Home shot, so the order does not move with the day it is recorded. */
+    const val NOW = 1_800_000_000L
+
+    /** One channel that uploads all day, then the usual ones: what Home used to be flooded with. */
+    val floodFeed = FeedState(
+        videos = (1..8).map { i ->
+            FeedVideo(
+                videoId = "flood$i", title = "Full match replay, round $i", author = "Sports Network", authorId = "UCFLOOD",
+                lengthSeconds = 5400, viewCount = 90_000L, published = NOW - i * 1_800L, publishedText = "${i / 2 + 1} hours ago",
+                videoThumbnails = listOf(Thumbnail("medium", url(i % 6), 320, 180)),
+            )
+        } + videos.mapIndexed { i, v -> v.copy(published = NOW - (3 + i) * 3_600L) },
+        endReached = false,
+    )
+
+    /** Recommended from the last videos watched; Invidious sends no date with them. */
+    val homeSignals = it.micheledg.materialious.app.data.HomeSignals(
+        recommendations = listOf(
+            "Why moss grows on one side" to "Quiet Science", "How a mechanical watch keeps time" to "Gear Talk", "Bread, but with a grandmother's rules" to "Nonna Lab",
+        ).mapIndexed { i, (t, a) ->
+            it.micheledg.materialious.data.VideoItem(
+                videoId = "rec$i", title = t, author = a, authorId = "UCREC$i", lengthSeconds = 600 + i * 120, viewCount = 40_000L + i,
+                videoThumbnails = listOf(it.micheledg.materialious.data.Thumbnail("medium", url(i + 2), 320, 180)),
+            )
+        },
+    )
+
     /** The channels followed: those of the feed, then three with nothing in it yet. */
     val channels = videos.map { Subscription(it.author, it.authorId) } +
         listOf(Subscription("Analog Corner", "UC10"), Subscription("Mountain Weather Desk", "UC11"), Subscription("Zed", "UC12"))

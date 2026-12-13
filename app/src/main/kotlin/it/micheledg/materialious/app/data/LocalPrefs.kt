@@ -23,6 +23,14 @@ data class LocalValues(
     val pictureInPicture: Boolean = true,
 )
 
+/** What the viewer chose to keep off Home: single videos, newest last, and whole channels (Subscriptions still lists them). */
+data class HomeHidden(val videos: List<String> = emptyList(), val channels: Set<String> = emptySet()) {
+    companion object {
+        /** Older hidden videos fall away past this many; a video is hidden for good reason only while it is still around. */
+        const val MAX_VIDEOS = 500
+    }
+}
+
 /** A profile's device-only settings in a Preferences DataStore of its own, so a switch never mixes them. */
 class LocalPrefs(private val store: DataStore<Preferences>) {
     val values: Flow<LocalValues> = store.data.map { p ->
@@ -44,6 +52,34 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         override suspend fun remove(query: String) = edit { list -> list.filterNot { it == query } }
         override suspend fun clear() = edit { emptyList() }
     }
+
+    /** The videos and channels hidden from Home on this device. */
+    val homeHidden: Flow<HomeHidden> = store.data.map { p ->
+        HomeHidden(lines(p[HIDDEN_VIDEOS]), lines(p[HIDDEN_CHANNELS]).toSet())
+    }
+
+    suspend fun hideVideo(videoId: String) = store.edit { p ->
+        p[HIDDEN_VIDEOS] = (lines(p[HIDDEN_VIDEOS]).filterNot { it == videoId } + videoId).takeLast(HomeHidden.MAX_VIDEOS).joinToString("\n")
+    }
+
+    suspend fun unhideVideo(videoId: String) = store.edit { p ->
+        val next = lines(p[HIDDEN_VIDEOS]).filterNot { it == videoId }
+        if (next.isEmpty()) p.remove(HIDDEN_VIDEOS) else p[HIDDEN_VIDEOS] = next.joinToString("\n")
+    }
+
+    suspend fun hideChannel(channelId: String) = store.edit { p ->
+        p[HIDDEN_CHANNELS] = (lines(p[HIDDEN_CHANNELS]).filterNot { it == channelId } + channelId).joinToString("\n")
+    }
+
+    suspend fun unhideChannel(channelId: String) = store.edit { p ->
+        val next = lines(p[HIDDEN_CHANNELS]).filterNot { it == channelId }
+        if (next.isEmpty()) p.remove(HIDDEN_CHANNELS) else p[HIDDEN_CHANNELS] = next.joinToString("\n")
+    }
+
+    /** Settings, Content: every channel is on Home again. */
+    suspend fun resetHiddenChannels() = store.edit { p -> p.remove(HIDDEN_CHANNELS) }
+
+    private fun lines(raw: String?): List<String> = raw?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     private suspend fun edit(change: (List<String>) -> List<String>) {
         store.edit { p ->
@@ -69,6 +105,8 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val BACKGROUND = booleanPreferencesKey("backgroundPlay")
         private val PIP = booleanPreferencesKey("pictureInPicture")
         private val SEARCHES = stringPreferencesKey("searchHistory")
+        private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
+        private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })
 

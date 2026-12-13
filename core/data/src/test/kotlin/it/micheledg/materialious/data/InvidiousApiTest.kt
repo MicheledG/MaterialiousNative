@@ -2,6 +2,7 @@ package it.micheledg.materialious.data
 
 import it.micheledg.materialious.network.BackendException
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonObject
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -182,6 +183,20 @@ class InvidiousApiTest {
         // Invidious sends no date on related videos; the parser leaves them at zero.
         assertEquals(0, v.recommendedVideos.first().published)
         assertFalse(v.description.isEmpty())
+    }
+
+    @Test fun popularAndTrendingReadTheirOwnRoutes() = runTest {
+        server.enqueue(MockResponse().setBody(Fixtures.element("video-details.json").jsonObject["recommendedVideos"].toString()))
+        server.enqueue(MockResponse().setBody("[]"))
+        assertEquals(8, api().popular().size)
+        assertEquals("/api/v1/popular", server.takeRequest().requestUrl!!.encodedPath)
+        assertEquals(0, api().trending().size)
+        assertEquals("/api/v1/trending", server.takeRequest().requestUrl!!.encodedPath)
+    }
+
+    @Test fun popularSwitchedOffCarriesTheStatus() = runTest {
+        server.enqueue(MockResponse().setResponseCode(403))
+        try { api().popular(); fail() } catch (e: BackendException) { assertEquals(403, e.code) }
     }
 
     @Test fun anUnreadableRelatedItemDoesNotFailTheVideoPage() = runTest {

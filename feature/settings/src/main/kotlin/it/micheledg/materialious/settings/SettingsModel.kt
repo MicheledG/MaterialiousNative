@@ -66,6 +66,12 @@ data class SettingsState(
     val deArrowTitlesOnly: Boolean = true,
 )
 
+/** The Content page's link to what the viewer hid from Home: how many channels, and the way to bring them back. */
+data class ContentActions(
+    val hiddenChannels: Int = 0,
+    val onResetHiddenChannels: () -> Unit = {},
+)
+
 /** A profile as the account page lists it; the app draws its avatar. */
 data class ProfileRow(val id: String, val label: String, val username: String, val hasPin: Boolean, val initial: String)
 

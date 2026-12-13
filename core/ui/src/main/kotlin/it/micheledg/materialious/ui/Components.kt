@@ -75,9 +75,15 @@ class VideoActions(
     val extras: List<VideoMenuEntry> = emptyList(),
     /** Saves to Watch later with no sheet; null hides the entry. */
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
-)
+) {
+    /** The same actions with [more] added at the end of the menu. */
+    fun withExtras(more: List<VideoMenuEntry>) = VideoActions(
+        onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater,
+    )
+}
 
-data class VideoMenuEntry(val label: String, val onClick: (VideoRef) -> Unit)
+/** An entry a screen adds to the menu of a video; [icon] defaults to the bin, which fits a removal. */
+data class VideoMenuEntry(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val onClick: (VideoRef) -> Unit)
 
 /** Where lists and the watch page ask for DeArrow titles and thumbnails; null when the profile has it off. */
 val LocalDeArrow = androidx.compose.runtime.staticCompositionLocalOf<DeArrowClient?> { null }
@@ -256,7 +262,7 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             actions.extras.forEach { entry ->
                 ListItem(
                     modifier = Modifier.clickable { onDismiss(); entry.onClick(model.ref) },
-                    leadingContent = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    leadingContent = { Icon(entry.icon ?: Icons.Filled.Delete, contentDescription = null) },
                     headlineContent = { Text(entry.label) },
                 )
             }

@@ -34,6 +34,20 @@ class SettingsScreensTest {
         if (manual) settle()
     }
 
+    @Test fun `resetting hidden channels is offered only while some are hidden`() {
+        var reset = 0
+        rule.setContent { SettingsHarness(page = SettingsPage.Content, content = ContentActions(0) { reset++ }) }
+        rule.onNodeWithTag("reset-hidden").assertIsNotEnabled()
+    }
+
+    @Test fun `the reset row shows how many are hidden and brings them back`() {
+        var reset = 0
+        rule.setContent { SettingsHarness(page = SettingsPage.Content, content = ContentActions(3) { reset++ }) }
+        rule.onNodeWithText("3").assertIsDisplayed()
+        rule.onNodeWithTag("reset-hidden").performClick()
+        assertEquals(1, reset)
+    }
+
     @Test fun `the home lists the pages and one opens`() {
         val calls = Calls()
         open(calls, SettingsPage.Home)

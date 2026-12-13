@@ -60,6 +60,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
+import it.micheledg.materialious.app.data.HomeHidden
+import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.app.profiles.ProfileRegistry
 import it.micheledg.materialious.data.DataServices
@@ -109,6 +111,13 @@ class ShellActions(
     val onAddToPlaylist: ((VideoRef) -> Unit)? = null,
     /** Null hides "Save to Watch later": the profile has no place to keep playlists. */
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
+    /** Null hides "Not interested" and "Don't recommend channel": only Home offers them. */
+    val onNotInterested: ((VideoRef) -> Unit)? = null,
+    val onDontRecommendChannel: ((VideoRef) -> Unit)? = null,
+    /** Subscriptions, "Add channel": the search, narrowed to channels. */
+    val onAddChannel: () -> Unit = {},
+    /** Tells the viewer what just happened, with one action to take it back. */
+    val onUndoable: (message: String, action: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
 ) {
     val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater)
 }
@@ -123,6 +132,11 @@ fun TabScreen(
     feed: FeedState,
     actions: ShellActions,
     menuExpanded: Boolean = false,
+    /** What Home learns from the history, and what the viewer hid from it. */
+    home: HomeSignals = HomeSignals(),
+    hidden: HomeHidden = HomeHidden(),
+    /** The clock of the ranking, epoch seconds; a screenshot sets it so the order stays put. */
+    now: Long? = null,
     services: DataServices? = null,
     feedGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     subsGrid: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
@@ -179,16 +193,7 @@ fun TabScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
-                Tab.Home -> {
-                    val instance = settings.feedInstance ?: profile.serverUrl
-                    var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
-                    val now = System.currentTimeMillis() / 1000
-                    val shown = if (filter == FeedFilter.All) feed.videos else feed.videos.filter { filter.accepts(it, now) }
-                    val cards = shown.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
-                    val chips = FeedFilter.entries.filter { settings.hideShorts.not() || it != FeedFilter.Shorts }
-                    // A narrow filter would page through the whole feed to fill the screen; it stops at 150 loaded videos.
-                    FeedContent(feed, cards, actions.onRefresh, { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() }, actions.video, grid = feedGrid, filter = filter, filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it })
-                }
+                Tab.Home -> HomeTab(settings, profile.serverUrl, feed, home, hidden, actions, feedGrid, nowSeconds = now)
                 Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
                 Tab.Shorts -> Unit
                 Tab.You -> YouScreen(profile, profiles, services, actions)

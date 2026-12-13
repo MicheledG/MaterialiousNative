@@ -92,4 +92,6 @@
     <string name="update_download">Scarica</string>
     <string name="update_later">Più tardi</string>
     <string name="update_title">Aggiornamento disponibile</string>
+    <string name="content_reset_hidden">Reimposta canali nascosti</string>
+    <string name="content_reset_hidden_done">I canali nascosti sono tornati nella Home</string>
 </resources>

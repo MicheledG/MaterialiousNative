@@ -105,7 +105,7 @@ class ScreensTest {
         var opened: String? = null
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                ChannelList(Samples.videos.map { Subscription(it.author, it.authorId) }, emptyMap(), { opened = it })
+                ChannelRow(Subscription("Coastal Lab", "UC1"), null, onOpen = { opened = "UC1" }, onUnsubscribe = {})
             }
         }
         compose.onNodeWithText("Coastal Lab").performClick()
