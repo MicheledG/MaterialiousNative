@@ -49,7 +49,8 @@ class CaptionShotsTest {
     private val timeline = CaptionTimeline(events)
     private val state = PlayerUiState(videoId = "v", phase = Phase.READY, title = "Ep. 851", durationMs = 1_380_000, captionsOn = true)
 
-    private fun shot(name: String, landscape: Boolean, size: Double, atMs: Long) {
+    private fun shot(name: String, landscape: Boolean, size: Double, atMs: Long, controls: Boolean = false, fontScale: Float = 1f) {
+        org.robolectric.RuntimeEnvironment.setFontScale(fontScale)
         org.robolectric.RuntimeEnvironment.setQualifiers(if (landscape) "w915dp-h412dp-xxhdpi" else "w400dp-h800dp-xxhdpi")
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
@@ -58,7 +59,7 @@ class CaptionShotsTest {
                         PlayerContent(
                             TestPlayer(durationMs = 1_380_000, positionMs = atMs, playing = false), state, timeline,
                             PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}),
-                            modifier = m, fullscreen = landscape, captionStyle = CaptionStyle(size = size), controlsInitiallyVisible = false,
+                            modifier = m, fullscreen = landscape, captionStyle = CaptionStyle(size = size), controlsInitiallyVisible = controls,
                         )
                     }
                 }
@@ -73,6 +74,11 @@ class CaptionShotsTest {
     @Test fun portraitLarge() = shot("portrait-large", false, 6.0, 6_400)
     @Test fun fullscreenDefault() = shot("fullscreen-default", true, 3.0, 6_400)
     @Test fun fullscreenLarge() = shot("fullscreen-large", true, 6.0, 6_400)
+    @Test fun portraitControls() = shot("portrait-controls", false, 3.0, 6_400, controls = true)
+    @Test fun fullscreenControls() = shot("fullscreen-controls", true, 3.0, 6_400, controls = true)
+    @Test fun portraitFont13() = shot("portrait-font1.3", false, 3.0, 6_400, fontScale = 1.3f)
+    @Test fun portraitFont20() = shot("portrait-font2.0", false, 3.0, 6_400, fontScale = 2.0f)
+    @Test fun fullscreenFont20() = shot("fullscreen-font2.0", true, 3.0, 6_400, fontScale = 2.0f)
 
     /** The caption lines over a picture, so the box of each line shows: tight, one per line, no wrapped third line. */
     private fun boxes(name: String, size: Double, widthDp: Int) {
@@ -81,7 +87,7 @@ class CaptionShotsTest {
                 Modifier.androidx_size(widthDp).background(androidx.compose.ui.graphics.Color(0xFF5B7F95)),
                 contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
             ) {
-                CaptionLayer(timeline, 6_400, Modifier.padding(16.dp), CaptionStyle(size = size))
+                CaptionLayer(timeline, 6_400, Modifier.fillMaxSize(), CaptionStyle(size = size))
             }
         }
         shadowOf(Looper.getMainLooper()).idle()
@@ -97,7 +103,8 @@ class CaptionShotsTest {
     @Test
     fun `a line is never wider than the box at any size`() {
         for (size in listOf(3.0, 6.0)) for (width in listOf(360, 400, 915)) {
-            val chars = captionCharsPerLine((width - 32 - 12) * 2.75f, captionSp(size) * 2.75f)
+            val fontDp = captionFontDp(width * 9f / 16f, size)
+            val chars = captionCharsPerLine((width * 0.9f - fontDp * 0.74f) * 2.75f, fontDp * 2.75f)
             for (t in 0L..14_000L step 100) {
                 val lines = timeline.linesAt(t, chars)
                 assertTrue("$size $width $t $lines", lines.size <= 2 && lines.all { it.length <= chars })

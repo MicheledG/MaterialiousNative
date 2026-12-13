@@ -385,15 +385,15 @@ fun PlayerContent(
                     )
                 }
 
-                if (!inPictureInPicture && !controlsVisible) {
+                if (!inPictureInPicture) {
                     CaptionLayer(
                         timeline = captions,
                         positionMs = snapshot.positionMs,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+                        modifier = Modifier.fillMaxSize().then(if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier),
                         style = captionStyle,
                         fullscreen = fullscreen,
+                        // The seek bar, clock and chapter row are over the usual place; the lines stand above them.
+                        raise = if (controlsVisible) (if (state.chapters.at(snapshot.positionMs) != null) 80.dp else 52.dp) else 0.dp,
                     )
                 }
             }

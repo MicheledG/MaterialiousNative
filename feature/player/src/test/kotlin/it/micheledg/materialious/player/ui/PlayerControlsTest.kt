@@ -223,11 +223,11 @@ class PlayerControlsTest {
     }
 
     @Test
-    fun `the caption button asks to switch captions and the lines give way to the controls`() {
+    fun `the caption button asks to switch captions and the lines stay while the controls are up`() {
         var asked: Boolean? = null
         val timeline = CaptionTimeline(listOf(CaptionEvent(70_000, 74_000, listOf(CaptionSegment(70_000, "so"), CaptionSegment(70_300, "now")))))
         show(TestPlayer(positionMs = 70_500), ready { copy(captionsOn = true, activeCaption = tracks[0]) }, timeline, PlayerActions(onCaptionsOn = { asked = it }))
-        rule.onNodeWithText("so now").assertDoesNotExist()
+        rule.onNodeWithText("so now").assertExists()
         rule.onNodeWithContentDescription("Turn captions off").performClick()
         assertEquals(false, asked)
     }
