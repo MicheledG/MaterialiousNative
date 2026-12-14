@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -25,6 +26,7 @@ data class QueuedVideo(val videoId: String, val title: String = "", val author: 
  * survives the app being killed). What is in it plays before the rest of a playlist and before autoplay's suggestion.
  */
 class UserQueue(private val scope: CoroutineScope, private val prefs: LocalPrefs) {
+    private val writes = kotlinx.coroutines.sync.Mutex()
     private val _items = MutableStateFlow<List<QueuedVideo>>(emptyList())
     val items: StateFlow<List<QueuedVideo>> = _items.asStateFlow()
 
@@ -71,8 +73,13 @@ class UserQueue(private val scope: CoroutineScope, private val prefs: LocalPrefs
     }
 
     private fun save() {
-        val text = json.encodeToString(ListSerializer(QueuedVideo.serializer()), _items.value)
-        scope.launch { prefs.writeUserQueue(if (_items.value.isEmpty()) null else text) }
+        // Each write takes the queue as it is when it runs, so whichever runs last stores the latest state.
+        scope.launch {
+            writes.withLock {
+                val now = _items.value
+                prefs.writeUserQueue(if (now.isEmpty()) null else json.encodeToString(ListSerializer(QueuedVideo.serializer()), now))
+            }
+        }
     }
 
     companion object {
