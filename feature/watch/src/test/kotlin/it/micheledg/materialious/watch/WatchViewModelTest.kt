@@ -29,9 +29,11 @@ class WatchViewModelTest {
         override suspend fun video(videoId: String): VideoDetails { calls += "video $videoId"; failWith?.let { throw it }; return details }
     }
     private val account = FakeAccountApi()
+    private var retryWaits = emptyList<Long>()
+    private val slept = mutableListOf<Long>()
 
     private fun vm(settings: DataSettings = DataSettings(invidiousLinked = true), acc: FakeAccountApi? = account) =
-        WatchViewModel(DataServices(api, acc, settings, "https://yt.example"), Fixtures.video.videoId)
+        WatchViewModel(DataServices(api, acc, settings, "https://yt.example"), Fixtures.video.videoId, retryWaitsMs = retryWaits, sleep = { slept += it })
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun reset() = Dispatchers.resetMain()
@@ -62,6 +64,29 @@ class WatchViewModelTest {
         api.failWith = null
         m.load()
         assertTrue(m.state.value is WatchState.Loaded)
+    }
+
+    @Test fun aDroppedConnectionIsAskedAgainBeforeTheViewerSeesAnError() = runTest {
+        retryWaits = listOf(10L, 20L)
+        var failures = 2
+        val flaky = object : FakeInvidiousApi() {
+            override suspend fun video(videoId: String): VideoDetails { calls += "video"; if (failures-- > 0) throw java.io.IOException("reset"); return Fixtures.video }
+        }
+        val m = WatchViewModel(DataServices(flaky, account, DataSettings(), "https://yt.example"), Fixtures.video.videoId, retryWaitsMs = retryWaits, sleep = { slept += it })
+        assertTrue(m.state.value is WatchState.Loaded)
+        assertEquals(listOf(10L, 20L), slept)
+        assertEquals(3, flaky.calls.count { it == "video" })
+    }
+
+    @Test fun aRefusedAnswerIsNotAskedAgainAndTheLastFailureIsShown() = runTest {
+        retryWaits = listOf(10L, 20L)
+        api.failWith = it.micheledg.materialious.network.BackendException("videos answered 404", 404)
+        assertTrue(vm().state.value is WatchState.Failed)
+        assertEquals(emptyList<Long>(), slept)
+        slept.clear()
+        api.failWith = java.io.IOException("down")
+        assertTrue(vm().state.value is WatchState.Failed)
+        assertEquals(listOf(10L, 20L), slept)
     }
 
     @Test fun theLoadedVideoIsHandedToTheHistory() = runTest {

@@ -46,7 +46,13 @@ data class CommentsInfo(val count: Long? = null)
 
 /** What sits under the player: details, the channel and subscription, comments, and related videos. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class WatchViewModel(private val services: DataServices, private val videoId: String) : ViewModel() {
+class WatchViewModel(
+    private val services: DataServices,
+    private val videoId: String,
+    /** The pauses before the second and third try of the details; a refused answer (not found, sign-in) is not asked again. */
+    private val retryWaitsMs: List<Long> = listOf(1_500, 4_000),
+    private val sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+) : ViewModel() {
     private val _state = MutableStateFlow<WatchState>(WatchState.Loading)
     val state: StateFlow<WatchState> = _state.asStateFlow()
 
@@ -65,7 +71,7 @@ class WatchViewModel(private val services: DataServices, private val videoId: St
         _state.value = WatchState.Loading
         viewModelScope.launch {
             try {
-                val details = services.invidious.video(videoId)
+                val details = detailsWithRetry()
                 _state.value = WatchState.Loaded(details, subscribed = null)
                 onLoaded?.invoke(refOf(details))
                 if (services.subscriptions.available && details.authorId.isNotBlank()) {
@@ -76,6 +82,25 @@ class WatchViewModel(private val services: DataServices, private val videoId: St
                 throw e
             } catch (e: Exception) {
                 _state.value = WatchState.Failed(e)
+            }
+        }
+    }
+
+    /**
+     * The details, asked again after a short pause when the connection or the server failed on the way (a slow answer,
+     * a 5xx while the instance asks YouTube): the viewer sees the spinner, not an error, unless every try fails.
+     */
+    private suspend fun detailsWithRetry(): VideoDetails {
+        var attempt = 0
+        while (true) {
+            try {
+                return services.invidious.video(videoId)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val transient = if (e is it.micheledg.materialious.network.BackendException) e.code in 500..599 else e is java.io.IOException
+                if (!transient || attempt >= retryWaitsMs.size) throw e
+                sleep(retryWaitsMs[attempt++])
             }
         }
     }
