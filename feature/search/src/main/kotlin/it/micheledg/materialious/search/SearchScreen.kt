@@ -1,6 +1,7 @@
 package it.micheledg.materialious.search
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -132,7 +133,7 @@ fun SearchContent(
             PagedGrid(
                 items = results, state = state,
                 fullSpan = { it !is SearchItem.Video },
-                empty = { if (submitted != null) Placeholder(stringResource(R.string.no_results)) },
+                empty = { if (submitted != null) Placeholder(stringResource(R.string.no_results), icon = Icons.Filled.SearchOff) },
             ) { item, mode ->
                 when (item) {
                     is SearchItem.Video -> {

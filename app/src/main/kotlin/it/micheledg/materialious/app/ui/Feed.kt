@@ -1,6 +1,9 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,14 +98,14 @@ fun FeedContent(
             }
             if (body != null) body(edge) else items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
+                if (cards.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
             } else if (state.loading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) }
                 }
             } else if (cards.isEmpty() && !state.refreshing && (state.endReached || filter != FeedFilter.All)) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.feed_empty), modifier = Modifier.fillMaxWidth().padding(32.dp), style = MaterialTheme.typography.bodyLarge)
+                    it.micheledg.materialious.ui.Placeholder(stringResource(R.string.feed_empty), icon = Icons.Filled.Subscriptions)
                 }
             }
         }
@@ -111,17 +114,10 @@ fun FeedContent(
 
 @Composable
 private fun FeedProblem(error: FeedError, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(
-                when (error) {
-                    FeedError.NotLinked -> R.string.feed_not_linked
-                    FeedError.Unauthorized -> R.string.feed_unauthorized
-                    FeedError.Network -> R.string.feed_network
-                },
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        if (error != FeedError.NotLinked) Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+    when (error) {
+        FeedError.NotLinked -> it.micheledg.materialious.ui.StateMessage(Icons.Filled.LinkOff, stringResource(R.string.feed_not_linked))
+        FeedError.Unauthorized -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Unauthorized, onRetry)
+        FeedError.Network -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Network, onRetry)
+        FeedError.Server -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Server, onRetry)
     }
 }

@@ -15,7 +15,7 @@
     <string name="go_to_channel">Vai al canale</string>
     <string name="retry">Riprova</string>
     <string name="error_network">Impossibile caricare. Controlla la connessione.</string>
-    <string name="error_unauthorized">Accedi di nuovo per caricare.</string>
+    <string name="error_unauthorized">Sessione scaduta.</string>
     <string name="error_generic">Qualcosa è andato storto.</string>
     <string name="nothing_here">Niente qui</string>
     <string name="subscribers_count">%1$s iscritti</string>
@@ -34,4 +34,6 @@
     <string name="bell_all">Tutte</string>
     <string name="bell_personalized">Personalizzate</string>
     <string name="bell_none">Nessuna</string>
+    <string name="error_server">Problema del server. Riprova più tardi.</string>
+    <string name="sign_in_again">Accedi</string>
 </resources>

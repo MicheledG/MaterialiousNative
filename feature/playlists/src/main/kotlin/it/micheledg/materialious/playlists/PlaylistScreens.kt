@@ -1,6 +1,7 @@
 package it.micheledg.materialious.playlists
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,7 +104,7 @@ fun PlaylistsContent(
         when (state) {
             Load.Loading -> Loading()
             is Load.Failed -> Problem(problemOf(state.error), onRetry)
-            is Load.Loaded -> if (state.value.isEmpty()) Placeholder(stringResource(R.string.no_playlists)) else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
+            is Load.Loaded -> if (state.value.isEmpty()) Placeholder(stringResource(R.string.no_playlists), icon = Icons.AutoMirrored.Filled.PlaylistPlay) else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
                 items(state.value, key = { it.playlistId }) { p ->
                     PlaylistListItem(PlaylistRowModel(p.playlistId, playlistTitle(p.title), "", p.videoCount, p.thumbnail.takeIf { it.isNotBlank() }?.let { Thumbs.absolute(it, instance) }), onClick = { onOpen(p.playlistId) })
                 }
@@ -214,7 +215,14 @@ fun PlaylistContent(
         header = {
             item(span = { GridItemSpan(maxLineSpan) }) { PlaylistHeader(head, onRename, onDelete) }
         },
-        empty = { Placeholder(stringResource(R.string.playlist_empty)) },
+        empty = {
+            val title = (head as? Load.Loaded)?.value?.details?.title
+            when (title) {
+                it.micheledg.materialious.data.LIKED_TITLE -> Placeholder(stringResource(R.string.liked_empty), icon = Icons.Filled.ThumbUp)
+                it.micheledg.materialious.data.WATCH_LATER_TITLE -> Placeholder(stringResource(R.string.watch_later_empty), icon = Icons.Filled.WatchLater)
+                else -> Placeholder(stringResource(R.string.playlist_empty), icon = Icons.AutoMirrored.Filled.PlaylistPlay)
+            }
+        },
     ) { v, mode ->
         val model = VideoCardModel.from(v, instance)
         val itemActions = if (owned && v.indexId.isNotEmpty()) VideoActions(

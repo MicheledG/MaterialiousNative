@@ -23,4 +23,6 @@
     <string name="saved_in">Salvato in %1$s</string>
     <string name="liked_videos">Video piaciuti</string>
     <string name="watch_later">Guarda più tardi</string>
+    <string name="liked_empty">Nessun video piaciuto</string>
+    <string name="watch_later_empty">Niente salvato per dopo</string>
 </resources>

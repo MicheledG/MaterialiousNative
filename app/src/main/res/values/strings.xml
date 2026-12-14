@@ -167,4 +167,8 @@
     <string name="added_to_queue">Added to queue</string>
     <string name="added_play_next">Playing next</string>
     <string name="view">View</string>
+    <string name="feed_offline_snack">No connection. Couldn\'t refresh.</string>
+    <string name="feed_server_snack">The server had a problem.</string>
+    <string name="feed_expired_snack">Session expired.</string>
+    <string name="sign_in_again_action">Sign in</string>
 </resources>

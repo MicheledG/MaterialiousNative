@@ -1,6 +1,7 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ fun ShortsScreen(
     /** Opens with the comments of the first page shown (a preview). */
     commentsOpen: Boolean = false,
 ) {
-    if (shorts.isEmpty()) { Placeholder(stringResource(R.string.shorts_empty)); return }
+    if (shorts.isEmpty()) { Placeholder(stringResource(R.string.shorts_empty), icon = Icons.Filled.SmartDisplay); return }
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, shorts.lastIndex)) { shorts.size }
     LaunchedEffect(pager, shorts.size) {
         snapshotFlow { pager.settledPage }.collect { if (it >= shorts.size - 3) onLoadMore() }

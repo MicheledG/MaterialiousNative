@@ -1,5 +1,13 @@
 package it.micheledg.materialious.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,30 +129,41 @@ fun <T : Any> PagedGrid(
     }
 }
 
-/** A failure with its reason and a retry button. */
+/** Asks the app to open its sign-in again; null where nothing can (a test, a screen outside the shell). */
+val LocalSignInAgain = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** A failure: an icon, one line with its reason, and the action that fits (retry, or sign in when the session is gone). */
 @Composable
 fun Problem(kind: ProblemKind, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val signIn = LocalSignInAgain.current
+    val (icon, text) = when (kind) {
+        ProblemKind.Unauthorized -> Icons.Filled.Lock to R.string.error_unauthorized
+        ProblemKind.Network -> Icons.Filled.CloudOff to R.string.error_network
+        ProblemKind.Server -> Icons.Filled.Dns to R.string.error_server
+        ProblemKind.Generic -> Icons.Filled.ErrorOutline to R.string.error_generic
+    }
+    val action: Pair<Int, () -> Unit>? = when {
+        kind == ProblemKind.Unauthorized && signIn != null -> R.string.sign_in_again to signIn
+        onRetry != null -> R.string.retry to onRetry
+        else -> null
+    }
+    StateMessage(icon, stringResource(text), modifier, action?.let { (label, click) -> stringResource(label) to click })
+}
+
+/** The shape of every empty or failed screen: an icon, one short line, at most one button. */
+@Composable
+fun StateMessage(icon: ImageVector, text: String, modifier: Modifier = Modifier, action: Pair<String, () -> Unit>? = null) {
     Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(
-                when (kind) {
-                    ProblemKind.Unauthorized -> R.string.error_unauthorized
-                    ProblemKind.Network -> R.string.error_network
-                    ProblemKind.Generic -> R.string.error_generic
-                },
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        if (onRetry != null) Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        if (action != null) Button(onClick = action.second) { Text(action.first) }
     }
 }
 
+/** An empty screen: its icon and one line. */
 @Composable
-fun Placeholder(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
+fun Placeholder(text: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Filled.Inbox) {
+    Box(modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { StateMessage(icon, text) }
 }
 
 /** A centred spinner for a screen whose first load is running. */

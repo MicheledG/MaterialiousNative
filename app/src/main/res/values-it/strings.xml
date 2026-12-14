@@ -167,4 +167,8 @@
     <string name="added_to_queue">Aggiunto alla coda</string>
     <string name="added_play_next">Verrà riprodotto dopo</string>
     <string name="view">Vedi</string>
+    <string name="feed_offline_snack">Nessuna connessione. Aggiornamento non riuscito.</string>
+    <string name="feed_server_snack">Problema del server.</string>
+    <string name="feed_expired_snack">Sessione scaduta.</string>
+    <string name="sign_in_again_action">Accedi</string>
 </resources>

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
-enum class FeedError { NotLinked, Unauthorized, Network }
+enum class FeedError { NotLinked, Unauthorized, Network, Server }
 
 data class FeedState(
     val videos: List<FeedVideo> = emptyList(),
@@ -76,7 +76,11 @@ class FeedController(
                     )
                 }
             } catch (e: BackendException) {
-                val error = if (e.code == 401 || e.code == 403) FeedError.Unauthorized else FeedError.Network
+                val error = when {
+                    e.code == 401 || e.code == 403 -> FeedError.Unauthorized
+                    e.code >= 500 -> FeedError.Server
+                    else -> FeedError.Network
+                }
                 _state.update { it.copy(loading = false, refreshing = false, error = error) }
             } catch (e: java.io.IOException) {
                 _state.update { it.copy(loading = false, refreshing = false, error = FeedError.Network) }

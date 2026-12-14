@@ -1,6 +1,8 @@
 package it.micheledg.materialious.history
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,7 +72,7 @@ fun HistoryContent(
     nowMillis: Long = System.currentTimeMillis(),
 ) {
     if (!available) {
-        Placeholder(stringResource(R.string.history_unavailable), modifier)
+        Placeholder(stringResource(R.string.history_unavailable), modifier, Icons.Filled.History)
         return
     }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -98,7 +100,7 @@ fun HistoryContent(
                 }
             }
         },
-        empty = { Placeholder(stringResource(if (query.isEmpty()) R.string.history_empty else R.string.history_no_match)) },
+        empty = { Placeholder(stringResource(if (query.isEmpty()) R.string.history_empty else R.string.history_no_match), icon = if (query.isEmpty()) Icons.Filled.History else Icons.Filled.SearchOff) },
     ) { row, mode ->
         when (row) {
             is HistoryRow.Day -> Text(

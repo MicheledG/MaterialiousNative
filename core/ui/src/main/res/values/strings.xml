@@ -15,7 +15,7 @@
     <string name="go_to_channel">Go to channel</string>
     <string name="retry">Try again</string>
     <string name="error_network">Could not load. Check the connection.</string>
-    <string name="error_unauthorized">Sign in again to load this.</string>
+    <string name="error_unauthorized">Session expired.</string>
     <string name="error_generic">Something went wrong.</string>
     <string name="nothing_here">Nothing here</string>
     <string name="subscribers_count">%1$s subscribers</string>
@@ -34,4 +34,6 @@
     <string name="bell_all">All</string>
     <string name="bell_personalized">Personalized</string>
     <string name="bell_none">None</string>
+    <string name="error_server">The server had a problem. Try again later.</string>
+    <string name="sign_in_again">Sign in</string>
 </resources>

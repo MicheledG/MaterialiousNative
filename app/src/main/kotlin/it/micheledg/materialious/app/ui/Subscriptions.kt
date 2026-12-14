@@ -1,6 +1,8 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -230,8 +232,8 @@ private fun ChannelsPane(
             when {
                 channels == null -> Unit
                 state.failed && channels.isEmpty() -> item(key = "failed") { ChannelsFailed(onRefresh) }
-                channels.isEmpty() -> item(key = "empty") { Placeholder(stringResource(R.string.subscriptions_empty)) }
-                shown.isEmpty() -> item(key = "none") { Placeholder(stringResource(R.string.channels_none_match)) }
+                channels.isEmpty() -> item(key = "empty") { Placeholder(stringResource(R.string.subscriptions_empty), icon = Icons.Filled.Subscriptions) }
+                shown.isEmpty() -> item(key = "none") { Placeholder(stringResource(R.string.channels_none_match), icon = Icons.Filled.SearchOff) }
                 else -> items(shown, key = { it.authorId }) { ch ->
                     ChannelRow(ch, avatars[ch.authorId], onOpen = { actions.onOpenChannel(ch.authorId) }, onUnsubscribe = { onUnsubscribe(ch) }, menu = { ChannelMenu(ch, actions.home) })
                 }

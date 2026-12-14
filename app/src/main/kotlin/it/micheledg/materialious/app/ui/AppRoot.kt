@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.app.data.FeedError
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -289,6 +290,23 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             val result = snackbar.showSnackbar(message, action, duration = androidx.compose.material3.SnackbarDuration.Long)
             if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onUndo()
         }
+        // A refresh that fails over a list that is already showing keeps the list and says so in a message with a retry.
+        val feedFailed = feed.error?.takeIf { feed.videos.isNotEmpty() && it != FeedError.NotLinked }
+        val offlineText = stringResource(R.string.feed_offline_snack)
+        val serverText = stringResource(R.string.feed_server_snack)
+        val expiredText = stringResource(R.string.feed_expired_snack)
+        val retryText = stringResource(R.string.retry)
+        val signInText = stringResource(R.string.sign_in_again_action)
+        LaunchedEffect(feedFailed) {
+            val error = feedFailed ?: return@LaunchedEffect
+            snackbar.currentSnackbarData?.dismiss()
+            val expired = error == FeedError.Unauthorized
+            val result = snackbar.showSnackbar(
+                when (error) { FeedError.Unauthorized -> expiredText; FeedError.Server -> serverText; else -> offlineText },
+                if (expired) signInText else retryText, duration = androidx.compose.material3.SnackbarDuration.Indefinite,
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) { if (expired) controller.startAdd() else scope.feed.refresh() }
+        }
         var offer by remember(scope) { mutableStateOf<RemoteOffer?>(null) }
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
@@ -465,6 +483,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         androidx.compose.runtime.CompositionLocalProvider(
             it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
             it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
+            it.micheledg.materialious.ui.LocalSignInAgain provides controller::startAdd,
         ) {
         Box(Modifier.fillMaxSize()) {
         TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {

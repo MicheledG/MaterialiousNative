@@ -113,11 +113,12 @@ data class PlaylistRowModel(val playlistId: String, val title: String, val autho
     }
 }
 
-enum class ProblemKind { Unauthorized, Network, Generic }
+enum class ProblemKind { Unauthorized, Network, Server, Generic }
 
 /** The kind of failure a list shows: a refused session, a network problem, or anything else. */
 fun problemOf(error: Throwable): ProblemKind = when {
     error is BackendException && (error.code == 401 || error.code == 403) -> ProblemKind.Unauthorized
+    error is BackendException && error.code >= 500 -> ProblemKind.Server
     error is BackendException -> ProblemKind.Generic
     error is IOException -> ProblemKind.Network
     else -> ProblemKind.Generic
