@@ -51,6 +51,8 @@ class ProfileScope(
     val backend: BackendClient = BackendClient(profile.serverUrl, credentials.token, http),
     /** The profile's device-only settings; a throwaway store when the caller (a test) gives none. */
     localPrefs: LocalPrefs? = null,
+    /** The last Home of this profile on disk; null keeps none. */
+    val homeCache: HomeCache? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)

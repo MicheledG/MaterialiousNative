@@ -38,6 +38,11 @@ class FeedController(
     private val lock = Mutex()
     private var nextPage = 1
 
+    /** Shows [videos] (the last session's list) until the first page arrives; ignored once the list holds anything. */
+    fun restore(videos: List<FeedVideo>) {
+        _state.update { if (it.videos.isEmpty() && !it.endReached) it.copy(videos = videos) else it }
+    }
+
     fun loadMore() {
         val s = _state.value
         if (s.loading || s.refreshing || s.endReached) return

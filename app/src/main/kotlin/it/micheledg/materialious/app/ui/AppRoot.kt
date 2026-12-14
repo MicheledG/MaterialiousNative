@@ -190,7 +190,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val feed by scope.feed.state.collectAsState()
         // The live profile record: a PIN set from the You tab shows at once.
         val profile = registry.profiles.firstOrNull { it.id == scope.profile.id } ?: scope.profile
+        // The last Home is shown at once, from disk; the network replaces it when it answers.
+        var cachedHome by remember(scope) { mutableStateOf<it.micheledg.materialious.app.data.CachedHome?>(null) }
         LaunchedEffect(scope) {
+            scope.homeCache?.read()?.let { cachedHome = it; scope.feed.restore(it.feed) }
             scope.refreshSettings()
             scope.feed.refresh()
         }
@@ -259,7 +262,18 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 homeRevision++
             }
         }
-        val homeSignals by produceState(HomeSignals(), recommender, homeReload, homeRevision) { value = recommender.load(force = homeReload > 0) }
+        var freshSignals by remember(recommender) { mutableStateOf<HomeSignals?>(null) }
+        LaunchedEffect(recommender, homeReload, homeRevision) { freshSignals = recommender.load(force = homeReload > 0) }
+        // An answer with nothing in it (every source failed: no network) does not replace the last Home's.
+        val usable = freshSignals?.takeIf { it.recommendations.isNotEmpty() || it.seen.isNotEmpty() }
+        val homeSignals = usable ?: cachedHome?.signals ?: freshSignals ?: HomeSignals()
+        // What Home was built from goes to disk once the network has answered, for the next launch.
+        LaunchedEffect(usable, feed.videos.size, feed.refreshing, feed.error) {
+            val signals = usable ?: return@LaunchedEffect
+            if (feed.refreshing || feed.error != null || feed.videos.isEmpty()) return@LaunchedEffect
+            kotlinx.coroutines.delay(2_000)
+            scope.homeCache?.write(feed.videos, signals)
+        }
         LaunchedEffect(feedEngine) { feedEngine.start() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()

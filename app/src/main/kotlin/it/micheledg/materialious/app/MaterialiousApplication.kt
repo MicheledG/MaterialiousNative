@@ -35,6 +35,7 @@ class MaterialiousApplication : Application() {
             BackendClient.defaultHttpClient(),
             openDatabase = { id -> Room.databaseBuilder(this, ProfileDatabase::class.java, ProfileDatabase.fileName(id)).build() },
             openPrefs = prefs::get,
+            homeCacheFile = { id -> File(cacheDir, "home/$id.json") },
         )
     }
 
@@ -43,6 +44,6 @@ class MaterialiousApplication : Application() {
     }
 
     val controller: AppController by lazy {
-        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)); prefs.delete(it) })
+        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)); prefs.delete(it); File(cacheDir, "home/$it.json").delete() })
     }
 }
