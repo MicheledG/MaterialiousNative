@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,6 +65,13 @@ fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?
                     modifier = Modifier.clickable(onClick = actions.onOpenWatchLater),
                     leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.you_watch_later)) },
+                )
+            }
+            if (services != null && services.playlists.providers.isNotEmpty()) item {
+                ListItem(
+                    modifier = Modifier.clickable(onClick = actions.onOpenLiked),
+                    leadingContent = { Icon(Icons.Filled.ThumbUp, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.you_liked)) },
                 )
             }
             item {

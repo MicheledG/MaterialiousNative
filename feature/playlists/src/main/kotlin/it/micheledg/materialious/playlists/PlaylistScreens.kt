@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -170,7 +171,11 @@ private fun privacyLabel(p: PlaylistPrivacy) = when (p) {
 
 /** The name to show: Watch later is stored under one fixed title and shown in the language of the screen. */
 @Composable
-fun playlistTitle(stored: String): String = if (stored == it.micheledg.materialious.data.WATCH_LATER_TITLE) stringResource(R.string.watch_later) else stored
+fun playlistTitle(stored: String): String = when (stored) {
+    it.micheledg.materialious.data.WATCH_LATER_TITLE -> stringResource(R.string.watch_later)
+    it.micheledg.materialious.data.LIKED_TITLE -> stringResource(R.string.liked_videos)
+    else -> stored
+}
 
 class PlaylistActions(val video: VideoActions, val onDeleted: () -> Unit)
 
@@ -214,7 +219,7 @@ fun PlaylistContent(
         val model = VideoCardModel.from(v, instance)
         val itemActions = if (owned && v.indexId.isNotEmpty()) VideoActions(
             actions.video.onOpen, actions.video.onOpenChannel, actions.video.onAddToPlaylist, actions.video.onShare, actions.video.onPlayOnTv, actions.video.onAddToTvQueue,
-            extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }), onSaveToWatchLater = actions.video.onSaveToWatchLater,
+            extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }), onSaveToWatchLater = actions.video.onSaveToWatchLater, likes = actions.video.likes,
         ) else actions.video
         if (mode.rows) VideoListItem(model, itemActions) else VideoCard(model, itemActions, edgeToEdge = mode.edgeToEdge)
     }
@@ -302,7 +307,11 @@ fun SaveToContent(
             is Load.Loaded -> state.value.forEach { row ->
                 ListItem(
                     modifier = Modifier.selectable(selected = row.contains, role = Role.Checkbox, enabled = !row.busy) { onToggle(row) },
-                    leadingContent = if (row.playlist.isWatchLater) ({ Icon(Icons.Filled.WatchLater, contentDescription = null) }) else null,
+                    leadingContent = when {
+                        row.playlist.isWatchLater -> ({ Icon(Icons.Filled.WatchLater, contentDescription = null) })
+                        row.playlist.isLiked -> ({ Icon(Icons.Filled.ThumbUp, contentDescription = null) })
+                        else -> null
+                    },
                     headlineContent = { Text(playlistTitle(row.playlist.title), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         if (row.busy) CircularProgressIndicator(Modifier.padding(8.dp), strokeWidth = 2.dp)

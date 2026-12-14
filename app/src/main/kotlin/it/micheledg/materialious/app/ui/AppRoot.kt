@@ -36,6 +36,7 @@ import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.HomeRecommender
 import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.app.data.TakeoutChannels
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profiles
 import it.micheledg.materialious.app.data.ProfileScope
@@ -208,17 +209,24 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         val services = remember(scope, settings) { scope.dataServices(settings) }
         // Home asks for its recommendations on the side: the subscriptions are on screen before they arrive.
-        val recommender = remember(services) {
+        val feedEngine = scope.feedEngine
+        val recommender = remember(services, feedEngine) {
             HomeRecommender(
                 history = { services.history.page(1) },
                 related = { id -> services.invidious.video(id).recommendedVideos },
                 popular = { services.invidious.popular() },
                 trending = { services.invidious.trending() },
+                // The channels the Takeout import found that are not subscribed to, once the profile is loaded.
+                takeoutChannels = {
+                    feedEngine.ready.first { it }
+                    val subscribed = services.subscriptions.list().mapTo(HashSet()) { it.authorId }
+                    TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis())
+                },
+                channelLatest = { id -> services.invidious.channelVideos(id, it.micheledg.materialious.data.ChannelTab.Videos, it.micheledg.materialious.data.ChannelSort.Newest, null).items },
             )
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
         val homeSignals by produceState(HomeSignals(), recommender, homeReload) { value = recommender.load(force = homeReload > 0) }
-        val feedEngine = scope.feedEngine
         LaunchedEffect(feedEngine) { feedEngine.start() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()
@@ -301,7 +309,24 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 undoable(String.format(if (priority == Priority.More) moreText else lessText, ref.author), undoText) { feedEngine.setPriority(ref.authorId, before) }
             }
         }
+        // Likes live in a private playlist; the set is read once per profile and kept in step with every tap.
+        val likedIds = remember(services) { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }
+        LaunchedEffect(services) { runCatching { services.playlists.likedIds() }.getOrNull()?.let { likedIds.value = it } }
+        val likes = remember(services, feedEngine) {
+            if (services.playlists.providers.isEmpty()) null else it.micheledg.materialious.ui.VideoLikes(likedIds) { ref ->
+                val on = ref.videoId !in likedIds.value
+                likedIds.value = if (on) likedIds.value + ref.videoId else likedIds.value - ref.videoId
+                if (on) feedEngine.recordLike(ref.authorId, ref.title)
+                coroutines.launch {
+                    // A failed write takes the tap back.
+                    val saved = runCatching { services.playlists.setLiked(ref, on) }.getOrDefault(false)
+                    if (!saved) likedIds.value = if (on) likedIds.value - ref.videoId else likedIds.value + ref.videoId
+                }
+            }
+        }
         val actions = ShellActions(
+            likes = likes,
+            onOpenLiked = { coroutines.launch { services.playlists.likedId()?.let { backStack.add(PlaylistKey(it)) } } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
             // A related video replaces the one playing, so one player is ever up.
@@ -434,7 +459,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             val v = actions.video
                             val fromList = VideoActions(
                                 onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
-                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater,
+                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater, likes = v.likes,
                             )
                             PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
                         }

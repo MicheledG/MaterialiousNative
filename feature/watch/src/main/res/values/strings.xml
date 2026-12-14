@@ -20,4 +20,5 @@
     <string name="more_ellipsis">…\u2060more</string>
     <string name="chapters_title">Chapters · %1$d</string>
     <string name="replies_title">Replies</string>
+    <string name="like">Like</string>
 </resources>

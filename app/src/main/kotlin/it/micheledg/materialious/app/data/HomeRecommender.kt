@@ -45,6 +45,10 @@ class HomeRecommender(
     private val related: suspend (videoId: String) -> List<VideoItem>,
     private val popular: suspend () -> List<VideoItem>,
     private val trending: suspend () -> List<VideoItem>,
+    /** Channels the Takeout says were watched but are not subscribed to, best first (see [TakeoutChannels]). */
+    private val takeoutChannels: suspend () -> List<String> = { emptyList() },
+    /** The latest uploads of one channel. */
+    private val channelLatest: suspend (channelId: String) -> List<VideoItem> = { emptyList() },
     private val clock: () -> Long = System::currentTimeMillis,
     private val ttlMillis: Long = 30 * 60 * 1000L,
     private val seeds: Int = SEEDS,
@@ -71,7 +75,11 @@ class HomeRecommender(
         val lists = coroutineScope {
             seedIds.map { id -> async { fromCache("seed:$id") { related(id) }.map { Recommendation(it, Source.RelatedRecent, id) } } }.awaitAll()
         }
-        var recommendations = interleave(lists.map { it.take(perSeed) })
+        val takeout = guarded { takeoutChannels() }.take(TakeoutChannels.COUNT)
+        val takeoutLists = coroutineScope {
+            takeout.map { id -> async { fromCache("channel:$id") { channelLatest(id) }.take(TakeoutChannels.PER_CHANNEL).map { Recommendation(it, Source.TakeoutChannel) } } }.awaitAll()
+        }
+        var recommendations = interleave(takeoutLists + lists.map { it.take(perSeed) })
         if (recommendations.isEmpty()) recommendations = fromCache("popular") { popular() }.map { Recommendation(it, Source.Popular) }
         if (recommendations.isEmpty()) recommendations = fromCache("trending") { trending() }.map { Recommendation(it, Source.Trending) }
         val progress = entries.filter { it.lengthSeconds > 0 }.associate { it.videoId to (it.progress.toDouble() / it.lengthSeconds).coerceIn(0.0, 1.0) }

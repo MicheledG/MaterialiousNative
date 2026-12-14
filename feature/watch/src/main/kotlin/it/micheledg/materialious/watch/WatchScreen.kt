@@ -42,6 +42,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -254,7 +256,16 @@ private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) 
     val context = LocalContext.current
     val ref = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, instance).orEmpty(), d.lengthSeconds, d.viewCount)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        if (d.likeCount > 0) item {
+        val likes = actions.likes
+        if (likes != null) item {
+            val liked by likes.liked.collectAsStateWithLifecycle()
+            val on = d.videoId in liked
+            FilterChip(
+                selected = on, onClick = { likes.onToggle(ref) },
+                leadingIcon = { Icon(if (on) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                label = { Text(if (d.likeCount > 0) compactCount(d.likeCount) else stringResource(R.string.like), maxLines = 1) },
+            )
+        } else if (d.likeCount > 0) item {
             AssistChip(
                 onClick = {}, enabled = false,
                 leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },

@@ -75,17 +75,25 @@ class VideoActions(
     val extras: List<VideoMenuEntry> = emptyList(),
     /** Saves to Watch later with no sheet; null hides the entry. */
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
+    /** The local Like of the watch page; null hides the button. */
+    val likes: VideoLikes? = null,
 ) {
     /** The same actions with [open] in place of the open action (a list that counts what the viewer opens). */
     fun withOpen(open: (videoId: String) -> Unit) = VideoActions(
-        open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater,
+        open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater, likes,
     )
 
     /** The same actions with [more] added at the end of the menu. */
     fun withExtras(more: List<VideoMenuEntry>) = VideoActions(
-        onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater,
+        onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater, likes,
     )
 }
+
+/**
+ * The Like of a video. Neither server has one, so it is kept on this profile (a private "Liked videos" playlist) and
+ * teaches the Home feed; [liked] holds the ids that are liked and [onToggle] flips one.
+ */
+class VideoLikes(val liked: kotlinx.coroutines.flow.StateFlow<Set<String>>, val onToggle: (VideoRef) -> Unit)
 
 /** An entry a screen adds to the menu of a video; [icon] defaults to the bin, which fits a removal. */
 data class VideoMenuEntry(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val onClick: (VideoRef) -> Unit)

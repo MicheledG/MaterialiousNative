@@ -186,4 +186,23 @@ class PlaylistViewModelsTest {
         val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
         assertEquals(null, none.playlists.saveToWatchLater(video))
     }
+
+    @Test fun likingMakesTheListOnceAndTakingItBackRemovesTheVideo() = runTest {
+        val repo = services().playlists
+        assertEquals(emptySet<String>(), repo.likedIds())
+        assertTrue(repo.setLiked(video, true))
+        assertTrue(repo.setLiked(video, true))
+        assertTrue(repo.setLiked(video.copy(videoId = "v2"), true))
+        assertEquals(listOf("v1", "v2"), account.lists.single { it.title == "Liked videos" }.videos.map { it.videoId })
+        assertEquals(setOf("v1", "v2"), repo.likedIds())
+        assertTrue(repo.setLiked(video, false))
+        assertEquals(setOf("v2"), repo.likedIds())
+    }
+
+    @Test fun likedSitsAfterWatchLaterInTheLibraryOrder() = runTest {
+        val repo = services().playlists
+        repo.setLiked(video, true)
+        repo.saveToWatchLater(video)
+        assertEquals(listOf("Watch later", "Liked videos"), repo.summaries(force = true).map { it.title })
+    }
 }

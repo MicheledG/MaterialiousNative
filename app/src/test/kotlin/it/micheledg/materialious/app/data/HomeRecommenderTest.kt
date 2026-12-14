@@ -82,4 +82,29 @@ class HomeRecommenderTest {
         val out = recommender(Calls(), history, related = { listOf(item("same"), item("only-$it")) }).load()
         assertEquals(listOf("same", "only-a", "only-b"), out.recommendations.map { it.item.videoId })
     }
+
+    @Test fun `the latest of each takeout channel joins the recommendations, one from each source in turn`() = runTest {
+        val rec = HomeRecommender(
+            history = { listOf(entry("v1", 1)) },
+            related = { listOf(item("rel-1")) },
+            popular = { emptyList() }, trending = { emptyList() },
+            takeoutChannels = { listOf("UCa", "UCb") },
+            channelLatest = { id -> (1..7).map { VideoItem(videoId = "$id-$it", authorId = id) } },
+            clock = { 0L },
+        )
+        val out = rec.load().recommendations
+        assertEquals(listOf("UCa-1", "UCb-1", "rel-1", "UCa-2"), out.take(4).map { it.item.videoId })
+        assertEquals(5 + 5 + 1, out.size)
+        assertEquals(it.micheledg.materialious.feed.Source.TakeoutChannel, out.first().source)
+        assertEquals(it.micheledg.materialious.feed.Source.RelatedRecent, out[2].source)
+    }
+
+    @Test fun `a failing takeout source leaves the rest alone`() = runTest {
+        val rec = HomeRecommender(
+            history = { listOf(entry("v1", 1)) }, related = { listOf(item("rel-1")) },
+            popular = { emptyList() }, trending = { emptyList() },
+            takeoutChannels = { error("offline") }, clock = { 0L },
+        )
+        assertEquals(listOf("rel-1"), rec.load().recommendations.map { it.item.videoId })
+    }
 }

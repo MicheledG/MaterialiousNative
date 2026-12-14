@@ -64,9 +64,16 @@ class SubscriptionRepository(
  */
 const val WATCH_LATER_TITLE = "Watch later"
 
+/**
+ * The playlist that stands for the Likes. Neither server has a like, so it is an ordinary private playlist with this
+ * exact title, made on the first Like; screens show it under the translated name.
+ */
+const val LIKED_TITLE = "Liked videos"
+
 /** A playlist row for the library and the "add to playlist" sheet. */
 data class PlaylistSummary(val playlistId: String, val title: String, val videoCount: Int, val thumbnail: String, val backend: Boolean) {
     val isWatchLater: Boolean get() = title == WATCH_LATER_TITLE
+    val isLiked: Boolean get() = title == LIKED_TITLE
 }
 
 /** What a quick save to Watch later did. */
@@ -121,7 +128,7 @@ class PlaylistRepository(
     /** Watch later first when there is one, then the rest in the order the servers gave. */
     suspend fun summaries(force: Boolean = false): List<PlaylistSummary> = all(force).map {
         PlaylistSummary(it.playlistId, it.title, if (it.videoCount > 0) it.videoCount else it.videos.size, Thumbs.absolute(it.playlistThumbnail, instance), it.isBackend)
-    }.sortedByDescending { it.isWatchLater }
+    }.sortedWith(compareByDescending<PlaylistSummary> { it.isWatchLater }.thenByDescending { it.isLiked })
 
     /** The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists. */
     suspend fun watchLaterId(): String? {
@@ -134,6 +141,31 @@ class PlaylistRepository(
      * Puts [video] into Watch later without a question, making the list on the first use. Null when the profile has nowhere to
      * keep playlists; [WatchLaterSave.AlreadyThere] leaves a video that is in the list alone.
      */
+    /** The id of the Liked videos list, made first when it does not exist; null when the profile has nowhere to keep playlists. */
+    suspend fun likedId(create: Boolean = true): String? {
+        all().firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
+        if (!create) return null
+        val provider = providers.firstOrNull() ?: return null
+        return create(LIKED_TITLE, provider)
+    }
+
+    /** The videos of the Liked videos list (the first 100 of an Invidious list), empty when there is none. */
+    suspend fun likedIds(): Set<String> =
+        all().firstOrNull { it.title == LIKED_TITLE }?.videos?.mapTo(HashSet()) { it.videoId } ?: emptySet()
+
+    /** Likes [video] (adds it to the list) or takes the Like back (removes it); false when the profile has nowhere to keep it. */
+    suspend fun setLiked(video: VideoRef, liked: Boolean): Boolean {
+        if (liked) {
+            val id = likedId() ?: return false
+            val list = all().firstOrNull { it.playlistId == id }
+            if (list == null || entriesOf(list, video.videoId).isEmpty()) add(id, video)
+        } else {
+            val list = all().firstOrNull { it.title == LIKED_TITLE } ?: return true
+            entriesOf(list, video.videoId).forEach { remove(list.playlistId, it.indexId) }
+        }
+        return true
+    }
+
     suspend fun saveToWatchLater(video: VideoRef): WatchLaterSave? {
         val id = watchLaterId() ?: return null
         val list = all().firstOrNull { it.playlistId == id }

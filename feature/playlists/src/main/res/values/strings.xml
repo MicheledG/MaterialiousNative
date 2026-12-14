@@ -21,5 +21,6 @@
     <string name="playlist_meta">%1$s · %2$s</string>
     <string name="add_to_playlist_title">Save to</string>
     <string name="saved_in">Saved in %1$s</string>
+    <string name="liked_videos">Liked videos</string>
     <string name="watch_later">Watch later</string>
 </resources>

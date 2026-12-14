@@ -1,0 +1,56 @@
+# Native Android: parity audit, 2026-12-14 (round 9)
+
+Follows `NATIVE-PARITY-8.md`. Method: the code paths and the shots of rounds 5 to 8 read against the official YouTube Android app (phone portrait and landscape, tablet), plus the known open items from the owner's list. Rules as before: stock Material 3, no explanatory copy, English and Italian, font scale 2.0 checked. No live YouTube load was used; no sign-in on the emulator was needed for the changes below (they are covered on the JVM).
+
+Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by design.
+
+## Screen by screen
+
+| Screen | Grade | Notes |
+|---|---|---|
+| Home (engine shelves) | B, fixed | Continue watching, For you, Because you watched, digest, explore, chips and groups are there. The `takeoutChannel` candidates of the engine spec were never fetched, so a Takeout import taught the ranker but fed it no videos from channels the account does not subscribe to. Fixed (1) |
+| Shorts | A | Pager, progress line, mute, comments. Source is the subscriptions' Shorts, not a recommendation stream (server limit) |
+| Subscriptions | A | Avatar strip, All sheet, chips |
+| You / Library | B, fixed | No row for liked videos. Fixed (2) |
+| History | A | Search, per-day groups, remove, clear |
+| Playlists | A | Watch later, queue, rename, delete. A Liked videos list is now first after Watch later (2) |
+| Watch page | B, fixed | The like count was a disabled chip: no way to like. Fixed (2). Dislike has no source (X) |
+| Mini player | A | Card on tablets, drag between bar and page |
+| Fullscreen gestures | A | Double tap seek, swipe down to leave, swipe up to enter, pinch fill, hold for 2x; the pinch was only checked on the JVM |
+| Captions | B, fixed | In portrait the lines stood over the clock row while the controls were up. Fixed (3) |
+| Quality, speed, sleep timer, chapters | A | One settings sheet |
+| Comments | A | Sheet, replies, inline on tablets |
+| Channel page | A | Videos, Shorts, Live, Playlists, About |
+| Search | A | Suggestions, history, one filters sheet |
+| Notifications | X | Invidious has no notification feed the app can read, no push channel |
+| Settings | A | Per profile, includes the Home feed page |
+| Share | A | youtube.com address, at current time |
+| Cast / remote | B | Remote sheet and Cast session controls; no real Chromecast run |
+| PiP | B | Emulator only, Android 11 and 12+ paths coded and unit-tested |
+| Downloads | X | Absent by design |
+
+## Gaps ranked by daily-use impact
+
+1. Like on the watch page (hit 5): no action. Done, local (see below).
+2. Home candidates from Takeout channels (hit 5 for an owner with a Takeout import): done.
+3. Captions over the clock in portrait (hit 4): done.
+4. Add to queue and Play next (hit 4): the queue is a playlist only; a video cannot be added on the fly. Open, needs a queue that is not bound to a playlist id (`PlayQueue.playlistId`, `loadQueue`).
+5. Subscribe bell and notifications (hit 3): X, server.
+6. Dislike with count (hit 3): X, no source; Return YouTube Dislike is read-only here.
+7. Liked videos imported from the Takeout `liked` file into the list (hit 2): the seed already carries the ids; no videos to show without a lookup. Open.
+8. PiP and pinch on a real phone (hit 2): needs a device.
+9. Subscriptions feed and Home pull in more than one page of related for takeout channels when a channel list is short: minor.
+
+## Implemented this round
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | Takeout channel candidates. `TakeoutChannels.pick` takes the channels the import wrote (device `tk`) that the account does not subscribe to, best affinity first (ties by id), at most 6. `HomeRecommender` reads the latest 5 uploads of each (`channelVideos`, Newest), caches them like the related lists, and hands them to the engine as `Source.TakeoutChannel` (base affinity 0.10, source 0.9 in the spec). A failing source is an empty list. Wired in `AppRoot` after the profile is loaded; a pull to refresh asks again | `TakeoutChannelsTest`, `HomeRecommenderTest` (two new cases) |
+| 2 | Local Like. Neither Invidious nor the account backend can like on YouTube, so the Like chip on the watch page (stock `FilterChip`, filled thumb when on) keeps the video in a private playlist titled `Liked videos` (translated, made on the first like, second in the library after Watch later) and calls `FeedEngine.recordLike` so the Home engine learns from it. Taking the like back removes the video from the list; the engine's counters are not rolled back (the profile is a merge-only structure). The chip shows the server's count, or "Like" when there is none. A row in You opens the list. The chip is hidden when the profile cannot keep playlists | `PlaylistViewModelsTest` (like, unlike, order), shots `feature/watch/shots/phone-details-like{,d}-{light,dark,font13,font20}.png` |
+| 3 | Captions in portrait with the controls up sit 12 dp higher, clear of the clock row (full screen unchanged) | `feature/player/shots/captions-roll-portrait-controls.png` |
+
+## Not done, and why
+
+- Add to queue and Play next (rank 4): a larger change to the queue model; next round.
+- Like state across devices: the list is in the account (backend playlist) when the profile has one, so it follows the account; the Invidious fallback list holds the first 100 videos only, so the chip may read "not liked" for an older like.
+- The three changes were not exercised against a live feed on the emulator: the Takeout fetch needs a signed-in profile with an import.

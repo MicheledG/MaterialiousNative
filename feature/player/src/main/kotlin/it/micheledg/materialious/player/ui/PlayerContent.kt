@@ -393,7 +393,8 @@ fun PlayerContent(
                         style = captionStyle,
                         fullscreen = fullscreen,
                         // The seek bar, clock and chapter row are over the usual place; the lines stand above them.
-                        raise = if (controlsVisible) (if (state.chapters.at(snapshot.positionMs) != null) 80.dp else 52.dp) else 0.dp,
+                        // The small portrait video has its clock row higher in proportion, so the lines go up further there.
+                        raise = if (controlsVisible) (if (state.chapters.at(snapshot.positionMs) != null) 80.dp else 52.dp) + (if (fullscreen) 0.dp else 12.dp) else 0.dp,
                     )
                 }
             }
