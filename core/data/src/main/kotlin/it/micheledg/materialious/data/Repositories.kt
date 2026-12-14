@@ -206,9 +206,9 @@ class PlaylistRepository(
     }
 
     /** Only Invidious playlists can be renamed; the account's backend has no such route. */
-    suspend fun rename(playlistId: String, title: String, privacy: PlaylistPrivacy = PlaylistPrivacy.Private) {
+    suspend fun rename(playlistId: String, title: String, description: String? = null) {
         require(!playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) { "Materialious playlists cannot be renamed" }
-        invidious.renamePlaylist(playlistId, title, privacy)
+        invidious.renamePlaylist(playlistId, title, description = description)
         invalidate()
     }
 

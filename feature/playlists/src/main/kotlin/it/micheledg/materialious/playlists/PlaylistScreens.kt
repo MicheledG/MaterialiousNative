@@ -203,7 +203,7 @@ fun PlaylistContent(
     videos: LazyPagingItems<PlaylistVideo>,
     instance: String,
     actions: PlaylistActions,
-    onRename: (String) -> Unit,
+    onRename: (String, String) -> Unit,
     onDelete: () -> Unit,
     onRemove: (indexId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -234,7 +234,7 @@ fun PlaylistContent(
 }
 
 @Composable
-private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename: (String) -> Unit, onDelete: () -> Unit) {
+private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename: (String, String) -> Unit, onDelete: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     when (head) {
@@ -247,6 +247,7 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
                 val count = if (d.videoCount > 0) d.videoCount else d.videos.size
                 val meta = listOfNotNull(d.author.takeIf { it.isNotBlank() }, pluralStringResource(UiR.plurals.videos_count, count, count)).joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (d.description.isNotBlank()) Text(d.description, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 val context = androidx.compose.ui.platform.LocalContext.current
                 if (head.value.owned || !d.isBackend) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -260,11 +261,17 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
             }
             if (renaming) {
                 var title by remember { mutableStateOf(d.title) }
+                var about by remember { mutableStateOf(d.description) }
                 AlertDialog(
                     onDismissRequest = { renaming = false },
                     title = { Text(stringResource(R.string.rename)) },
-                    text = { OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth()) },
-                    confirmButton = { TextButton(onClick = { renaming = false; onRename(title) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = about, onValueChange = { about = it }, minLines = 2, maxLines = 4, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { renaming = false; onRename(title, about) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
                     dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } },
                 )
             }

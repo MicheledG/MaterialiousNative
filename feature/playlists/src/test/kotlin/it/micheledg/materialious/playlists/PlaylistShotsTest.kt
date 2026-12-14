@@ -38,7 +38,7 @@ private fun Page(owned: Boolean) {
         head = Load.Loaded(PlaylistViewModel.PlaylistHead(details, owned)),
         videos = flowOf(PagingData.from(details.videos)).collectAsLazyPagingItems(),
         instance = "https://yt.example", actions = PlaylistActions(VideoActions({}, {}, {}), {}),
-        onRename = {}, onDelete = {}, onRemove = {},
+        onRename = { _, _ -> }, onDelete = {}, onRemove = {},
     )
 }
 

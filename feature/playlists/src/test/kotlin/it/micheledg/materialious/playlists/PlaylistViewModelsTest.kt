@@ -103,8 +103,9 @@ class PlaylistViewModelsTest {
         own.videos.asSnapshot()
         val head = (own.head.value as Load.Loaded).value
         assertTrue(head.owned && head.renamable)
-        own.rename(" New name ")
+        own.rename(" New name ", " About it ")
         assertEquals("New name", (own.head.value as Load.Loaded).value.details.title)
+        assertEquals("About it", (own.head.value as Load.Loaded).value.details.description)
         assertTrue(api.calls.any { it.startsWith("renamePlaylist") })
 
         val id = account.createPlaylist("Private")

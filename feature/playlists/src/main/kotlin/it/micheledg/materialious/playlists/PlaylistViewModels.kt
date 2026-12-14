@@ -118,13 +118,13 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
         }.flow
     }.cachedIn(viewModelScope)
 
-    fun rename(title: String) {
+    fun rename(title: String, description: String = "") {
         val name = title.trim()
         val head = (_head.value as? Load.Loaded)?.value ?: return
         if (name.isEmpty() || !head.renamable) return
         launchCatching {
-            repo.rename(playlistId, name)
-            _head.value = Load.Loaded(head.copy(details = head.details.copy(title = name)))
+            repo.rename(playlistId, name, description.trim())
+            _head.value = Load.Loaded(head.copy(details = head.details.copy(title = name, description = description.trim())))
         }
     }
 

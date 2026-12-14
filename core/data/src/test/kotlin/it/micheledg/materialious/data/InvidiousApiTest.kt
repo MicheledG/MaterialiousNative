@@ -152,6 +152,10 @@ class InvidiousApiTest {
         server.enqueue(MockResponse()); a.renamePlaylist("PL1", "New", PlaylistPrivacy.Private)
         r = server.takeRequest(); assertEquals("PATCH", r.method); assertEquals("/api/v1/auth/playlists/PL1", r.requestUrl!!.encodedPath)
 
+        // A rename that does not name a privacy leaves it where it is on the server.
+        server.enqueue(MockResponse()); a.renamePlaylist("PL1", "New", description = "About")
+        r = server.takeRequest(); assertEquals("{\"title\":\"New\",\"description\":\"About\"}", r.body.readUtf8())
+
         server.enqueue(MockResponse()); a.addToPlaylist("PL1", "vid")
         r = server.takeRequest(); assertEquals("/api/v1/auth/playlists/PL1/videos", r.requestUrl!!.encodedPath); assertEquals("{\"videoId\":\"vid\"}", r.body.readUtf8())
 

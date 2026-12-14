@@ -66,7 +66,8 @@ interface InvidiousApi {
     /** Needs the link. */
     suspend fun personalPlaylists(): List<PlaylistDetails>
     suspend fun createPlaylist(title: String, privacy: PlaylistPrivacy): String
-    suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy)
+    /** [privacy] and [description] left null stay as they are on the server. */
+    suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy? = null, description: String? = null)
     suspend fun deletePlaylist(playlistId: String)
     suspend fun addToPlaylist(playlistId: String, videoId: String)
     suspend fun removeFromPlaylist(playlistId: String, indexId: String)
@@ -194,8 +195,12 @@ class HttpInvidiousApi(
         return o["playlistId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() } ?: throw BackendException("Playlist creation returned no id", 0)
     }
 
-    override suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy) {
-        text(request("auth/playlists/$playlistId", authed = true, method = "PATCH", body = buildJsonObject { put("title", title); put("privacy", privacy.query) }))
+    override suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy?, description: String?) {
+        text(request("auth/playlists/$playlistId", authed = true, method = "PATCH", body = buildJsonObject {
+            put("title", title)
+            privacy?.let { put("privacy", it.query) }
+            description?.let { put("description", it) }
+        }))
     }
 
     override suspend fun deletePlaylist(playlistId: String) {

@@ -3,6 +3,7 @@
     <string name="playlists_title">Playlist</string>
     <string name="new_playlist">Nuova playlist</string>
     <string name="playlist_name">Nome</string>
+    <string name="playlist_description">Descrizione</string>
     <string name="create">Crea</string>
     <string name="cancel">Annulla</string>
     <string name="save">Salva</string>

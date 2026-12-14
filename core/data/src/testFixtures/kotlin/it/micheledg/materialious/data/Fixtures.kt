@@ -81,7 +81,7 @@ open class FakeInvidiousApi : InvidiousApi {
     var personal: List<PlaylistDetails> = emptyList()
     override suspend fun personalPlaylists() = answer("personalPlaylists") { personal }
     override suspend fun createPlaylist(title: String, privacy: PlaylistPrivacy) = answer("createPlaylist $title $privacy") { "PLnew" }
-    override suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy) = answer("renamePlaylist $playlistId $title") { Unit }
+    override suspend fun renamePlaylist(playlistId: String, title: String, privacy: PlaylistPrivacy?, description: String?) = answer("renamePlaylist $playlistId $title") { Unit }
     override suspend fun deletePlaylist(playlistId: String) = answer("deletePlaylist $playlistId") { Unit }
     override suspend fun addToPlaylist(playlistId: String, videoId: String) = answer("addToPlaylist $playlistId $videoId") { Unit }
     override suspend fun removeFromPlaylist(playlistId: String, indexId: String) = answer("removeFromPlaylist $playlistId $indexId") { Unit }
