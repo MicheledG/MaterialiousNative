@@ -75,7 +75,10 @@ object Shelves {
             if (Profiles.priorityOf(profile, channelId) == Priority.More) continue
             val v = Profiles.channelView(profile, channelId, now)
             val ctr = (v.clk + FeedConstants.CTR_PRIOR_CLICKS) / (v.imp + FeedConstants.CTR_PRIOR_IMPRESSIONS)
-            if (!(ctr < mean)) continue
+            // Cold start: a channel never shown yet has the prior CTR, which is never below the mean.
+            // Volume alone decides then: it would take more than the cap of the first slots.
+            val coldFlood = v.imp == 0.0 && list.size > FeedConstants.CHANNEL_CAP
+            if (!coldFlood && !(ctr < mean)) continue
             val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
             val items = list
                 .sortedWith { a, b ->
@@ -91,6 +94,34 @@ object Shelves {
         pool = pool.filter { it.videoId !in digestIds }
 
         var ranked = Ranker.rank(pool, profile, options(ctx, discovery))
+        // A list cut short by the per-channel cap sends what the capped channels still hold to their
+        // digest shelf, newest first, rather than breaking the cap or losing it.
+        if (ranked.size < ctx.limit) {
+            val taken = HashMap<String, Int>()
+            for (r in ranked) taken[r.channelId] = (taken[r.channelId] ?: 0) + 1
+            val inList = ranked.map { it.videoId }.toSet()
+            val overflow = java.util.TreeMap<String, MutableList<Candidate>>()
+            for (c in Ranker.filter(pool, profile, ctx.progress, ctx.groupId)) {
+                if (c.videoId in inList || (taken[c.channelId] ?: 0) < FeedConstants.CHANNEL_CAP) continue
+                overflow.getOrPut(c.channelId) { ArrayList() }.add(c)
+            }
+            val published = candidates.associate { it.videoId to (it.publishedMs ?: 0L) }
+            for ((channelId, list) in overflow) {
+                val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
+                val existing = digests.firstOrNull { it is Section.Digest && it.channelId == channelId } as Section.Digest?
+                // One stray item is not a shelf; it waits for a later page.
+                if (existing == null && list.size < 2) continue
+                val items = (existing?.items.orEmpty() + list.map { ShelfItem(it.videoId, channelId, scored.getValue(it.videoId).reason, scored.getValue(it.videoId).rel) })
+                    .sortedWith { a, b ->
+                        val pa = published[a.videoId] ?: 0L
+                        val pb = published[b.videoId] ?: 0L
+                        if (pa != pb) pb.compareTo(pa) else a.videoId.compareTo(b.videoId)
+                    }
+                    .take(FeedConstants.DIGEST_MAX_ITEMS)
+                val section = Section.Digest(channelId, items)
+                if (existing != null) digests[digests.indexOf(existing)] = section else digests.add(section)
+            }
+        }
         val because = ArrayList<Section>()
         val seeds = ctx.recentWatches
             .filter { it.completion >= FeedConstants.BECAUSE_SEED_MIN_COMPLETION }

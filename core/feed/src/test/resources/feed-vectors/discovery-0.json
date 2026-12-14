@@ -402,42 +402,60 @@
 						"channelId": "chB",
 						"reason": "subscribed",
 						"score": 0.598381
-					},
-					{
-						"videoId": "chC-s2",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.559385
-					},
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chA",
+				"items": [
 					{
 						"videoId": "chA-s2",
 						"channelId": "chA",
 						"reason": "subscribed",
-						"score": 0.552384
-					},
-					{
-						"videoId": "chB-s2",
-						"channelId": "chB",
-						"reason": "subscribed",
-						"score": 0.548717
-					},
-					{
-						"videoId": "chC-s3",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.512958
+						"score": 0.549613
 					},
 					{
 						"videoId": "chA-s3",
 						"channelId": "chA",
 						"reason": "subscribed",
-						"score": 0.506538
+						"score": 0.503997
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chB",
+				"items": [
+					{
+						"videoId": "chB-s2",
+						"channelId": "chB",
+						"reason": "subscribed",
+						"score": 0.539132
 					},
 					{
 						"videoId": "chB-s3",
 						"channelId": "chB",
 						"reason": "subscribed",
-						"score": 0.503176
+						"score": 0.494386
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chC",
+				"items": [
+					{
+						"videoId": "chC-s2",
+						"channelId": "chC",
+						"reason": "subscribed",
+						"score": 0.549613
+					},
+					{
+						"videoId": "chC-s3",
+						"channelId": "chC",
+						"reason": "subscribed",
+						"score": 0.503997
 					}
 				]
 			}

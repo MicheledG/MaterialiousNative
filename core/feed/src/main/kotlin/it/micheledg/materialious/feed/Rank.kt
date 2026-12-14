@@ -210,7 +210,9 @@ object Ranker {
             var chosen: Scored? = null
             var from: MutableList<Scored>? = null
             var relax = 0
-            while (relax < 3 && chosen == null) {
+            // Inside the cap window the per-channel cap is never relaxed: a shorter list beats breaking it.
+            val passes = if (i < FeedConstants.CHANNEL_CAP_WINDOW) 2 else 3
+            while (relax < passes && chosen == null) {
                 for (pool in order) {
                     val s = pick(pool, relax, i)
                     if (s != null) { chosen = s; from = pool; break }

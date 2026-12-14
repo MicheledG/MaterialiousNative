@@ -480,42 +480,6 @@
 						"channelId": "chGarden",
 						"reason": "subscribed",
 						"score": 0.657906
-					},
-					{
-						"videoId": "cooking2",
-						"channelId": "chCooking",
-						"reason": "subscribed",
-						"score": 0.672003
-					},
-					{
-						"videoId": "music2",
-						"channelId": "chMusic",
-						"reason": "subscribed",
-						"score": 0.61623
-					},
-					{
-						"videoId": "tech2",
-						"channelId": "chTech",
-						"reason": "subscribed",
-						"score": 0.609139
-					},
-					{
-						"videoId": "sci2",
-						"channelId": "chSci",
-						"reason": "subscribed",
-						"score": 0.598687
-					},
-					{
-						"videoId": "travel2",
-						"channelId": "chTravel",
-						"reason": "subscribed",
-						"score": 0.591798
-					},
-					{
-						"videoId": "garden2",
-						"channelId": "chGarden",
-						"reason": "subscribed",
-						"score": 0.542681
 					}
 				]
 			},
