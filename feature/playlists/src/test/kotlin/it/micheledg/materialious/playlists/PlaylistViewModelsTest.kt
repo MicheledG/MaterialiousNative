@@ -1,6 +1,8 @@
 package it.micheledg.materialious.playlists
 
 import androidx.paging.testing.asSnapshot
+import it.micheledg.materialious.data.PlaylistDetails
+import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DataSettings
 import it.micheledg.materialious.data.FakeAccountApi
@@ -185,6 +187,15 @@ class PlaylistViewModelsTest {
     @Test fun savingToWatchLaterWithoutAPlaceForPlaylistsDoesNothing() = runTest {
         val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
         assertEquals(null, none.playlists.saveToWatchLater(video))
+    }
+
+    @Test fun aLikedListLongerThanOnePageIsReadToTheEnd() = runTest {
+        fun v(i: Int) = PlaylistVideo(videoId = "v$i", indexId = "i$i")
+        api.personal = listOf(PlaylistDetails("PL1", "Liked videos", videoCount = 230, videos = (1..100).map(::v)))
+        api.playlistPages["PL1"] = listOf((1..100).map(::v), (101..200).map(::v), (201..230).map(::v))
+        val repo = services(linked = true).playlists
+        assertEquals(230, repo.likedIds().size)
+        assertTrue("v230" in repo.likedIds())
     }
 
     @Test fun likingMakesTheListOnceAndTakingItBackRemovesTheVideo() = runTest {

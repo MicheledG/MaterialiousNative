@@ -72,7 +72,11 @@ open class FakeInvidiousApi : InvidiousApi {
         CommentsPage(9792, Fixtures.comments, if (continuation == null) "token-2" else null)
     }
 
-    override suspend fun playlist(playlistId: String, page: Int) = answer("playlist $playlistId $page") { Fixtures.playlist }
+    /** Pages (1-based) of a playlist by id, for a list longer than the server sends at once. */
+    val playlistPages = mutableMapOf<String, List<List<PlaylistVideo>>>()
+    override suspend fun playlist(playlistId: String, page: Int) = answer("playlist $playlistId $page") {
+        playlistPages[playlistId]?.let { pages -> Fixtures.playlist.copy(playlistId = playlistId, videos = pages.getOrNull(page - 1).orEmpty()) } ?: Fixtures.playlist
+    }
 
     var personal: List<PlaylistDetails> = emptyList()
     override suspend fun personalPlaylists() = answer("personalPlaylists") { personal }

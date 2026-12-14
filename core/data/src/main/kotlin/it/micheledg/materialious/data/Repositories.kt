@@ -1,5 +1,6 @@
 package it.micheledg.materialious.data
 
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +83,8 @@ enum class WatchLaterSave { Added, AlreadyThere }
 /** Where a new playlist is created. */
 enum class PlaylistProvider { Invidious, Materialious }
 
+private const val MAX_PLAYLIST_PAGES = 200
+
 /**
  * Personal playlists from both places the web client reads: the Materialious account (private, encrypted) and
  * the linked Invidious account. Either may be missing.
@@ -119,10 +122,29 @@ class PlaylistRepository(
             val results = listOfNotNull(mine?.await(), theirs?.await())
             // Both sources failing is an error; one failing shows the other, like the web client.
             if (results.isNotEmpty() && results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
-            results.flatMap { it.getOrDefault(emptyList()) }
+            results.flatMap { it.getOrDefault(emptyList()) }.map { d -> async { whole(d) } }.awaitAll()
         }
         cache = read
         read
+    }
+
+    /**
+     * An Invidious list answers with its first 100 videos. Liked videos and Watch later are read to the end, so a video
+     * liked long ago still shows as liked and can be taken back; other lists page as they are opened.
+     */
+    private suspend fun whole(list: PlaylistDetails): PlaylistDetails {
+        if (list.isBackend || (list.title != LIKED_TITLE && list.title != WATCH_LATER_TITLE) || list.videoCount <= list.videos.size) return list
+        val videos = list.videos.toMutableList()
+        val seen = videos.mapTo(HashSet()) { it.indexId.ifEmpty { it.videoId } }
+        var page = 2
+        while (videos.size < list.videoCount && page <= MAX_PLAYLIST_PAGES) {
+            val more = runCatching { invidious.playlist(list.playlistId, page).videos }.getOrNull() ?: break
+            val fresh = more.filter { seen.add(it.indexId.ifEmpty { it.videoId }) }
+            if (fresh.isEmpty()) break
+            videos += fresh
+            page++
+        }
+        return list.copy(videos = videos)
     }
 
     /** Watch later first when there is one, then the rest in the order the servers gave. */
@@ -149,7 +171,7 @@ class PlaylistRepository(
         return create(LIKED_TITLE, provider)
     }
 
-    /** The videos of the Liked videos list (the first 100 of an Invidious list), empty when there is none. */
+    /** The videos of the Liked videos list, all of them, empty when there is none. */
     suspend fun likedIds(): Set<String> =
         all().firstOrNull { it.title == LIKED_TITLE }?.videos?.mapTo(HashSet()) { it.videoId } ?: emptySet()
 
