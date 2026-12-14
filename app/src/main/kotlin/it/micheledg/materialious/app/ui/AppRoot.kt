@@ -455,7 +455,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // Where the bar docks: the bottom of the area the destinations use, which the bottom navigation (or the rail) bounds.
         var dock by remember { mutableStateOf<SheetDock?>(null) }
         val navigationBar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
-        androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalDeArrow provides deArrow) {
+        // The subscription bell steers Home only (no notification backend): All shows the channel more often, None less.
+        val channelBell = remember(feedProfile) {
+            it.micheledg.materialious.ui.ChannelBell(
+                of = { id -> bellOf(Profiles.priorityOf(feedProfile, id)) },
+                onSet = { id, bell -> feedEngine.setPriority(id, priorityOf(bell)) },
+            )
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
+            it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
+        ) {
         Box(Modifier.fillMaxSize()) {
         TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {
             Box(
@@ -590,4 +600,17 @@ private fun queueUp(
         val result = snackbar.showSnackbar(message, viewLabel, duration = androidx.compose.material3.SnackbarDuration.Short)
         if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) view()
     }
+}
+
+/** The bell a channel's Home priority amounts to: More often is All, Less often (or never) is None. */
+internal fun bellOf(priority: Priority) = when (priority) {
+    Priority.More -> it.micheledg.materialious.ui.Bell.All
+    Priority.Normal -> it.micheledg.materialious.ui.Bell.Personalized
+    Priority.Less, Priority.Never -> it.micheledg.materialious.ui.Bell.None
+}
+
+internal fun priorityOf(bell: it.micheledg.materialious.ui.Bell) = when (bell) {
+    it.micheledg.materialious.ui.Bell.All -> Priority.More
+    it.micheledg.materialious.ui.Bell.Personalized -> Priority.Normal
+    it.micheledg.materialious.ui.Bell.None -> Priority.Less
 }

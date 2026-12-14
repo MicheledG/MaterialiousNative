@@ -223,7 +223,7 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
     if (confirm) it.micheledg.materialious.ui.UnsubscribeDialog(d.author, onConfirm = { confirm = false; onSubscribe() }, onDismiss = { confirm = false })
     val button: (@Composable () -> Unit)? = state.subscribed?.let { subscribed ->
         {
-            if (subscribed) FilledTonalButton(onClick = { confirm = true }, enabled = !state.busy) { Text(stringResource(R.string.subscribed), maxLines = 1) }
+            if (subscribed) it.micheledg.materialious.ui.SubscribedButton(d.authorId, stringResource(R.string.subscribed), enabled = !state.busy, onUnsubscribe = { confirm = true })
             else Button(onClick = onSubscribe, enabled = !state.busy) { Text(stringResource(R.string.subscribe), maxLines = 1) }
         }
     }
