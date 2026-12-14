@@ -70,7 +70,7 @@ class ScreensTest {
                 TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions(onOpenVideo = { opened = it }))
             }
         }
-        compose.onNodeWithContentDescription("Open ${Samples.videos[1].title}").performClick()
+        compose.onNodeWithContentDescription("Open ${Samples.videos[1].title}", substring = true).performClick()
         assertEquals("sample1", opened)
     }
 
@@ -84,7 +84,7 @@ class ScreensTest {
         compose.onNodeWithText(Samples.videos[1].title).assertExists()
         compose.onNodeWithText("Live").performClick()
         compose.onNodeWithText(Samples.videos[1].title).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Open ${Samples.videos[4].title}").assertExists()
+        compose.onNodeWithContentDescription("Open ${Samples.videos[4].title}", substring = true).assertExists()
         compose.onNodeWithText("All").performClick()
         compose.onNodeWithText(Samples.videos[1].title).assertExists()
     }

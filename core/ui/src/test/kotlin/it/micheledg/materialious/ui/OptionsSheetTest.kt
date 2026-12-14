@@ -34,7 +34,7 @@ class OptionsSheetTest {
         val actions = VideoActions(onOpen = {}, onOpenChannel = { channel = it }, onAddToPlaylist = { saved += it.videoId })
         rule.setContent { VideoCard(model, actions) }
         rule.onNodeWithText("Add to playlist").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Open ${model.title}").performTouchInput { longClick() }
+        rule.onNodeWithContentDescription("Open ${model.title}", substring = true).performTouchInput { longClick() }
         rule.onNodeWithText("Add to playlist").assertExists()
         rule.onNodeWithText("Go to channel").performClick()
         assertEquals(model.channelId, channel)

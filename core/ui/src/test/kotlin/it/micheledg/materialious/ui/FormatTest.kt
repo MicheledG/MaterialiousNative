@@ -72,9 +72,10 @@ class FormatTest {
         assertEquals("", VideoCardModel.from(video(), instance).viewsText)
     }
 
-    @Test fun failuresMapToTheThreeKinds() {
+    @Test fun failuresMapToTheirKinds() {
         assertEquals(ProblemKind.Unauthorized, problemOf(BackendException("x", 403)))
-        assertEquals(ProblemKind.Generic, problemOf(BackendException("x", 500)))
+        assertEquals(ProblemKind.Server, problemOf(BackendException("x", 500)))
+        assertEquals(ProblemKind.Generic, problemOf(BackendException("x", 404)))
         assertEquals(ProblemKind.Network, problemOf(IOException("x")))
         assertEquals(ProblemKind.Generic, problemOf(IllegalStateException()))
     }
