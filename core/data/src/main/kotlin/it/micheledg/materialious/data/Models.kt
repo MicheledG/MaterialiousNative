@@ -147,6 +147,9 @@ data class VideoDetails(
 data class CommentReplies(val replyCount: Int = 0, val continuation: String = "")
 
 @Serializable
+data class CreatorHeart(val creatorThumbnail: String = "", val creatorName: String = "")
+
+@Serializable
 data class Comment(
     val commentId: String = "",
     val author: String = "",
@@ -159,6 +162,8 @@ data class Comment(
     val publishedText: String = "",
     val isPinned: Boolean = false,
     val isEdited: Boolean = false,
+    /** Set when the video's creator hearted the comment. */
+    val creatorHeart: CreatorHeart? = null,
     val replies: CommentReplies? = null,
 )
 

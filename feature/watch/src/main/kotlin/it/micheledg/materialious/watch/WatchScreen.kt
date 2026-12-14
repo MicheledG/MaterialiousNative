@@ -1,5 +1,9 @@
 package it.micheledg.materialious.watch
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -493,21 +497,38 @@ private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?, onSeek: ((Lo
         modifier = if (onReplies != null && (c.replies?.replyCount ?: 0) > 0) Modifier.clickable { onReplies(c) } else Modifier,
         leadingContent = { Avatar(c.authorThumbnail.takeIf { it.isNotBlank() }, 40.dp) },
         overlineContent = {
-            val parts = listOfNotNull(
-                if (c.isPinned) stringResource(R.string.pinned) else null,
-                c.author,
-                c.publishedText.takeIf { it.isNotBlank() },
-                if (c.isEdited) stringResource(R.string.edited) else null,
-            )
-            Text(parts.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column {
+                if (c.isPinned) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 2.dp)) {
+                    Icon(Icons.Filled.PushPin, contentDescription = null, modifier = Modifier.size(14.dp).padding(end = 4.dp))
+                    Text(stringResource(R.string.pinned), style = MaterialTheme.typography.labelSmall)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The creator's own comments carry the name on a tonal pill, as in the YouTube app.
+                    if (c.authorIsChannelOwner) androidx.compose.material3.Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                        Text(c.author, Modifier.padding(horizontal = 6.dp, vertical = 1.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Text(c.author, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    val rest = listOfNotNull(c.publishedText.takeIf { it.isNotBlank() }, if (c.isEdited) stringResource(R.string.edited) else null)
+                    if (rest.isNotEmpty()) Text(" · " + rest.joinToString(" · "), maxLines = 1)
+                }
+            }
         },
         headlineContent = { Text(rememberTimestampText(c.content, onSeek), style = MaterialTheme.typography.bodyMedium) },
         supportingContent = {
-            val parts = listOfNotNull(
-                c.likeCount.takeIf { it > 0 }?.let { compactCount(it) },
-                c.replies?.replyCount?.takeIf { it > 0 }?.let { stringResource(R.string.replies_count, it) },
-            )
-            if (parts.isNotEmpty()) Text(parts.joinToString(" · "))
+            val replies = c.replies?.replyCount?.takeIf { it > 0 }
+            if (c.likeCount > 0 || c.creatorHeart != null || replies != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (c.likeCount > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
+                    Text(compactCount(c.likeCount))
+                }
+                c.creatorHeart?.let { heart ->
+                    val says = stringResource(R.string.creator_hearted, heart.creatorName)
+                    Box(Modifier.semantics { contentDescription = says }) {
+                        Avatar(heart.creatorThumbnail.takeIf { it.isNotBlank() }, 20.dp)
+                        Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.BottomEnd).size(10.dp))
+                    }
+                }
+                if (replies != null) Text(stringResource(R.string.replies_count, replies))
+            }
         },
     )
 }
