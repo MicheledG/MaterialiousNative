@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,6 +100,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -631,7 +633,7 @@ private fun Controls(
             Seekbar(player, state, snapshot, frames, fullscreen, onTouched, onScrub)
             chapters.at(snapshot.positionMs)?.let { chapter ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onTouched(); onShowChapters() }.padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onTouched(); onShowChapters() }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(chapter.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -669,7 +671,10 @@ private fun Seekbar(player: Player, state: PlayerUiState, snapshot: PlayerSnapsh
                 player.seekTo((dragValue * duration).toLong())
             },
             enabled = duration > 1,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekBarLabel },
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = seekBarLabel
+                stateDescription = "%d:%02d / %d:%02d".format(snapshot.positionMs / 60000, snapshot.positionMs / 1000 % 60, (duration / 60000).toLong(), (duration / 1000 % 60).toLong())
+            },
             thumb = { SeekThumb(dragging) },
             track = { sliderState: SliderState ->
                 Box(

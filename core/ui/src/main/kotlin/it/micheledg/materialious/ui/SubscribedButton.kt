@@ -22,6 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -49,7 +54,8 @@ fun SubscribedButton(
     }
     var open by remember { mutableStateOf(false) }
     val bell = bells.of(channelId)
-    FilledTonalButton(onClick = { open = true }, enabled = enabled, modifier = modifier.testTag("subscribed-button")) {
+    val bellText = stringResource(bell.label())
+    FilledTonalButton(onClick = { open = true }, enabled = enabled, modifier = modifier.testTag("subscribed-button").semantics { stateDescription = bellText }) {
         Icon(bellIcon(bell), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
         Text(label, maxLines = 1)
         Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(18.dp))
@@ -61,7 +67,7 @@ fun SubscribedButton(
                 leadingIcon = { Icon(bellIcon(b), contentDescription = null) },
                 trailingIcon = { if (b == bell) Icon(Icons.Filled.Check, contentDescription = null) },
                 onClick = { open = false; bells.onSet(channelId, b) },
-                modifier = Modifier.testTag("bell-${b.name}"),
+                modifier = Modifier.testTag("bell-${b.name}").semantics { selected = b == bell; role = Role.RadioButton },
             )
         }
         HorizontalDivider()

@@ -7,6 +7,7 @@ plugins {
 }
 
 android {
+    sourceSets["test"].kotlin.srcDir("../core/ui/src/shotSupport/kotlin")
     namespace = "it.micheledg.materialious"
     compileSdk = 36
     defaultConfig {

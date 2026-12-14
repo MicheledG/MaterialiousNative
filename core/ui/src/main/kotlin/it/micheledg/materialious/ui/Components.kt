@@ -317,12 +317,12 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
 fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier, edgeToEdge: Boolean = false) {
     val branding = rememberBranding(model.videoId)
     val title = branding?.title ?: model.title
-    val open = stringResource(R.string.open_video, model.title)
+    val open = spokenCard(model)
     var menu by rememberSaveable { mutableStateOf(false) }
     if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
     Column(
         modifier = modifier.fillMaxWidth().semantics { contentDescription = open }
-            .combinedClickable(onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options)),
+            .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options)),
     ) {
         Box(if (edgeToEdge) Modifier else Modifier.clip(MaterialTheme.shapes.medium)) {
             Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
@@ -344,17 +344,28 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
     }
 }
 
+/** What TalkBack says for a card: the action with the title, then the channel, the meta line and the length. */
+@Composable
+private fun spokenCard(model: VideoCardModel): String {
+    val duration = when {
+        model.live -> stringResource(R.string.live_now)
+        model.upcoming -> stringResource(R.string.upcoming)
+        else -> model.duration
+    }
+    return (listOf(stringResource(R.string.open_video, model.title)) + listOfNotNull(model.channel.takeIf { it.isNotBlank() }, metaLine(model).replace('\u00A0', ' ').takeIf { it.isNotBlank() }, duration)).joinToString(", ")
+}
+
 /** The row: the stock list item with the thumbnail leading and the menu trailing. */
 @Composable
 fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
     val branding = rememberBranding(model.videoId)
     val title = branding?.title ?: model.title
-    val open = stringResource(R.string.open_video, model.title)
+    val open = spokenCard(model)
     var menu by rememberSaveable { mutableStateOf(false) }
     if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
     ListItem(
         modifier = modifier
-            .combinedClickable(onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options))
+            .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options))
             .semantics { contentDescription = open },
         leadingContent = {
             Box(Modifier.width(144.dp)) {

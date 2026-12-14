@@ -13,6 +13,7 @@ import it.micheledg.materialious.ui.Bell
 import it.micheledg.materialious.ui.ChannelBell
 import it.micheledg.materialious.ui.LocalChannelBell
 import it.micheledg.materialious.ui.VideoActions
+import it.micheledg.materialious.ui.shots.a11yProblems
 import it.micheledg.materialious.ui.shots.installFakeImages
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
@@ -66,4 +67,32 @@ class SubscriptionBellTest {
         rule.onNodeWithText("Subscribed").performClick()
         rule.onNodeWithText("Unsubscribe from ${Fixtures.video.author}?").assertExists()
     }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+class WatchAccessibilityTest {
+    @get:Rule val rule = createComposeRule()
+    @Before fun images() = installFakeImages()
+
+    private fun check(scale: Float) {
+        rule.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale), LocalChannelBell provides ChannelBell({ Bell.Personalized }, { _, _ -> })) {
+                WatchContent(
+                    state = WatchState.Loaded(Fixtures.video, subscribed = true),
+                    related = flowOf(PagingData.from(Fixtures.video.recommendedVideos)).collectAsLazyPagingItems(),
+                    comments = flowOf(PagingData.from(Fixtures.comments)).collectAsLazyPagingItems(),
+                    commentSort = CommentSort.Top, commentCount = 1, instance = "https://yt.example",
+                    actions = VideoActions({}, {}, {}), onSubscribe = {}, onRetry = {}, onCommentSort = {},
+                )
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), rule.a11yProblems())
+    }
+
+    @Test fun theWatchPageAtNormalText() = check(1f)
+    @Test fun theWatchPageAtDoubleText() = check(2f)
 }
