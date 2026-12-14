@@ -74,15 +74,8 @@ class HomeRecommender(
         val entries = guarded { history() }.sortedByDescending { it.watched }
         val watched = entries.filter { it.lengthSeconds > 0 && it.progress >= it.lengthSeconds * WATCHED }.mapTo(HashSet()) { it.videoId }
         val seen = entries.mapTo(HashSet()) { it.videoId }
-        val seedIds = entries.map { it.videoId }.distinct().take(seeds)
-        val lists = coroutineScope {
-            seedIds.map { id -> async { fromCache("seed:$id") { related(id) }.map { Recommendation(it, Source.RelatedRecent, id) } } }.awaitAll()
-        }
-        val takeout = guarded { takeoutChannels() }.take(TakeoutChannels.COUNT)
-        val takeoutLists = coroutineScope {
-            takeout.map { id -> async { fromCache("channel:$id") { channelLatest(id) }.take(TakeoutChannels.PER_CHANNEL).map { Recommendation(it, Source.TakeoutChannel) } } }.awaitAll()
-        }
-        var recommendations = interleave(takeoutLists + lists.map { it.take(perSeed) })
+        val takeoutAll = guarded { takeoutChannels() }
+        var recommendations = batch(entries, takeoutAll, 0)
         if (recommendations.isEmpty()) recommendations = fromCache("popular") { popular() }.map { Recommendation(it, Source.Popular) }
         if (recommendations.isEmpty()) recommendations = fromCache("trending") { trending() }.map { Recommendation(it, Source.Trending) }
         val progress = entries.filter { it.lengthSeconds > 0 }.associate { it.videoId to (it.progress.toDouble() / it.lengthSeconds).coerceIn(0.0, 1.0) }
@@ -91,8 +84,51 @@ class HomeRecommender(
         val recent = entries.filter { it.lengthSeconds > 0 }.take(RECENT)
             .map { RecentWatch(it.videoId, it.title, it.authorId.orEmpty(), it.watched, progress.getValue(it.videoId)) }
         val result = HomeSignals(recommendations, watched, seen, progress, partial, recent, entries.associate { it.videoId to it.title }, entries.take(HISTORY_ITEMS).associate { it.videoId to it.toItem() })
-        lock.withLock { signals = result; signalsAt = clock() }
+        lock.withLock { signals = result; signalsAt = clock(); lastEntries = entries; lastTakeout = takeoutAll; page = 0; exhausted = false }
         return result
+    }
+
+    /** One round of suggestions: the related lists of [seeds] watched videos and the latest of [TakeoutChannels.COUNT] Takeout channels, [round] steps down the lists. */
+    private suspend fun batch(entries: List<HistoryEntry>, takeoutAll: List<String>, round: Int): List<Recommendation> {
+        val seedIds = entries.map { it.videoId }.distinct().drop(round * seeds).take(seeds)
+        val lists = coroutineScope {
+            seedIds.map { id -> async { fromCache("seed:$id") { related(id) }.map { Recommendation(it, Source.RelatedRecent, id) } } }.awaitAll()
+        }
+        val takeout = takeoutAll.drop(round * TakeoutChannels.COUNT).take(TakeoutChannels.COUNT)
+        val takeoutLists = coroutineScope {
+            takeout.map { id -> async { fromCache("channel:$id") { channelLatest(id) }.take(TakeoutChannels.PER_CHANNEL).map { Recommendation(it, Source.TakeoutChannel) } } }.awaitAll()
+        }
+        return interleave(takeoutLists + lists.map { it.take(perSeed) })
+    }
+
+    private val moreLock = Mutex()
+    private var page = 0
+    private var exhausted = false
+    private var lastEntries: List<HistoryEntry> = emptyList()
+    private var lastTakeout: List<String> = emptyList()
+
+    /**
+     * The next round of suggestions (older seeds, more Takeout channels), added to what [load] answered; false when
+     * there was nothing new or one is already on its way. Home asks for it near the end of its list, because the
+     * engine's list can now end early.
+     */
+    suspend fun more(): Boolean {
+        val known = lock.withLock { if (exhausted) null else signals } ?: return false
+        if (!moreLock.tryLock()) return false
+        try {
+            val round = lock.withLock { page + 1 }
+            val have = known.recommendations.mapTo(HashSet()) { it.item.videoId }
+            val fresh = batch(lastEntries, lastTakeout, round).filter { it.item.videoId !in have && it.item.videoId !in known.seen }
+            return lock.withLock {
+                if (signals !== known) return@withLock false
+                page = round
+                if (fresh.isEmpty()) { exhausted = true; return@withLock false }
+                signals = known.copy(recommendations = known.recommendations + fresh)
+                true
+            }
+        } finally {
+            moreLock.unlock()
+        }
     }
 
     private fun HistoryEntry.toItem() = VideoItem(

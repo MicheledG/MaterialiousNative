@@ -227,7 +227,7 @@ fun HomeTab(
 
     // A narrow chip would page through the whole feed to fill the screen; it stops at 150 loaded videos.
     FeedContent(
-        feed, cards, actions.onRefresh, { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < 150) actions.onLoadMore() },
+        feed, cards, actions.onRefresh, { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < 150) actions.onLoadMore(); actions.onLoadMoreHome() },
         videoActions, grid = grid,
         filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { chipKey = HomeChip.Filter(it).key },

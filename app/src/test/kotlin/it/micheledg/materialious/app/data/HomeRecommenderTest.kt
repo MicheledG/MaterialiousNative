@@ -126,4 +126,20 @@ class HomeRecommenderTest {
         rec.invalidate(); rec.load()
         assertEquals(1, fetches)
     }
+
+    @Test fun `more adds the next older seeds, once, and says when there is nothing left`() = runTest {
+        val calls = Calls()
+        val history = (1..8).map { entry("v$it", watchedAt = it.toLong()) }
+        val rec = recommender(calls, history)
+        assertEquals(false, rec.more())
+        val first = rec.load().recommendations.map { it.item.videoId }.toSet()
+        assertEquals(true, rec.more())
+        assertEquals(setOf("v3", "v2", "v1"), calls.related.toSet() - setOf("v8", "v7", "v6", "v5", "v4"))
+        val after = rec.load().recommendations.map { it.item.videoId }
+        assertEquals(after.size, after.toSet().size)
+        assertTrue(after.toSet().containsAll(first))
+        assertEquals(first.size + 9, after.size)
+        assertEquals(false, rec.more())
+        assertEquals(false, rec.more())
+    }
 }

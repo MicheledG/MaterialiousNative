@@ -220,7 +220,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 takeoutChannels = {
                     feedEngine.ready.first { it }
                     val subscribed = services.subscriptions.list().mapTo(HashSet()) { it.authorId }
-                    TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis())
+                    TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis(), count = TakeoutChannels.COUNT * 6)
                 },
                 channelLatest = { id -> services.invidious.channelVideos(id, it.micheledg.materialious.data.ChannelTab.Videos, it.micheledg.materialious.data.ChannelSort.Newest, null).items },
             )
@@ -369,6 +369,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenLiked = { coroutines.launch { services.playlists.likedId()?.let { backStack.add(PlaylistKey(it)) } } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
+            onLoadMoreHome = { coroutines.launch { if (recommender.more()) homeRevision++ } },
             // A related video replaces the one playing, so one player is ever up.
             onOpenVideo = { id -> openVideo(id) },
             onOpenChannel = { minimizePlayer(); backStack.add(ChannelKey(it)) },
