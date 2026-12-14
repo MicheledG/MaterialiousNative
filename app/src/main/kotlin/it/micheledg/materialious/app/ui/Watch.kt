@@ -145,9 +145,10 @@ fun WatchHost(
     }
     val (videoId, start, resumed) = started ?: run { Box(Modifier.fillMaxSize()); return }
     // The title and channel the details give, for the bar when the player has none.
+    val position = it.micheledg.materialious.ui.LocalPlaybackPosition.current
     var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
     // The reference the history records progress against: known once the details arrive.
-    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition) { ref, watched, duration ->
+    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition, position = position) { ref, watched, duration ->
         scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
     } }
     androidx.compose.runtime.DisposableEffect(recorder) { onDispose { recorder.finish() } }
@@ -207,6 +208,8 @@ class ProgressRecorder(
     private val history: HistoryRepository,
     /** False when the profile does not keep playback positions: the video still enters the history. */
     private val saveProgress: Boolean = true,
+    /** Told where the video is, for a Share that starts there. */
+    private val position: it.micheledg.materialious.ui.PlaybackPosition? = null,
     /** Told once, when the video is left, how many seconds of how many were watched: what the feed engine learns from. */
     private val onWatched: ((ref: VideoRef, watchedSeconds: Double, durationSeconds: Double) -> Unit)? = null,
 ) {
@@ -228,6 +231,7 @@ class ProgressRecorder(
     }
 
     fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
+        position?.let { it.videoId = videoId; it.positionMs = positionMs }
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
         if (positionMs > furthestMs) furthestMs = positionMs
         if (durationMs > 0) this.durationMs = durationMs

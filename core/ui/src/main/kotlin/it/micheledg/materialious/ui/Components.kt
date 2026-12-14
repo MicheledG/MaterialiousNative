@@ -133,6 +133,32 @@ fun shareText(context: Context, text: String, subject: String?) {
 fun shareVideo(context: Context, ref: VideoRef, atSeconds: Int? = null) =
     shareText(context, ShareLinks.video(ref.videoId, atSeconds), ref.title)
 
+/** Where the open video is playing, written by the player host and read when the viewer taps Share. */
+class PlaybackPosition {
+    @Volatile var videoId: String = ""
+    @Volatile var positionMs: Long = 0
+}
+
+val LocalPlaybackPosition = androidx.compose.runtime.staticCompositionLocalOf<PlaybackPosition?> { null }
+
+/** Share with a choice of starting where the video is now, as the YouTube app offers; [onShare] gets the second or null. */
+@Composable
+fun ShareDialog(atSeconds: Int, onShare: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var withTime by rememberSaveable { mutableStateOf(true) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.share)) },
+        text = {
+            Row(Modifier.fillMaxWidth().clickable { withTime = !withTime }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked = withTime, onCheckedChange = { withTime = it })
+                Text(stringResource(R.string.share_start_at, VideoCardModel.clock(atSeconds)), Modifier.padding(start = 8.dp))
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onShare(if (withTime) atSeconds else null) }) { Text(stringResource(R.string.share)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
 fun shareChannel(context: Context, channelId: String, name: String?) = shareText(context, ShareLinks.channel(channelId), name)
 
 fun sharePlaylist(context: Context, playlistId: String, title: String?) = shareText(context, ShareLinks.playlist(playlistId), title)

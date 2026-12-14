@@ -36,4 +36,5 @@
     <string name="bell_none">Nessuna</string>
     <string name="error_server">Problema del server. Riprova più tardi.</string>
     <string name="sign_in_again">Accedi</string>
+    <string name="share_start_at">Inizia da %1$s</string>
 </resources>

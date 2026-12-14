@@ -488,6 +488,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         var dock by remember { mutableStateOf<SheetDock?>(null) }
         val navigationBar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
         // The subscription bell steers Home only (no notification backend): All shows the channel more often, None less.
+        val playbackPosition = remember(scope) { it.micheledg.materialious.ui.PlaybackPosition() }
         val channelBell = remember(feedProfile) {
             it.micheledg.materialious.ui.ChannelBell(
                 of = { id -> bellOf(Profiles.priorityOf(feedProfile, id)) },
@@ -498,6 +499,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
             it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
             it.micheledg.materialious.ui.LocalSignInAgain provides controller::startAdd,
+            it.micheledg.materialious.ui.LocalPlaybackPosition provides playbackPosition,
         ) {
         Box(Modifier.fillMaxSize()) {
         TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {

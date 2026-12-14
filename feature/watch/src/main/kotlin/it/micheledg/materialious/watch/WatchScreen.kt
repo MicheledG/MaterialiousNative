@@ -256,10 +256,19 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
     }
 }
 
+/** Under this the video has only just begun and the plain link is what is meant. */
+private const val SHARE_AT_MIN_SECONDS = 10
+
 @Composable
 private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) {
     val context = LocalContext.current
     val ref = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, instance).orEmpty(), d.lengthSeconds, d.viewCount)
+    val position = it.micheledg.materialious.ui.LocalPlaybackPosition.current
+    var askShare by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (askShare) it.micheledg.materialious.ui.ShareDialog(
+        atSeconds = ((position?.positionMs ?: 0) / 1000).toInt(),
+        onShare = { at -> askShare = false; shareVideo(context, ref, at) }, onDismiss = { askShare = false },
+    )
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         val likes = actions.likes
         if (likes != null) item {
@@ -279,7 +288,10 @@ private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) 
         }
         item {
             AssistChip(
-                onClick = { (actions.onShare ?: { shareVideo(context, it) })(ref) },
+                onClick = {
+                    val at = position?.takeIf { it.videoId == d.videoId }?.let { (it.positionMs / 1000).toInt() } ?: 0
+                    if (actions.onShare == null && at >= SHARE_AT_MIN_SECONDS) askShare = true else (actions.onShare ?: { shareVideo(context, it) })(ref)
+                },
                 leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                 label = { Text(stringResource(UiR.string.share), maxLines = 1) },
             )

@@ -36,4 +36,5 @@
     <string name="bell_none">None</string>
     <string name="error_server">The server had a problem. Try again later.</string>
     <string name="sign_in_again">Sign in</string>
+    <string name="share_start_at">Start at %1$s</string>
 </resources>
