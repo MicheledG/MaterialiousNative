@@ -38,6 +38,7 @@ sabr-probe: native SABR playback spike (JVM).
   login                       sign in with ~/.materialious/e2e.env and keep the session token (0600)
   player <videoId>            one live video load: session + player response; scrubbed fixture with --record DIR
   run <videoId> [options]     SABR loop for one video until --minutes of media time (default 5)
+  feedprofile                 read the stored recommendation profile of the e2e account; aggregates only
   mint <videoId>              mint a playback token only (no YouTube request); prints its size
 
 options:
@@ -64,6 +65,7 @@ fun main(args: Array<String>) {
     try {
         when (args[0]) {
             "login" -> Commands.login()
+            "feedprofile" -> FeedCheck.run()
             "mint" -> Commands.mint(opts)
             "player" -> Commands.player(opts)
             "run" -> Commands.run(opts)

@@ -45,7 +45,7 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 
 | # | Change | Evidence |
 |---|---|---|
-| 1 | Takeout channel candidates. `TakeoutChannels.pick` takes the channels the import wrote (device `tk`) that the account does not subscribe to, best affinity first (ties by id), at most 6. `HomeRecommender` reads the latest 5 uploads of each (`channelVideos`, Newest), caches them like the related lists, and hands them to the engine as `Source.TakeoutChannel` (base affinity 0.10, source 0.9 in the spec). A failing source is an empty list. Wired in `AppRoot` after the profile is loaded; a pull to refresh asks again | `TakeoutChannelsTest`, `HomeRecommenderTest` (two new cases) |
+| 1 | Takeout channel candidates. `TakeoutChannels.pick` takes the channels the import wrote (device `tk`) that the account does not subscribe to, best affinity first (ties by id), at most 10 (6 left 18 slots under the two-per-channel cap, so the first 20 had to take over-cap items). `HomeRecommender` reads the latest 5 uploads of each (`channelVideos`, Newest), caches them like the related lists, and hands them to the engine as `Source.TakeoutChannel` (base affinity 0.10, source 0.9 in the spec). A failing source is an empty list. Wired in `AppRoot` after the profile is loaded; a pull to refresh asks again | `TakeoutChannelsTest`, `HomeRecommenderTest` (two new cases) |
 | 2 | Local Like. Neither Invidious nor the account backend can like on YouTube, so the Like chip on the watch page (stock `FilterChip`, filled thumb when on) keeps the video in a private playlist titled `Liked videos` (translated, made on the first like, second in the library after Watch later) and calls `FeedEngine.recordLike` so the Home engine learns from it. Taking the like back removes the video from the list; the engine's counters are not rolled back (the profile is a merge-only structure). The chip shows the server's count, or "Like" when there is none. A row in You opens the list. The chip is hidden when the profile cannot keep playlists | `PlaylistViewModelsTest` (like, unlike, order), shots `feature/watch/shots/phone-details-like{,d}-{light,dark,font13,font20}.png` |
 | 3 | Captions in portrait with the controls up sit 12 dp higher, clear of the clock row (full screen unchanged) | `feature/player/shots/captions-roll-portrait-controls.png` |
 | 4 | Hand-made queue. `UserQueue` (per profile, persisted in the local prefs, 200 max) holds Play next / Add to queue entries from the card overflow menu and the watch page chip. The mini player shows the count; the queue sheet lists "Next in queue" with Move up, Remove and Clear above the playlist rows. Queued items win over the playlist's next and over autoplay; opening a queued video by hand takes it out of the queue. Adding while idle starts the video; otherwise a snackbar "Added to queue" with View opens the sheet | `UserQueueTest`, `PlayerControlsTest`, shots `feature/player/shots/queue-sheet-{hand,mixed}*.png` |
@@ -53,9 +53,20 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 ## Emulator check (2026-12-14)
 
 - Signed in with the owner account on the AVD. The sign-in proof of work takes up to about 390 s on the emulator, past the app's 240 s limit; a real phone is not affected.
-- Takeout profile not yet in the account (local feed profile still the small trending-only one), so the Home engine output reflected subscriptions and trending only. Retry owed after the profile syncs.
+- The Takeout profile was in the account all along (23 rows, 45 296 chars, 497 channels, 300 topics, read back with the native crypto). The app had not read it: see the sync fix below.
 - Like on a real video turns the chip on; queue entries survive a process restart (checked in the stored prefs).
 - Play-through of two queued items was not completed: the emulator is too slow to drive the player controls reliably.
+
+## Profile sync fix (2026-12-14)
+
+- Root cause: `FeedEngine.start()` ran from a `LaunchedEffect`, which runs on the main thread, and `syncNow()` did its network read there. Android refuses a network call on the main thread, the failure was swallowed (`runCatching`), and the next try was 10 minutes later. Home was also marked ready before that read, so it picked its sources from an empty profile. Nothing was ever written over the account's copy: the read always failed before the push. The account's rows were intact when checked (`feedProfile.n` = 23, all chunks open).
+- Fixes: the sync runs on the IO dispatcher; Home waits up to 8 s for the first read and picks its sources again when it lands late; a failed read is retried after a minute, not ten. An unreadable copy (another key, a missing chunk, damaged text, a count that is not a number) is now told apart from none stored and is never written over, and a write that would leave fewer channels than the account's copy is refused unless a reset epoch won. Tests with a fake store: `FeedEngineTest`, `FeedProfileSyncTest`.
+- The web client (`profileStore.ts`) does replace an incomplete or damaged remote copy with its local one; the same guard is worth porting there.
+- Byte level: chunk size 2000, `feedProfile.n` as decimal text, secretbox with a 24-byte nonce, url-safe base64 without padding, plain chunk join: same as the web code. The real account rows (written by the web import) decrypt and parse in the native code.
+
+## Cold-start diversity
+
+The native ranking is the TypeScript algorithm (same vectors): the two-per-channel cap over the first 20 is relaxed at level 2 when no eligible item is left, so a pool of few channels fills the list with one channel. That is by design; what was missing was supply. With the Takeout channels read from the account, 10 channels give 20 capped slots, and the first load shows at most 2 per channel in a pure-unit check. Proposal for the spec, not applied (it changes the vectors): digest a channel by volume alone when the profile has no impressions yet (today a digest needs a click rate under the mean, which a cold start never has), and prefer a shorter first shelf to breaking the cap.
 
 ## Not done, and why
 

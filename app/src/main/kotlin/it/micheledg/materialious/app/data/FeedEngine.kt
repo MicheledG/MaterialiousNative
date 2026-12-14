@@ -19,6 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -49,6 +53,11 @@ class FeedEngine(
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
 
+    private val _synced = MutableStateFlow(false)
+
+    /** True once the account's copy has been read and merged at least once since the engine started. */
+    val synced: StateFlow<Boolean> = _synced.asStateFlow()
+
     private val lock = Mutex()
     private var device = "local"
     private var saveJob: Job? = null
@@ -67,13 +76,16 @@ class FeedEngine(
             prefs.clearHomeHidden()
         }
         _profile.value = p
-        _ready.value = true
         _epoch.update { it + 1 }
-        syncNow()
+        // The account's copy is read before Home asks for candidates, but a slow network does not hold Home back.
+        val first = scope.async { syncNow() }
+        withTimeoutOrNull(FIRST_SYNC_WAIT_MS) { first.await() }
+        _ready.value = true
         scope.launch {
+            var ok = first.await()
             while (true) {
-                delay(syncEveryMs)
-                syncNow()
+                delay(if (ok) syncEveryMs else minOf(syncEveryMs, RETRY_MS))
+                ok = syncNow()
             }
         }
     }
@@ -105,24 +117,33 @@ class FeedEngine(
         saveNow()
     }
 
-    /** Merges the account's copy into this one and writes the result back; a failure keeps the local profile. */
-    suspend fun syncNow() {
-        val s = sync ?: return
-        lock.withLock {
-            val now = clock()
-            // A failed read is not "nothing stored": pushing then would overwrite the account's copy with this one alone.
-            val read = runCatching { s.pull() }
-            if (read.isFailure) return
-            val remote = read.getOrNull()
-            val before = _profile.value
-            val merged = if (remote == null) before else Profiles.merge(before, remote)
-            // Edits made while the account was being read stay: merge again with what is current.
-            _profile.update { Profiles.merge(it, merged) }
-            if (remote != null && _profile.value != before) _epoch.update { it + 1 }
-            val text = Profiles.serialize(_profile.value, now)
-            prefs.writeFeedProfile(text)
-            if (remote == null || dirtyForSync || Profiles.serialize(remote, now) != text) {
-                if (runCatching { s.push(text) }.isSuccess) dirtyForSync = false
+    /**
+     * Merges the account's copy into this one and writes the result back; true when the account was read.
+     * A failed or unreadable read keeps the local profile and writes nothing: pushing then would put this device's
+     * copy over the account's.
+     */
+    suspend fun syncNow(): Boolean {
+        val s = sync ?: return false
+        return withContext(Dispatchers.IO) {
+            lock.withLock {
+                val now = clock()
+                val read = runCatching { s.read() }.getOrNull()
+                if (read == null || read is FeedProfileSync.Remote.Unreadable) return@withLock false
+                val remote = (read as? FeedProfileSync.Remote.Found)?.profile
+                val before = _profile.value
+                val merged = if (remote == null) before else Profiles.merge(before, remote)
+                // Edits made while the account was being read stay: merge again with what is current.
+                _profile.update { Profiles.merge(it, merged) }
+                if (remote != null && _profile.value != before) _epoch.update { it + 1 }
+                val text = Profiles.serialize(_profile.value, now)
+                prefs.writeFeedProfile(text)
+                // A merge never has fewer channels than either side unless a reset epoch won; anything else is a bug.
+                val shrinks = remote != null && _profile.value.channels.size < remote.channels.size && _profile.value.epoch <= remote.epoch
+                if (!shrinks && (remote == null || dirtyForSync || Profiles.serialize(remote, now) != text)) {
+                    if (runCatching { s.push(text) }.isSuccess) dirtyForSync = false
+                }
+                _synced.value = true
+                true
             }
         }
     }
@@ -182,3 +203,9 @@ class FeedEngine(
 
     fun deviceId(): String = device
 }
+
+/** How long Home waits for the account's copy of the profile at start; the sync goes on in the background after that. */
+private const val FIRST_SYNC_WAIT_MS = 8_000L
+
+/** The pause before a sync is tried again after one that could not read the account. */
+private const val RETRY_MS = 60_000L

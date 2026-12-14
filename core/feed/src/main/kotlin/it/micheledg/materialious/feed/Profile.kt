@@ -319,6 +319,12 @@ object Profiles {
 
     fun parse(text: String): Profile = runCatching { ProfileJson.parseProfile(kotlinx.serialization.json.Json.parseToJsonElement(text)) }.getOrDefault(Profile.EMPTY)
 
+    /** Like [parse], but null when [text] is not a profile of this version (a damaged copy), instead of an empty profile. */
+    fun parseStrict(text: String): Profile? = runCatching {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(text)
+        if (((root as? JsonObject)?.get("v") as? JsonPrimitive)?.longOrNull != 1L) null else ProfileJson.parseProfile(root)
+    }.getOrNull()
+
     fun splitChunks(text: String, size: Int = FeedConstants.KEYVALUE_CHUNK): List<String> = text.chunked(size)
     fun joinChunks(chunks: List<String>): String = chunks.joinToString("")
 }

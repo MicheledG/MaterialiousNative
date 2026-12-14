@@ -226,7 +226,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             )
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
-        val homeSignals by produceState(HomeSignals(), recommender, homeReload) { value = recommender.load(force = homeReload > 0) }
+        var homeRevision by remember(recommender) { mutableStateOf(0) }
+        // The account's profile may arrive after the first Home load: pick the sources again once it has.
+        LaunchedEffect(recommender, feedEngine) {
+            feedEngine.ready.first { it }
+            if (!feedEngine.synced.value) {
+                feedEngine.synced.first { it }
+                recommender.invalidate()
+                homeRevision++
+            }
+        }
+        val homeSignals by produceState(HomeSignals(), recommender, homeReload, homeRevision) { value = recommender.load(force = homeReload > 0) }
         LaunchedEffect(feedEngine) { feedEngine.start() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()

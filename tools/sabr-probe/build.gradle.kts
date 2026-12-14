@@ -8,6 +8,7 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(project(":core:network"))
+    implementation(project(":core:feed"))
     implementation(project(":playback:sabr"))
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)

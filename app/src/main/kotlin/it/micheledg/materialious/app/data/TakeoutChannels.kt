@@ -8,7 +8,7 @@ import it.micheledg.materialious.feed.Profiles
  * uploads of the best few, as `takeoutChannel` candidates (home feed engine, "Candidates").
  */
 object TakeoutChannels {
-    const val COUNT = 6
+    const val COUNT = 10
     const val PER_CHANNEL = 5
 
     /** The reserved device id the Takeout import writes under. */

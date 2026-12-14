@@ -30,15 +30,30 @@ class AccountKeyValueRows(private val account: AccountClient) : KeyValueRows {
 class FeedProfileSync(private val rows: KeyValueRows, private val masterKey: ByteArray) {
     private fun open(value: EncryptedValue?): String? = value?.let { SyncedSettings.decrypt(it, masterKey) }
 
-    /** The stored profile, null when none is stored or it is incomplete. */
-    fun pull(): Profile? {
-        val all = rows.all()
-        fun row(key: String): String? = open(if (all != null) all[key] else rows.get(key))
-        val count = ProfileWire.count(row(ProfileWire.COUNT_KEY)) ?: return null
-        if (count == 0) return null
-        val json = ProfileWire.assemble(count) { row(ProfileWire.chunkKey(it)) } ?: return null
-        return Profiles.parse(json)
+    /** What the account holds: nothing, a profile, or something that could not be read. */
+    sealed interface Remote {
+        /** The count row is absent (or says 0): no profile was ever stored, or it was cleared. */
+        data object Absent : Remote
+
+        data class Found(val profile: Profile) : Remote
+
+        /** Rows are there but do not open (another key, a missing chunk, damaged text): never a reason to write over them. */
+        data object Unreadable : Remote
     }
+
+    /** Reads the account's copy; a network or server failure throws. */
+    fun read(): Remote {
+        val all = rows.all()
+        fun raw(key: String): EncryptedValue? = if (all != null) all[key] else rows.get(key)
+        val countRow = raw(ProfileWire.COUNT_KEY) ?: return Remote.Absent
+        val count = ProfileWire.count(open(countRow)) ?: return Remote.Unreadable
+        if (count == 0) return Remote.Absent
+        val json = ProfileWire.assemble(count) { open(raw(ProfileWire.chunkKey(it))) } ?: return Remote.Unreadable
+        return Profiles.parseStrict(json)?.let(Remote::Found) ?: Remote.Unreadable
+    }
+
+    /** The stored profile, null when none is stored or it is incomplete. */
+    fun pull(): Profile? = (read() as? Remote.Found)?.profile
 
     /** Writes [json] (the canonical profile text); chunks the shorter text no longer needs are deleted. */
     fun push(json: String) {

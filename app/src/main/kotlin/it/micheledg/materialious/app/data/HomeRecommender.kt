@@ -61,6 +61,9 @@ class HomeRecommender(
     private var signalsAt = 0L
     private var signals: HomeSignals? = null
 
+    /** Forgets the combined answer (not the lists behind it), so the next [load] picks its sources again. */
+    suspend fun invalidate() = lock.withLock { signals = null }
+
     /** The cached answer while it is fresh; [force] (a pull to refresh) asks again. */
     suspend fun load(force: Boolean = false): HomeSignals {
         lock.withLock {

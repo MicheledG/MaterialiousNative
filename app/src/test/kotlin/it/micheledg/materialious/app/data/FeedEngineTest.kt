@@ -30,7 +30,9 @@ class FakeRows : KeyValueRows {
     val rows = LinkedHashMap<String, EncryptedValue>()
     var failReads = false
     var withAllRoute = true
-    override fun all(): Map<String, EncryptedValue>? { if (failReads) throw java.io.IOException("offline"); return if (withAllRoute) rows.toMap() else null }
+    /** The threads that asked for a read. */
+    val readers = LinkedHashSet<Thread>()
+    override fun all(): Map<String, EncryptedValue>? { readers += Thread.currentThread(); if (failReads) throw java.io.IOException("offline"); return if (withAllRoute) rows.toMap() else null }
     override fun get(key: String): EncryptedValue? { if (failReads) throw java.io.IOException("offline"); return rows[key] }
     override fun put(key: String, value: EncryptedValue) { rows[key] = value }
     override fun delete(key: String) { rows.remove(key) }
@@ -80,6 +82,22 @@ class FeedProfileSyncTest {
         assertNull(FeedProfileSync(rows, Sodium.randomBytes(32)).pull())
         rows.rows.remove("feedProfile.1")
         assertNull(sync.pull())
+    }
+
+    @Test fun `read tells nothing stored from rows that do not open`() {
+        val rows = FakeRows()
+        val sync = FeedProfileSync(rows, key)
+        assertEquals(FeedProfileSync.Remote.Absent, sync.read())
+        sync.push(Profiles.serialize(profile(200), now))
+        assertTrue(sync.read() is FeedProfileSync.Remote.Found)
+        assertEquals(FeedProfileSync.Remote.Unreadable, FeedProfileSync(rows, Sodium.randomBytes(32)).read())
+        // Damaged text under a good seal.
+        val damaged = FakeRows()
+        damaged.rows["feedProfile.n"] = SyncedSettings.encrypt("1", key)
+        damaged.rows["feedProfile.0"] = SyncedSettings.encrypt("{not a profile", key)
+        assertEquals(FeedProfileSync.Remote.Unreadable, FeedProfileSync(damaged, key).read())
+        rows.rows.remove("feedProfile.1")
+        assertEquals(FeedProfileSync.Remote.Unreadable, sync.read())
     }
 
     @Test fun `a shorter profile removes the chunks it no longer needs`() {
@@ -164,6 +182,72 @@ class FeedEngineTest {
         b.recordWatch("UC2", "beta", 300.0, 600.0); b.syncNow()
         assertEquals(stored.keys, rows.rows.keys)
         assertEquals(stored.mapValues { it.value.cipher }, rows.rows.mapValues { it.value.cipher })
+    }
+
+    private fun bigRemote(rows: FakeRows, channels: Int = 400) {
+        val p = (0 until channels).fold(Profile.EMPTY) { acc, i ->
+            Signals.recordWatch(acc, "tk", clock, it.micheledg.materialious.feed.WatchSignal("UC${"%022d".format(i)}", "title$i word$i", emptyList(), 300.0, 600.0))
+        }
+        FeedProfileSync(rows, key).push(Profiles.serialize(p, clock))
+    }
+
+    @Test fun `the first sync after sign in downloads the account's profile before Home is ready`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows)
+        val before = rows.rows.mapValues { it.value.cipher }
+        val e = engine(rows = rows)
+        e.start()
+        assertTrue(e.ready.value)
+        assertEquals(400, e.profile.value.channels.size)
+        // Nothing needed writing: the account's copy already holds everything.
+        assertEquals(before, rows.rows.mapValues { it.value.cipher })
+    }
+
+    @Test fun `the account is read off the thread that started the engine`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows, 5)
+        engine(rows = rows).start()
+        assertTrue(rows.readers.isNotEmpty())
+        assertFalse(rows.readers.contains(Thread.currentThread()))
+    }
+
+    @Test fun `a small local profile never replaces a bigger one in the account`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows)
+        val e = engine(rows = rows)
+        e.start()
+        e.recordWatch("UC-local", "gamma", 300.0, 600.0)
+        e.recordWatch("UC-local2", "delta", 300.0, 600.0)
+        e.syncNow()
+        val stored = FeedProfileSync(rows, key).pull()!!
+        assertEquals(402, stored.channels.size)
+        assertEquals(402, e.profile.value.channels.size)
+    }
+
+    @Test fun `rows that do not open are left alone, not replaced by the local profile`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows)
+        val before = rows.rows.mapValues { it.value.cipher }
+        // Another master key, a missing chunk, a count that is not a number: three ways the rows may not open.
+        val wrongKey = FeedEngine(scope, LocalPrefs.temporary(scope), FeedProfileSync(rows, Sodium.randomBytes(32)), clock = { clock }, syncEveryMs = 3_600_000, saveDelayMs = 10)
+        wrongKey.start(); wrongKey.recordWatch("UC1", "alpha", 300.0, 600.0); assertFalse(wrongKey.syncNow())
+        assertEquals(before, rows.rows.mapValues { it.value.cipher })
+        val gap = rows.rows.remove("feedProfile.3")!!
+        val e = engine(rows = rows); e.start(); e.recordWatch("UC1", "alpha", 300.0, 600.0); assertFalse(e.syncNow())
+        assertFalse(rows.rows.containsKey("feedProfile.3"))
+        assertEquals(before.keys - "feedProfile.3", rows.rows.keys)
+        rows.rows["feedProfile.3"] = gap
+        rows.rows["feedProfile.n"] = SyncedSettings.encrypt("many", key)
+        val e2 = engine(rows = rows); e2.start(); e2.recordWatch("UC1", "alpha", 300.0, 600.0); assertFalse(e2.syncNow())
+        assertEquals(before.filterKeys { it != "feedProfile.n" }, rows.rows.filterKeys { it != "feedProfile.n" }.mapValues { it.value.cipher })
+    }
+
+    @Test fun `a sync that could not read the account is tried again, a reset epoch may shrink the profile`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows)
+        rows.failReads = true
+        val e = engine(rows = rows); e.start()
+        assertFalse(e.syncNow())
+        rows.failReads = false
+        assertTrue(e.syncNow())
+        assertEquals(400, e.profile.value.channels.size)
+        e.reset()
+        assertTrue(FeedProfileSync(rows, key).pull()!!.channels.isEmpty())
     }
 
     @Test fun `without an account the profile stays local`() = runBlocking {

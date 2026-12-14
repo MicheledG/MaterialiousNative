@@ -107,4 +107,23 @@ class HomeRecommenderTest {
         )
         assertEquals(listOf("rel-1"), rec.load().recommendations.map { it.item.videoId })
     }
+
+    @Test fun `invalidate picks the takeout channels again, the lists behind them stay cached`() = runTest {
+        var channels = emptyList<String>()
+        var fetches = 0
+        val rec = HomeRecommender(
+            history = { listOf(entry("v1", 1)) }, related = { listOf(item("rel-1")) },
+            popular = { emptyList() }, trending = { emptyList() },
+            takeoutChannels = { channels },
+            channelLatest = { id -> fetches++; listOf(VideoItem(videoId = "$id-1", authorId = id)) },
+            clock = { 0L },
+        )
+        assertEquals(listOf("rel-1"), rec.load().recommendations.map { it.item.videoId })
+        channels = listOf("UCa")
+        assertEquals(listOf("rel-1"), rec.load().recommendations.map { it.item.videoId })
+        rec.invalidate()
+        assertEquals(listOf("UCa-1", "rel-1"), rec.load().recommendations.map { it.item.videoId })
+        rec.invalidate(); rec.load()
+        assertEquals(1, fetches)
+    }
 }
