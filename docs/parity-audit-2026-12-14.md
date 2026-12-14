@@ -64,6 +64,10 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 - The web client (`profileStore.ts`) does replace an incomplete or damaged remote copy with its local one; the same guard is worth porting there.
 - Byte level: chunk size 2000, `feedProfile.n` as decimal text, secretbox with a 24-byte nonce, url-safe base64 without padding, plain chunk join: same as the web code. The real account rows (written by the web import) decrypt and parse in the native code.
 
+## History seed (web fork cb7dcecb)
+
+The profile carries `seeded` (minute, merged by max). `FeedEngine.seedFromHistory` seeds once from the app's own watch history (200 most recent entries through the Takeout seed path, device `tk`) when the account's copy has been merged and the profile has no channels, epoch 0 and no `seeded`; Home picks its sources again afterwards. All 25 golden vectors pass, including `cold-start-subscriptions-only`, `cold-start-app-history`, `history-seed-runs-once`, `history-seed-skips-reset-profile`; copied with `tools/sync-feed-vectors.sh` from the fork's cb7dcecb.
+
 ## Cold-start diversity
 
 The native ranking is the TypeScript algorithm (same vectors): the two-per-channel cap over the first 20 is relaxed at level 2 when no eligible item is left, so a pool of few channels fills the list with one channel. That is by design; what was missing was supply. With the Takeout channels read from the account, 10 channels give 20 capped slots, and the first load shows at most 2 per channel in a pure-unit check. Proposal for the spec, not applied (it changes the vectors): digest a channel by volume alone when the profile has no impressions yet (today a digest needs a click rate under the mean, which a cold start never has), and prefer a shorter first shelf to breaking the cap.

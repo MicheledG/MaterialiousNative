@@ -1,0 +1,77 @@
+{
+	"name": "history-seed-skips-reset-profile",
+	"description": "A profile with a reset epoch (or any learned channel) is not seeded from history.",
+	"case": {
+		"kind": "historySeed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				},
+				"epoch": 1796817600000
+			},
+			"runs": [
+				{
+					"now": 1796904000000,
+					"history": [
+						{
+							"videoId": "aaaaaaaaaa1",
+							"title": "Formula 1 qualifying recap",
+							"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"channelName": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"at": 1796731200000
+						},
+						{
+							"videoId": "aaaaaaaaaa2",
+							"title": "Formula 1 race highlights",
+							"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"channelName": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"at": 1796126400000
+						},
+						{
+							"videoId": "bbbbbbbbbb1",
+							"title": "Pasta alla carbonara perfetta",
+							"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+							"channelName": "UCbbbbbbbbbbbbbbbbbbbbbb",
+							"at": 1794312000000
+						},
+						{
+							"videoId": "cccccccccc1",
+							"title": "Entry without a channel",
+							"channelId": "",
+							"channelName": "",
+							"at": 1796817600000
+						}
+					]
+				}
+			]
+		}
+	},
+	"expected": {
+		"applied": [false],
+		"profile": {
+			"channels": {},
+			"epoch": 1796817600000,
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {}
+			},
+			"topics": {},
+			"v": 1
+		}
+	}
+}

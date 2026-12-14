@@ -1,0 +1,110 @@
+{
+	"name": "history-seed-runs-once",
+	"description": "The seed applies on the first run with history; an empty history does not mark it; a later run with other history changes nothing; a reset profile is never seeded.",
+	"case": {
+		"kind": "historySeed",
+		"input": {
+			"runs": [
+				{
+					"now": 1796904000000,
+					"history": []
+				},
+				{
+					"now": 1796907600000,
+					"history": [
+						{
+							"videoId": "aaaaaaaaaa1",
+							"title": "Formula 1 qualifying recap",
+							"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"channelName": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"at": 1796731200000
+						},
+						{
+							"videoId": "aaaaaaaaaa2",
+							"title": "Formula 1 race highlights",
+							"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"channelName": "UCaaaaaaaaaaaaaaaaaaaaaa",
+							"at": 1796126400000
+						},
+						{
+							"videoId": "bbbbbbbbbb1",
+							"title": "Pasta alla carbonara perfetta",
+							"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+							"channelName": "UCbbbbbbbbbbbbbbbbbbbbbb",
+							"at": 1794312000000
+						},
+						{
+							"videoId": "cccccccccc1",
+							"title": "Entry without a channel",
+							"channelId": "",
+							"channelName": "",
+							"at": 1796817600000
+						}
+					]
+				},
+				{
+					"now": 1796911200000,
+					"history": [
+						{
+							"videoId": "dddddddddd1",
+							"title": "Another video",
+							"channelId": "UCcccccccccccccccccccccc",
+							"channelName": "UCcccccccccccccccccccccc",
+							"at": 1796817600000
+						}
+					]
+				}
+			]
+		}
+	},
+	"expected": {
+		"applied": [false, true, false],
+		"profile": {
+			"channels": {
+				"UCaaaaaaaaaaaaaaaaaaaaaa": {
+					"tk": [1.917, 1.342, 0, 20795, 29948460, 0, 0]
+				},
+				"UCbbbbbbbbbbbbbbbbbbbbbb": {
+					"tk": [0.793, 0.555, 0, 20767, 29948460, 0, 0]
+				}
+			},
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {}
+			},
+			"seeded": 29948460,
+			"topics": {
+				"carbonara": {
+					"tk": [0.555, 29948460]
+				},
+				"formula": {
+					"tk": [1.342, 29948460]
+				},
+				"highlights": {
+					"tk": [0.653, 29948460]
+				},
+				"pasta": {
+					"tk": [0.555, 29948460]
+				},
+				"perfetta": {
+					"tk": [0.555, 29948460]
+				},
+				"qualifying": {
+					"tk": [0.689, 29948460]
+				},
+				"race": {
+					"tk": [0.653, 29948460]
+				},
+				"recap": {
+					"tk": [0.689, 29948460]
+				}
+			},
+			"v": 1
+		}
+	}
+}

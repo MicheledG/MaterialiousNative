@@ -250,6 +250,35 @@ class FeedEngineTest {
         assertTrue(FeedProfileSync(rows, key).pull()!!.channels.isEmpty())
     }
 
+    private fun hist(vararg ch: String) = ch.mapIndexed { i, c ->
+        it.micheledg.materialious.feed.HistoryEntry("vid$i-$c".take(11).padEnd(11, 'x'), "Formula race $i", c, c, clock - i * 3_600_000L)
+    }
+
+    @Test fun `the app's own history seeds a fresh profile once, after the account's copy was read`() = runBlocking {
+        val rows = FakeRows()
+        val e = engine(rows = rows); e.start()
+        assertTrue(e.seedFromHistory(hist("UCa", "UCb")))
+        assertEquals(setOf("UCa", "UCb"), e.profile.value.channels.keys)
+        assertTrue(e.profile.value.seeded > 0)
+        // It reached the account, and a second attempt with other history changes nothing.
+        assertEquals(setOf("UCa", "UCb"), FeedProfileSync(rows, key).pull()!!.channels.keys)
+        assertFalse(e.seedFromHistory(hist("UCc")))
+        assertFalse(e.profile.value.channels.containsKey("UCc"))
+        assertFalse(engine(rows = rows).also { it.start() }.seedFromHistory(hist("UCd")))
+    }
+
+    @Test fun `no seed from history before the account was read, when empty, or when the account already has channels`() = runBlocking {
+        val rows = FakeRows(); bigRemote(rows, 3)
+        rows.failReads = true
+        val offline = engine(rows = rows); offline.start()
+        assertFalse(offline.seedFromHistory(hist("UCa")))
+        rows.failReads = false
+        assertFalse(offline.seedFromHistory(emptyList()))
+        offline.syncNow()
+        assertFalse(offline.seedFromHistory(hist("UCa")))
+        assertEquals(3, offline.profile.value.channels.size)
+    }
+
     @Test fun `without an account the profile stays local`() = runBlocking {
         val e = engine()
         e.start()

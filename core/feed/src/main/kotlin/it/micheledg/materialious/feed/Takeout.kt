@@ -330,6 +330,25 @@ object Takeout {
     }
 
     /** Replace the `tk` entries of [p] with those of the seed, so a re-import is idempotent. */
+    /**
+     * First-run seed from the app's own watch history, for a profile with no Takeout. Same path as a Takeout:
+     * entries decay by watch date, topics come from titles, device `tk`. Only the [FeedConstants.HISTORY_SEED_MAX]
+     * most recent entries count (by `at` descending, then video id).
+     */
+    fun seedFromAppHistory(entries: List<HistoryEntry>, now: Long): TakeoutSeed {
+        val recent = entries.filter { it.channelId.isNotEmpty() && it.videoId.isNotEmpty() }
+            .sortedWith { a, b -> if (a.at != b.at) b.at.compareTo(a.at) else a.videoId.compareTo(b.videoId) }
+            .take(FeedConstants.HISTORY_SEED_MAX)
+        return seedFromParsed(TakeoutParsed(recent, emptyList(), emptyList(), emptyList(), emptyMap()), now)
+    }
+
+    /** True for a profile that never learned anything, was never reset, and was never seeded. */
+    fun shouldSeedFromHistory(p: Profile): Boolean = p.seeded == 0L && p.epoch == 0L && p.channels.isEmpty()
+
+    /** Applies the seed and marks the profile (in minutes) so the seed runs once. */
+    fun applyHistorySeed(p: Profile, seed: TakeoutSeed, now: Long): Profile =
+        applySeed(p, seed).copy(seeded = max(1L, Math.floorDiv(now, MINUTE_MS)))
+
     fun applySeed(p: Profile, seed: TakeoutSeed): Profile {
         val dev = FeedConstants.TAKEOUT_DEVICE
         val channels = LinkedHashMap<String, Map<String, ChannelEntry>>()

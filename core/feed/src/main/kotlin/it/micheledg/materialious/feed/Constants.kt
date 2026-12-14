@@ -67,6 +67,7 @@ object FeedConstants {
     const val KEYVALUE_CHUNK = 2000
     const val TOPICS_PER_TITLE = 12
     const val BIGRAM_MIN_COUNT = 3
+    const val HISTORY_SEED_MAX = 200
     const val TAKEOUT_DEVICE = "tk"
 
     fun affinityBase(s: Source): Double = when (s) {

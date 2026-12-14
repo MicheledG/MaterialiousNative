@@ -148,6 +148,25 @@ class FeedEngine(
         }
     }
 
+    /**
+     * Seeds the profile once from the app's own watch history: only when the account's copy has been merged in
+     * ([synced]) and the profile still has no channels, no reset and no earlier seed. Returns whether it seeded.
+     */
+    suspend fun seedFromHistory(history: List<it.micheledg.materialious.feed.HistoryEntry>): Boolean {
+        if (history.isEmpty() || !_synced.value) return false
+        val seeded = lock.withLock {
+            if (!Takeout.shouldSeedFromHistory(_profile.value)) return@withLock false
+            val now = clock()
+            _profile.update { Takeout.applyHistorySeed(it, Takeout.seedFromAppHistory(history, now), now) }
+            _epoch.update { it + 1 }
+            dirtyForSync = true
+            prefs.writeFeedProfile(Profiles.serialize(_profile.value, now))
+            true
+        }
+        if (seeded) syncNow()
+        return seeded
+    }
+
     // ---- signals ----
 
     fun recordWatch(channelId: String, title: String, watchedSeconds: Double, durationSeconds: Double) =

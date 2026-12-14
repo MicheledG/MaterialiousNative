@@ -227,6 +227,24 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
         var homeRevision by remember(recommender) { mutableStateOf(0) }
+        // A profile with nothing learned yet starts from the app's own watch history, once the account's copy is in.
+        LaunchedEffect(feedEngine, services) {
+            feedEngine.synced.first { it }
+            val entries = ArrayList<it.micheledg.materialious.feed.HistoryEntry>()
+            for (page in 1..4) {
+                val batch = runCatching { services.history.page(page) }.getOrDefault(emptyList())
+                if (batch.isEmpty()) break
+                batch.forEach { h ->
+                    val channel = h.authorId
+                    if (!channel.isNullOrEmpty() && h.videoId.isNotEmpty()) entries.add(it.micheledg.materialious.feed.HistoryEntry(h.videoId, h.title, channel, h.author, h.watched))
+                }
+                if (entries.size >= it.micheledg.materialious.feed.FeedConstants.HISTORY_SEED_MAX) break
+            }
+            if (feedEngine.seedFromHistory(entries)) {
+                recommender.invalidate()
+                homeRevision++
+            }
+        }
         // The account's profile may arrive after the first Home load: pick the sources again once it has.
         LaunchedEffect(recommender, feedEngine) {
             feedEngine.ready.first { it }

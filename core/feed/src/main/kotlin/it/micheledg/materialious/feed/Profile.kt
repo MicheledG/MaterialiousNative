@@ -61,6 +61,8 @@ data class Profile(
     val prefs: Prefs = Prefs(),
     /** Reset epoch, a millisecond timestamp; 0 is absent. The higher epoch wins a merge and the lower side's counters and topics are dropped. */
     val epoch: Long = 0,
+    /** Minute (since epoch) the app's own watch history seeded this profile; 0 is never. A seeded profile is not seeded again; merged by max. */
+    val seeded: Long = 0,
 ) {
     companion object {
         val EMPTY = Profile()
@@ -263,6 +265,7 @@ object Profiles {
                 hiddenChannels = mergeRegs(pa.hiddenChannels, pb.hiddenChannels, bool),
             ),
             epoch,
+            maxOf(a.seeded, b.seeded),
         )
     }
 
@@ -349,7 +352,8 @@ object ProfileJson {
         JsonObject(m.mapValues { (_, r) -> JsonArray(listOf(v(r.value), num(r.at))) })
 
     fun profile(p: Profile): JsonElement = JsonObject(
-        (if (p.epoch > 0) mapOf("epoch" to JsonPrimitive(p.epoch)) else emptyMap()) + mapOf(
+        (if (p.epoch > 0) mapOf("epoch" to JsonPrimitive(p.epoch)) else emptyMap()) +
+            (if (p.seeded > 0) mapOf("seeded" to JsonPrimitive(p.seeded)) else emptyMap()) + mapOf(
             "v" to JsonPrimitive(1),
             "channels" to JsonObject(p.channels.mapValues { (_, devs) -> JsonObject(devs.mapValues { entry(it.value) }) }),
             "topics" to JsonObject(p.topics.mapValues { (_, devs) -> JsonObject(devs.mapValues { topic(it.value) }) }),
@@ -428,6 +432,7 @@ object ProfileJson {
                 hiddenChannels = readRegs(pr["hiddenChannels"], bool),
             ),
             (o["epoch"] as? JsonPrimitive)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }?.takeIf { it > 0 } ?: 0L,
+            (o["seeded"] as? JsonPrimitive)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }?.takeIf { it > 0 } ?: 0L,
         )
     }
 

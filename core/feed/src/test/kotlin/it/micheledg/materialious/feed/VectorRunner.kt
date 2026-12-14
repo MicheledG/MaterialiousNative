@@ -95,6 +95,22 @@ object VectorRunner {
                     )),
                 ))
             }
+            "historySeed" -> {
+                var p = profileOf(input["profile"])
+                val applied = ArrayList<JsonElement>()
+                for (run in input.getValue("runs").a()) {
+                    val r = run.o()
+                    val now = r.getValue("now").l()
+                    val history = r.getValue("history").a().map { e ->
+                        val h = e.o()
+                        HistoryEntry(h.getValue("videoId").s(), h.getValue("title").s(), h.getValue("channelId").s(), h.getValue("channelName").s(), h.getValue("at").l())
+                    }
+                    val go = history.isNotEmpty() && Takeout.shouldSeedFromHistory(p)
+                    if (go) p = Takeout.applyHistorySeed(p, Takeout.seedFromAppHistory(history, now), now)
+                    applied.add(JsonPrimitive(go))
+                }
+                JsonObject(mapOf("applied" to JsonArray(applied), "profile" to ProfileJson.profile(p)))
+            }
             "tokenize" -> {
                 val bigrams = Topics.frequentBigrams(input["corpus"]?.a()?.map { it.s() }.orEmpty())
                 JsonObject(mapOf("tokens" to JsonArray(input.getValue("texts").a().map { t -> JsonArray(Topics.tokenize(t.s(), bigrams).map { JsonPrimitive(it) }) })))
