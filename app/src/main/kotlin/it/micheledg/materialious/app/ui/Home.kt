@@ -142,7 +142,8 @@ fun keepingPrefix(previous: List<String>, keep: Int, ranked: List<String>): List
     return head + ranked.filterNot { it in headSet }
 }
 
-private const val LEAD = 4
+/** The first items of For you come before any shelf; the shelves follow one after another, then the rest. */
+private const val HOME_HEAD = 8
 
 /**
  * Home, the engine's feed: Continue watching, then the For you list with the shelves laid between its rows (what you
@@ -323,7 +324,7 @@ private fun LazyGridScope.homeBody(
         next += part.size
         items(part, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
     }
-    lay(LEAD)
+    lay(HOME_HEAD)
     shelves.forEachIndexed { i, s ->
         val cards = s.items.mapNotNull { model(it.videoId, 0f) }
         if (cards.size >= 2 || (s is Section.Explore && cards.isNotEmpty())) full("shelf-$i") {
@@ -334,7 +335,6 @@ private fun LazyGridScope.homeBody(
             }
             Shelf(title, cards, actions, edge)
         }
-        lay(LEAD)
     }
     lay(Int.MAX_VALUE)
 }

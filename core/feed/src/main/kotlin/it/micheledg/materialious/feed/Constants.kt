@@ -44,6 +44,7 @@ object FeedConstants {
     const val DEFAULT_LIMIT = 100
     const val CHANNEL_CAP_WINDOW = 20
     const val CHANNEL_CAP = 2
+    const val DIGEST_MAX_SHELVES = 2
     const val MAX_LIVE = 1
     const val WATCHED_DROP = 0.9
 

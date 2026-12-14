@@ -440,24 +440,6 @@
 						"score": 0.494386
 					}
 				]
-			},
-			{
-				"kind": "digest",
-				"channelId": "chC",
-				"items": [
-					{
-						"videoId": "chC-s2",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.549613
-					},
-					{
-						"videoId": "chC-s3",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.503997
-					}
-				]
 			}
 		]
 	}

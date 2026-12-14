@@ -75,8 +75,8 @@ object Shelves {
             if (p > now || now - p > FeedConstants.DIGEST_WINDOW_DAYS * DAY_MS) continue
             recent.getOrPut(c.channelId) { ArrayList() }.add(c)
         }
-        val digests = ArrayList<Section>()
-        val digestIds = HashSet<String>()
+        class Qualified(val channelId: String, val list: List<Candidate>)
+        val qualified = ArrayList<Qualified>()
         for (channelId in recent.keys.sorted()) {
             val list = recent.getValue(channelId)
             if (list.size < FeedConstants.DIGEST_MIN_UPLOADS) continue
@@ -87,6 +87,13 @@ object Shelves {
             // Volume alone decides then: it would take more than the cap of the first slots.
             val coldFlood = v.imp == 0.0 && list.size > FeedConstants.CHANNEL_CAP
             if (!coldFlood && !(ctr < mean)) continue
+            qualified.add(Qualified(channelId, list))
+        }
+        // At most DIGEST_MAX_SHELVES shelves a page, the busiest channels first; the rest stay in the ranking.
+        qualified.sortWith(compareByDescending<Qualified> { it.list.size }.thenBy { it.channelId })
+        val digests = ArrayList<Section>()
+        val digestIds = HashSet<String>()
+        for ((channelId, list) in qualified.take(FeedConstants.DIGEST_MAX_SHELVES).map { it.channelId to it.list }) {
             val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
             val items = list
                 .sortedWith { a, b ->
@@ -119,6 +126,8 @@ object Shelves {
                 val existing = digests.firstOrNull { it is Section.Digest && it.channelId == channelId } as Section.Digest?
                 // One stray item is not a shelf; it waits for a later page.
                 if (existing == null && list.size < 2) continue
+                // A new shelf needs a free place under the page cap.
+                if (existing == null && digests.size >= FeedConstants.DIGEST_MAX_SHELVES) continue
                 val items = (existing?.items.orEmpty() + list.map { ShelfItem(it.videoId, channelId, scored.getValue(it.videoId).reason, scored.getValue(it.videoId).rel) })
                     .sortedWith { a, b ->
                         val pa = published[a.videoId] ?: 0L
