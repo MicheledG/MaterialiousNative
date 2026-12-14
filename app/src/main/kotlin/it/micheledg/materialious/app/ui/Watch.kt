@@ -23,6 +23,8 @@ import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.player.CaptionStyle
 import it.micheledg.materialious.settings.CaptionBackground
 import it.micheledg.materialious.player.PlayerEnvironment
+import it.micheledg.materialious.player.QueueEntry
+import it.micheledg.materialious.player.withUpNext
 import it.micheledg.materialious.player.PlayerPrefs
 import it.micheledg.materialious.player.playback.SponsorBlockPrefs
 import it.micheledg.materialious.app.data.LocalValues
@@ -117,11 +119,14 @@ fun WatchHost(
     play: PlayQueue? = null,
     onQueueShuffle: (() -> Unit)? = null,
     onQueueRepeat: (() -> Unit)? = null,
+    /** Asks the player to show its queue sheet; every change of the number is a request. */
+    queueRequest: Int = 0,
     /** Sends the open video to a TV from a second; null leaves the entry out of the player menu. */
     onPlayOnTv: ((videoId: String, seconds: Int) -> Unit)? = null,
 ) {
     val watchLaterName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.R.string.you_watch_later)
     val latestQueue by rememberUpdatedState(queue)
+    val upNext by scope.userQueue.items.collectAsState()
     val latestPlay by rememberUpdatedState(play)
     val latestQueueOpen by rememberUpdatedState(onQueueOpen)
     val files = LocalContext.current.filesDir
@@ -149,13 +154,16 @@ fun WatchHost(
     val environment = remember(scope, services, videoId, settings, local, recorder) {
         playerEnvironment(
             scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
-            playsOn = { latestQueue?.next(videoId, latestPlay) != null },
+            playsOn = { latestQueue?.next(videoId, latestPlay) != null || scope.userQueue.items.value.isNotEmpty() },
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             storyboards = { id -> services.invidious.storyboards(id) },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
-                val inQueue = latestQueue?.next(videoId, latestPlay)
-                if (inQueue != null) latestQueueOpen(inQueue.videoId)
+                // What the viewer queued by hand beats the playlist's next video and autoplay's suggestion.
+                val queued = scope.userQueue.pop()
+                val inQueue = if (queued == null) latestQueue?.next(videoId, latestPlay) else null
+                if (queued != null) latestQueueOpen(queued.videoId)
+                else if (inQueue != null) latestQueueOpen(inQueue.videoId)
                 else scope.coroutines.launch {
                     val next = runCatching { services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId } }.getOrNull()
                     if (next != null) withContext(Dispatchers.Main) { latestActions.onOpen(next.videoId) }
@@ -163,11 +171,19 @@ fun WatchHost(
             },
         )
     }
+    val uq = scope.userQueue
+    val playerQueue = (queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }, play = play, onShuffle = onQueueShuffle, onRepeat = onQueueRepeat)).withUpNext(
+        QueueEntry(videoId, known?.title.orEmpty(), known?.author.orEmpty()),
+        upNext.map { QueueEntry(it.videoId, it.title, it.author) },
+        onPlay = { i -> uq.takeThrough(i)?.let { latestQueueOpen(it.videoId) } },
+        onRemove = uq::remove, onMoveUp = uq::moveUp, onClear = uq::clear,
+    )
     PlayerScreen(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
-        queue = queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }, play = play, onShuffle = onQueueShuffle, onRepeat = onQueueRepeat),
+        queueRequest = queueRequest,
+        queue = playerQueue,
         resumedAtMs = if (resumed) start else 0L,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },

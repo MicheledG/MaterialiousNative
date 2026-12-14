@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -481,6 +482,28 @@ class PlayerControlsTest {
         rule.onNodeWithContentDescription("Next video").performClick()
         rule.onNodeWithContentDescription("Previous video").performClick()
         assertEquals(listOf(0, 3), picked)
+    }
+
+    private fun handQueue(log: MutableList<String>) = PlayerQueue(
+        "", listOf(QueueEntry("now", "Now video", "Channel")), 0, {}, previousIndex = null, nextIndex = null,
+        upNext = listOf(QueueEntry("a", "Queued A", "Chan A"), QueueEntry("b", "Queued B", "Chan B")),
+        onUpNextPlay = { log += "play$it" }, onUpNextRemove = { log += "remove$it" }, onUpNextMoveUp = { log += "up$it" }, onUpNextClear = { log += "clear" },
+    )
+
+    @Test
+    fun `a queue made by hand takes the next button and the sheet moves, removes and clears`() {
+        val log = mutableListOf<String>()
+        show(TestPlayer(), queue = handQueue(log))
+        rule.onNodeWithContentDescription("Next video").assertIsEnabled().performClick()
+        rule.onNodeWithContentDescription("Queue").performClick()
+        settle()
+        rule.onNodeWithText("Next in queue").assertIsDisplayed()
+        rule.onNodeWithText("Queued B").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Move up").performClick()
+        rule.onAllNodesWithContentDescription("Remove")[0].performClick()
+        rule.onNodeWithText("Clear").performClick()
+        rule.onNodeWithText("Queued A").performClick()
+        assertEquals(listOf("play0", "up1", "remove0", "clear", "play0"), log)
     }
 
     @Test

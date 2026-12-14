@@ -92,6 +92,8 @@ fun PlayerScreen(
     onPlayOnTv: ((positionSeconds: Int) -> Unit)? = null,
     /** The playlist being played, if any. */
     queue: PlayerQueue? = null,
+    /** Each change of the number opens the queue sheet (the snackbar's View). */
+    queueRequest: Int = 0,
     /** Called when the autoplay switch on the player is flipped, to write the setting back; null hides the switch. */
     onAutoplayChanged: ((Boolean) -> Unit)? = null,
     /** What the bar names the video when the player has no title of its own (plain streams carry none until the web response arrives). */
@@ -132,7 +134,7 @@ fun PlayerScreen(
     DisposableEffect(controller) {
         controller.skips = MediaSkips(
             previous = { latestQueue?.let { q -> q.previousIndex?.let(q.onSelect) ?: controller.player.seekTo(0) } ?: controller.player.seekTo(0) },
-            next = { latestQueue?.let { q -> q.nextIndex?.let(q.onSelect) ?: latestEnv.onEnded?.invoke() } ?: latestEnv.onEnded?.invoke() },
+            next = { latestQueue?.let { q -> if (q.hasNext) q.openNext() else latestEnv.onEnded?.invoke() } ?: latestEnv.onEnded?.invoke() },
         )
         onDispose { controller.skips = null }
     }
@@ -235,7 +237,7 @@ fun PlayerScreen(
         columns = columns,
         miniBar = {
             // The title the page already knows stands in until the player has one: the bar is never left with no words.
-            MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose)
+            MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose, queued = queue?.upNext?.size ?: 0)
         },
         below = below,
     ) {
@@ -252,6 +254,7 @@ fun PlayerScreen(
                 sleep = sleep,
                 autoplay = autoplay,
                 queue = queue,
+                queueRequest = queueRequest,
                 frames = frames,
                 interactive = settledOpen,
                 chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },

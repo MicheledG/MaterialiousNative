@@ -83,6 +83,11 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
     /** The Home feed profile as the canonical JSON the engine stores (see `core/feed`); null before the first write. */
     val feedProfile: Flow<String?> = store.data.map { p -> p[FEED_PROFILE] }
 
+    /** The hand-made queue (see [UserQueue]) as JSON; null when empty. */
+    val userQueue: Flow<String?> = store.data.map { p -> p[USER_QUEUE] }
+
+    suspend fun writeUserQueue(text: String?) { store.edit { p -> if (text == null) p.remove(USER_QUEUE) else p[USER_QUEUE] = text } }
+
     suspend fun writeFeedProfile(text: String) { store.edit { p -> p[FEED_PROFILE] = text } }
 
     /** This install's id in the feed profile, made once: a device writes only its own counters. */
@@ -126,6 +131,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
         private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")
         private val FEED_PROFILE = stringPreferencesKey("feedProfile")
+        private val USER_QUEUE = stringPreferencesKey("userQueue")
         private val FEED_DEVICE = stringPreferencesKey("feedDevice")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })

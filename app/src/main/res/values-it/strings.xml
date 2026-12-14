@@ -164,4 +164,7 @@
     <string name="channel_home_priority">In Home</string>
     <string name="channel_add_to_group">Aggiungi a un gruppo</string>
     <string name="done">Fatto</string>
+    <string name="added_to_queue">Aggiunto alla coda</string>
+    <string name="added_play_next">Verrà riprodotto dopo</string>
+    <string name="view">Vedi</string>
 </resources>

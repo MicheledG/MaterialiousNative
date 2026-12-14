@@ -28,7 +28,46 @@ class PlayerQueue(
     val repeat: QueueRepeat = QueueRepeat.Off,
     val onShuffle: (() -> Unit)? = null,
     val onRepeat: (() -> Unit)? = null,
+    /** What the viewer queued by hand ("Play next", "Add to queue"): it plays before the rest of the list and before autoplay. */
+    val upNext: List<QueueEntry> = emptyList(),
+    /** Plays the queued video at a position, dropping those before it. */
+    val onUpNextPlay: (Int) -> Unit = {},
+    val onUpNextRemove: (Int) -> Unit = {},
+    /** Moves the queued video at a position one place towards the front. */
+    val onUpNextMoveUp: (Int) -> Unit = {},
+    val onUpNextClear: () -> Unit = {},
 ) {
     val hasPrevious: Boolean get() = previousIndex != null
-    val hasNext: Boolean get() = nextIndex != null
+    val hasNext: Boolean get() = nextIndex != null || upNext.isNotEmpty()
+
+    /** Opens what comes after: the first queued video, else the list's next one. */
+    fun openNext() {
+        if (upNext.isNotEmpty()) onUpNextPlay(0) else nextIndex?.let(onSelect)
+    }
+
+    /** The list part of the queue has more than the video on screen. */
+    val hasList: Boolean get() = entries.size > 1
+}
+
+/**
+ * [base] (the playlist being played, or null) with the hand-made queue in front of it. With no playlist the queue is just the
+ * video on screen ([current]) and what was queued.
+ */
+fun PlayerQueue?.withUpNext(
+    current: QueueEntry,
+    upNext: List<QueueEntry>,
+    onPlay: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+    onMoveUp: (Int) -> Unit,
+    onClear: () -> Unit,
+): PlayerQueue? {
+    if (upNext.isEmpty()) return this
+    val b = this
+    return if (b == null) PlayerQueue(
+        title = "", entries = listOf(current), index = 0, onSelect = {}, previousIndex = null, nextIndex = null,
+        upNext = upNext, onUpNextPlay = onPlay, onUpNextRemove = onRemove, onUpNextMoveUp = onMoveUp, onUpNextClear = onClear,
+    ) else PlayerQueue(
+        b.title, b.entries, b.index, b.onSelect, b.previousIndex, b.nextIndex, b.shuffle, b.repeat, b.onShuffle, b.onRepeat,
+        upNext, onPlay, onRemove, onMoveUp, onClear,
+    )
 }

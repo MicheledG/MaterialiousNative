@@ -164,4 +164,7 @@
     <string name="channel_home_priority">On Home</string>
     <string name="channel_add_to_group">Add to group</string>
     <string name="done">Done</string>
+    <string name="added_to_queue">Added to queue</string>
+    <string name="added_play_next">Playing next</string>
+    <string name="view">View</string>
 </resources>

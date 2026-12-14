@@ -141,6 +141,20 @@ class PlayerShotsTest {
         listOf("Packing the van", "Crossing the Brenner pass", "Lake Garda at dawn", "Campsite tour", "The long way home").map { QueueEntry("v", it, "Slow Trails") },
         2, {}, shuffle = true, repeat = it.micheledg.materialious.player.QueueRepeat.One, onShuffle = {}, onRepeat = {},
     )
+    private val queueByHand = PlayerQueue(
+        "", listOf(QueueEntry("v", "Lake Garda at dawn", "Slow Trails")), 0, {}, previousIndex = null, nextIndex = null,
+        upNext = listOf("Campsite tour", "The long way home", "Packing the van").map { QueueEntry("v", it, "Slow Trails") },
+    )
+    private val queueMixed = PlayerQueue(
+        "Road trip 2026", queue.entries, 2, {}, upNext = listOf("Campsite tour", "The long way home").map { QueueEntry("v", it, "Slow Trails") },
+    )
+    private fun queueSheetHand(look: Look) = shoot("queue-sheet-hand", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueByHand) {} } }
+    private fun queueSheetMixed(look: Look) = shoot("queue-sheet-mixed", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueMixed) {} } }
+    @Test fun queueSheetHandLight() = queueSheetHand(Look.LIGHT)
+    @Test fun queueSheetHandDark() = queueSheetHand(Look.DARK)
+    @Test fun queueSheetHandLarge() = queueSheetHand(Look.LARGE)
+    @Test fun queueSheetMixedLight() = queueSheetMixed(Look.LIGHT)
+    @Test fun queueSheetMixedLarge() = queueSheetMixed(Look.LARGE)
     private fun queueControls(look: Look) = shoot("queue-controls", look) {
         PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 75_000, playing = true), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}, onAutoplay = {}), modifier = Modifier.fillMaxWidth().height(225.dp), queue = queue, autoplay = true)
     }

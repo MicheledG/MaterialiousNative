@@ -324,7 +324,18 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 }
             }
         }
+        // The hand-made queue: with nothing playing a video just starts; otherwise it is queued and a message offers the queue.
+        val userQueue = scope.userQueue
+        var queueRequest by remember(scope) { mutableStateOf(0) }
+        val queuedText = stringResource(R.string.added_to_queue)
+        val playNextText = stringResource(R.string.added_play_next)
+        val viewText = stringResource(R.string.view)
+        val queueing = it.micheledg.materialious.ui.VideoQueueing(
+            playNext = { ref -> queueUp(ref, first = true, playNextText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
+            add = { ref -> queueUp(ref, first = false, queuedText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
+        )
         val actions = ShellActions(
+            queueing = queueing,
             likes = likes,
             onOpenLiked = { coroutines.launch { services.playlists.likedId()?.let { backStack.add(PlaylistKey(it)) } } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
@@ -459,7 +470,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             val v = actions.video
                             val fromList = VideoActions(
                                 onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
-                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater, likes = v.likes,
+                                onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater, likes = v.likes, queueing = v.queueing,
                             )
                             PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
                         }
@@ -478,6 +489,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 play = queue,
                 onQueueShuffle = { queue?.let { q -> queued?.let { d -> queue = q.toggleShuffle(d.videos.map { v -> v.videoId }, current.videoId) } } },
                 onQueueRepeat = { queue = queue?.cycleRepeat() },
+                queueRequest = queueRequest,
                 onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )
         }
@@ -527,4 +539,20 @@ private fun shareCode(context: android.content.Context, code: String) {
         .setType("text/plain")
         .putExtra(android.content.Intent.EXTRA_TEXT, code)
     context.startActivity(android.content.Intent.createChooser(send, null))
+}
+
+/** Queues [ref] by hand, or starts it when nothing is playing; says so with a message that offers the queue. */
+private fun queueUp(
+    ref: VideoRef, first: Boolean, message: String, viewLabel: String, queue: it.micheledg.materialious.app.data.UserQueue,
+    snackbar: androidx.compose.material3.SnackbarHostState, coroutines: kotlinx.coroutines.CoroutineScope, playing: Boolean,
+    start: (String) -> Unit, view: () -> Unit,
+) {
+    if (!playing) { start(ref.videoId); return }
+    val video = it.micheledg.materialious.app.data.QueuedVideo.of(ref)
+    if (first) queue.playNext(video) else queue.add(video)
+    coroutines.launch {
+        snackbar.currentSnackbarData?.dismiss()
+        val result = snackbar.showSnackbar(message, viewLabel, duration = androidx.compose.material3.SnackbarDuration.Short)
+        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) view()
+    }
 }

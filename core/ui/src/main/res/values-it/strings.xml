@@ -29,4 +29,6 @@
     <string name="unsubscribe">Annulla iscrizione</string>
     <string name="unsubscribe_confirm">Annullare l\'iscrizione a %1$s?</string>
     <string name="dialog_cancel">Annulla</string>
+    <string name="play_next">Riproduci dopo</string>
+    <string name="add_to_queue">Aggiungi alla coda</string>
 </resources>

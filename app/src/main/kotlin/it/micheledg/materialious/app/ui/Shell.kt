@@ -112,6 +112,8 @@ class ShellActions(
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
     /** Null hides the Like button on the watch page. */
     val likes: it.micheledg.materialious.ui.VideoLikes? = null,
+    /** Null hides Play next and Add to queue. */
+    val queueing: it.micheledg.materialious.ui.VideoQueueing? = null,
     /** Opens the Liked videos list. */
     val onOpenLiked: () -> Unit = {},
     /** Null hides "Not interested" and "Don't recommend channel": only Home offers them. */
@@ -127,7 +129,7 @@ class ShellActions(
     /** Tells the viewer what just happened, with one action to take it back. */
     val onUndoable: (message: String, action: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
 ) {
-    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater, likes = likes)
+    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater, likes = likes, queueing = queueing)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

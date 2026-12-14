@@ -31,6 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.padding
@@ -86,13 +90,13 @@ fun QueueSheet(queue: PlayerQueue, onDismiss: () -> Unit) {
     }
 }
 
-/** The playlist's videos in order, the one playing marked and in view. */
+/** What was queued by hand first, with a way to move or drop each, then the playlist's videos in order, the one playing marked and in view. */
 @Composable
 fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = (queue.index - 1).coerceAtLeast(0))
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = if (queue.upNext.isNotEmpty()) 0 else (queue.index - 1).coerceAtLeast(0))
     Column {
         Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(queue.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(if (queue.hasList) queue.title else stringResource(R.string.queue), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             queue.onShuffle?.let { flip ->
                 IconToggleButton(checked = queue.shuffle, onCheckedChange = { flip() }) {
                     Icon(Icons.Filled.Shuffle, contentDescription = stringResource(R.string.shuffle))
@@ -106,7 +110,29 @@ fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
             }
         }
         LazyColumn(state = list) {
-            itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
+            if (queue.upNext.isNotEmpty()) {
+                item(key = "upNextHeader") {
+                    Row(Modifier.padding(start = 24.dp, end = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(stringResource(R.string.queue_next), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        TextButton(onClick = queue.onUpNextClear) { Text(stringResource(R.string.queue_clear)) }
+                    }
+                }
+                itemsIndexed(queue.upNext, key = { i, e -> "u$i:${e.videoId}" }) { i, e ->
+                    ListItem(
+                        modifier = Modifier.clickable { queue.onUpNextPlay(i) },
+                        headlineContent = { Text(e.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(e.author, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        trailingContent = {
+                            Row {
+                                if (i > 0) IconButton(onClick = { queue.onUpNextMoveUp(i) }) { Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.queue_move_up)) }
+                                IconButton(onClick = { queue.onUpNextRemove(i) }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.queue_remove)) }
+                            }
+                        },
+                    )
+                }
+                if (queue.hasList) item(key = "listDivider") { HorizontalDivider() }
+            }
+            if (queue.hasList) itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
                 val now = i == queue.index
                 ListItem(
                     modifier = Modifier.clickable { onSelect(i) },

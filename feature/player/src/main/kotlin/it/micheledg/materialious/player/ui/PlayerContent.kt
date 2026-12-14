@@ -209,12 +209,14 @@ fun PlayerContent(
     autoplay: Boolean = false,
     /** The playlist being played; its neighbours take the previous and next buttons and its sheet opens from the top bar. */
     queue: PlayerQueue? = null,
+    queueRequest: Int = 0,
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
     var interaction by remember { mutableIntStateOf(0) }
     var showChapters by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    LaunchedEffect(queueRequest) { if (queueRequest > 0 && queue != null) showQueue = true }
     var showSettings by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
@@ -596,7 +598,7 @@ private fun Controls(
                 Icon(Icons.Filled.Forward10, contentDescription = stringResource(R.string.forward_10))
             }
             if (queue != null) {
-                IconButton(onClick = { onTouched(); queue.nextIndex?.let(queue.onSelect) }, enabled = queue.hasNext) {
+                IconButton(onClick = { onTouched(); queue.openNext() }, enabled = queue.hasNext) {
                     Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_video))
                 }
             } else if (!chapters.isEmpty) {

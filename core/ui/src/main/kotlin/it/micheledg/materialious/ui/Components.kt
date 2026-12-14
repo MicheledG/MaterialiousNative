@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WatchLater
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -77,15 +78,17 @@ class VideoActions(
     val onSaveToWatchLater: ((VideoRef) -> Unit)? = null,
     /** The local Like of the watch page; null hides the button. */
     val likes: VideoLikes? = null,
+    /** "Play next" and "Add to queue"; null hides both. */
+    val queueing: VideoQueueing? = null,
 ) {
     /** The same actions with [open] in place of the open action (a list that counts what the viewer opens). */
     fun withOpen(open: (videoId: String) -> Unit) = VideoActions(
-        open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater, likes,
+        open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater, likes, queueing,
     )
 
     /** The same actions with [more] added at the end of the menu. */
     fun withExtras(more: List<VideoMenuEntry>) = VideoActions(
-        onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater, likes,
+        onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater, likes, queueing,
     )
 }
 
@@ -94,6 +97,9 @@ class VideoActions(
  * teaches the Home feed; [liked] holds the ids that are liked and [onToggle] flips one.
  */
 class VideoLikes(val liked: kotlinx.coroutines.flow.StateFlow<Set<String>>, val onToggle: (VideoRef) -> Unit)
+
+/** The queue the viewer builds by hand: [playNext] puts the video first, [add] last. */
+class VideoQueueing(val playNext: (VideoRef) -> Unit, val add: (VideoRef) -> Unit)
 
 /** An entry a screen adds to the menu of a video; [icon] defaults to the bin, which fits a removal. */
 data class VideoMenuEntry(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val onClick: (VideoRef) -> Unit)
@@ -244,6 +250,18 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
                     modifier = Modifier.clickable { onDismiss(); save(model.ref) },
                     leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.save_to_watch_later)) },
+                )
+            }
+            actions.queueing?.let { q ->
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); q.playNext(model.ref) },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.play_next)) },
+                )
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); q.add(model.ref) },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.add_to_queue)) },
                 )
             }
             actions.onAddToPlaylist?.let { add ->

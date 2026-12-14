@@ -14,6 +14,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,7 +39,7 @@ import it.micheledg.materialious.player.R
  * under it all. The video itself is the sheet's (it is the same picture, moving); this leaves the room for it on the left.
  */
 @Composable
-internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> Unit, modifier: Modifier = Modifier, queued: Int = 0) {
     val snapshot by rememberPlayerSnapshot(player)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(MINI_VIDEO_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
@@ -44,6 +47,11 @@ internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> 
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(state.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 state.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (queued > 0) {
+                BadgedBox(badge = { Badge { Text("$queued") } }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = stringResource(R.string.queue))
+                }
             }
             if (snapshot.isBuffering) {
                 Box(Modifier.padding(12.dp)) { CircularProgressIndicator(Modifier.width(24.dp).aspectRatio(1f)) }

@@ -58,6 +58,7 @@ class ProfileScope(
     private val httpClient = http
 
     /** What this account's Home feed has learned on this device, kept in step with its other devices. */
+    val userQueue: UserQueue by lazy { UserQueue(coroutines, this.localPrefs) }
     val feedEngine: FeedEngine by lazy { FeedEngine(coroutines, this.localPrefs, FeedProfileSync(AccountKeyValueRows(account), masterKey)) }
 
     /** The phone as a remote for the TVs of this account. */

@@ -219,7 +219,7 @@ fun PlaylistContent(
         val model = VideoCardModel.from(v, instance)
         val itemActions = if (owned && v.indexId.isNotEmpty()) VideoActions(
             actions.video.onOpen, actions.video.onOpenChannel, actions.video.onAddToPlaylist, actions.video.onShare, actions.video.onPlayOnTv, actions.video.onAddToTvQueue,
-            extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }), onSaveToWatchLater = actions.video.onSaveToWatchLater, likes = actions.video.likes,
+            extras = listOf(VideoMenuEntry(removeLabel) { onRemove(v.indexId) }), onSaveToWatchLater = actions.video.onSaveToWatchLater, likes = actions.video.likes, queueing = actions.video.queueing,
         ) else actions.video
         if (mode.rows) VideoListItem(model, itemActions) else VideoCard(model, itemActions, edgeToEdge = mode.edgeToEdge)
     }

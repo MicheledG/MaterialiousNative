@@ -44,6 +44,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -285,6 +286,15 @@ private fun ActionRow(d: VideoDetails, instance: String, actions: VideoActions) 
                     onClick = { play(ref) },
                     leadingIcon = { Icon(Icons.Filled.Cast, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                     label = { Text(stringResource(UiR.string.play_on_tv), maxLines = 1) },
+                )
+            }
+        }
+        actions.queueing?.let { q ->
+            item {
+                AssistChip(
+                    onClick = { q.add(ref) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    label = { Text(stringResource(UiR.string.add_to_queue), maxLines = 1) },
                 )
             }
         }

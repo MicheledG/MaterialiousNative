@@ -64,4 +64,8 @@
     <string name="previous_video">Video precedente</string>
     <string name="next_video">Video successivo</string>
     <string name="now_playing">In riproduzione</string>
+    <string name="queue_next">Prossimi in coda</string>
+    <string name="queue_clear">Svuota</string>
+    <string name="queue_move_up">Sposta su</string>
+    <string name="queue_remove">Rimuovi</string>
 </resources>
