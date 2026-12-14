@@ -49,6 +49,9 @@ class UserQueue(private val scope: CoroutineScope, private val prefs: LocalPrefs
         if (index !in 1 until list.size) list else list.toMutableList().also { java.util.Collections.swap(it, index, index - 1) }
     }
 
+    /** Takes [videoId] out when it is opened on its own: what is playing is not waiting. */
+    fun drop(videoId: String) { if (_items.value.any { it.videoId == videoId }) change { it.filterNot { q -> q.videoId == videoId } } }
+
     fun clear() = change { emptyList() }
 
     /** Drops the first [count] videos (they are being played) and returns the one at the end of them; null when there is none. */

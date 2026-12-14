@@ -34,7 +34,7 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 1. Like on the watch page (hit 5): no action. Done, local (see below).
 2. Home candidates from Takeout channels (hit 5 for an owner with a Takeout import): done.
 3. Captions over the clock in portrait (hit 4): done.
-4. Add to queue and Play next (hit 4): the queue is a playlist only; a video cannot be added on the fly. Open, needs a queue that is not bound to a playlist id (`PlayQueue.playlistId`, `loadQueue`).
+4. Add to queue and Play next (hit 4): done, a hand-made queue independent of playlists (see below).
 5. Subscribe bell and notifications (hit 3): X, server.
 6. Dislike with count (hit 3): X, no source; Return YouTube Dislike is read-only here.
 7. Liked videos imported from the Takeout `liked` file into the list (hit 2): the seed already carries the ids; no videos to show without a lookup. Open.
@@ -48,9 +48,17 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 | 1 | Takeout channel candidates. `TakeoutChannels.pick` takes the channels the import wrote (device `tk`) that the account does not subscribe to, best affinity first (ties by id), at most 6. `HomeRecommender` reads the latest 5 uploads of each (`channelVideos`, Newest), caches them like the related lists, and hands them to the engine as `Source.TakeoutChannel` (base affinity 0.10, source 0.9 in the spec). A failing source is an empty list. Wired in `AppRoot` after the profile is loaded; a pull to refresh asks again | `TakeoutChannelsTest`, `HomeRecommenderTest` (two new cases) |
 | 2 | Local Like. Neither Invidious nor the account backend can like on YouTube, so the Like chip on the watch page (stock `FilterChip`, filled thumb when on) keeps the video in a private playlist titled `Liked videos` (translated, made on the first like, second in the library after Watch later) and calls `FeedEngine.recordLike` so the Home engine learns from it. Taking the like back removes the video from the list; the engine's counters are not rolled back (the profile is a merge-only structure). The chip shows the server's count, or "Like" when there is none. A row in You opens the list. The chip is hidden when the profile cannot keep playlists | `PlaylistViewModelsTest` (like, unlike, order), shots `feature/watch/shots/phone-details-like{,d}-{light,dark,font13,font20}.png` |
 | 3 | Captions in portrait with the controls up sit 12 dp higher, clear of the clock row (full screen unchanged) | `feature/player/shots/captions-roll-portrait-controls.png` |
+| 4 | Hand-made queue. `UserQueue` (per profile, persisted in the local prefs, 200 max) holds Play next / Add to queue entries from the card overflow menu and the watch page chip. The mini player shows the count; the queue sheet lists "Next in queue" with Move up, Remove and Clear above the playlist rows. Queued items win over the playlist's next and over autoplay; opening a queued video by hand takes it out of the queue. Adding while idle starts the video; otherwise a snackbar "Added to queue" with View opens the sheet | `UserQueueTest`, `PlayerControlsTest`, shots `feature/player/shots/queue-sheet-{hand,mixed}*.png` |
+
+## Emulator check (2026-12-14)
+
+- Signed in with the owner account on the AVD. The sign-in proof of work takes up to about 390 s on the emulator, past the app's 240 s limit; a real phone is not affected.
+- Takeout profile not yet in the account (local feed profile still the small trending-only one), so the Home engine output reflected subscriptions and trending only. Retry owed after the profile syncs.
+- Like on a real video turns the chip on; queue entries survive a process restart (checked in the stored prefs).
+- Play-through of two queued items was not completed: the emulator is too slow to drive the player controls reliably.
 
 ## Not done, and why
 
-- Add to queue and Play next (rank 4): a larger change to the queue model; next round.
+
 - Like state across devices: the list is in the account (backend playlist) when the profile has one, so it follows the account; the Invidious fallback list holds the first 100 videos only, so the chip may read "not liked" for an older like.
 - The three changes were not exercised against a live feed on the emulator: the Takeout fetch needs a signed-in profile with an import.

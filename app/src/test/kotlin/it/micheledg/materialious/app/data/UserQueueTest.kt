@@ -65,6 +65,13 @@ class UserQueueTest {
         assertEquals("title c", second.items.value.first().title)
     }
 
+    @Test fun `opening a queued video on its own takes it out of the queue`() = runBlocking {
+        val q = settled()
+        listOf("a", "b", "c").forEach { q.add(v(it)) }
+        q.drop("b"); q.drop("zzz")
+        assertEquals(listOf("a", "c"), ids(q))
+    }
+
     @Test fun `an emptied queue is not kept`() = runBlocking {
         val q = settled()
         q.add(v("a")); q.clear()

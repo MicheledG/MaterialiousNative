@@ -288,6 +288,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
             if (!keepQueue) queue = null
+            scope.userQueue.drop(id)
             val up = watching != null
             watching = WatchTarget(id, startSeconds)
             // Already up (as the bar, or another video): it opens to the page; from nothing it starts there.
