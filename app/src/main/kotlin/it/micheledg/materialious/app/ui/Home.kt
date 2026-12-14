@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.app.data.Recommendation
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.feed.Candidate
 import it.micheledg.materialious.feed.FeedContext
@@ -65,12 +67,14 @@ import kotlinx.coroutines.delay
 sealed interface HomeChip {
     data class Filter(val filter: FeedFilter) : HomeChip
     data class Group(val id: String) : HomeChip
+    /** A topic of the profile: only what speaks of it, with the search's answer for it added. */
+    data class Topic(val token: String) : HomeChip
 
-    val key: String get() = when (this) { is Filter -> "f:${filter.name}"; is Group -> "g:$id" }
+    val key: String get() = when (this) { is Filter -> "f:${filter.name}"; is Group -> "g:$id"; is Topic -> "t:$token" }
 
     companion object {
         fun of(key: String): HomeChip =
-            if (key.startsWith("g:")) Group(key.removePrefix("g:")) else Filter(FeedFilter.entries.firstOrNull { "f:${it.name}" == key } ?: FeedFilter.All)
+            if (key.startsWith("t:")) Topic(key.removePrefix("t:")) else if (key.startsWith("g:")) Group(key.removePrefix("g:")) else Filter(FeedFilter.entries.firstOrNull { "f:${it.name}" == key } ?: FeedFilter.All)
     }
 }
 
@@ -93,17 +97,23 @@ fun homeFeed(
     chip: HomeChip,
     nowSeconds: Long,
     items: Map<String, VideoItem> = emptyMap(),
+    /** The search's answer for a topic chip. */
+    topicVideos: List<VideoItem> = emptyList(),
 ): HomeFeed {
     val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
     val groupId = (chip as? HomeChip.Group)?.id
-    val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
+    val topic = (chip as? HomeChip.Topic)?.token
+    val subs = videos.filter { filter.accepts(it, nowSeconds) && (topic == null || HomeTopics.matches(it.title, topic)) }.map {
         Candidate(
             videoId = it.videoId, title = it.title, channelId = it.authorId, publishedMs = it.published.takeIf { p -> p > 0 }?.times(1000),
             lengthSeconds = it.lengthSeconds, isLive = (it.liveNow || it.isUpcoming) && filter != FeedFilter.Live,
             isShort = it.isShort && filter != FeedFilter.Shorts, source = Source.Subscription,
         )
     }
-    val recs = home.recommendations.filter { it.item.videoId !in home.seen && filter.accepts(it.item.toFeedVideo(), nowSeconds) }.map {
+    val topical = if (topic == null) emptyList() else topicVideos.map { Recommendation(it, Source.Popular) }
+    val recs = (home.recommendations.filter { topic == null || HomeTopics.matches(it.item.title, topic) } + topical)
+        .distinctBy { it.item.videoId }
+        .filter { it.item.videoId !in home.seen && filter.accepts(it.item.toFeedVideo(), nowSeconds) }.map {
         val v = it.item
         // A related item does not say it is a Short; a video of a minute or less is taken for one.
         val short = (v.hiddenByHideShorts || v.lengthSeconds in 1..60) && filter != FeedFilter.Shorts
@@ -154,16 +164,23 @@ fun HomeTab(
     val engine = actions.home
     var chipKey by rememberSaveable { mutableStateOf(HomeChip.Filter(FeedFilter.All).key) }
     val groups = remember(engine.profile.prefs.groups) { Profiles.activeGroups(engine.profile) }
-    val chip = HomeChip.of(chipKey).let { c -> if (c is HomeChip.Group && groups.none { it.id == c.id }) HomeChip.Filter(FeedFilter.All) else c }
-    val items = remember(feed.videos, home, settings.displayThumbnailAvatars) {
+    val topics = remember(engine.profile.topics, engine.epoch, nowSeconds) { HomeTopics.top(engine.profile, nowSeconds?.times(1000) ?: System.currentTimeMillis()) }
+    val chip = HomeChip.of(chipKey).let { c ->
+        if ((c is HomeChip.Group && groups.none { it.id == c.id }) || (c is HomeChip.Topic && c.token !in topics)) HomeChip.Filter(FeedFilter.All) else c
+    }
+    val topicVideos by produceState(emptyList<VideoItem>(), chip, engine.onTopic) {
+        value = if (chip is HomeChip.Topic) engine.onTopic?.invoke(chip.token).orEmpty() else emptyList()
+    }
+    val items = remember(feed.videos, home, settings.displayThumbnailAvatars, topicVideos) {
         val byId = LinkedHashMap<String, VideoItem>()
         home.historyItems.forEach { (id, v) -> byId[id] = v }
         home.recommendations.forEach { byId[it.item.videoId] = it.item }
+        topicVideos.forEach { byId[it.videoId] = it }
         feed.videos.forEach { byId[it.videoId] = it.toItem(settings.displayThumbnailAvatars) }
         byId
     }
-    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds) {
-        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items)
+    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos) {
+        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos)
     }
     val shown = remember(chip) { Shown() }
     val sections = remember(built) {
@@ -232,7 +249,7 @@ fun HomeTab(
         filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { chipKey = HomeChip.Filter(it).key },
         chipRow = if (feed.videos.isEmpty()) null else { edge ->
-            ChipRow(chips, groups.map { FeedGroup(it.id, it.name, it.channelIds) }, chip, edge, engine.onSaveGroup != null,
+            ChipRow(chips, topics, groups.map { FeedGroup(it.id, it.name, it.channelIds) }, chip, edge, engine.onSaveGroup != null,
                 onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
         },
         body = { edge -> homeBody(sections, forYou, ::model, built, home, videoActions, edge) },
@@ -257,18 +274,27 @@ fun HomeTab(
 
 @Composable
 private fun ChipRow(
-    filters: List<FeedFilter>, groups: List<FeedGroup>, selected: HomeChip, edge: Boolean, canGroup: Boolean,
+    filters: List<FeedFilter>, topics: List<String>, groups: List<FeedGroup>, selected: HomeChip, edge: Boolean, canGroup: Boolean,
     onSelect: (HomeChip) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit,
 ) {
     LazyRow(Modifier.testTag("home-chips"), contentPadding = PaddingValues(horizontal = if (edge) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        rowItems(filters) { f ->
+        // All first, then what the profile says the viewer watches, then the groups, then the other filters.
+        rowItems(filters.filter { it == FeedFilter.All }) { f ->
             val c = HomeChip.Filter(f)
             FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(stringResource(f.label), maxLines = 1) })
+        }
+        rowItems(topics, key = { "t:$it" }) { t ->
+            val c = HomeChip.Topic(t)
+            FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(HomeTopics.title(t), maxLines = 1) }, modifier = Modifier.testTag("chip-topic-$t"))
         }
         rowItems(groups, key = { "g:${it.id}" }) { g ->
             val c = HomeChip.Group(g.id)
             // Tapping the open group again edits it.
             FilterChip(selected = c == selected, onClick = { if (c == selected) onEdit(g.id) else onSelect(c) }, label = { Text(g.name, maxLines = 1) }, modifier = Modifier.testTag("chip-group-${g.id}"))
+        }
+        rowItems(filters.filter { it != FeedFilter.All }) { f ->
+            val c = HomeChip.Filter(f)
+            FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(stringResource(f.label), maxLines = 1) })
         }
         if (canGroup) item(key = "new") {
             val label = stringResource(R.string.home_group_new)

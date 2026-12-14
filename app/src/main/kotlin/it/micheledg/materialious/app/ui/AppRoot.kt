@@ -222,6 +222,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     val subscribed = services.subscriptions.list().mapTo(HashSet()) { it.authorId }
                     TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis(), count = TakeoutChannels.COUNT * 6)
                 },
+                search = { q ->
+                    services.invidious.search(q, it.micheledg.materialious.data.SearchFilters(type = it.micheledg.materialious.data.SearchType.Video), 1)
+                        .filterIsInstance<it.micheledg.materialious.data.SearchItem.Video>().map { it.video }
+                },
                 channelLatest = { id -> services.invidious.channelVideos(id, it.micheledg.materialious.data.ChannelTab.Videos, it.micheledg.materialious.data.ChannelSort.Newest, null).items },
             )
         }
@@ -415,6 +419,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 onSetPriority = feedEngine::setPriority,
                 onSaveGroup = { id, name, ids -> feedEngine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), it.micheledg.materialious.feed.Group(name, ids)) },
                 onDeleteGroup = feedEngine::deleteGroup,
+                onTopic = { token -> recommender.topic(token) },
             ),
             onAddChannel = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey(channelsOnly = true)) },
             onUndoable = { message, action, onUndo -> coroutines.launch { undoable(message, action) { onUndo() } } },

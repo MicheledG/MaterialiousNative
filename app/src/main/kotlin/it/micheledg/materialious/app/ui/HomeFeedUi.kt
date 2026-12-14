@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
+import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.data.Subscription
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profile
@@ -62,6 +63,8 @@ class HomeActions(
     /** [id] null creates a group. Null hides the group controls. */
     val onSaveGroup: ((id: String?, name: String, channelIds: List<String>) -> Unit)? = null,
     val onDeleteGroup: ((id: String) -> Unit)? = null,
+    /** The videos the search finds for a topic chip; null leaves the chip to what is already loaded. */
+    val onTopic: (suspend (token: String) -> List<VideoItem>)? = null,
 )
 
 /** The words for a reason code of the engine, for the "Why this video" sheet. [titleOf] names a watched video. */

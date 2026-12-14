@@ -49,6 +49,8 @@ class HomeRecommender(
     private val takeoutChannels: suspend () -> List<String> = { emptyList() },
     /** The latest uploads of one channel. */
     private val channelLatest: suspend (channelId: String) -> List<VideoItem> = { emptyList() },
+    /** The videos the search finds for a topic phrase. */
+    private val search: suspend (query: String) -> List<VideoItem> = { emptyList() },
     private val clock: () -> Long = System::currentTimeMillis,
     private val ttlMillis: Long = 30 * 60 * 1000L,
     private val seeds: Int = SEEDS,
@@ -135,6 +137,9 @@ class HomeRecommender(
         videoId = videoId, title = title, author = author, authorId = authorId.orEmpty(),
         videoThumbnails = if (thumbnail.isBlank()) emptyList() else listOf(it.micheledg.materialious.data.Thumbnail(url = thumbnail)), lengthSeconds = lengthSeconds,
     )
+
+    /** What the search finds for a topic chip, kept for [ttlMillis] like the other lists. */
+    suspend fun topic(token: String): List<VideoItem> = fromCache("topic:$token") { search(token) }
 
     private suspend fun fromCache(key: String, fetch: suspend () -> List<VideoItem>): List<VideoItem> {
         lock.withLock { cache[key]?.takeIf { clock() - it.at < ttlMillis }?.let { return it.items } }
