@@ -1,0 +1,97 @@
+{
+	"name": "topic-chips",
+	"description": "The strongest topics: bigrams first, unigrams that are a word of a chosen bigram skipped, at most max; labels title-cased.",
+	"case": {
+		"kind": "chips",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chMoto": {
+						"d1": [7, 6.3, 0, 20794, 29931120, 0, 0]
+					},
+					"chCook": {
+						"d1": [5, 4.5, 0, 20792, 29929680, 0, 0]
+					},
+					"chTech": {
+						"d1": [1, 0.9, 0, 20777, 29919600, 0, 0]
+					}
+				},
+				"topics": {
+					"formula qualifying": {
+						"d1": [6.8, 29931120]
+					},
+					"pasta carbonara": {
+						"d1": [5, 29929680]
+					},
+					"formula": {
+						"d1": [6.3, 29931120]
+					},
+					"qualifying": {
+						"d1": [6.3, 29931120]
+					},
+					"recap": {
+						"d1": [3.6, 29939760]
+					},
+					"highlights": {
+						"d1": [2.7, 29931120]
+					},
+					"pasta": {
+						"d1": [4.5, 29929680]
+					},
+					"carbonara": {
+						"d1": [4.5, 29929680]
+					},
+					"perfetta": {
+						"d1": [2.7, 29938320]
+					},
+					"light": {
+						"d1": [1.8, 29929680]
+					},
+					"mechanical": {
+						"d1": [0.9, 29919600]
+					},
+					"keyboards": {
+						"d1": [0.9, 29919600]
+					},
+					"explained": {
+						"d1": [0.9, 29919600]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"max": 8
+		}
+	},
+	"expected": {
+		"chips": [
+			"formula qualifying",
+			"pasta carbonara",
+			"recap",
+			"perfetta",
+			"highlights",
+			"light",
+			"explained",
+			"keyboards"
+		],
+		"labels": [
+			"Formula Qualifying",
+			"Pasta Carbonara",
+			"Recap",
+			"Perfetta",
+			"Highlights",
+			"Light",
+			"Explained",
+			"Keyboards"
+		]
+	}
+}

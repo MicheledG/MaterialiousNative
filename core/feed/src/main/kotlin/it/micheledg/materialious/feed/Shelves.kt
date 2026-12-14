@@ -9,6 +9,8 @@ data class FeedContext(
     val now: Long,
     val limit: Int = FeedConstants.DEFAULT_LIMIT,
     val groupId: String? = null,
+    /** A topic chip: only candidates carrying this topic token, ranked as a group is. */
+    val topic: String? = null,
     val progress: Map<String, Double> = emptyMap(),
     val discovery: Int? = null,
     val partial: List<PartialWatch> = emptyList(),
@@ -52,6 +54,12 @@ object Shelves {
         if (continueItems.isNotEmpty()) sections.add(Section.Continue(continueItems))
         val continueIds = continueItems.map { it.videoId }.toSet()
         var pool = candidates.filter { it.videoId !in continueIds }
+
+        if (ctx.topic != null) {
+            val topical = pool.filter { Chips.matches(it, ctx.topic, profile) }
+            sections.add(Section.Group("topic:${ctx.topic}", Ranker.rank(topical, profile, options(ctx, discovery)).map(::toItem)))
+            return sections
+        }
 
         if (group != null && ctx.groupId != null) {
             sections.add(Section.Group(ctx.groupId, Ranker.rank(pool, profile, options(ctx, discovery)).map(::toItem)))

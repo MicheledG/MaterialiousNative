@@ -64,6 +64,7 @@ object VectorRunner {
     }
 
     private fun ctx(o: JsonObject) = FeedContext(
+        topic = o["topic"].sOrNull(),
         now = o.getValue("now").l(), limit = o["limit"]?.l()?.toInt() ?: FeedConstants.DEFAULT_LIMIT, groupId = o["groupId"].sOrNull(),
         progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(),
         partial = o["partial"]?.a()?.map { p -> p.o().let { PartialWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("progress").d(), it.getValue("at").l()) } }.orEmpty(),
@@ -81,6 +82,10 @@ object VectorRunner {
             "feed" -> JsonObject(mapOf("sections" to JsonArray(
                 Shelves.build(input.getValue("candidates").a().map(::candidate), profileOf(input["profile"]), ctx(input.getValue("ctx").o())).map(::section),
             )))
+            "chips" -> {
+                val chips = Chips.topicChips(profileOf(input["profile"]), input.getValue("now").l(), input["max"]?.l()?.toInt() ?: Chips.MAX)
+                JsonObject(mapOf("chips" to JsonArray(chips.map { JsonPrimitive(it) }), "labels" to JsonArray(chips.map { JsonPrimitive(Chips.label(it)) })))
+            }
             "merge" -> JsonObject(mapOf("merged" to ProfileJson.profile(Profiles.merge(profileOf(input["a"]), profileOf(input["b"])))))
             "takeout" -> {
                 val files = input.getValue("files").o()

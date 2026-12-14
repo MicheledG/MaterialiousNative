@@ -201,18 +201,18 @@ class HomeTest {
     }
 
     private val topicProfile = Profile(topics = mapOf(
-        "formula one" to mapOf("d1" to it.micheledg.materialious.feed.TopicEntry(5.0, now * 1000 / 60_000)),
+        "formula qualifying" to mapOf("d1" to it.micheledg.materialious.feed.TopicEntry(5.0, now * 1000 / 60_000)),
         "pasta" to mapOf("d1" to it.micheledg.materialious.feed.TopicEntry(3.0, now * 1000 / 60_000)),
     ))
     private fun titled(id: String, title: String) = FeedVideo(type = "video", videoId = id, title = title, author = "N", authorId = "C$id", lengthSeconds = 600, published = now - 3600)
 
     @Test fun `the topic chips follow All and a chip narrows Home to its topic`() {
-        val feed = FeedState(videos = listOf(titled("a", "Formula One qualifying recap"), titled("b", "Pasta alla carbonara"), titled("c", "Gadget unboxing")))
+        val feed = FeedState(videos = listOf(titled("a", "Formula qualifying recap"), titled("b", "Pasta alla carbonara"), titled("c", "Gadget unboxing")))
         home(ShellActions(home = HomeActions(profile = topicProfile)), feed)
-        compose.onNodeWithText("Formula One").assertExists()
+        compose.onNodeWithText("Formula Qualifying").assertExists()
         compose.onNodeWithText("Pasta").assertExists()
-        compose.onNodeWithText("Formula One").performClick()
-        compose.onNodeWithText("Formula One qualifying recap").assertExists()
+        compose.onNodeWithText("Formula Qualifying").performClick()
+        compose.onNodeWithText("Formula qualifying recap").assertExists()
         compose.onNodeWithText("Pasta alla carbonara").assertDoesNotExist()
         compose.onNodeWithText("Gadget unboxing").assertDoesNotExist()
     }
@@ -229,8 +229,8 @@ class HomeTest {
 
     @Test fun `the engine ranks a topic chip like the others`() {
         val feed = feedOf(
-            videos = listOf(titled("a", "Formula One qualifying recap"), titled("b", "Gadget unboxing")),
-            profile = topicProfile, chip = HomeChip.Topic("formula one"),
+            videos = listOf(titled("a", "Formula qualifying recap"), titled("b", "Gadget unboxing")),
+            profile = topicProfile, chip = HomeChip.Topic("formula qualifying"),
         )
         assertEquals(listOf("a"), feed.sections.flatMap { it.items.map { i -> i.videoId } })
     }

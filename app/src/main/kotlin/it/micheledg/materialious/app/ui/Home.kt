@@ -103,7 +103,7 @@ fun homeFeed(
     val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
     val groupId = (chip as? HomeChip.Group)?.id
     val topic = (chip as? HomeChip.Topic)?.token
-    val subs = videos.filter { filter.accepts(it, nowSeconds) && (topic == null || HomeTopics.matches(it.title, topic)) }.map {
+    val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
         Candidate(
             videoId = it.videoId, title = it.title, channelId = it.authorId, publishedMs = it.published.takeIf { p -> p > 0 }?.times(1000),
             lengthSeconds = it.lengthSeconds, isLive = (it.liveNow || it.isUpcoming) && filter != FeedFilter.Live,
@@ -111,7 +111,7 @@ fun homeFeed(
         )
     }
     val topical = if (topic == null) emptyList() else topicVideos.map { Recommendation(it, Source.Popular) }
-    val recs = (home.recommendations.filter { topic == null || HomeTopics.matches(it.item.title, topic) } + topical)
+    val recs = (home.recommendations + topical)
         .distinctBy { it.item.videoId }
         .filter { it.item.videoId !in home.seen && filter.accepts(it.item.toFeedVideo(), nowSeconds) }.map {
         val v = it.item
@@ -124,7 +124,7 @@ fun homeFeed(
         )
     }
     val ctx = FeedContext(
-        now = nowSeconds * 1000, groupId = groupId, progress = home.progress,
+        now = nowSeconds * 1000, groupId = groupId, topic = topic, progress = home.progress,
         partial = if (filter == FeedFilter.All) home.partial else emptyList(), recentWatches = home.recentWatches,
     )
     val sections = Shelves.build(subs + recs, profile, ctx)

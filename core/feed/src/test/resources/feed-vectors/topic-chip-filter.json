@@ -1,0 +1,169 @@
+{
+	"name": "topic-chip-filter",
+	"description": "A topic chip keeps only candidates carrying the topic token (title or keywords) and ranks them as a group: one group section topic:<token>.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chMoto": {
+						"d1": [7, 6.3, 0, 20794, 29931120, 0, 0]
+					},
+					"chCook": {
+						"d1": [5, 4.5, 0, 20792, 29929680, 0, 0]
+					},
+					"chTech": {
+						"d1": [1, 0.9, 0, 20777, 29919600, 0, 0]
+					}
+				},
+				"topics": {
+					"formula qualifying": {
+						"d1": [6.8, 29931120]
+					},
+					"pasta carbonara": {
+						"d1": [5, 29929680]
+					},
+					"formula": {
+						"d1": [6.3, 29931120]
+					},
+					"qualifying": {
+						"d1": [6.3, 29931120]
+					},
+					"recap": {
+						"d1": [3.6, 29939760]
+					},
+					"highlights": {
+						"d1": [2.7, 29931120]
+					},
+					"pasta": {
+						"d1": [4.5, 29929680]
+					},
+					"carbonara": {
+						"d1": [4.5, 29929680]
+					},
+					"perfetta": {
+						"d1": [2.7, 29938320]
+					},
+					"light": {
+						"d1": [1.8, 29929680]
+					},
+					"mechanical": {
+						"d1": [0.9, 29919600]
+					},
+					"keyboards": {
+						"d1": [0.9, 29919600]
+					},
+					"explained": {
+						"d1": [0.9, 29919600]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "t1",
+					"title": "Formula qualifying: pole lap",
+					"channelId": "chMoto",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "t2",
+					"title": "Formula qualifying explained for beginners",
+					"channelId": "chNew",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending"
+				},
+				{
+					"videoId": "t3",
+					"title": "Formula race start analysis",
+					"channelId": "chMoto",
+					"publishedMs": 1796868000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "t4",
+					"title": "Pasta carbonara in 10 minutes",
+					"channelId": "chCook",
+					"publishedMs": 1796875200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription"
+				},
+				{
+					"videoId": "t5",
+					"title": "Keyboard review",
+					"channelId": "chTech",
+					"publishedMs": 1796860800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"keywords": ["formula qualifying"]
+				},
+				{
+					"videoId": "t6",
+					"title": "Unrelated gadget unboxing",
+					"channelId": "chNew2",
+					"publishedMs": 1796886000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending"
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"limit": 20,
+				"topic": "formula qualifying"
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "group",
+				"groupId": "topic:formula qualifying",
+				"items": [
+					{
+						"videoId": "t1",
+						"channelId": "chMoto",
+						"reason": "subscribed",
+						"score": 0.859829
+					},
+					{
+						"videoId": "t5",
+						"channelId": "chTech",
+						"reason": "subscribed",
+						"score": 0.374345
+					},
+					{
+						"videoId": "t2",
+						"channelId": "chNew",
+						"reason": "topic:formula qualifying",
+						"score": 0.143408
+					}
+				]
+			}
+		]
+	}
+}

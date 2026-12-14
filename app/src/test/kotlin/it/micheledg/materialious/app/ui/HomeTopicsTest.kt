@@ -32,13 +32,6 @@ class HomeTopicsTest {
         assertEquals("Pasta", HomeTopics.title("pasta"))
     }
 
-    @Test fun `a title matches a topic by whole words`() {
-        assertTrue(HomeTopics.matches("Formula One: the race recap", "formula one"))
-        assertTrue(HomeTopics.matches("Pasta alla carbonara", "pasta"))
-        assertFalse(HomeTopics.matches("Pastas of the world", "pasta"))
-        assertFalse(HomeTopics.matches("Formula 2 and one more", "formula one"))
-    }
-
     @Test fun `an empty profile has no topic chips`() {
         assertEquals(emptyList<String>(), HomeTopics.top(Profile.EMPTY, now))
         // Signals that learned nothing do not invent any.
