@@ -1,5 +1,10 @@
 package it.micheledg.materialious.player.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,12 +62,13 @@ import it.micheledg.materialious.player.chapters.Chapters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChapterSheet(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) { ChapterSheetContent(chapters, positionMs, onSelect) }
+fun ChapterSheet(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit, onDismiss: () -> Unit, frames: it.micheledg.materialious.player.playback.FrameSource? = null) {
+    ModalBottomSheet(onDismissRequest = onDismiss) { ChapterSheetContent(chapters, positionMs, onSelect, frames) }
 }
 
+/** The chapters in order, each with the video's own frame at its start when the storyboard has one. */
 @Composable
-fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit) {
+fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit, frames: it.micheledg.materialious.player.playback.FrameSource? = null) {
     val current = chapters.indexAt(positionMs)
     val listState = rememberLazyListState()
     LaunchedEffect(Unit) { if (current > 0) listState.scrollToItem(current) }
@@ -71,6 +77,7 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
             ListItem(
                 headlineContent = { Text(chapter.title, maxLines = 2) },
                 supportingContent = { Text(formatClock(chapter.startMs)) },
+                leadingContent = if (frames == null) null else ({ ChapterFrame(frames, chapter.startMs) }),
                 colors = if (index == current) {
                     ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                 } else {
@@ -79,6 +86,15 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
                 modifier = Modifier.clickable { onSelect(chapter.startMs) },
             )
         }
+    }
+}
+
+@Composable
+private fun ChapterFrame(frames: it.micheledg.materialious.player.playback.FrameSource, startMs: Long) {
+    val frame by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, frames, startMs) { value = frames.frameAt(startMs) }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+    Box(Modifier.width(96.dp).aspectRatio(16f / 9f).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        frame?.let { androidx.compose.foundation.Image(it, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
 }
 

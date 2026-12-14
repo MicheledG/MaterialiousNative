@@ -407,7 +407,7 @@ fun PlayerContent(
 
     if (showQueue && queue != null) QueueSheet(queue, onDismiss = { showQueue = false })
     if (showChapters) {
-        ChapterSheet(state.chapters, snapshot.positionMs, onSelect = { player.seekTo(it); showChapters = false }, onDismiss = { showChapters = false })
+        ChapterSheet(state.chapters, snapshot.positionMs, frames = frames, onSelect = { player.seekTo(it); showChapters = false }, onDismiss = { showChapters = false })
     }
     if (showSettings) {
         SettingsSheet(

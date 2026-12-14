@@ -1,5 +1,6 @@
 package it.micheledg.materialious.player.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
 import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.QueueEntry
 import android.os.Looper
@@ -115,9 +116,19 @@ class PlayerShotsTest {
     @Test fun captionsDark() = controls(Look.DARK, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
     @Test fun captionsLargeFont() = controls(Look.LARGE, "captions", ready, asr, 8_900, TestPlayer(durationMs = 1_120_000, positionMs = 8_900, playing = false), controlsVisible = false)
 
-    @Test fun chapterSheetLight() = shoot("chapter-sheet", Look.LIGHT) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
-    @Test fun chapterSheetDark() = shoot("chapter-sheet", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
-    @Test fun chapterSheetLargeFont() = shoot("chapter-sheet", Look.LARGE) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000) {} } }
+    @Test fun chapterSheetLight() = shoot("chapter-sheet", Look.LIGHT) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, onSelect = {}) } }
+    @Test fun chapterSheetDark() = shoot("chapter-sheet", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, onSelect = {}) } }
+    @Test fun chapterSheetLargeFont() = shoot("chapter-sheet", Look.LARGE) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, onSelect = {}) } }
+
+    /** A frame per chapter: a flat colour that tells the chapters apart. */
+    private val chapterFrames = it.micheledg.materialious.player.playback.FrameSource { at ->
+        val bitmap = android.graphics.Bitmap.createBitmap(160, 90, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.HSVToColor(floatArrayOf((at / 1000f) % 360f, 0.5f, 0.8f)))
+        bitmap.asImageBitmap()
+    }
+    @Test fun chapterSheetFramesLight() = shoot("chapter-sheet-frames", Look.LIGHT) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, {}, chapterFrames) } }
+    @Test fun chapterSheetFramesDark() = shoot("chapter-sheet-frames", Look.DARK) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, {}, chapterFrames) } }
+    @Test fun chapterSheetFramesLargeFont() = shoot("chapter-sheet-frames", Look.LARGE) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ChapterSheetContent(chapters, 230_000, {}, chapterFrames) } }
 
     private fun settings(look: Look, page: Int, name: String, sleep: it.micheledg.materialious.player.playback.Sleep = it.micheledg.materialious.player.playback.Sleep.Off) = shoot(name, look) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
