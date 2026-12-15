@@ -289,16 +289,21 @@ class AddProfileControllerTest {
     @Test
     fun `no code is made while the app is in the background and one is made when it returns`() = runBlocking {
         var pairs = 0
+        val probed = java.util.concurrent.CountDownLatch(1)
         val c = controller { path, _ ->
             when {
-                path == "/api/config" -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true}"""
+                path == "/api/config" -> { probed.countDown(); 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true}""" }
                 path == "/api/user/quickConnect/pair" -> { pairs++; 200 to """{"code":"K7M2Q9XA","expires":"${java.time.Instant.now().plusSeconds(300)}"}""" }
+                // The code is alive: a 404 here would make the controller replace it, and a second one would be counted.
+                path == "/api/user/quickConnect/K7M2Q9XA" -> 200 to "{}"
                 else -> 404 to ""
             }
         }
         c.visible(false)
         c.connect("https://yt.example.org")
-        delay(300)
+        // The server has been probed, so the controller is past the point where it would mint; a slow runner only waits longer.
+        assertTrue(probed.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        delay(200)
         assertEquals(0, pairs)
         c.visible(true)
         c.until { it is AddState.Code }
