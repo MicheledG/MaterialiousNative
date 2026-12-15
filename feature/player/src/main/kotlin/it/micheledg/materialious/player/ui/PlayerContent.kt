@@ -109,6 +109,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import it.micheledg.materialious.player.QueueRepeat
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
@@ -228,6 +229,12 @@ fun PlayerContent(
     var showQueue by remember { mutableStateOf(false) }
     LaunchedEffect(queueRequest) { if (queueRequest > 0 && queue != null) showQueue = true }
     var showSettings by remember { mutableStateOf(false) }
+    // Loop is for the video on screen: the next one starts without it, as in the YouTube app.
+    var loop by remember(state.videoId) { mutableStateOf(false) }
+    LaunchedEffect(loop, state.videoId) {
+        if (loop) player.repeatMode = Player.REPEAT_MODE_ONE
+        else if (queue?.repeat != QueueRepeat.One) player.repeatMode = Player.REPEAT_MODE_OFF
+    }
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
     var fillFrame by rememberSaveable { mutableStateOf(false) }
@@ -432,6 +439,8 @@ fun PlayerContent(
             onPlayOnTv = actions.onPlayOnTv?.let { play -> { play((snapshot.positionMs / 1000).toInt()) } },
             sleep = sleep,
             onSleep = actions.onSleep,
+            loop = loop,
+            onLoop = if (queue?.repeat == QueueRepeat.One) null else { on -> loop = on },
             onDismiss = { showSettings = false },
         )
     }

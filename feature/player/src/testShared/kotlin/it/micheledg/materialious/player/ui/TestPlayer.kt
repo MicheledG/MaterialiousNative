@@ -20,6 +20,7 @@ class TestPlayer(
     var ended: Boolean = false,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     val seeks = ArrayList<Long>()
+    var repeat = Player.REPEAT_MODE_OFF
 
     /** Moves the position the way playback would, and tells the listeners. */
     fun moveTo(ms: Long) {
@@ -32,7 +33,7 @@ class TestPlayer(
             .addAll(
                 Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
                 Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD, Player.COMMAND_SET_SPEED_AND_PITCH, Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
-                Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA,
+                Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA, Player.COMMAND_SET_REPEAT_MODE,
             )
             .build()
         return State.Builder()
@@ -41,6 +42,7 @@ class TestPlayer(
             .setPlaybackState(if (ended) Player.STATE_ENDED else if (buffering) Player.STATE_BUFFERING else Player.STATE_READY)
             .setVideoSize(androidx.media3.common.VideoSize(videoWidth, videoHeight))
             .setPlaylist(listOf(MediaItemData.Builder("video").setMediaItem(MediaItem.fromUri("test://video")).setDurationUs(durationMs * 1000).setIsSeekable(true).build()))
+            .setRepeatMode(repeat)
             .setContentPositionMs(positionMs)
             .setPlaybackParameters(PlaybackParameters(speed))
             .build()
@@ -59,6 +61,11 @@ class TestPlayer(
 
     override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
         speed = playbackParameters.speed
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
+        repeat = repeatMode
         return Futures.immediateVoidFuture()
     }
 

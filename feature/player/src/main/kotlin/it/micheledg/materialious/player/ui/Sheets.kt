@@ -31,6 +31,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -183,9 +186,11 @@ fun SettingsSheet(
     sleep: Sleep = Sleep.Off,
     onSleep: ((Sleep) -> Unit)? = null,
     onPlayOnTv: (() -> Unit)? = null,
+    loop: Boolean = false,
+    onLoop: ((Boolean) -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep, onPlayOnTv = onPlayOnTv)
+        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep, onPlayOnTv = onPlayOnTv, loop = loop, onLoop = onLoop)
     }
 }
 
@@ -204,6 +209,9 @@ fun SettingsSheetContent(
     /** Null hides the sleep timer entry. */
     onSleep: ((Sleep) -> Unit)? = null,
     onPlayOnTv: (() -> Unit)? = null,
+    /** Whether this video plays again when it ends; [onLoop] null hides the switch. */
+    loop: Boolean = false,
+    onLoop: ((Boolean) -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(SettingsPage.entries[initialPage]) }
     run {
@@ -250,6 +258,14 @@ fun SettingsSheetContent(
                             supportingContent = { Text(state.activeCaption?.let(::captionLabel) ?: stringResource(R.string.off)) },
                             leadingContent = { Icon(Icons.Filled.ClosedCaption, contentDescription = null) },
                             modifier = Modifier.clickable { page = SettingsPage.CAPTIONS },
+                        )
+                    }
+                    onLoop?.let { change ->
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.loop_video)) },
+                            leadingContent = { Icon(Icons.Filled.Repeat, contentDescription = null) },
+                            trailingContent = { Switch(checked = loop, onCheckedChange = null) },
+                            modifier = Modifier.toggleable(value = loop, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = change),
                         )
                     }
                     onSleep?.let {

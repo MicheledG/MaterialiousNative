@@ -201,6 +201,14 @@ class PlayerShotsTest {
     @Test fun endScreenLight() = endScreen(Look.LIGHT)
     @Test fun endScreenDark() = endScreen(Look.DARK)
     @Test fun endScreenLarge() = endScreen(Look.LARGE)
+    private fun settingsSheet(look: Look) = shoot("settings-sheet", look) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            SettingsSheetContent(ready, 1f, {}, {}, {}, {}, {}, onShareAtTime = {}, onSleep = {}, onPlayOnTv = {}, loop = true, onLoop = {})
+        }
+    }
+    @Test fun settingsSheetLight() = settingsSheet(Look.LIGHT)
+    @Test fun settingsSheetDark() = settingsSheet(Look.DARK)
+    @Test fun settingsSheetLarge() = settingsSheet(Look.LARGE)
     private fun queueSheet(look: Look) = shoot("queue-sheet", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queue) {} } }
     private fun queueSheetOn(look: Look) = shoot("queue-sheet-on", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueOn) {} } }
     @Test fun queueSheetOnLight() = queueSheetOn(Look.LIGHT)

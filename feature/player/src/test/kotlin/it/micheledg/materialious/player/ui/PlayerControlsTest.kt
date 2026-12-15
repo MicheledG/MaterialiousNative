@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
+import androidx.media3.common.Player
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
@@ -256,6 +257,22 @@ class PlayerControlsTest {
         rule.onNodeWithText("1.5x").performClick()
         settle(500)
         assertEquals(1.5f, player.speed, 0f)
+    }
+
+    @Test
+    fun `the loop switch repeats this video and is off for the next one`() {
+        val player = TestPlayer()
+        show(player)
+        rule.onNodeWithContentDescription("Settings").performClick()
+        settle(1000)
+        rule.onNodeWithText("Loop video").performClick()
+        settle(500)
+        assertEquals(Player.REPEAT_MODE_ONE, player.repeat)
+        rule.onNodeWithContentDescription("Settings").performClick()
+        settle(1000)
+        rule.onNodeWithText("Loop video").performClick()
+        settle(500)
+        assertEquals(Player.REPEAT_MODE_OFF, player.repeat)
     }
 
     @Test
