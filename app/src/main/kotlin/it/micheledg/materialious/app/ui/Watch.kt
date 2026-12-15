@@ -186,17 +186,26 @@ fun WatchHost(
         onPlay = { i -> uq.takeThrough(i)?.let { latestQueueOpen(it.videoId) } },
         onRemove = uq::remove, onMoveUp = uq::moveUp, onClear = uq::clear,
     )
+    var related by remember(videoId) { mutableStateOf<List<it.micheledg.materialious.data.VideoItem>>(emptyList()) }
+    val endSuggestions = remember(related, services.instance) {
+        if (related.size < 2) null else it.micheledg.materialious.player.EndSuggestions(
+            items = related.take(4).map { v -> val m = it.micheledg.materialious.ui.VideoCardModel.from(v, services.instance); it.micheledg.materialious.player.EndSuggestion(v.videoId, v.title, v.author, m.thumbnailUrl) },
+            onOpen = { id -> latestActions.onOpen(id) },
+            thumbnail = { url, mod -> it.micheledg.materialious.ui.Thumbnail(url, mod) },
+        )
+    }
     PlayerScreen(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
         queueRequest = queueRequest,
         queue = playerQueue,
+        endSuggestions = endSuggestions,
         resumedAtMs = if (resumed) start else 0L,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; recorder.known(ref) }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; recorder.known(ref) }, onRelated = { related = it }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
 

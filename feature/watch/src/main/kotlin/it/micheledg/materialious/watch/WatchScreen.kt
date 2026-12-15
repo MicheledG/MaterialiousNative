@@ -109,11 +109,14 @@ fun WatchRoute(
     actions: VideoActions,
     modifier: Modifier = Modifier,
     onLoaded: (VideoRef) -> Unit = {},
+    /** Called with the related videos once the details are in. */
+    onRelated: (List<VideoItem>) -> Unit = {},
     /** Called with a position in milliseconds: a chapter, or a time in the description or a comment is tapped. */
     onSeek: ((Long) -> Unit)? = null,
     viewModel: WatchViewModel = viewModel(key = "watch:$videoId", factory = WatchViewModel.factory(services, videoId)),
 ) {
     viewModel.onLoaded = onLoaded
+    viewModel.onRelated = onRelated
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sort by viewModel.commentSort.collectAsStateWithLifecycle()
     val info by viewModel.commentsInfo.collectAsStateWithLifecycle()

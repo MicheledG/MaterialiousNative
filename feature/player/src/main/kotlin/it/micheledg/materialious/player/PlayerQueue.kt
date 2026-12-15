@@ -71,3 +71,16 @@ fun PlayerQueue?.withUpNext(
         upNext, onPlay, onRemove, onMoveUp, onClear,
     )
 }
+
+/** One suggestion on the end screen; [thumbnailUrl] is whatever the host's [EndSuggestions.thumbnail] draws. */
+data class EndSuggestion(val videoId: String, val title: String, val author: String, val thumbnailUrl: String?)
+
+/**
+ * What the player shows over a finished video when nothing plays on: up to four [items] in a grid and a replay button. The player
+ * has no image loader, so the host brings [thumbnail] to draw a picture in the box it is given.
+ */
+class EndSuggestions(
+    val items: List<EndSuggestion>,
+    val onOpen: (videoId: String) -> Unit,
+    val thumbnail: @androidx.compose.runtime.Composable (url: String?, modifier: androidx.compose.ui.Modifier) -> Unit,
+)

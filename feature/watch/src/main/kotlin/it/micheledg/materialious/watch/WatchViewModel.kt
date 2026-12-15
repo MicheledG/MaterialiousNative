@@ -65,6 +65,9 @@ class WatchViewModel(
     /** Called once with the video's reference when its details arrive (the history needs it). */
     var onLoaded: ((VideoRef) -> Unit)? = null
 
+    /** Called with the related videos (this one left out, no repeats) once the details arrive: the end screen shows the first of them. */
+    var onRelated: ((List<VideoItem>) -> Unit)? = null
+
     init { load() }
 
     fun load() {
@@ -74,6 +77,7 @@ class WatchViewModel(
                 val details = detailsWithRetry()
                 _state.value = WatchState.Loaded(details, subscribed = null)
                 onLoaded?.invoke(refOf(details))
+                onRelated?.invoke(relatedOf(details))
                 if (services.subscriptions.available && details.authorId.isNotBlank()) {
                     val subscribed = runCatching { services.subscriptions.isSubscribed(details.authorId) }.getOrNull()
                     _state.update { if (it is WatchState.Loaded) it.copy(subscribed = subscribed) else it }
@@ -106,6 +110,11 @@ class WatchViewModel(
     }
 
     private fun refOf(d: VideoDetails) = VideoRef(d.videoId, d.title, d.author, d.authorId, Thumbs.best(d.videoThumbnails, services.instance).orEmpty(), d.lengthSeconds, d.viewCount)
+
+    private fun relatedOf(d: VideoDetails): List<VideoItem> {
+        val seen = HashSet<String>()
+        return d.recommendedVideos.filter { it.videoId != videoId && seen.add(it.videoId) }
+    }
 
     /** Related videos: the whole list is known, the screen takes it a chunk at a time. */
     val related: Flow<PagingData<VideoItem>> = _state

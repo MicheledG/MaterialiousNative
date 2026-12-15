@@ -6,6 +6,7 @@ import it.micheledg.materialious.player.QueueRepeat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
@@ -403,6 +404,50 @@ class PlayerControlsTest {
         rule.onNodeWithText("5").assertIsDisplayed()
         rule.onNodeWithTag("up-next-card").performClick()
         assertEquals(1, next)
+    }
+
+    private fun endSuggestions(opened: MutableList<String> = mutableListOf()) = it.micheledg.materialious.player.EndSuggestions(
+        listOf(
+            it.micheledg.materialious.player.EndSuggestion("a", "Tide tables", "Coastal Lab", null),
+            it.micheledg.materialious.player.EndSuggestion("b", "Harbour hydrology", "Coastal Lab", null),
+            it.micheledg.materialious.player.EndSuggestion("c", "Moon phases", "Sky", null),
+        ),
+        onOpen = { opened += it },
+        thumbnail = { _, m -> androidx.compose.foundation.layout.Box(m.then(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.DarkGray))) },
+    )
+
+    private fun showEnded(player: TestPlayer, suggestions: it.micheledg.materialious.player.EndSuggestions?, upNext: Boolean = false) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MaterialTheme {
+                PlayerContent(player, ready(), null, PlayerActions(), modifier = Modifier.fillMaxWidth().height(225.dp), controlsInitiallyVisible = true, upNext = upNext, endSuggestions = suggestions)
+            }
+        }
+        settle(100)
+    }
+
+    @Test
+    fun `an ended video with nothing next shows suggestions, a tap opens one, replay starts over`() {
+        val opened = mutableListOf<String>()
+        val ended = TestPlayer(ended = true, playing = false)
+        showEnded(ended, endSuggestions(opened))
+        rule.onNodeWithTag("end-screen").assertIsDisplayed()
+        rule.onNodeWithTag("end-tile-b").performClick()
+        assertEquals(listOf("b"), opened)
+        rule.onNodeWithTag("end-replay").performClick()
+        assertEquals(0L, ended.currentPosition)
+    }
+
+    @Test
+    fun `no end screen while playing, with one suggestion, or with the countdown up`() {
+        showEnded(TestPlayer(playing = true), endSuggestions())
+        rule.onNodeWithTag("end-screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the countdown wins over the end screen`() {
+        showEnded(TestPlayer(ended = true, playing = false), endSuggestions(), upNext = true)
+        rule.onNodeWithTag("end-screen").assertDoesNotExist()
     }
 
     @Test

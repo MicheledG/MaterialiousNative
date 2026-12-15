@@ -1,6 +1,7 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.background
+import it.micheledg.materialious.player.EndSuggestions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -217,6 +218,8 @@ fun PlayerContent(
     /** The playlist being played; its neighbours take the previous and next buttons and its sheet opens from the top bar. */
     queue: PlayerQueue? = null,
     queueRequest: Int = 0,
+    /** What fills the video when it ends and nothing plays on (autoplay off, no playlist): suggestions and Replay; null leaves the end as it was. */
+    endSuggestions: EndSuggestions? = null,
 ) {
     val snapshot by rememberPlayerSnapshot(player)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
@@ -372,8 +375,11 @@ fun PlayerContent(
                     UpNext(nextUp, actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
                 }
 
+                val endScreen = endSuggestions != null && endSuggestions.items.size >= 2 && snapshot.ended && !upNext && !inPictureInPicture && state.phase == Phase.READY && interactive && chromeVisible
+                if (endScreen) EndScreen(endSuggestions!!, { player.seekTo(0); player.play() }, Modifier.fillMaxSize())
+
                 AnimatedVisibility(
-                    visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended),
+                    visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended) && !endScreen,
                     enter = fadeIn(), exit = fadeOut(),
                 ) {
                     Controls(

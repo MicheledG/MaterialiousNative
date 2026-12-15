@@ -182,6 +182,25 @@ class PlayerShotsTest {
     @Test fun upNextCardLight() = upNextCard(Look.LIGHT)
     @Test fun upNextCardDark() = upNextCard(Look.DARK)
     @Test fun upNextCardLarge() = upNextCard(Look.LARGE)
+    private fun endScreen(look: Look) = shoot("end-screen", look) {
+        PlayerContent(
+            TestPlayer(durationMs = 1_120_000, positionMs = 1_120_000, ended = true, playing = false), ready, null, PlayerActions(),
+            modifier = Modifier.fillMaxWidth().height(225.dp), controlsInitiallyVisible = false,
+            endSuggestions = it.micheledg.materialious.player.EndSuggestions(
+                listOf(
+                    it.micheledg.materialious.player.EndSuggestion("a", "Why the tide table lies: harbour hydrology explained", "Coastal Lab", null),
+                    it.micheledg.materialious.player.EndSuggestion("b", "Moon phases", "Sky", null),
+                    it.micheledg.materialious.player.EndSuggestion("c", "Building a sea wall in one weekend", "Slow Trails", null),
+                    it.micheledg.materialious.player.EndSuggestion("d", "Lake Garda at dawn", "Slow Trails", null),
+                ),
+                onOpen = {},
+                thumbnail = { _, m -> Box(m.background(androidx.compose.ui.graphics.Color(0xFF5B7A8C))) },
+            ),
+        )
+    }
+    @Test fun endScreenLight() = endScreen(Look.LIGHT)
+    @Test fun endScreenDark() = endScreen(Look.DARK)
+    @Test fun endScreenLarge() = endScreen(Look.LARGE)
     private fun queueSheet(look: Look) = shoot("queue-sheet", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queue) {} } }
     private fun queueSheetOn(look: Look) = shoot("queue-sheet-on", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueOn) {} } }
     @Test fun queueSheetOnLight() = queueSheetOn(Look.LIGHT)

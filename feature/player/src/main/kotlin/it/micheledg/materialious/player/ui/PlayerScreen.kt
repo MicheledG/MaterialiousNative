@@ -95,6 +95,8 @@ fun PlayerScreen(
     queue: PlayerQueue? = null,
     /** Each change of the number opens the queue sheet (the snackbar's View). */
     queueRequest: Int = 0,
+    /** The grid of suggestions over a video that ended with nothing to play on; null leaves it out. */
+    endSuggestions: it.micheledg.materialious.player.EndSuggestions? = null,
     /** Called when the autoplay switch on the player is flipped, to write the setting back; null hides the switch. */
     onAutoplayChanged: ((Boolean) -> Unit)? = null,
     /** What the bar names the video when the player has no title of its own (plain streams carry none until the web response arrives). */
@@ -260,6 +262,7 @@ fun PlayerScreen(
                 autoplay = autoplay,
                 queue = queue,
                 queueRequest = queueRequest,
+                endSuggestions = endSuggestions,
                 frames = frames,
                 interactive = settledOpen,
                 chromeAlpha = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },
