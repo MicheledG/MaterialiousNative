@@ -253,7 +253,7 @@ val LocalWatchProgress = androidx.compose.runtime.staticCompositionLocalOf<Watch
  * Home) shows that; any other asks the profile's history and fills in when the answer lands.
  */
 @Composable
-private fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
+fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
     val source = LocalWatchProgress.current
     androidx.compose.runtime.LaunchedEffect(source, model.videoId, model.progress) { if (model.progress <= 0f) source?.want(model.videoId) }
     val fractions = source?.fractions?.collectAsStateWithLifecycle()

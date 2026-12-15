@@ -248,9 +248,13 @@ private fun SubscriptionsVideos(
     val instance = settings.feedInstance ?: serverUrl
     var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
     val now = System.currentTimeMillis() / 1000
-    val shown = if (filter == FeedFilter.All) feed.videos else feed.videos.filter { filter.accepts(it, now) }
+    // The chips about watching read the history: ask for what the feed holds, and the list follows as the answers land.
+    val watch = it.micheledg.materialious.ui.LocalWatchProgress.current
+    val fractions by (watch?.fractions ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyMap()) }).collectAsState()
+    LaunchedEffect(watch, filter.needsProgress, feed.videos.size) { if (filter.needsProgress) feed.videos.forEach { watch?.want(it.videoId) } }
+    val shown = if (filter == FeedFilter.All) feed.videos else feed.videos.filter { filter.accepts(it, now, fractions[it.videoId] ?: 0f) }
     val cards = shown.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
-    val chips = FeedFilter.entries.filter { !settings.hideShorts || it != FeedFilter.Shorts }
+    val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && (!it.needsProgress || watch?.available == true) }
     FeedContent(
         feed, cards, actions.onRefresh,
         { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() },

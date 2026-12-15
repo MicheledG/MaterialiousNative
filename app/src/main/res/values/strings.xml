@@ -53,6 +53,8 @@
 
     <string name="filter_all">All</string>
     <string name="filter_today">Today</string>
+    <string name="filter_continue">Continue watching</string>
+    <string name="filter_unwatched">Unwatched</string>
     <string name="filter_videos">Videos</string>
     <string name="filter_shorts">Shorts</string>
     <string name="filter_live">Live</string>

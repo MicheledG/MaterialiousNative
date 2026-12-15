@@ -47,9 +47,12 @@ class SubscriptionsTest {
         mode: SubscriptionsMode = SubscriptionsMode.Channels,
         seen: SeenUploads = SeenUploads.None,
         onSeen: (String) -> Unit = {},
+        watch: it.micheledg.materialious.data.WatchProgress? = null,
     ) = compose.setContent {
         MaterialiousTheme(dynamic = false) {
+            androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalWatchProgress provides watch) {
             SubscriptionsScreen(state, Samples.settings, "https://yt.example.org", feed, actions, onUnsubscribe = onUnsubscribe, initialMode = mode, seen = seen, onSeen = onSeen)
+            }
         }
     }
 
@@ -144,6 +147,29 @@ class SubscriptionsTest {
         compose.onNodeWithTag("strip-new-G").performClick()
         assertEquals(listOf("G"), opened)
         assertEquals(listOf("G"), marked)
+    }
+
+    @Test
+    fun `Unwatched and Continue watching read the history and are offered only with one`() {
+        val videos = listOf(video("v1", "Gamma", 1).copy(title = "Half seen"), video("v2", "Gamma", 2).copy(title = "Never seen"))
+        screen(feed = Samples.feed.copy(videos = videos), mode = SubscriptionsMode.Videos)
+        compose.onNodeWithText("Unwatched").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the Unwatched chip hides what was watched and Continue watching keeps what was started`() {
+        val videos = listOf(video("v1", "Gamma", 1).copy(title = "Half seen"), video("v2", "Gamma", 2).copy(title = "Never seen"))
+        val watch = it.micheledg.materialious.data.WatchProgress(
+            it.micheledg.materialious.data.HistoryRepository(it.micheledg.materialious.data.FakeAccountApi(), it.micheledg.materialious.data.DataSettings()),
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        ).also { it.record("v1", 50, 100) }
+        screen(feed = Samples.feed.copy(videos = videos), mode = SubscriptionsMode.Videos, watch = watch)
+        compose.onNodeWithText("Unwatched").performClick()
+        compose.onNodeWithText("Never seen").assertExists()
+        compose.onNodeWithText("Half seen").assertDoesNotExist()
+        compose.onNodeWithText("Continue watching").performClick()
+        compose.onNodeWithText("Half seen").assertExists()
+        compose.onNodeWithText("Never seen").assertDoesNotExist()
     }
 
     @Test

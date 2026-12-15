@@ -241,7 +241,7 @@ fun HomeTab(
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     val choices = remember(engine.channels) { engine.channels.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() } }
-    val chips = FeedFilter.entries.filter { !settings.hideShorts || it != FeedFilter.Shorts }
+    val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && !it.needsProgress }
 
     // A narrow chip would page through the whole feed to fill the screen; it stops at 150 loaded videos.
     FeedContent(

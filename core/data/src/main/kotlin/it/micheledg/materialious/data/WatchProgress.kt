@@ -25,6 +25,9 @@ class WatchProgress(
     /** Video id to 0..1 watched; read it in composition, it changes as look-ups land. */
     val fractions: StateFlow<Map<String, Float>> = _fractions.asStateFlow()
 
+    /** False when the profile keeps no history: nothing is ever known, and chips that read it have nothing to offer. */
+    val available: Boolean get() = history.available
+
     private val lock = Any()
     private val askedAt = HashMap<String, Long>()
     private val pending = LinkedHashSet<String>()

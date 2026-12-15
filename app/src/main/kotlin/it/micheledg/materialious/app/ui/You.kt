@@ -124,7 +124,10 @@ private fun HistoryPreview(services: DataServices, actions: ShellActions) {
             items(recent, key = { it.videoId }) { e ->
                 val m = VideoCardModel.from(e)
                 Column(Modifier.width(160.dp).clip(MaterialTheme.shapes.medium).clickable { actions.onOpenVideo(e.videoId) }) {
-                    Thumbnail(m.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium))
+                    Box(Modifier.clip(MaterialTheme.shapes.medium)) {
+                        Thumbnail(m.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                        it.micheledg.materialious.ui.WatchedBar(m, Modifier.align(Alignment.BottomCenter))
+                    }
                     Text(m.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(m.channel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

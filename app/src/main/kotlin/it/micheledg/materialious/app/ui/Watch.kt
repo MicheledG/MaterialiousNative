@@ -58,6 +58,7 @@ fun playerEnvironment(
     playsOn: () -> Boolean = { false },
     artwork: ((String) -> String?)? = null,
     storyboards: (suspend (String) -> List<it.micheledg.materialious.network.Storyboard>)? = null,
+    nextUp: (suspend () -> QueueEntry?)? = null,
 ): PlayerEnvironment {
     val base = FormatPreferences(
         maxHeight = settings.defaultQuality ?: 720,
@@ -68,7 +69,7 @@ fun playerEnvironment(
     val autoMax = maxOf(1080, settings.defaultQuality ?: 0)
     val env = PlayerEnvironment(
         backend = scope.backend, captionRules = rules, formatPreferences = base, autoMaxHeight = autoMax, onProgress = onProgress,
-        prefs = playerPrefs(settings, local), onEnded = onEnded, playsOn = playsOn, artwork = artwork, storyboards = storyboards,
+        prefs = playerPrefs(settings, local), onEnded = onEnded, nextUp = nextUp, playsOn = playsOn, artwork = artwork, storyboards = storyboards,
     )
     return if (files == null) env else debugReplay(env, files)
 }
@@ -158,6 +159,12 @@ fun WatchHost(
             playsOn = { latestQueue?.next(videoId, latestPlay) != null || scope.userQueue.items.value.isNotEmpty() },
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             storyboards = { id -> services.invidious.storyboards(id) },
+            // The same choice as onEnded, for the card that names it.
+            nextUp = {
+                scope.userQueue.items.value.firstOrNull()?.let { QueueEntry(it.videoId, it.title, it.author) }
+                    ?: latestQueue?.next(videoId, latestPlay)?.let { QueueEntry(it.videoId, it.title, it.author) }
+                    ?: services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId }?.let { QueueEntry(it.videoId, it.title, it.author) }
+            },
             // Autoplay: the first related video that is not this one, as the watch page lists them.
             onEnded = {
                 // What the viewer queued by hand beats the playlist's next video and autoplay's suggestion.

@@ -22,4 +22,14 @@ class FeedFilterTest {
         assertEquals(listOf("c"), ids(FeedFilter.Shorts))
         assertEquals(listOf("d", "e"), ids(FeedFilter.Live))
     }
+
+    @Test fun theWatchingChipsReadTheFractionWatched() {
+        fun ids(f: FeedFilter, watched: Map<String, Float>) = all.filter { f.accepts(it, now, watched[it.videoId] ?: 0f) }.map { it.videoId }
+        val seen = mapOf("a" to 0.4f, "b" to 0.95f)
+        assertEquals(listOf("a"), ids(FeedFilter.Continue, seen))
+        // Not started: never opened, or under a twentieth. Shorts, lives and premieres do not take part.
+        assertEquals(emptyList<String>(), ids(FeedFilter.Unwatched, seen))
+        assertEquals(listOf("a", "b"), ids(FeedFilter.Unwatched, mapOf("a" to 0.01f)))
+        assertEquals(listOf("b"), ids(FeedFilter.Unwatched, mapOf("a" to 0.9f)))
+    }
 }
