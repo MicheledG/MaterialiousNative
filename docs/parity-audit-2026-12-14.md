@@ -104,6 +104,14 @@ Checked against the code first: voice search, storyboard scrubbing with the chap
 | 1 | "Play all" and "Shuffle" under a playlist's title, as in YouTube (stock `Button` and `FilledTonalButton`). The app reads the whole list first (up to five pages, `loadQueue`) so Shuffle mixes all of it, then opens the first video with the queue set; Shuffle starts at a random video with a random order that holds every video once (`playAll`) | `PlayAllTest`, `PlaylistPlayButtonsTest`, shots `feature/playlists/shots/{phone,tablet}-page-owned-*.png` |
 | 2 | Debug builds dropped `nextUp` and `playsOn` when wrapping the environment for replay (`debugReplay`), so the countdown card and playlist autoplay were off in debug only; both are passed on now | code only |
 
+## Round 18 (2026-12-15, branch parity-18)
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | Playlists shelf on You, as in YouTube: the viewer's own lists as a row of cards (cover, count badge, title, size) with "View all" for the library. Watch later and Liked videos keep their own rows and stay out of the shelf; with no list of their own the plain Playlists row stays, so the library and its "new playlist" button remain one tap away. It follows `PlaylistRepository.changes` | `Parity18Shots`, shots `design/shots/you/playlists-shelf-phone-*.png` |
+| 2 | "Play all" and "Shuffle" on a channel's Videos tab. The queue is the channel's uploads list (`UC` becomes `UU`, newest first), read and started by the same `loadQueue` / `playAll` as a playlist, so the queue sheet, shuffle and repeat work unchanged. Hidden on Shorts and Live | `PlayUploadsTest`, `QueueTest`, shots `feature/channel/shots/{phone,tablet}-videos-*.png` |
+| 3 | End screen: a video that ended with nothing to play on (autoplay off, no playlist or hand queue) shows a two by two grid of the first four related videos and Replay in the middle, as YouTube does. The player has no image loader, so the host hands it `EndSuggestions` (items and a thumbnail slot); the watch page reports its related list through `onRelated`. Titles sit on the outer edge of each tile, clear of Replay. Not drawn in the bar, in picture in picture, with the countdown up, or with fewer than two suggestions | `PlayerControlsTest` (3 cases), shots `feature/player/shots/end-screen-*.png` |
+
 ## Ranked, what remains
 
 1. Chapter title on the lock screen and notification (hit 3). Media3 shows the media item's metadata, and changing it at a chapter change means `replaceMediaItem` on the playing item, which the custom SABR source cannot update in place (`canUpdateMediaItem` is false), so it would rebuild the source mid-play. Needs a device run before it is tried; a safe way is a custom `MediaSession` metadata override.
