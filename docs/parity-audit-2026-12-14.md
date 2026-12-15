@@ -96,3 +96,20 @@ Checked against the code first: voice search, storyboard scrubbing with the chap
 | 1 | Subscriptions chips "Continue watching" and "Unwatched", as in YouTube. They read the history through `WatchProgress` (ask for every loaded video, the list follows as answers land): started is 5 percent or more, finished 90 percent or more; shorts, lives and premieres take no part. They are offered only when the profile keeps a history, and not on Home | `FeedFilterTest`, `SubscriptionsTest` |
 | 2 | The History shelf on You draws the watched bar like every other card (`WatchedBar` is public now) | code only, no JVM shot (the shelf needs signed-in services) |
 | 3 | The end-of-video countdown names what comes next: a card with the ring, the title and the channel, a tap plays it now, Cancel under it. The choice is the one `onEnded` makes (hand queue, playlist, first related), asked through `PlayerEnvironment.nextUp` when the countdown starts; without an answer the bare ring stays | `PlayerControlsTest`, shots `feature/player/shots/up-next-card-*.png` |
+
+## Round 17 (2026-12-15, branch parity-17)
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | "Play all" and "Shuffle" under a playlist's title, as in YouTube (stock `Button` and `FilledTonalButton`). The app reads the whole list first (up to five pages, `loadQueue`) so Shuffle mixes all of it, then opens the first video with the queue set; Shuffle starts at a random video with a random order that holds every video once (`playAll`) | `PlayAllTest`, `PlaylistPlayButtonsTest`, shots `feature/playlists/shots/{phone,tablet}-page-owned-*.png` |
+| 2 | Debug builds dropped `nextUp` and `playsOn` when wrapping the environment for replay (`debugReplay`), so the countdown card and playlist autoplay were off in debug only; both are passed on now | code only |
+
+## Ranked, what remains
+
+1. Chapter title on the lock screen and notification (hit 3). Media3 shows the media item's metadata, and changing it at a chapter change means `replaceMediaItem` on the playing item, which the custom SABR source cannot update in place (`canUpdateMediaItem` is false), so it would rebuild the source mid-play. Needs a device run before it is tried; a safe way is a custom `MediaSession` metadata override.
+2. End-of-video suggestions grid when autoplay is off (hit 3). The player has no thumbnails (no image loader in `feature:player`) and no related list; the watch page owns both. Needs a slot parameter for the grid.
+3. Playlists shelf on You, as in YouTube (hit 2).
+4. Channel page "Play all" (hit 2).
+5. Notification feed and the bell: X, server.
+6. Dislike: X, no source.
+7. Pinch, PiP and the new sheet release on a real phone (hit 2): the release rule is covered by `settleTarget` tests and a drag check on the emulator (see the final report), not by a hand on glass.

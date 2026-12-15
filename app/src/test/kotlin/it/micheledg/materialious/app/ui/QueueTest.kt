@@ -104,3 +104,22 @@ class QueueTest {
         assertEquals(2, wrap.nextIndex)
     }
 }
+
+class PlayAllTest {
+    @org.junit.Test fun `Play all starts at the first video in the playlist's order`() {
+        val start = playAll("PL1", listOf("a", "b", "c"), shuffle = false)!!
+        assertEquals("a", start.first)
+        assertEquals(PlayQueue("PL1"), start.queue)
+    }
+
+    @org.junit.Test fun `Shuffle starts at the first of a random order that holds every video once`() {
+        val start = playAll("PL1", listOf("a", "b", "c", "d", "a"), shuffle = true, random = kotlin.random.Random(7))!!
+        assertEquals(true, start.queue.shuffle)
+        assertEquals(start.first, start.queue.order!!.first())
+        assertEquals(listOf("a", "b", "c", "d"), start.queue.order!!.sorted())
+    }
+
+    @org.junit.Test fun `an empty playlist starts nothing`() {
+        assertNull(playAll("PL1", emptyList(), shuffle = true))
+    }
+}

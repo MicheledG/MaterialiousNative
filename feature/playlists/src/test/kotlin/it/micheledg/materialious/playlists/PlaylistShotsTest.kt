@@ -1,6 +1,9 @@
 package it.micheledg.materialious.playlists
 
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.paging.PagingData
@@ -72,4 +75,30 @@ class TabletPlaylistShots {
     @Before fun images() = installFakeImages()
     @Test fun library() = rule.library("tablet")
     @Test fun page() = rule.page("tablet")
+}
+
+/** The two buttons under the playlist's title start the whole list. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+class PlaylistPlayButtonsTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun `Play all and Shuffle ask for the list in order or mixed`() {
+        val asked = mutableListOf<Boolean>()
+        rule.setContent {
+            MaterialTheme {
+                val details = Fixtures.playlist
+                PlaylistContent(
+                    head = Load.Loaded(PlaylistViewModel.PlaylistHead(details, owned = false)),
+                    videos = flowOf(PagingData.from(details.videos)).collectAsLazyPagingItems(),
+                    instance = "https://yt.example", actions = PlaylistActions(VideoActions({}, {}, {}), {}, onPlay = { asked += it }),
+                    onRename = { _, _ -> }, onDelete = {}, onRemove = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("playlist-play").performClick()
+        rule.onNodeWithTag("playlist-shuffle").performClick()
+        org.junit.Assert.assertEquals(listOf(false, true), asked)
+    }
 }

@@ -556,7 +556,20 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                                 onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
                                 onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater, likes = v.likes, queueing = v.queueing,
                             )
-                            PlaylistRoute(services, key.playlistId, PlaylistActions(fromList, onDeleted = { backStack.removeLastOrNull() }), Modifier.padding(padding))
+                            PlaylistRoute(
+                                services, key.playlistId,
+                                PlaylistActions(
+                                    fromList, onDeleted = { backStack.removeLastOrNull() },
+                                    // The whole list is read first (up to five pages), so a shuffle mixes all of it.
+                                    onPlay = { shuffle ->
+                                        scope.coroutines.launch {
+                                            val all = loadQueue(services.playlists, key.playlistId) ?: return@launch
+                                            playAll(key.playlistId, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
+                                        }
+                                    },
+                                ),
+                                Modifier.padding(padding),
+                            )
                         }
                     }
                 },

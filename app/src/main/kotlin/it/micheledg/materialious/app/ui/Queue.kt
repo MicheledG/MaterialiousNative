@@ -103,3 +103,15 @@ fun QueueData.forPlayer(
 
 /** The video after [videoId], or null at the end. */
 fun QueueData.after(videoId: String): PlaylistVideo? = videos.getOrNull(indexOf(videoId).let { if (it < 0) return null else it + 1 })
+
+/** Where "Play all" and "Shuffle" start: the video to open, and the queue that plays on from it. */
+data class PlayAll(val first: String, val queue: PlayQueue)
+
+/** The start of [playlistId] as [videos] list it (ids in order), in a random order when [shuffle]; null for an empty list. */
+fun playAll(playlistId: String, videos: List<String>, shuffle: Boolean, random: Random = Random): PlayAll? {
+    val ids = videos.distinct()
+    if (ids.isEmpty()) return null
+    if (!shuffle) return PlayAll(ids.first(), PlayQueue(playlistId))
+    val order = shuffledOrder(ids, ids.random(random), random)
+    return PlayAll(order.first(), PlayQueue(playlistId, shuffle = true, order = order))
+}

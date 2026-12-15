@@ -22,6 +22,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -178,7 +187,8 @@ fun playlistTitle(stored: String): String = when (stored) {
     else -> stored
 }
 
-class PlaylistActions(val video: VideoActions, val onDeleted: () -> Unit)
+/** [onPlay] starts the whole playlist, in its order or (true) shuffled. */
+class PlaylistActions(val video: VideoActions, val onDeleted: () -> Unit, val onPlay: (shuffle: Boolean) -> Unit = {})
 
 /** One playlist: title, owner and size, the paged videos, and for the owner rename, delete and remove. */
 @Composable
@@ -213,7 +223,7 @@ fun PlaylistContent(
     PagedGrid(
         items = videos, modifier = modifier,
         header = {
-            item(span = { GridItemSpan(maxLineSpan) }) { PlaylistHeader(head, onRename, onDelete) }
+            item(span = { GridItemSpan(maxLineSpan) }) { PlaylistHeader(head, onRename, onDelete, actions.onPlay) }
         },
         empty = {
             val title = (head as? Load.Loaded)?.value?.details?.title
@@ -234,7 +244,7 @@ fun PlaylistContent(
 }
 
 @Composable
-private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename: (String, String) -> Unit, onDelete: () -> Unit) {
+private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename: (String, String) -> Unit, onDelete: () -> Unit, onPlay: (Boolean) -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     when (head) {
@@ -248,6 +258,18 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
                 val meta = listOfNotNull(d.author.takeIf { it.isNotBlank() }, pluralStringResource(UiR.plurals.videos_count, count, count)).joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (d.description.isNotBlank()) Text(d.description, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                if (count > 0) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onPlay(false) }, modifier = Modifier.testTag("playlist-play")) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.play_all), maxLines = 1)
+                    }
+                    FilledTonalButton(onClick = { onPlay(true) }, modifier = Modifier.testTag("playlist-shuffle")) {
+                        Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.shuffle), maxLines = 1)
+                    }
+                }
                 val context = androidx.compose.ui.platform.LocalContext.current
                 if (head.value.owned || !d.isBackend) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
