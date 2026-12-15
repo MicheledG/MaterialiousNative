@@ -26,6 +26,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import it.micheledg.materialious.data.PlaylistSummary
+import it.micheledg.materialious.playlists.playlistTitle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +57,20 @@ import it.micheledg.materialious.ui.VideoCardModel
  */
 @Composable
 fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions) {
+    val playlists by produceState<List<PlaylistSummary>>(emptyList(), services) {
+        val repo = services?.playlists ?: return@produceState
+        if (repo.providers.isEmpty()) return@produceState
+        repo.changes.collect {
+            value = try { repo.summaries() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { value }
+        }
+    }
+    YouContent(profile, profiles, services, actions, playlists)
+}
+
+/** [playlists] are the lists the viewer made; Watch later and Liked videos have their own rows. */
+@Composable
+fun YouContent(profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions, playlists: List<PlaylistSummary> = emptyList()) {
+    val shelf = playlists.filter { !it.isWatchLater && !it.isLiked }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             item {
@@ -74,13 +95,13 @@ fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?
                     headlineContent = { Text(stringResource(R.string.you_liked)) },
                 )
             }
-            item {
+            if (shelf.isEmpty()) item {
                 ListItem(
                     modifier = Modifier.clickable(onClick = actions.onOpenPlaylists),
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.tab_playlists)) },
                 )
-            }
+            } else item { PlaylistShelf(shelf, actions.onOpenPlaylist, actions.onOpenPlaylists) }
             item {
                 ListItem(
                     modifier = Modifier.clickable(onClick = actions.onOpenSettings),
@@ -130,6 +151,42 @@ private fun HistoryPreview(services: DataServices, actions: ShellActions) {
                     }
                     Text(m.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(m.channel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** The viewer's own playlists as a row of cards, with "View all" for the library. */
+@Composable
+fun PlaylistShelf(items: List<PlaylistSummary>, onOpen: (String) -> Unit, onViewAll: () -> Unit) {
+    Column {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.tab_playlists), style = MaterialTheme.typography.titleMedium) },
+            trailingContent = { TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) } },
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            items(items, key = { it.playlistId }) { p ->
+                Column(Modifier.width(160.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(p.playlistId) }) {
+                    Box(Modifier.clip(MaterialTheme.shapes.medium)) {
+                        Thumbnail(p.thumbnail.takeIf { it.isNotBlank() }, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                            shape = MaterialTheme.shapes.extraSmall,
+                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.8f),
+                            contentColor = Color.White,
+                        ) {
+                            Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Text(p.videoCount.toString(), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    Text(playlistTitle(p.title), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        pluralStringResource(it.micheledg.materialious.ui.R.plurals.videos_count, p.videoCount, p.videoCount),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
                 }
             }
         }
