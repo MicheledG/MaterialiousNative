@@ -115,3 +115,6 @@ fun playAll(playlistId: String, videos: List<String>, shuffle: Boolean, random: 
     val order = shuffledOrder(ids, ids.random(random), random)
     return PlayAll(order.first(), PlayQueue(playlistId, shuffle = true, order = order))
 }
+
+/** The playlist of every upload of [channelId] (UC becomes UU), or null for an id that is not a channel's. */
+fun uploadsPlaylistId(channelId: String): String? = channelId.takeIf { it.startsWith("UC") && it.length > 2 }?.let { "UU" + it.drop(2) }

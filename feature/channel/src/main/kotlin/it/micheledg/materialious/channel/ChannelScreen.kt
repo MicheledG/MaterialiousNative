@@ -56,11 +56,20 @@ import it.micheledg.materialious.ui.VideoListItem
 import it.micheledg.materialious.ui.compactCount
 import it.micheledg.materialious.ui.problemOf
 import java.text.DateFormat
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.platform.testTag
 import java.util.Date
 
 class ChannelActions(
     val video: VideoActions,
     val onOpenPlaylist: (playlistId: String) -> Unit,
+    /** Plays the channel's uploads from the newest, or (true) shuffled; null hides the buttons. */
+    val onPlayUploads: ((channelId: String, shuffle: Boolean) -> Unit)? = null,
 )
 
 /** The channel page of [channelId]: banner, identity, subscribe, tabs and the paged lists. */
@@ -117,6 +126,8 @@ fun ChannelContent(
                     items = videos, modifier = modifier,
                     header = {
                         item(span = { GridItemSpan(maxLineSpan) }) { top() }
+                        val play = actions.onPlayUploads
+                        if (tab == ChannelTab.Videos && play != null) item(span = { GridItemSpan(maxLineSpan) }) { PlayRow { shuffle -> play(header.details.authorId, shuffle) } }
                         item(span = { GridItemSpan(maxLineSpan) }) { SortRow(sort, onSort) }
                     },
                 ) { v, mode ->
@@ -159,6 +170,22 @@ private fun ChannelTop(header: ChannelHeader.Loaded, tab: ChannelTab, instance: 
         val tabs = tabsOf(d)
         PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
             tabs.forEach { t -> Tab(selected = t == tab, onClick = { onTab(t) }, text = { Text(stringResource(tabLabel(t)), maxLines = 1) }) }
+        }
+    }
+}
+
+@Composable
+private fun PlayRow(onPlay: (shuffle: Boolean) -> Unit) {
+    Row(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPlay(false) }, modifier = Modifier.testTag("channel-play")) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.play_all), maxLines = 1)
+        }
+        androidx.compose.material3.FilledTonalButton(onClick = { onPlay(true) }, modifier = Modifier.testTag("channel-shuffle")) {
+            Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.shuffle), maxLines = 1)
         }
     }
 }

@@ -122,4 +122,11 @@ class PlayAllTest {
     @org.junit.Test fun `an empty playlist starts nothing`() {
         assertNull(playAll("PL1", emptyList(), shuffle = true))
     }
+
+    @Test
+    fun `a channel's uploads list is its id with UU for UC`() {
+        org.junit.Assert.assertEquals("UUabc123", uploadsPlaylistId("UCabc123"))
+        org.junit.Assert.assertNull(uploadsPlaylistId("@handle"))
+        org.junit.Assert.assertNull(uploadsPlaylistId("UC"))
+    }
 }

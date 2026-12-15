@@ -14,4 +14,6 @@
     <string name="stat_joined">Joined %1$s</string>
     <string name="verified">Verified</string>
     <string name="channel_banner">Channel banner</string>
+    <string name="play_all">Play all</string>
+    <string name="shuffle">Shuffle</string>
 </resources>

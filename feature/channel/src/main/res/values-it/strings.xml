@@ -14,4 +14,6 @@
     <string name="stat_joined">Iscritto dal %1$s</string>
     <string name="verified">Verificato</string>
     <string name="channel_banner">Banner del canale</string>
+    <string name="play_all">Riproduci tutto</string>
+    <string name="shuffle">Casuale</string>
 </resources>

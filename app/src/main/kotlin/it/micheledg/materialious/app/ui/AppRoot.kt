@@ -545,7 +545,18 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                     entry<ChannelKey> { key ->
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
-                            ChannelRoute(services, key.channelId, ChannelActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding))
+                            ChannelRoute(services, key.channelId, ChannelActions(
+                                actions.video, actions.onOpenPlaylist,
+                                // The uploads list of a channel is its id with UC turned into UU; the newest comes first, as on YouTube.
+                                onPlayUploads = uploadsPlaylistId(key.channelId)?.let { list ->
+                                    { _, shuffle ->
+                                        scope.coroutines.launch {
+                                            val all = loadQueue(services.playlists, list) ?: return@launch
+                                            playAll(list, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
+                                        }
+                                    }
+                                },
+                            ), Modifier.padding(padding))
                         }
                     }
                     entry<PlaylistKey> { key ->
