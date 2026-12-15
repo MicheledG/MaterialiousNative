@@ -107,6 +107,34 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun `the channel order is sent in the web's text form and a refresh reads it back`() = runBlocking {
+        val s = scope()
+        assertEquals("relevant", s.settings.first().subscriptionsOrder)
+        s.setSubscriptionsOrder("new")
+        assertNotNull(account.writes.poll(5, TimeUnit.SECONDS))
+        assertEquals("new", account.text("subscriptionsOrder"))
+        assertEquals("new", s.settings.first().subscriptionsOrder)
+        account.put("subscriptionsOrder", "name")
+        s.refreshSettings()
+        assertEquals("name", s.settings.first().subscriptionsOrder)
+    }
+
+    @Test
+    fun `an account with no channel order, or an unreadable one, leaves the local choice alone`() = runBlocking {
+        val s = scope()
+        s.setSubscriptionsOrder("name")
+        assertNotNull(account.writes.poll(5, TimeUnit.SECONDS))
+        account.rows.remove("subscriptionsOrder")
+        s.refreshSettings()
+        assertEquals("name", s.settings.first().subscriptionsOrder)
+        account.put("subscriptionsOrder", "sideways")
+        s.refreshSettings()
+        assertEquals("name", s.settings.first().subscriptionsOrder)
+        s.setSubscriptionsOrder("sideways")
+        assertEquals("name", s.settings.first().subscriptionsOrder)
+    }
+
+    @Test
     fun `a category choice is written onto the stored document and timeline entries survive`() = runBlocking {
         val s = scope()
         val first = s.settingsState.first()

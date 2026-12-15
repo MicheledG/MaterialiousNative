@@ -129,8 +129,9 @@
     <string name="channels_search">Search channels</string>
     <string name="channels_search_clear">Clear search</string>
     <string name="channels_sort">Sort</string>
-    <string name="channels_sort_name">A to Z</string>
-    <string name="channels_sort_recent">Recently active</string>
+    <string name="channels_sort_relevant">Most relevant</string>
+    <string name="channels_sort_new">New activity</string>
+    <string name="channels_sort_name">A-Z</string>
     <string name="channels_add">Add channel</string>
     <string name="channels_none_match">No channel matches</string>
     <string name="channels_failed">Could not load your channels</string>

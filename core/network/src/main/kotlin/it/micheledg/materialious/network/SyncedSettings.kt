@@ -40,6 +40,8 @@ data class SyncedSettings(
     val sponsorBlockCategories: String? = null,
     val deArrowInstance: String = DEFAULT_DEARROW,
     val deArrowThumbnailInstance: String = DEFAULT_DEARROW_THUMBNAIL,
+    /** `subscriptionsOrder`: how the followed channels are listed (relevant, new or name), relevant unless set. */
+    val subscriptionsOrder: String = DEFAULT_ORDER,
 ) {
     /** The Invidious origin feed calls go to: the link's own, else the configured instance. */
     val feedInstance: String? get() = (invidiousLink?.instance?.takeIf { it.isNotBlank() } ?: invidiousInstance?.takeIf { it.isNotBlank() })?.trimEnd('/')
@@ -47,8 +49,16 @@ data class SyncedSettings(
     companion object {
         val KEYS = listOf("authToken", "invidiousInstance", "darkMode", "hideShorts", "region", "displayThumbnailAvatars", "defaultQuality", "captionRules", "watchHistoryEnabled",
             "autoplayNextByDefault", "defaultPlaybackSpeed", "savePlaybackPosition", "sponsorBlock", "sponsorBlockDisplayToast",
-            "deArrowEnabled", "deArrowTitlesOnly", "subtitleSettings", "sponsorBlockUrl", "sponsorBlockCategoriesv2", "deArrowInstance", "deArrowThumbnailInstance",
+            "deArrowEnabled", "deArrowTitlesOnly", "subtitleSettings", "sponsorBlockUrl", "sponsorBlockCategoriesv2", "deArrowInstance", "deArrowThumbnailInstance", "subscriptionsOrder",
         )
+        const val DEFAULT_ORDER = "relevant"
+        private val ORDERS = setOf("relevant", "new", "name")
+
+        /** A stored `subscriptionsOrder` value (plain text, quotes tolerated), or null when it is none of the three. */
+        fun orderOf(text: String?): String? = text?.trim()?.trim('"')?.takeIf { it in ORDERS }
+
+        /** Keys where an absent or unreadable account value leaves the local one alone, as the web client does. */
+        val KEEP_LOCAL = setOf("subscriptionsOrder")
         const val DEFAULT_SPONSORBLOCK = "https://sponsor.ajay.app"
         const val DEFAULT_DEARROW = "https://sponsor.ajay.app"
         const val DEFAULT_DEARROW_THUMBNAIL = "https://dearrow-thumb.ajay.app"
@@ -78,6 +88,7 @@ data class SyncedSettings(
                 sponsorBlockCategories = raw["sponsorBlockCategoriesv2"]?.takeIf { it.isNotBlank() },
                 deArrowInstance = url(raw["deArrowInstance"]) ?: DEFAULT_DEARROW,
                 deArrowThumbnailInstance = url(raw["deArrowThumbnailInstance"]) ?: DEFAULT_DEARROW_THUMBNAIL,
+                subscriptionsOrder = orderOf(raw["subscriptionsOrder"]) ?: DEFAULT_ORDER,
             )
         }
 

@@ -129,8 +129,9 @@
     <string name="channels_search">Cerca canali</string>
     <string name="channels_search_clear">Cancella ricerca</string>
     <string name="channels_sort">Ordina</string>
-    <string name="channels_sort_name">Dalla A alla Z</string>
-    <string name="channels_sort_recent">Attivi di recente</string>
+    <string name="channels_sort_relevant">Più pertinenti</string>
+    <string name="channels_sort_new">Nuovi contenuti</string>
+    <string name="channels_sort_name">A-Z</string>
     <string name="channels_add">Aggiungi canale</string>
     <string name="channels_none_match">Nessun canale corrisponde</string>
     <string name="channels_failed">Impossibile caricare i canali</string>

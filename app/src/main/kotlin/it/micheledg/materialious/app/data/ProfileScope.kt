@@ -121,17 +121,24 @@ class ProfileScope(
      */
     suspend fun saveSettings(old: SettingsState, new: SettingsState) {
         val current = settings.first()
-        val synced = SettingsMapping.synced(old, new, current)
-        if (synced.isNotEmpty()) {
-            val now = clock()
-            db.settings().upsert(synced.map { (k, v) -> SettingEntity(k, v, now) })
-            coroutines.launch(Dispatchers.IO) {
-                synced.forEach { (k, v) -> runCatching { account.setKeyValue(k, SyncedSettings.encrypt(v, masterKey)) } }
-            }
-        }
+        writeSynced(SettingsMapping.synced(old, new, current))
         val local = this.localPrefs.values.first()
         val updated = SettingsMapping.local(old, new, local)
         if (updated != local) this.localPrefs.write(updated)
+    }
+
+    /** How the followed channels are listed, changed from the channels list: the same path as any synced setting. */
+    suspend fun setSubscriptionsOrder(order: String) {
+        SyncedSettings.orderOf(order)?.let { writeSynced(mapOf("subscriptionsOrder" to it)) }
+    }
+
+    private suspend fun writeSynced(synced: Map<String, String>) {
+        if (synced.isEmpty()) return
+        val now = clock()
+        db.settings().upsert(synced.map { (k, v) -> SettingEntity(k, v, now) })
+        coroutines.launch(Dispatchers.IO) {
+            synced.forEach { (k, v) -> runCatching { account.setKeyValue(k, SyncedSettings.encrypt(v, masterKey)) } }
+        }
     }
 
     private val _refreshing = MutableStateFlow(false)
@@ -158,7 +165,9 @@ class ProfileScope(
             val rows = SyncedSettings.KEYS.mapNotNull { key ->
                 runCatching {
                     val enc: EncryptedValue? = if (all != null) all[key] else account.keyValue(key)
-                    SettingEntity(key, enc?.let { SyncedSettings.decrypt(it, masterKey) }, now)
+                    val text = enc?.let { SyncedSettings.decrypt(it, masterKey) }
+                    // The account holding nothing (or nothing readable) for a kept-local key is no reason to drop the local choice.
+                    if (key in SyncedSettings.KEEP_LOCAL && SyncedSettings.orderOf(text) == null) null else SettingEntity(key, text, now)
                 }.getOrNull()
             }
             if (rows.isNotEmpty()) db.settings().upsert(rows)

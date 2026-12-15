@@ -13,6 +13,7 @@ import it.micheledg.materialious.app.data.ChannelsState
 import it.micheledg.materialious.app.data.SeenUploads
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.data.Subscription
+import it.micheledg.materialious.feed.ChannelOrderMode
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,10 +34,31 @@ class SubscriptionsTest {
     private val subs = listOf(Subscription("Beta", "B"), Subscription("alpha", "A"), Subscription("Gamma", "G"), Subscription("Delta", "D"))
     private fun video(id: String, author: String, published: Long) = Samples.videos[0].copy(videoId = id, author = author, authorId = author.uppercase().take(1), published = published)
 
+    private fun ids(order: ChannelListOrder, videos: List<it.micheledg.materialious.network.FeedVideo> = emptyList(), seen: SeenUploads = SeenUploads.None) =
+        order.apply(subs, videos, seen).map { it.authorId }
+
     @Test
-    fun `channels with the newest video come first and the silent ones follow by name`() {
+    fun `new activity puts unseen channels first, then the newest upload, then the silent ones by name`() {
         val videos = listOf(video("v1", "Gamma", 100), video("v2", "Beta", 300), video("v3", "Gamma", 200))
-        assertEquals(listOf("B", "G", "A", "D"), orderChannels(subs, videos).map { it.authorId })
+        val order = ChannelListOrder(ChannelOrderMode.New, nowSeconds = 400)
+        assertEquals(listOf("B", "G", "A", "D"), ids(order, videos))
+        assertEquals(listOf("G", "B", "A", "D"), ids(order, videos, SeenUploads(baseline = 250, seen = mapOf("B" to 300L)).copy(baseline = 150)))
+    }
+
+    @Test
+    fun `relevant is the default and with no engagement follows the newest upload`() {
+        val videos = listOf(video("v1", "Gamma", 100), video("v2", "Beta", 300))
+        assertEquals(ChannelOrderMode.Relevant, ChannelListOrder().mode)
+        assertEquals(listOf("B", "G", "A", "D"), ids(ChannelListOrder(nowSeconds = 400), videos))
+    }
+
+    @Test
+    fun `relevant keeps the priority tiers strict`() {
+        val profile = it.micheledg.materialious.feed.Profiles.setPriority(
+            it.micheledg.materialious.feed.Profiles.setPriority(it.micheledg.materialious.feed.Profile.EMPTY, "A", it.micheledg.materialious.feed.Priority.Never, 1L),
+            "D", it.micheledg.materialious.feed.Priority.More, 2L,
+        )
+        assertEquals(listOf("D", "B", "G", "A"), ids(ChannelListOrder(profile = profile, nowSeconds = 400)))
     }
 
     private fun screen(
@@ -48,23 +70,36 @@ class SubscriptionsTest {
         seen: SeenUploads = SeenUploads.None,
         onSeen: (String) -> Unit = {},
         watch: it.micheledg.materialious.data.WatchProgress? = null,
+        order: ChannelListOrder = ChannelListOrder(ChannelOrderMode.Name),
+        onOrder: (ChannelOrderMode) -> Unit = {},
     ) = compose.setContent {
         MaterialiousTheme(dynamic = false) {
             androidx.compose.runtime.CompositionLocalProvider(it.micheledg.materialious.ui.LocalWatchProgress provides watch) {
-            SubscriptionsScreen(state, Samples.settings, "https://yt.example.org", feed, actions, onUnsubscribe = onUnsubscribe, initialMode = mode, seen = seen, onSeen = onSeen)
+            SubscriptionsScreen(state, Samples.settings, "https://yt.example.org", feed, actions, onUnsubscribe = onUnsubscribe, initialMode = mode, seen = seen, onSeen = onSeen, order = order, onOrder = onOrder)
             }
         }
     }
 
     @Test
-    fun `channels are sorted by name ignoring case`() {
-        assertEquals(listOf("A", "B", "D", "G"), sortChannels(subs).map { it.authorId })
+    fun `A-Z sorts by name ignoring case and accents`() {
+        assertEquals(listOf("A", "B", "D", "G"), ids(ChannelListOrder(ChannelOrderMode.Name)))
+    }
+
+    @Test
+    fun `the sort menu offers the three orders and a pick is reported`() {
+        val picked = mutableListOf<ChannelOrderMode>()
+        screen(order = ChannelListOrder(ChannelOrderMode.Relevant), onOrder = { picked += it })
+        compose.onNodeWithTag("channels-sort").performClick()
+        compose.onNodeWithText("Most relevant").assertExists()
+        compose.onNodeWithText("A-Z").assertExists()
+        compose.onNodeWithText("New activity").performClick()
+        assertEquals(listOf(ChannelOrderMode.New), picked)
     }
 
     @Test
     fun `the search keeps the channels whose name holds the text`() {
         assertEquals(listOf("D"), filterChannels(subs, "delt").map { it.authorId })
-        assertEquals(listOf("B", "D"), filterChannels(sortChannels(subs), "TA").map { it.authorId })
+        assertEquals(listOf("B", "D"), filterChannels(ChannelListOrder(ChannelOrderMode.Name).apply(subs, emptyList(), SeenUploads.None), "TA").map { it.authorId })
         assertEquals(4, filterChannels(subs, "  ").size)
     }
 

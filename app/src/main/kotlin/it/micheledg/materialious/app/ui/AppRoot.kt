@@ -494,10 +494,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 onSet = { id, bell -> feedEngine.setPriority(id, priorityOf(bell)) },
             )
         }
+        val channelOrdering = remember(scope, feedProfile) {
+            ChannelOrderingStore(feedProfile) { mode -> scope.coroutines.launch { scope.setSubscriptionsOrder(mode.wire) } }
+        }
         androidx.compose.runtime.CompositionLocalProvider(
             it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
             it.micheledg.materialious.ui.LocalWatchProgress provides services.watchProgress,
             LocalSeenUploads provides seenUploads,
+            LocalChannelOrdering provides channelOrdering,
             it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
             it.micheledg.materialious.ui.LocalSignInAgain provides controller::startAdd,
             it.micheledg.materialious.ui.LocalPlaybackPosition provides playbackPosition,

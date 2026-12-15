@@ -12,6 +12,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.stateDescription
 import it.micheledg.materialious.app.data.SeenUploads
+import it.micheledg.materialious.feed.ChannelOrderMode
+import it.micheledg.materialious.feed.OrderChannel
+import it.micheledg.materialious.feed.Ranker
+import it.micheledg.materialious.feed.Profile as FeedProfile
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Subscriptions
@@ -76,22 +80,34 @@ import it.micheledg.materialious.ui.ChannelAvatar
 import it.micheledg.materialious.ui.Placeholder
 import it.micheledg.materialious.ui.VideoCardModel
 
-/** The order of the channels list. */
-enum class ChannelOrder(val label: Int) {
-    Name(R.string.channels_sort_name),
-    Recent(R.string.channels_sort_recent),
+/** The menu text of each order of the channels. */
+private val ChannelOrderMode.label: Int
+    get() = when (this) {
+        ChannelOrderMode.Relevant -> R.string.channels_sort_relevant
+        ChannelOrderMode.New -> R.string.channels_sort_new
+        ChannelOrderMode.Name -> R.string.channels_sort_name
+    }
+
+/** How the channels are ordered wherever they are listed: the chosen [mode] over the Home profile, as of [nowSeconds]. */
+class ChannelListOrder(
+    val mode: ChannelOrderMode = ChannelOrderMode.Relevant,
+    val profile: FeedProfile = FeedProfile.EMPTY,
+    val nowSeconds: Long = System.currentTimeMillis() / 1000,
+) {
+    /** [channels] in order; the unseen dot's state ([seen]) and the newest upload of each ([videos]) are the strip's own. */
+    fun apply(channels: List<Subscription>, videos: List<FeedVideo>, seen: SeenUploads): List<Subscription> {
+        val latest = latestUploads(videos)
+        val unique = channels.distinctBy { it.authorId }
+        val byId = unique.associateBy { it.authorId }
+        val input = unique.map { OrderChannel(it.authorId, it.author, latest[it.authorId]?.let { s -> s * 1000 }, seen.isNew(it.authorId, latest[it.authorId] ?: 0L)) }
+        return Ranker.orderChannels(input, profile, nowSeconds * 1000, mode).mapNotNull { byId[it] }
+    }
 }
 
-/** The channels by name, ignoring case. */
-fun sortChannels(channels: List<Subscription>): List<Subscription> =
-    channels.sortedWith(compareBy<Subscription> { it.author.lowercase() }.thenBy { it.authorId })
+/** What the channel order needs from the app: the Home profile it reads, and how a pick is saved to the account. */
+class ChannelOrderingStore(val profile: FeedProfile, val set: (ChannelOrderMode) -> Unit)
 
-/** Channels most recently heard from first, by the loaded feed; the rest follow by name. */
-fun orderChannels(channels: List<Subscription>, videos: List<FeedVideo>): List<Subscription> {
-    val latest = HashMap<String, Long>()
-    videos.forEach { v -> if (v.published > (latest[v.authorId] ?: -1L)) latest[v.authorId] = v.published }
-    return channels.sortedWith(compareByDescending<Subscription> { latest[it.authorId] ?: -1L }.thenBy { it.author.lowercase() })
-}
+val LocalChannelOrdering = androidx.compose.runtime.staticCompositionLocalOf<ChannelOrderingStore?> { null }
 
 /** The channels whose name holds [query], in the given order; a blank query keeps all. */
 fun filterChannels(channels: List<Subscription>, query: String): List<Subscription> {
@@ -120,12 +136,17 @@ fun SubscriptionsTab(
     val state by controller.state.collectAsState()
     val prefs = LocalSeenUploads.current
     val seen by (prefs?.flow ?: remember { kotlinx.coroutines.flow.flowOf(SeenUploads.None) }).collectAsState(SeenUploads.None)
+    val ordering = LocalChannelOrdering.current
+    val order = remember(settings.subscriptionsOrder, ordering?.profile) {
+        ChannelListOrder(ChannelOrderMode.of(settings.subscriptionsOrder), ordering?.profile ?: FeedProfile.EMPTY)
+    }
     val unsubscribedFrom = stringResource(R.string.channel_unsubscribed)
     val undo = stringResource(R.string.undo)
     SubscriptionsScreen(
         state, settings, serverUrl, feed, actions, grid,
         onRefreshChannels = controller::refresh,
         seen = seen, onSeen = { id -> scope.launch { prefs?.mark?.invoke(id, System.currentTimeMillis() / 1000) } },
+        order = order, onOrder = { ordering?.set?.invoke(it) },
         onUnsubscribe = { ch ->
             controller.remove(ch)
             actions.onUndoable(String.format(unsubscribedFrom, ch.author), undo) { controller.restore(ch) }
@@ -149,6 +170,9 @@ fun SubscriptionsScreen(
     initialQuery: String = "",
     seen: SeenUploads = SeenUploads.None,
     onSeen: (String) -> Unit = {},
+    order: ChannelListOrder = ChannelListOrder(),
+    onOrder: (ChannelOrderMode) -> Unit = {},
+    initialSortOpen: Boolean = false,
 ) {
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     // As in YouTube, the feed is the page and the channels are one step in: "All" at the end of the strip opens them.
@@ -161,10 +185,10 @@ fun SubscriptionsScreen(
                 }
                 Text(stringResource(R.string.subscriptions_channels), style = MaterialTheme.typography.titleLarge, maxLines = 1)
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) { ChannelsPane(state, settings, serverUrl, feed.videos, actions, onRefreshChannels, onUnsubscribe, initialQuery) }
+            Box(Modifier.weight(1f).fillMaxWidth()) { ChannelsPane(state, settings, serverUrl, feed.videos, actions, onRefreshChannels, onUnsubscribe, initialQuery, seen, order, onOrder, initialSortOpen) }
         }
         SubscriptionsMode.Videos -> SubscriptionsVideos(
-            state, settings, serverUrl, feed, actions, grid, seen, onSeen, onAll = { mode = SubscriptionsMode.Channels },
+            state, settings, serverUrl, feed, actions, grid, seen, onSeen, order, onAll = { mode = SubscriptionsMode.Channels },
         )
     }
 }
@@ -176,11 +200,12 @@ private fun ChannelStrip(
     videos: List<FeedVideo>,
     instance: String,
     seen: SeenUploads,
+    order: ChannelListOrder,
     onOpen: (String) -> Unit,
     onAll: () -> Unit,
     edge: Boolean,
 ) {
-    val ordered = remember(channels, videos) { orderChannels(channels, videos) }
+    val ordered = remember(channels, videos, seen, order) { order.apply(channels, videos, seen) }
     val latest = remember(videos) { latestUploads(videos) }
     val avatars = remember(videos, instance) { videos.associate { v -> v.authorId to Thumbs.avatar(v.toItem(true).authorThumbnails, instance) } }
     val newVideos = stringResource(R.string.channel_new_videos)
@@ -243,6 +268,7 @@ private fun SubscriptionsVideos(
     grid: LazyGridState,
     seen: SeenUploads,
     onSeen: (String) -> Unit,
+    order: ChannelListOrder,
     onAll: () -> Unit,
 ) {
     val instance = settings.feedInstance ?: serverUrl
@@ -261,7 +287,7 @@ private fun SubscriptionsVideos(
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
         header = state.channels?.takeIf { it.isNotEmpty() }?.let { channels ->
-            { ChannelStrip(channels, feed.videos, instance, seen, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true) }
+            { ChannelStrip(channels, feed.videos, instance, seen, order, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true) }
         },
     )
 }
@@ -278,22 +304,19 @@ private fun ChannelsPane(
     onRefresh: () -> Unit,
     onUnsubscribe: (Subscription) -> Unit,
     initialQuery: String,
+    seen: SeenUploads,
+    order: ChannelListOrder,
+    onOrder: (ChannelOrderMode) -> Unit,
+    initialSortOpen: Boolean,
     list: LazyListState = rememberLazyListState(),
 ) {
     val instance = settings.feedInstance ?: serverUrl
     var query by rememberSaveable { mutableStateOf(initialQuery) }
-    var order by rememberSaveable { mutableStateOf(ChannelOrder.Name) }
     val avatars = remember(videos, instance) {
         videos.associate { v -> v.authorId to Thumbs.avatar(v.toItem(true).authorThumbnails, instance) }
     }
     val channels = state.channels
-    val shown = remember(channels, videos, order, query) {
-        val ordered = when (order) {
-            ChannelOrder.Name -> sortChannels(channels.orEmpty())
-            ChannelOrder.Recent -> orderChannels(channels.orEmpty(), videos)
-        }
-        filterChannels(ordered, query)
-    }
+    val shown = remember(channels, videos, seen, order, query) { filterChannels(order.apply(channels.orEmpty(), videos, seen), query) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item(key = "search") {
@@ -308,7 +331,7 @@ private fun ChannelsPane(
                         }),
                         shape = MaterialTheme.shapes.extraLarge,
                     )
-                    SortMenu(order) { order = it }
+                    SortMenu(order.mode, initialSortOpen, onOrder)
                 }
             }
             item(key = "add") {
@@ -332,14 +355,14 @@ private fun ChannelsPane(
 }
 
 @Composable
-private fun SortMenu(order: ChannelOrder, onSelect: (ChannelOrder) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun SortMenu(order: ChannelOrderMode, initiallyOpen: Boolean, onSelect: (ChannelOrderMode) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("channels-sort")) {
             Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.channels_sort))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            ChannelOrder.entries.forEach { o ->
+            ChannelOrderMode.entries.forEach { o ->
                 DropdownMenuItem(
                     text = { Text(stringResource(o.label)) },
                     trailingIcon = { if (o == order) Icon(Icons.Filled.Check, contentDescription = null) },

@@ -9,6 +9,8 @@ import it.micheledg.materialious.app.ui.AddServerScreen
 import it.micheledg.materialious.app.ui.AvatarMenu
 import it.micheledg.materialious.app.data.ChannelsState
 import it.micheledg.materialious.app.data.SeenUploads
+import it.micheledg.materialious.app.ui.ChannelListOrder
+import it.micheledg.materialious.feed.ChannelOrderMode
 import it.micheledg.materialious.app.ui.SubscriptionsMode
 import it.micheledg.materialious.app.ui.SubscriptionsScreen
 import it.micheledg.materialious.app.ui.ShortsScreen
@@ -106,21 +108,44 @@ abstract class ShotSuite(private val device: String) {
 
     private val subsFeed = Samples.feed.copy(videos = Samples.feed.videos.mapIndexed { i, v -> v.copy(published = Samples.NOW - i * 3_600L) })
 
+    private val shotOrder = ChannelListOrder(nowSeconds = Samples.NOW)
+
     @Test fun subscriptions() = shot("subscriptions") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(), seen = SeenUploads(baseline = Samples.NOW - 3 * 3_600L))
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(), seen = SeenUploads(baseline = Samples.NOW - 3 * 3_600L), order = shotOrder)
         }
     }
 
     @Test fun subscriptionsChannels() = shot("subscriptions-channels") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Channels)
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Channels, order = shotOrder)
+        }
+    }
+
+    @Test fun subscriptionsOrderMenu() = shot("subscriptions-order-menu", screen = true) {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(), initialMode = SubscriptionsMode.Channels, order = shotOrder, initialSortOpen = true)
+        }
+    }
+
+    @Test fun subscriptionsNewActivity() = shot("subscriptions-new-activity") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            SubscriptionsScreen(
+                channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(),
+                seen = SeenUploads(baseline = Samples.NOW - 3 * 3_600L), order = ChannelListOrder(ChannelOrderMode.New, nowSeconds = Samples.NOW),
+            )
+        }
+    }
+
+    @Test fun subscriptionsNameOrder() = shot("subscriptions-a-z") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(), initialMode = SubscriptionsMode.Channels, order = ChannelListOrder(ChannelOrderMode.Name, nowSeconds = Samples.NOW))
         }
     }
 
     @Test fun subscriptionsSearch() = shot("subscriptions-search") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Channels, initialQuery = "o")
+            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Channels, initialQuery = "o", order = shotOrder)
         }
     }
 
