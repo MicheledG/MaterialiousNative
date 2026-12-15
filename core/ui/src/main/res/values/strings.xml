@@ -45,4 +45,6 @@
     <string name="sb_category_preview">Preview or recap</string>
     <string name="sb_category_filler">Filler tangent or jokes</string>
     <string name="sb_category_music_offtopic">Non-music part</string>
+    <string name="code_expires_in">Expires in %1$s</string>
+    <string name="qr_label">QR code for signing in</string>
 </resources>

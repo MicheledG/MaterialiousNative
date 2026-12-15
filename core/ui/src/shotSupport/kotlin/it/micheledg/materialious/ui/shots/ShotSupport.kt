@@ -25,7 +25,9 @@ import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.test.FakeImageLoaderEngine
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import org.robolectric.Shadows.shadowOf
 
@@ -52,7 +54,8 @@ fun installFakeImages() {
  * `record<Module>RoborazziDebug`, compare with `verify...`), plus one contact sheet of the four looks in
  * `build/sheets/` for the eye.
  */
-fun ComposeContentTestRule.shootAllLooks(device: String, screen: String, content: @Composable () -> Unit) {
+@OptIn(ExperimentalRoborazziApi::class)
+fun ComposeContentTestRule.shootAllLooks(device: String, screen: String, windows: Boolean = false, content: @Composable () -> Unit) {
     val look = mutableStateOf(Look.Light)
     setContent {
         val density = LocalDensity.current
@@ -68,7 +71,8 @@ fun ComposeContentTestRule.shootAllLooks(device: String, screen: String, content
         shadowOf(Looper.getMainLooper()).idle()
         waitForIdle()
         val path = "shots/$device-$screen-${l.label}.png"
-        onRoot().captureRoboImage(path)
+        // A dialog is a window of its own: only a capture of the whole screen has it.
+        if (windows) captureScreenRoboImage(path) else onRoot().captureRoboImage(path)
         // In record mode the file is there; the sheet is only for the eye.
         File(path).takeIf { it.exists() }?.let { f -> android.graphics.BitmapFactory.decodeFile(f.path)?.let { tiles += l.label to it } }
     }

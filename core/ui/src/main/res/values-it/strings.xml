@@ -45,4 +45,6 @@
     <string name="sb_category_preview">Anteprima o riepilogo</string>
     <string name="sb_category_filler">Digressioni e battute</string>
     <string name="sb_category_music_offtopic">Parte non musicale</string>
+    <string name="code_expires_in">Scade tra %1$s</string>
+    <string name="qr_label">Codice QR per l\'accesso</string>
 </resources>

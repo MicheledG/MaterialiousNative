@@ -53,6 +53,26 @@ data class QuickConnectCredentials(val token: String, val masterKey: String, val
 
 class EncryptedValue(val cipher: String, val nonce: String)
 
+enum class QuickConnectPhase { Pending, Awaiting, Completed }
+
+/** What `GET /api/user/quickConnect/<code>` says; [receiverPublicKey] is only sent to a signed-in caller. */
+class QuickConnectStatus(val phase: QuickConnectPhase, val receiverPublicKey: String?)
+
+sealed interface QuickConnectSend {
+    data object Sent : QuickConnectSend
+
+    /** No screen is waiting for that code (it expired, or it is not one that shows a code). */
+    data object Unknown : QuickConnectSend
+    data object Failed : QuickConnectSend
+}
+
+sealed interface ReceiverRegistration {
+    class Registered(val pairing: QuickConnectPairing) : ReceiverRegistration
+    data object NotFound : ReceiverRegistration
+    data object Taken : ReceiverRegistration
+    data object CaptchaRefused : ReceiverRegistration
+}
+
 /** What a password account's two Argon2id derivations produce; kept only while a sign-in is under way. */
 class PasswordKeys(val username: String, val loginHash: ByteArray, val decryptionKey: ByteArray) {
     fun wipe() {
@@ -138,6 +158,70 @@ class AccountClient(
 
     fun cancelQuickConnect(code: String) {
         runCatching { call("/api/user/quickConnect/${enc(code)}", "DELETE", bearer = false) }
+    }
+
+    /** `GET /api/user/quickConnect/<code>`; null when the code is gone. */
+    fun quickConnectStatus(code: String): QuickConnectStatus? {
+        val (status, text) = call("/api/user/quickConnect/${enc(QrLink.normalizeCode(code))}")
+        if (status == 404) return null
+        if (status != 200) fail("GET quickConnect status", status)
+        val o = json.parseToJsonElement(text).jsonObject
+        val phase = when (o["status"]?.jsonPrimitive?.contentOrNull) {
+            "completed" -> QuickConnectPhase.Completed
+            "awaiting" -> QuickConnectPhase.Awaiting
+            else -> QuickConnectPhase.Pending
+        }
+        return QuickConnectStatus(phase, o["receiverPublicKey"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    /**
+     * Sends this device's sign-in to the screen showing [code], the way the web client does: a session of its own for the
+     * other device (so either can sign out without ending the other), sealed with the key the screen registered with the code.
+     * [masterKey] is the account's master key in the web client's base64.
+     */
+    fun sendQuickConnect(code: String, masterKey: String): QuickConnectSend {
+        val normalized = QrLink.normalizeCode(code)
+        val receiver = quickConnectStatus(normalized)?.receiverPublicKey ?: return QuickConnectSend.Unknown
+        val (made, sessionText) = call("/api/user/session", "POST")
+        if (made != 200) return QuickConnectSend.Failed
+        val token = json.parseToJsonElement(sessionText).jsonObject["token"]?.jsonPrimitive?.contentOrNull ?: return QuickConnectSend.Failed
+        val name = runCatching { me() }.getOrNull()
+        val payload = json.encodeToString(QuickConnectCredentials.serializer(), QuickConnectCredentials(token, masterKey, name))
+        val cipher = Sodium.sealBox(payload.toByteArray(Charsets.UTF_8), SodiumBase64.decode(receiver))
+        val (stored, _) = call(
+            "/api/user/quickConnect/${enc(normalized)}/credentials", "POST",
+            buildJsonObject { put("cipher", SodiumBase64.encode(cipher)) }.toString(),
+        )
+        return if (stored in 200..299) QuickConnectSend.Sent else QuickConnectSend.Failed
+    }
+
+    /**
+     * A signed-out device joining a code a signed-in device shows: registers a key of its own with the code (a sign-in
+     * proof of work first unless [captchaDisabled]); the credentials are then read with [pollQuickConnect].
+     */
+    fun registerQuickConnectReceiver(code: String, expiresAtMillis: Long, captchaDisabled: Boolean): ReceiverRegistration {
+        val normalized = QrLink.normalizeCode(code)
+        val keys = Sodium.boxKeyPair()
+        val captcha = if (captchaDisabled) null else solveCaptcha()
+        val body = buildJsonObject {
+            put("publicKey", SodiumBase64.encode(keys.publicKey))
+            put("captchaPayload", captcha ?: kotlinx.serialization.json.JsonNull)
+        }.toString()
+        val (status, _) = call("/api/user/quickConnect/${enc(normalized)}/receiver", "POST", body, bearer = false)
+        return when (status) {
+            200 -> ReceiverRegistration.Registered(QuickConnectPairing(normalized, expiresAtMillis, keys))
+            404 -> ReceiverRegistration.NotFound
+            409 -> ReceiverRegistration.Taken
+            400 -> ReceiverRegistration.CaptchaRefused
+            else -> fail("POST quickConnect receiver", status)
+        }
+    }
+
+    /** `DELETE /api/user/session/others`: ends every session of the account but this one; the number of sessions ended. */
+    fun revokeOtherSessions(): Int {
+        val (code, text) = call("/api/user/session/others", "DELETE")
+        if (code != 200) fail("DELETE /api/user/session/others", code)
+        return runCatching { json.parseToJsonElement(text).jsonObject["sessions"]?.jsonPrimitive?.contentOrNull?.toInt() }.getOrNull() ?: 0
     }
 
     /**

@@ -1,5 +1,8 @@
 package it.micheledg.materialious.network
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -123,5 +126,71 @@ class AccountTest {
         val link = InvidiousLink("u", "SID=abc", null)
         val ids = InvidiousClient(url(), "https://backend.example.org", null, link).feed(1).map { it.videoId }
         assertEquals(listOf("a", "b", "c"), ids)
+    }
+
+    @Test
+    fun `signing out the other devices sends a bearer DELETE and reads the count`() {
+        server.enqueue(MockResponse().setBody("""{"sessions":3,"streams":1}"""))
+        assertEquals(3, AccountClient(url(), "session-token").revokeOtherSessions())
+        val r = server.takeRequest()
+        assertEquals("DELETE", r.method)
+        assertEquals("/api/user/session/others", r.path)
+        assertEquals("Bearer session-token", r.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `signing out the other devices fails on a refusal and says which`() {
+        server.enqueue(MockResponse().setResponseCode(401))
+        val e = runCatching { AccountClient(url(), "old").revokeOtherSessions() }.exceptionOrNull() as BackendException
+        assertEquals(401, e.code)
+    }
+
+    @Test
+    fun `a sign-in is sent as a new session sealed to the key the screen registered`() {
+        val screen = Sodium.boxKeyPair()
+        server.enqueue(MockResponse().setBody("""{"status":"awaiting","receiverPublicKey":"${SodiumBase64.encode(screen.publicKey)}"}"""))
+        server.enqueue(MockResponse().setBody("""{"token":"fresh-session"}"""))
+        server.enqueue(MockResponse().setBody("""{"username":"alice"}"""))
+        server.enqueue(MockResponse().setBody("""{"success":true}"""))
+        val sent = AccountClient(url(), "my-session").sendQuickConnect("k7m2-q9xa", "MASTERKEY")
+        assertEquals(QuickConnectSend.Sent, sent)
+        assertEquals("/api/user/quickConnect/K7M2Q9XA", server.takeRequest().path)
+        val session = server.takeRequest()
+        assertEquals("POST", session.method)
+        assertEquals("/api/user/session", session.path)
+        assertEquals("Bearer my-session", session.getHeader("Authorization"))
+        assertEquals("/api/user/me", server.takeRequest().path)
+        val post = server.takeRequest()
+        assertEquals("/api/user/quickConnect/K7M2Q9XA/credentials", post.path)
+        val cipher = Json.parseToJsonElement(post.body.readUtf8()).jsonObject.getValue("cipher").jsonPrimitive.content
+        val opened = Sodium.sealOpen(SodiumBase64.decode(cipher), screen.publicKey, screen.privateKey)!!
+        val credentials = Json.decodeFromString(QuickConnectCredentials.serializer(), opened.toString(Charsets.UTF_8))
+        // Its own session, never a copy of the sender's.
+        assertEquals(QuickConnectCredentials("fresh-session", "MASTERKEY", "alice"), credentials)
+    }
+
+    @Test
+    fun `a code nobody waits on is not sent a sign-in and no session is made`() {
+        server.enqueue(MockResponse().setBody("""{"status":"pending","receiverPublicKey":null}"""))
+        assertEquals(QuickConnectSend.Unknown, AccountClient(url(), "t").sendQuickConnect("K7M2Q9XA", "KEY"))
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(QuickConnectSend.Unknown, AccountClient(url(), "t").sendQuickConnect("K7M2Q9XA", "KEY"))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a receiver registration reports taken, gone and the proof of work`() {
+        val c = AccountClient(url())
+        server.enqueue(MockResponse().setBody("""{"success":true}"""))
+        val ok = c.registerQuickConnectReceiver("K7M2Q9XA", 1_000, captchaDisabled = true) as ReceiverRegistration.Registered
+        assertEquals("K7M2Q9XA", ok.pairing.code)
+        val body = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals(SodiumBase64.encode(ok.pairing.keyPair.publicKey), body.getValue("publicKey").jsonPrimitive.content)
+        server.enqueue(MockResponse().setResponseCode(409))
+        assertEquals(ReceiverRegistration.Taken, c.registerQuickConnectReceiver("K7M2Q9XA", 1_000, true))
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(ReceiverRegistration.NotFound, c.registerQuickConnectReceiver("K7M2Q9XA", 1_000, true))
+        server.enqueue(MockResponse().setResponseCode(400))
+        assertEquals(ReceiverRegistration.CaptchaRefused, c.registerQuickConnectReceiver("K7M2Q9XA", 1_000, true))
     }
 }
