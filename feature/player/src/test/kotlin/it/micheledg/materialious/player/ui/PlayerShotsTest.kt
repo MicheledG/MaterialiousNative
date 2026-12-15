@@ -201,7 +201,7 @@ class PlayerShotsTest {
     @Test fun endScreenLight() = endScreen(Look.LIGHT)
     @Test fun endScreenDark() = endScreen(Look.DARK)
     @Test fun endScreenLarge() = endScreen(Look.LARGE)
-    private fun settingsSheet(look: Look) = shoot("settings-sheet", look) {
+    private fun settingsSheet(look: Look) = shoot("settings-loop", look) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             SettingsSheetContent(ready, 1f, {}, {}, {}, {}, {}, onShareAtTime = {}, onSleep = {}, onPlayOnTv = {}, loop = true, onLoop = {})
         }
