@@ -79,6 +79,12 @@ object VectorRunner {
             "rank" -> JsonObject(mapOf("items" to JsonArray(
                 Ranker.rank(input.getValue("candidates").a().map(::candidate), profileOf(input["profile"]), options(input.getValue("options").o())).map(::item),
             )))
+            "channelOrder" -> JsonObject(mapOf("ids" to JsonArray(
+                Ranker.orderChannels(
+                    input.getValue("channels").a().map { e -> e.o().let { OrderChannel(it.getValue("id").s(), it.getValue("name").s(), it["latestMs"].lOrNull(), (it.getValue("unseen") as JsonPrimitive).booleanOrNull ?: false) } },
+                    profileOf(input["profile"]), input.getValue("now").l(), ChannelOrderMode.of(input.getValue("mode").s()),
+                ).map { JsonPrimitive(it) },
+            )))
             "feed" -> JsonObject(mapOf("sections" to JsonArray(
                 Shelves.build(input.getValue("candidates").a().map(::candidate), profileOf(input["profile"]), ctx(input.getValue("ctx").o())).map(::section),
             )))

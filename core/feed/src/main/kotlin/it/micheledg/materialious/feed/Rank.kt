@@ -50,6 +50,18 @@ data class RankedItem(val videoId: String, val channelId: String, val score: Dou
 
 internal class Scored(val c: Candidate, val rel: Double, var relN: Double, val tokens: List<String>, val reason: String, val pool: Pool)
 
+/** A followed channel as the order sees it. [latestMs]: its newest known upload, null when unknown; [unseen]: the dot in the strip. */
+data class OrderChannel(val id: String, val name: String, val latestMs: Long?, val unseen: Boolean)
+
+/** How the subscribed channels are ordered; [wire] is the `subscriptionsOrder` value the account stores. */
+enum class ChannelOrderMode(val wire: String) {
+    Relevant("relevant"), New("new"), Name("name");
+
+    companion object {
+        fun of(wire: String?): ChannelOrderMode = entries.firstOrNull { it.wire == wire?.trim()?.trim('"') } ?: Relevant
+    }
+}
+
 object Ranker {
     private fun textOf(c: Candidate) = (listOf(c.title) + c.keywords).joinToString(" ")
 
@@ -83,10 +95,44 @@ object Ranker {
         return out
     }
 
-    private fun freshness(c: Candidate, now: Long): Double {
-        val published = c.publishedMs ?: return FeedConstants.FRESHNESS_UNKNOWN
+    private fun freshnessOf(publishedMs: Long?, now: Long): Double {
+        val published = publishedMs ?: return FeedConstants.FRESHNESS_UNKNOWN
         val ageDays = max(0L, now - published).toDouble() / DAY_MS
         return max(FeedConstants.FRESHNESS_FLOOR, 0.5.pow(ageDays / FeedConstants.FRESHNESS_HALF_LIFE_DAYS))
+    }
+
+    private fun freshness(c: Candidate, now: Long): Double = freshnessOf(c.publishedMs, now)
+
+    /** Click-through factor of a channel against the profile mean, clamped. */
+    private fun ctrFactorOf(view: ChannelView, mean: Double): Double {
+        val ctr = (view.clk + FeedConstants.CTR_PRIOR_CLICKS) / (view.imp + FeedConstants.CTR_PRIOR_IMPRESSIONS)
+        return min(FeedConstants.CTR_FACTOR_MAX, max(FeedConstants.CTR_FACTOR_MIN, ctr / mean))
+    }
+
+    /**
+     * The subscribed channels in display order (docs/subscriptions-order.md in the web fork). Pure: [now] is an input,
+     * the profile is read only through the views the Home ranker uses.
+     */
+    fun orderChannels(channels: List<OrderChannel>, profile: Profile, now: Long, mode: ChannelOrderMode): List<String> {
+        fun latest(c: OrderChannel) = c.latestMs ?: -1L
+        // String.compareTo is by UTF-16 code unit, like the TypeScript engine's comparison.
+        val byName = Comparator<OrderChannel> { a, b ->
+            Topics.fold(a.name).compareTo(Topics.fold(b.name)).takeIf { it != 0 } ?: a.name.compareTo(b.name).takeIf { it != 0 } ?: a.id.compareTo(b.id)
+        }
+        val byLatest = Comparator<OrderChannel> { a, b -> latest(b).compareTo(latest(a)).takeIf { it != 0 } ?: byName.compare(a, b) }
+        when (mode) {
+            ChannelOrderMode.Name -> return channels.sortedWith(byName).map { it.id }
+            ChannelOrderMode.New -> return channels.sortedWith(compareByDescending<OrderChannel> { it.unseen }.then(byLatest)).map { it.id }
+            ChannelOrderMode.Relevant -> Unit
+        }
+        val mean = Profiles.meanCtr(profile, now)
+        class Ranked(val c: OrderChannel, val tier: Int, val score: Double)
+        val scored = channels.map { c ->
+            val view = Profiles.channelView(profile, c.id, now)
+            val boost = if (c.unseen) FeedConstants.SUBS_UNSEEN_BOOST * freshnessOf(c.latestMs, now) else 0.0
+            Ranked(c, Profiles.priorityOf(profile, c.id).ordinal, Maths.round6(Profiles.affinityNorm(view) * ctrFactorOf(view, mean) + boost))
+        }
+        return scored.sortedWith(compareBy<Ranked> { it.tier }.thenByDescending { it.score }.thenComparator { a, b -> byLatest.compare(a.c, b.c) }).map { it.c.id }
     }
 
     internal fun score(candidates: List<Candidate>, profile: Profile, now: Long): List<Scored> {
@@ -103,8 +149,7 @@ object Ranker {
             val tokens = tokenLists[i]
             val view = Profiles.channelView(profile, c.channelId, now)
             val affinity = FeedConstants.affinityBase(c.source) + FeedConstants.AFFINITY_SCALE * Profiles.affinityNorm(view)
-            val ctr = (view.clk + FeedConstants.CTR_PRIOR_CLICKS) / (view.imp + FeedConstants.CTR_PRIOR_IMPRESSIONS)
-            val ctrFactor = min(FeedConstants.CTR_FACTOR_MAX, max(FeedConstants.CTR_FACTOR_MIN, ctr / mean))
+            val ctrFactor = ctrFactorOf(view, mean)
 
             var s = 0.0
             var topToken = ""

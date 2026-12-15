@@ -12,6 +12,7 @@ object FeedConstants {
     const val FRESHNESS_HALF_LIFE_DAYS = 3.0
     const val FRESHNESS_UNKNOWN = 0.35
     const val FRESHNESS_FLOOR = 0.05
+    const val SUBS_UNSEEN_BOOST = 0.2
 
     const val WATCH_MIN_SECONDS = 10.0
     const val TAKEOUT_COMPLETION = 0.7

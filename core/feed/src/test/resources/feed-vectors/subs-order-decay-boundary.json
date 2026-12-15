@@ -1,0 +1,73 @@
+{
+	"name": "subs-order-decay-boundary",
+	"description": "Affinity halves every 90 days: now, 90, 180 and 400 days old watches order strictly; the 400 day channel still beats one never watched.",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"d-now": {
+						"d1": [2, 1.8, 0, 20797, 29946960, 0, 0]
+					},
+					"d-90": {
+						"d1": [2, 1.8, 0, 20707, 29817360, 0, 0]
+					},
+					"d-180": {
+						"d1": [2, 1.8, 0, 20617, 29687760, 0, 0]
+					},
+					"d-400": {
+						"d1": [2, 1.8, 0, 20397, 29370960, 0, 0]
+					}
+				},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "d-never",
+					"name": "Never",
+					"latestMs": 1796900400000,
+					"unseen": false
+				},
+				{
+					"id": "d-400",
+					"name": "D400",
+					"latestMs": 1796900400000,
+					"unseen": false
+				},
+				{
+					"id": "d-180",
+					"name": "D180",
+					"latestMs": 1796900400000,
+					"unseen": false
+				},
+				{
+					"id": "d-90",
+					"name": "D90",
+					"latestMs": 1796900400000,
+					"unseen": false
+				},
+				{
+					"id": "d-now",
+					"name": "DNow",
+					"latestMs": 1796900400000,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "relevant"
+		}
+	},
+	"expected": {
+		"ids": ["d-now", "d-90", "d-180", "d-400", "d-never"]
+	}
+}

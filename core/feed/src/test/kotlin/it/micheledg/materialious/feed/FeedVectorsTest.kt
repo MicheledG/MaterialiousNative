@@ -38,6 +38,8 @@ class FeedVectorsTest {
 
     @Test fun there_are_at_least_17_vectors() = assertTrue("${files.size} vectors", files.size >= 17)
 
+    @Test fun the_channel_order_vectors_are_all_there() = assertEquals(9, files.count { it.name.startsWith("subs-order-") })
+
     @Test fun every_vector_matches() {
         val failures = ArrayList<String>()
         for (f in files) {
