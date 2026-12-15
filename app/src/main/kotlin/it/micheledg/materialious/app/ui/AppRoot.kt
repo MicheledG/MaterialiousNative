@@ -483,6 +483,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null })
+        val seenUploads = remember(scope) { SeenUploadsStore(scope.localPrefs.seenUploads, scope.localPrefs::markUploadsSeen) }
+        LaunchedEffect(scope) { scope.localPrefs.ensureSeenBaseline(System.currentTimeMillis() / 1000) }
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
         // Where the bar docks: the bottom of the area the destinations use, which the bottom navigation (or the rail) bounds.
         var dock by remember { mutableStateOf<SheetDock?>(null) }

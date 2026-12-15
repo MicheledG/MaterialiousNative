@@ -5,7 +5,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import it.micheledg.materialious.data.DataSettings
+import it.micheledg.materialious.data.FakeAccountApi
 import it.micheledg.materialious.data.Fixtures
+import it.micheledg.materialious.data.HistoryRepository
+import it.micheledg.materialious.data.WatchProgress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import it.micheledg.materialious.data.SearchItem
 import it.micheledg.materialious.ui.shots.installFakeImages
 import it.micheledg.materialious.ui.shots.shootAllLooks
@@ -38,6 +46,21 @@ class CardShotsTest {
         Column(Modifier.padding(16.dp)) {
             VideoCard(videos.first(), actions)
             VideoCard(videos.first().copy(live = true, duration = null, published = "", title = "A live stream"), actions, Modifier.padding(top = 16.dp))
+        }
+    }
+
+    /** The red bar comes from the profile's history on any list, not only History: rows and a card, watched a quarter, half and nearly all of the way. */
+    @Test fun watchedBars() = rule.shootAllLooks("phone", "watched-bars") {
+        val watch = remember {
+            WatchProgress(HistoryRepository(FakeAccountApi(), DataSettings()), CoroutineScope(Dispatchers.Unconfined)).also { w ->
+                w.record(videos[0].videoId, 25, 100); w.record(videos[1].videoId, 50, 100); w.record(videos[2].videoId, 97, 100)
+            }
+        }
+        CompositionLocalProvider(LocalWatchProgress provides watch) {
+            Column {
+                videos.take(3).forEach { VideoListItem(it, actions) }
+                VideoCard(videos[1], actions, Modifier.padding(16.dp))
+            }
         }
     }
 

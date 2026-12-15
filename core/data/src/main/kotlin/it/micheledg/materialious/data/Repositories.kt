@@ -248,8 +248,12 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
 
     suspend fun page(page: Int): List<HistoryEntry> = if (available) account!!.history(page) else emptyList()
     suspend fun of(videoIds: List<String>): List<HistoryEntry> = if (available) account!!.historyOf(videoIds) else emptyList()
-    suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId) }
-    suspend fun clear() { account?.clearHistory() }
+    suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId); onProgress?.invoke(videoId, 0, 0) }
+    suspend fun clear() { account?.clearHistory(); onCleared?.invoke() }
+
+    /** Told after each recorded progress (id, seconds watched, length), so the bars on cards follow without a look-up. */
+    var onProgress: ((String, Int, Int) -> Unit)? = null
+    var onCleared: (() -> Unit)? = null
 
     /** Adds [video] to the history when it is new; a known video keeps its progress. */
     suspend fun recordOpened(video: VideoRef) {
@@ -262,6 +266,7 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
         if (!available) return
         val known = account!!.historyOf(listOf(video.videoId)).any { it.videoId == video.videoId }
         if (known) account.updateProgress(video.videoId, progressSeconds) else account.saveHistory(video, progressSeconds)
+        onProgress?.invoke(video.videoId, progressSeconds, video.lengthSeconds)
     }
 }
 
@@ -281,4 +286,10 @@ class DataServices(
     val subscriptions = SubscriptionRepository(invidious, account, settings)
     val playlists = PlaylistRepository(invidious, account, settings, instance)
     val history = HistoryRepository(account, settings)
+
+    /** The watched fraction of any video, for the bars on cards. */
+    val watchProgress = WatchProgress(history, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)).also { w ->
+        history.onProgress = w::record
+        history.onCleared = w::reset
+    }
 }

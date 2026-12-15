@@ -55,10 +55,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import it.micheledg.materialious.data.DeArrowBranding
 import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.data.WatchProgress
 
 /**
  * What the shell does with a video the user picks from any list. [onAddToPlaylist] null hides the entry
@@ -243,11 +245,21 @@ fun metaLine(model: VideoCardModel): String {
     return listOfNotNull(views, date).joinToString(" · ") { it.replace(' ', '\u00A0') }
 }
 
-/** How much of the video was watched, along the foot of the thumbnail; nothing outside the history. */
+/** Where cards ask how much of a video was watched; null when the profile keeps no history. */
+val LocalWatchProgress = androidx.compose.runtime.staticCompositionLocalOf<WatchProgress?> { null }
+
+/**
+ * How much of the video was watched, along the foot of the thumbnail. A card that carries its own progress (History,
+ * Home) shows that; any other asks the profile's history and fills in when the answer lands.
+ */
 @Composable
 private fun WatchedBar(model: VideoCardModel, modifier: Modifier = Modifier) {
-    if (model.progress <= 0f) return
-    LinearProgressIndicator(progress = { model.progress }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
+    val source = LocalWatchProgress.current
+    androidx.compose.runtime.LaunchedEffect(source, model.videoId, model.progress) { if (model.progress <= 0f) source?.want(model.videoId) }
+    val fractions = source?.fractions?.collectAsStateWithLifecycle()
+    val progress = if (model.progress > 0f) model.progress else fractions?.value?.get(model.videoId) ?: 0f
+    if (progress <= 0f) return
+    LinearProgressIndicator(progress = { progress }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
 }
 
 /** The three dots of a card or row: they open the same sheet a long press opens. */
