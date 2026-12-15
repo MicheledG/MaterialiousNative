@@ -5,7 +5,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DragScope
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateTo
@@ -57,6 +60,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** How far of the way a release commits to the other position without speed: YouTube lets go of the page earlier than half way. */
+internal const val SHEET_COMMIT_FRACTION = 0.3f
+
 /** Where the player rests: the whole screen, or the bar above the bottom navigation. In between it only is while a finger or a fling moves it. */
 enum class PlayerPosition { Expanded, Minimized }
 
@@ -69,10 +75,12 @@ data class SheetDock(val left: Float, val right: Float, val bottom: Float)
  * with two anchors, so a finger moves it continuously and on release it settles on one of them by position and velocity.
  */
 @Stable
-class PlayerSheetState internal constructor(initial: PlayerPosition, positionalFraction: Float, velocityThresholdPx: () -> Float) {
+class PlayerSheetState internal constructor(initial: PlayerPosition, private val velocityThresholdPx: () -> Float) {
+    // The state's own settle goes to the nearest anchor whatever threshold it is given, so the release is decided by
+    // [settleTarget] in [settle]: YouTube lets go of the page earlier than half way.
     internal val draggable = AnchoredDraggableState(
         initialValue = initial,
-        positionalThreshold = { distance -> distance * positionalFraction },
+        positionalThreshold = { distance -> distance * SHEET_COMMIT_FRACTION },
         velocityThreshold = velocityThresholdPx,
         snapAnimationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
         decayAnimationSpec = exponentialDecay(),
@@ -90,6 +98,25 @@ class PlayerSheetState internal constructor(initial: PlayerPosition, positionalF
             val distance = draggable.anchors.positionOf(PlayerPosition.Minimized)
             return sheetProgress(draggable.offset, distance, draggable.targetValue == PlayerPosition.Expanded)
         }
+
+    /** The finger lifted at [velocity] (px per second, down positive): the sheet settles where [settleTarget] says. */
+    suspend fun settle(velocity: Float) {
+        val d = distance
+        val offset = draggable.offset
+        if (d.isNaN() || offset.isNaN()) return
+        draggable.animateTo(settleTarget(offset, d, velocity, draggable.settledValue, velocityThresholdPx()))
+    }
+
+    /** Drag state for [sheetDraggable]: deltas move the sheet, and a new touch takes over from a running settle. */
+    internal val dragState: DraggableState = object : DraggableState {
+        private val scope = object : DragScope {
+            override fun dragBy(pixels: Float) { draggable.dispatchRawDelta(pixels) }
+        }
+        override fun dispatchRawDelta(delta: Float) { draggable.dispatchRawDelta(delta) }
+        override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) {
+            draggable.anchoredDrag(dragPriority) { _ -> scope.block() }
+        }
+    }
 
     suspend fun expand() = draggable.animateTo(PlayerPosition.Expanded)
     suspend fun minimize() = draggable.animateTo(PlayerPosition.Minimized)
@@ -114,8 +141,23 @@ internal fun sheetProgress(offset: Float, distance: Float, expanded: Boolean): F
 @Composable
 fun rememberPlayerSheetState(initial: PlayerPosition = PlayerPosition.Expanded, reset: Any? = Unit): PlayerSheetState {
     val density = LocalDensity.current
-    return remember(reset) { PlayerSheetState(initial, positionalFraction = 0.5f, velocityThresholdPx = { with(density) { 125.dp.toPx() } }) }
+    return remember(reset) { PlayerSheetState(initial, velocityThresholdPx = { with(density) { 125.dp.toPx() } }) }
 }
+
+/**
+ * Where a release settles: a fling of [velocityThreshold] or more goes the way it points; slower, the sheet goes to the other
+ * position once it left [from] by more than [SHEET_COMMIT_FRACTION] of the [distance], and back otherwise.
+ */
+internal fun settleTarget(offset: Float, distance: Float, velocity: Float, from: PlayerPosition, velocityThreshold: Float): PlayerPosition {
+    if (abs(velocity) >= velocityThreshold) return if (velocity > 0) PlayerPosition.Minimized else PlayerPosition.Expanded
+    val travelled = if (from == PlayerPosition.Expanded) offset else distance - offset
+    if (travelled <= distance * SHEET_COMMIT_FRACTION) return from
+    return if (from == PlayerPosition.Expanded) PlayerPosition.Minimized else PlayerPosition.Expanded
+}
+
+/** Lets a finger move the sheet along the vertical and settle it on release; off while the video is full screen. */
+internal fun Modifier.sheetDraggable(state: PlayerSheetState, enabled: Boolean): Modifier =
+    draggable(state.dragState, Orientation.Vertical, enabled = enabled, onDragStopped = { velocity -> state.settle(velocity) })
 
 /** The rectangles of the sheet's parts at a progress, in window pixels. */
 internal data class SheetGeometry(
@@ -251,7 +293,7 @@ fun PlayerSheet(
             Box(
                 Modifier.layoutId(Part.Video)
                     .background(Color.Black)
-                    .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = !full),
+                    .sheetDraggable(state, enabled = !full),
             ) {
                 // The picture starts under the status bar strip, which is black like the video and shrinks away with it.
                 Box(
@@ -265,7 +307,7 @@ fun PlayerSheet(
             if (showBar) {
                 Box(
                     Modifier.layoutId(Part.Mini)
-                        .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = !full)
+                        .sheetDraggable(state, enabled = !full)
                         .clickable(onClickLabel = stringResource(R.string.expand_player)) { expandNow() },
                 ) {
                     Box(

@@ -14,18 +14,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The settle rule of the sheet (two anchors, half way or a fling decides) and the geometry of every point between. */
+/** The settle rule of the sheet (two anchors, a third of the way or a fling decides) and the geometry of every point between. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class PlayerSheetStateTest {
     private fun sheet(initial: PlayerPosition = PlayerPosition.Expanded) =
-        PlayerSheetState(initial, positionalFraction = 0.5f, velocityThresholdPx = { 300f }).also { it.setDistance(1_000f) }
+        PlayerSheetState(initial, velocityThresholdPx = { 300f }).also { it.setDistance(1_000f) }
 
     private suspend fun kotlinx.coroutines.test.TestScope.drag(sheet: PlayerSheetState, by: Float, velocity: Float) {
         withContext(TestMonotonicFrameClock(this)) {
             sheet.draggable.dispatchRawDelta(by)
-            sheet.draggable.settle(velocity)
+            sheet.settle(velocity)
         }
     }
 
@@ -41,17 +41,17 @@ class PlayerSheetStateTest {
     }
 
     @Test
-    fun `a release short of half way, without speed, goes back to the page`() = runTest {
+    fun `a release short of a third of the way, without speed, goes back to the page`() = runTest {
         val s = sheet()
-        drag(s, 400f, 0f)
+        drag(s, 250f, 0f)
         assertEquals(PlayerPosition.Expanded, s.position)
         assertEquals(1f, s.progress, 0f)
     }
 
     @Test
-    fun `a release past half way, without speed, settles on the bar`() = runTest {
+    fun `a release past a third of the way, without speed, settles on the bar`() = runTest {
         val s = sheet()
-        drag(s, 600f, 0f)
+        drag(s, 350f, 0f)
         assertEquals(PlayerPosition.Minimized, s.position)
         assertEquals(0f, s.progress, 0f)
     }
@@ -151,5 +151,25 @@ class PlayerSheetStateTest {
         val g = sheetGeometry(1f, window, dock, 201f, miniVideo, 72f, 450f, false, videoWidth = 800f)
         assertEquals(Rect(0f, 0f, 1_200f, 2_400f), g.sheet)
         assertEquals(Rect(0f, 0f, 800f, 522f), g.black)
+    }
+}
+
+class SettleTargetTest {
+    private fun target(offset: Float, velocity: Float, from: PlayerPosition) = settleTarget(offset, 1_000f, velocity, from, velocityThreshold = 300f)
+
+    @org.junit.Test fun `the page lets go a third of the way down`() {
+        assertEquals(PlayerPosition.Expanded, target(290f, 0f, PlayerPosition.Expanded))
+        assertEquals(PlayerPosition.Minimized, target(310f, 0f, PlayerPosition.Expanded))
+    }
+
+    @org.junit.Test fun `the bar opens a third of the way up`() {
+        assertEquals(PlayerPosition.Minimized, target(720f, 0f, PlayerPosition.Minimized))
+        assertEquals(PlayerPosition.Expanded, target(680f, 0f, PlayerPosition.Minimized))
+    }
+
+    @org.junit.Test fun `a fling decides whatever the distance`() {
+        assertEquals(PlayerPosition.Minimized, target(50f, 400f, PlayerPosition.Expanded))
+        assertEquals(PlayerPosition.Expanded, target(950f, -400f, PlayerPosition.Minimized))
+        assertEquals(PlayerPosition.Expanded, target(900f, -400f, PlayerPosition.Expanded))
     }
 }
