@@ -280,6 +280,7 @@ class PlaybackController private constructor(private val app: Application) {
         release()
         metrics.requested()
         endedHandled = false
+        chapterTitle = null
         _upNext.value = false
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
@@ -533,6 +534,7 @@ class PlaybackController private constructor(private val app: Application) {
                 sabr?.session?.reportPlayhead(position)
                 if (sabr != null && _state.value.selectedHeight == null) autoSwitch(sabr, video)
                 reportProgress(force = false)
+                followChapter(position)
                 delay(500)
             }
         }
@@ -725,7 +727,18 @@ class PlaybackController private constructor(private val app: Application) {
     @Volatile var skips: MediaSkips? = null
 
     /** The player as the media session sees it: with previous and next, which the queue and autoplay answer. */
-    val sessionPlayer: Player by lazy { SessionPlayer(player) { skips } }
+    val sessionPlayer: Player get() = session
+
+    @Volatile private var chapterTitle: String? = null
+    private val session: SessionPlayer by lazy { SessionPlayer(player, { chapterTitle }) { skips } }
+
+    /** Follows the chapter of the position: the session's title changes with it, and only then. */
+    private fun followChapter(positionMs: Long) {
+        val title = _state.value.chapters.at(positionMs)?.title
+        if (title == chapterTitle) return
+        chapterTitle = title
+        session.chapterChanged()
+    }
 
     /** Ends playback and the notification; the screen calls it when the viewer leaves the video. */
     fun stop() {
