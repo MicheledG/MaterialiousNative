@@ -172,6 +172,16 @@ class PlayerShotsTest {
     @Test fun queueControlsLight() = queueControls(Look.LIGHT)
     @Test fun queueControlsDark() = queueControls(Look.DARK)
     @Test fun queueControlsLarge() = queueControls(Look.LARGE)
+    private fun upNextCard(look: Look) = shoot("up-next-card", look) {
+        PlayerContent(
+            TestPlayer(durationMs = 1_120_000, positionMs = 1_120_000, ended = true, playing = false), ready, null, PlayerActions(),
+            modifier = Modifier.fillMaxWidth().height(225.dp), controlsInitiallyVisible = false, upNext = true,
+            nextUp = QueueEntry("n", "Why the tide table lies: harbour hydrology explained", "Coastal Lab"),
+        )
+    }
+    @Test fun upNextCardLight() = upNextCard(Look.LIGHT)
+    @Test fun upNextCardDark() = upNextCard(Look.DARK)
+    @Test fun upNextCardLarge() = upNextCard(Look.LARGE)
     private fun queueSheet(look: Look) = shoot("queue-sheet", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queue) {} } }
     private fun queueSheetOn(look: Look) = shoot("queue-sheet-on", look) { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { QueueSheetContent(queueOn) {} } }
     @Test fun queueSheetOnLight() = queueSheetOn(Look.LIGHT)

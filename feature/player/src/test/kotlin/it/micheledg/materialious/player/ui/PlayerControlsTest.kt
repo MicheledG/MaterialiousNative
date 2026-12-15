@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -284,14 +285,14 @@ class PlayerControlsTest {
         rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
     }
 
-    private fun showFullscreen(player: TestPlayer, actions: PlayerActions, fullscreen: Boolean, state: PlayerUiState = ready(), upNext: Boolean = false) {
+    private fun showFullscreen(player: TestPlayer, actions: PlayerActions, fullscreen: Boolean, state: PlayerUiState = ready(), upNext: Boolean = false, nextUp: QueueEntry? = null) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
                 PlayerContent(
                     player, state, null, actions,
                     modifier = Modifier.fillMaxWidth().height(if (fullscreen) 400.dp else 225.dp),
-                    fullscreen = fullscreen, controlsInitiallyVisible = false, upNext = upNext,
+                    fullscreen = fullscreen, controlsInitiallyVisible = false, upNext = upNext, nextUp = nextUp,
                 )
             }
         }
@@ -391,6 +392,17 @@ class PlayerControlsTest {
         rule.onNodeWithText("Cancel").performClick()
         assertEquals(1, cancelled)
         assertEquals(0, next)
+    }
+
+    @Test
+    fun `the countdown card names the next video and a tap plays it now`() {
+        var next = 0
+        showFullscreen(TestPlayer(ended = true, playing = false), PlayerActions(onUpNext = { next++ }), fullscreen = false, upNext = true, nextUp = QueueEntry("n", "Tide tables", "Coastal Lab"))
+        rule.onNodeWithText("Tide tables").assertIsDisplayed()
+        rule.onNodeWithText("Coastal Lab").assertIsDisplayed()
+        rule.onNodeWithText("5").assertIsDisplayed()
+        rule.onNodeWithTag("up-next-card").performClick()
+        assertEquals(1, next)
     }
 
     @Test

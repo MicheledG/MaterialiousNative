@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Card
+import androidx.compose.ui.platform.testTag
+import it.micheledg.materialious.player.QueueEntry
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -199,6 +202,8 @@ fun PlayerContent(
     captionStyle: CaptionStyle = CaptionStyle(),
     /** The video ended and the next one is about to start: shows the countdown. */
     upNext: Boolean = false,
+    /** The video the countdown leads to, when it is known: the card names it. */
+    nextUp: QueueEntry? = null,
     /** The pictures of the seek preview; null leaves it with the time only. */
     frames: FrameSource? = null,
     /** False while the sheet is a bar or moves: the controls and gestures are off and the video is only shown. */
@@ -364,7 +369,7 @@ fun PlayerContent(
                 }
 
                 if (upNext && snapshot.ended && !inPictureInPicture) {
-                    UpNext(actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
+                    UpNext(nextUp, actions.onUpNext, actions.onUpNextCancel, Modifier.align(Alignment.Center))
                 }
 
                 AnimatedVisibility(
@@ -440,24 +445,42 @@ private fun SeekRipple(jump: Jump, modifier: Modifier) {
     }
 }
 
-/** After the end of a video with autoplay on: a countdown to the next one, and a way out. */
+/**
+ * After the end of a video with autoplay on: a countdown to the next one, and a way out. With the next video known the
+ * card names it (a tap plays it now), as YouTube does; without, only the count shows.
+ */
 @Composable
-private fun UpNext(onNext: () -> Unit, onCancel: () -> Unit, modifier: Modifier) {
+private fun UpNext(next: QueueEntry?, onNext: () -> Unit, onCancel: () -> Unit, modifier: Modifier) {
     var left by remember { mutableIntStateOf(UP_NEXT_SECONDS) }
-    val next by rememberUpdatedState(onNext)
+    val go by rememberUpdatedState(onNext)
     LaunchedEffect(Unit) {
         while (left > 0) {
             delay(1_000)
             left--
         }
-        next()
+        go()
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val ring: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(progress = { left / UP_NEXT_SECONDS.toFloat() }, modifier = Modifier.size(64.dp))
-            Text("$left", style = MaterialTheme.typography.titleLarge)
+            CircularProgressIndicator(progress = { left / UP_NEXT_SECONDS.toFloat() }, modifier = Modifier.size(48.dp))
+            Text("$left", style = MaterialTheme.typography.titleMedium)
         }
-        Text(stringResource(R.string.up_next_in, left), style = MaterialTheme.typography.titleMedium)
+    }
+    Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (next == null) {
+            ring()
+            Text(stringResource(R.string.up_next_in, left), style = MaterialTheme.typography.titleMedium)
+        } else {
+            Card(onClick = onNext, modifier = Modifier.widthIn(max = 420.dp).testTag("up-next-card")) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ring()
+                    Column(Modifier.weight(1f)) {
+                        Text(next.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (next.author.isNotBlank()) Text(next.author, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
         TextButton(onClick = onCancel) { Text(stringResource(R.string.up_next_cancel)) }
     }
 }

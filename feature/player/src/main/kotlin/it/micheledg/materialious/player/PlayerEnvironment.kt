@@ -68,6 +68,8 @@ class PlayerEnvironment(
     val prefs: PlayerPrefs = PlayerPrefs(),
     /** The video played to its end and [PlayerPrefs.autoplayNext] is on; the app opens what comes next. */
     val onEnded: (() -> Unit)? = null,
+    /** What [onEnded] would open, for the card that counts down to it; null (or no answer) leaves the countdown bare. */
+    val nextUp: (suspend () -> QueueEntry?)? = null,
     /** True while a playlist has a video after this one: it plays on even with autoplay off. Read when the video ends. */
     val playsOn: () -> Boolean = { false },
     /** The address of a picture for the media notification and lock screen; null leaves it without. */

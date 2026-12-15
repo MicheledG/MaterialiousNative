@@ -47,6 +47,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import it.micheledg.materialious.player.PlaybackController
+import it.micheledg.materialious.player.QueueEntry
 import it.micheledg.materialious.player.PlayerUiState
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.R
@@ -113,6 +114,9 @@ fun PlayerScreen(
     val upNext by controller.upNext.collectAsState()
     val sleep by controller.sleep.collectAsState()
     val autoplay by controller.autoplay.collectAsState()
+    val nextUp by androidx.compose.runtime.produceState<QueueEntry?>(null, upNext, environment) {
+        value = if (upNext) runCatching { environment.nextUp?.invoke() }.getOrNull() else null
+    }
     val vertical = isVertical(snapshot.videoAspect)
     val scope = rememberCoroutineScope()
 
@@ -251,6 +255,7 @@ fun PlayerScreen(
                 inPictureInPicture = inPip,
                 captionStyle = prefs.captionStyle,
                 upNext = upNext,
+                nextUp = nextUp,
                 sleep = sleep,
                 autoplay = autoplay,
                 queue = queue,
