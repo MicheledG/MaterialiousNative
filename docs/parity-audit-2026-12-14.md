@@ -10,7 +10,7 @@ Grade: A same, B one rough edge, C gap, X blocked by the servers or absent by de
 |---|---|---|
 | Home (engine shelves) | B, fixed | Continue watching, For you, Because you watched, digest, explore, chips and groups are there. The `takeoutChannel` candidates of the engine spec were never fetched, so a Takeout import taught the ranker but fed it no videos from channels the account does not subscribe to. Fixed (1) |
 | Shorts | A | Pager, progress line, mute, comments. Source is the subscriptions' Shorts, not a recommendation stream (server limit) |
-| Subscriptions | A | Avatar strip, All sheet, chips |
+| Subscriptions | B, fixed (round 15) | The row said avatar strip, but the tab was a Channels / Videos switch with no strip. Now the feed opens first under a channel strip with a dot for unseen uploads, "All" opens the list |
 | You / Library | B, fixed | No row for liked videos. Fixed (2) |
 | History | A | Search, per-day groups, remove, clear |
 | Playlists | A | Watch later, queue, rename, delete. A Liked videos list is now first after Watch later (2) |
@@ -77,3 +77,14 @@ The native ranking is the TypeScript algorithm (same vectors): the two-per-chann
 
 - Like state across devices: the list is in the account (backend playlist) when the profile has one, so it follows the account; the Invidious fallback list holds the first 100 videos only, so the chip may read "not liked" for an older like.
 - The three changes were not exercised against a live feed on the emulator: the Takeout fetch needs a signed-in profile with an import.
+
+
+## Round 15 (2026-12-15, branch parity-15)
+
+Checked against the code first: voice search, storyboard scrubbing with the chapter title, accumulating double-tap seek, up-next countdown, the description sheet with chapters and clickable timestamps, search arrow-fill and the "Continue watching" shelf already exist. What was missing:
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | Watched bar on every card. History and Home carried their own progress; Subscriptions, Search, Channel, Related and playlists drew none. `WatchProgress` (core/data) batches the asks of the cards on screen into history look-ups (30 ids, 2 min time to live, a failed look-up is asked again at once) and is fed by `HistoryRepository.record` so the bar follows what was just played; `LocalWatchProgress` hands it to `VideoCard` / `VideoListItem` | `WatchProgressTest`, shots `core/ui/shots/phone-watched-bars-*.png` |
+| 2 | Mini player release. The AnchoredDraggable settle ignores its positional threshold (probed: 0.3, 0.5 and 0.7 all settle at half way), so the sheet had always committed at half way. `settleTarget` now commits at 30 percent of the travel or on a fling, both ways; the sheet drag is a `draggable` over the state's `anchoredDrag` | `SettleTargetTest`, `PlayerSheetStateTest` |
+| 3 | Subscriptions as in YouTube: the feed first, under a channel strip (newest upload first, a picture and a name each, a stock `Badge` dot where the channel uploaded after the viewer last opened it, "All" at the end for the channel list). Opening a channel from the strip marks it seen; a first install fixes a baseline so nothing lights at once. The Channels / Videos switch is gone; the list has a back arrow | `SubscriptionsTest`, shots `design/shots/m1/subscriptions-*` |

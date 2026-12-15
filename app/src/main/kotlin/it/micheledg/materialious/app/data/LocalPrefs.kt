@@ -99,6 +99,23 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         return chosen
     }
 
+    /** What the viewer has seen of each channel's uploads, for the dot on the Subscriptions strip. */
+    val seenUploads: Flow<SeenUploads> = store.data.map { p ->
+        SeenUploads(
+            baseline = p[SEEN_BASELINE] ?: Long.MAX_VALUE,
+            seen = lines(p[SEEN_UPLOADS]).mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: return@mapNotNull null) } }.toMap(),
+        )
+    }
+
+    /** Fixes the time before which nothing counts as new, once: a first install must not light every channel. */
+    suspend fun ensureSeenBaseline(nowSeconds: Long) = store.edit { p -> if (p[SEEN_BASELINE] == null) p[SEEN_BASELINE] = nowSeconds }
+
+    /** The viewer opened [channelId]: its uploads up to [atSeconds] are seen. */
+    suspend fun markUploadsSeen(channelId: String, atSeconds: Long) = store.edit { p ->
+        val kept = lines(p[SEEN_UPLOADS]).filterNot { it.substringBefore('\t') == channelId }
+        p[SEEN_UPLOADS] = (kept + "$channelId\t$atSeconds").takeLast(SeenUploads.MAX).joinToString("\n")
+    }
+
     /** Settings, Content: every channel is on Home again. */
     suspend fun resetHiddenChannels() = store.edit { p -> p.remove(HIDDEN_CHANNELS) }
 
@@ -133,6 +150,8 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val FEED_PROFILE = stringPreferencesKey("feedProfile")
         private val USER_QUEUE = stringPreferencesKey("userQueue")
         private val FEED_DEVICE = stringPreferencesKey("feedDevice")
+        private val SEEN_BASELINE = androidx.datastore.preferences.core.longPreferencesKey("seenUploadsBaseline")
+        private val SEEN_UPLOADS = stringPreferencesKey("seenUploads")
 
         fun of(file: File, scope: CoroutineScope) = LocalPrefs(PreferenceDataStoreFactory.create(scope = scope) { file })
 

@@ -1,6 +1,5 @@
 package it.micheledg.materialious.app.ui
 
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,10 +10,13 @@ import androidx.compose.ui.test.performClick
 import it.micheledg.materialious.app.design.PHONE
 import it.micheledg.materialious.app.design.Samples
 import it.micheledg.materialious.app.data.ChannelsState
+import it.micheledg.materialious.app.data.SeenUploads
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.data.Subscription
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,9 +45,11 @@ class SubscriptionsTest {
         feed: FeedState = Samples.feed,
         onUnsubscribe: (Subscription) -> Unit = {},
         mode: SubscriptionsMode = SubscriptionsMode.Channels,
+        seen: SeenUploads = SeenUploads.None,
+        onSeen: (String) -> Unit = {},
     ) = compose.setContent {
         MaterialiousTheme(dynamic = false) {
-            SubscriptionsScreen(state, Samples.settings, "https://yt.example.org", feed, actions, onUnsubscribe = onUnsubscribe, initialMode = mode)
+            SubscriptionsScreen(state, Samples.settings, "https://yt.example.org", feed, actions, onUnsubscribe = onUnsubscribe, initialMode = mode, seen = seen, onSeen = onSeen)
         }
     }
 
@@ -62,9 +66,9 @@ class SubscriptionsTest {
     }
 
     @Test
-    fun `the Channels half opens first with every channel`() {
+    fun `the channels list holds every channel and a way back to the feed`() {
         screen()
-        compose.onNodeWithTag("mode-Channels").assertIsSelected()
+        compose.onNodeWithTag("channels-back").assertExists()
         listOf("alpha", "Beta", "Delta", "Gamma").forEach { compose.onNodeWithText(it).assertExists() }
     }
 
@@ -108,7 +112,7 @@ class SubscriptionsTest {
     fun `the Videos half is the feed as it came, newest first, with its chips`() {
         val videos = listOf(video("v1", "Gamma", 1).copy(title = "From Gamma"), video("v2", "Gamma", 2).copy(title = "Also Gamma"), video("v3", "Beta", 3).copy(title = "From Beta"))
         screen(feed = Samples.feed.copy(videos = videos), mode = SubscriptionsMode.Videos)
-        compose.onNodeWithTag("mode-Videos").assertIsSelected()
+        compose.onNodeWithTag("channel-strip").assertExists()
         compose.onNodeWithText("From Gamma").assertExists()
         compose.onNodeWithText("Also Gamma").assertExists()
         compose.onNodeWithText("From Beta").assertExists()
@@ -116,13 +120,41 @@ class SubscriptionsTest {
     }
 
     @Test
-    fun `the switch moves between the halves`() {
-        screen()
-        compose.onNodeWithTag("mode-Videos").performClick()
-        compose.onNodeWithTag("mode-Videos").assertIsSelected()
+    fun `All on the strip opens the channels and back returns to the feed`() {
+        screen(mode = SubscriptionsMode.Videos)
         compose.onNodeWithTag("channels-add").assertDoesNotExist()
-        compose.onNodeWithTag("mode-Channels").performClick()
+        compose.onNodeWithTag("strip-all").performClick()
         compose.onNodeWithTag("channels-add").assertExists()
+        compose.onNodeWithTag("channels-back").performClick()
+        compose.onNodeWithTag("channels-add").assertDoesNotExist()
+        compose.onNodeWithTag("strip-all").assertExists()
+    }
+
+    @Test
+    fun `a channel with an upload after the baseline wears the dot and a tap marks it seen`() {
+        val opened = mutableListOf<String>(); val marked = mutableListOf<String>()
+        val videos = listOf(video("v1", "Gamma", 500), video("v2", "Beta", 100))
+        screen(
+            feed = Samples.feed.copy(videos = videos), mode = SubscriptionsMode.Videos,
+            seen = SeenUploads(baseline = 300),
+            actions = ShellActions(onOpenChannel = { opened += it }), onSeen = { marked += it },
+        )
+        compose.onNodeWithTag("strip-new-G").assertExists()
+        compose.onNodeWithTag("strip-B").assertExists()
+        compose.onNodeWithTag("strip-new-G").performClick()
+        assertEquals(listOf("G"), opened)
+        assertEquals(listOf("G"), marked)
+    }
+
+    @Test
+    fun `an upload is new only after the time the channel was last opened`() {
+        val seen = SeenUploads(baseline = 100, seen = mapOf("A" to 400L))
+        assertTrue(seen.isNew("G", 101))
+        assertFalse(seen.isNew("G", 100))
+        assertFalse(seen.isNew("A", 400))
+        assertTrue(seen.isNew("A", 401))
+        assertFalse(seen.isNew("G", 0))
+        assertFalse(SeenUploads.None.isNew("G", 10_000))
     }
 
     @Test

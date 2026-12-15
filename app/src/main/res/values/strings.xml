@@ -122,7 +122,8 @@
     <string name="remote_add_queue">Add to TV queue</string>
     <string name="remote_not_castable">This video cannot be cast</string>
     <string name="subscriptions_channels">Channels</string>
-    <string name="subscriptions_videos">Videos</string>
+    <string name="subscriptions_all">All</string>
+    <string name="channel_new_videos">New videos</string>
     <string name="channels_search">Search channels</string>
     <string name="channels_search_clear">Clear search</string>
     <string name="channels_sort">Sort</string>

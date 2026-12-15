@@ -1,6 +1,18 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Badge
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.stateDescription
+import it.micheledg.materialious.app.data.SeenUploads
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -90,11 +99,8 @@ fun filterChannels(channels: List<Subscription>, query: String): List<Subscripti
     return if (q.isEmpty()) channels else channels.filter { it.author.contains(q, ignoreCase = true) }
 }
 
-/** The two halves of the Subscriptions tab. */
-enum class SubscriptionsMode(val label: Int) {
-    Channels(R.string.subscriptions_channels),
-    Videos(R.string.subscriptions_videos),
-}
+/** The feed (with the channel strip over it) and the full list of channels one step in. */
+enum class SubscriptionsMode { Channels, Videos }
 
 /** The Subscriptions tab, wired to the profile: the channels it follows, and the plain feed of their videos. */
 @Composable
@@ -112,11 +118,14 @@ fun SubscriptionsTab(
     }
     LaunchedEffect(controller) { controller.refresh() }
     val state by controller.state.collectAsState()
+    val prefs = LocalSeenUploads.current
+    val seen by (prefs?.flow ?: remember { kotlinx.coroutines.flow.flowOf(SeenUploads.None) }).collectAsState(SeenUploads.None)
     val unsubscribedFrom = stringResource(R.string.channel_unsubscribed)
     val undo = stringResource(R.string.undo)
     SubscriptionsScreen(
         state, settings, serverUrl, feed, actions, grid,
         onRefreshChannels = controller::refresh,
+        seen = seen, onSeen = { id -> scope.launch { prefs?.mark?.invoke(id, System.currentTimeMillis() / 1000) } },
         onUnsubscribe = { ch ->
             controller.remove(ch)
             actions.onUndoable(String.format(unsubscribedFrom, ch.author), undo) { controller.restore(ch) }
@@ -136,33 +145,106 @@ fun SubscriptionsScreen(
     grid: LazyGridState = rememberLazyGridState(),
     onRefreshChannels: () -> Unit = {},
     onUnsubscribe: (Subscription) -> Unit = {},
-    initialMode: SubscriptionsMode = SubscriptionsMode.Channels,
+    initialMode: SubscriptionsMode = SubscriptionsMode.Videos,
     initialQuery: String = "",
+    seen: SeenUploads = SeenUploads.None,
+    onSeen: (String) -> Unit = {},
 ) {
     var mode by rememberSaveable { mutableStateOf(initialMode) }
-    Column(Modifier.fillMaxSize()) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SubscriptionsMode.entries.forEachIndexed { i, m ->
-                SegmentedButton(
-                    selected = mode == m,
-                    onClick = { mode = m },
-                    shape = SegmentedButtonDefaults.itemShape(i, SubscriptionsMode.entries.size),
-                    modifier = Modifier.testTag("mode-${m.name}"),
-                ) { Text(stringResource(m.label), maxLines = 1) }
+    // As in YouTube, the feed is the page and the channels are one step in: "All" at the end of the strip opens them.
+    androidx.activity.compose.BackHandler(enabled = mode == SubscriptionsMode.Channels) { mode = SubscriptionsMode.Videos }
+    when (mode) {
+        SubscriptionsMode.Channels -> Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { mode = SubscriptionsMode.Videos }, modifier = Modifier.testTag("channels-back")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(it.micheledg.materialious.ui.R.string.back))
+                }
+                Text(stringResource(R.string.subscriptions_channels), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { ChannelsPane(state, settings, serverUrl, feed.videos, actions, onRefreshChannels, onUnsubscribe, initialQuery) }
+        }
+        SubscriptionsMode.Videos -> SubscriptionsVideos(
+            state, settings, serverUrl, feed, actions, grid, seen, onSeen, onAll = { mode = SubscriptionsMode.Channels },
+        )
+    }
+}
+
+/** The channel strip over the feed, as in YouTube: a picture and a name each, a dot where there is something unseen, "All" at the end. */
+@Composable
+private fun ChannelStrip(
+    channels: List<Subscription>,
+    videos: List<FeedVideo>,
+    instance: String,
+    seen: SeenUploads,
+    onOpen: (String) -> Unit,
+    onAll: () -> Unit,
+    edge: Boolean,
+) {
+    val ordered = remember(channels, videos) { orderChannels(channels, videos) }
+    val latest = remember(videos) { latestUploads(videos) }
+    val avatars = remember(videos, instance) { videos.associate { v -> v.authorId to Thumbs.avatar(v.toItem(true).authorThumbnails, instance) } }
+    val newVideos = stringResource(R.string.channel_new_videos)
+    // The name grows with the text size, so the cell does too: at the largest sizes a fixed cell cut every name to three letters.
+    val cell = 76.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    LazyRow(
+        Modifier.testTag("channel-strip"),
+        contentPadding = PaddingValues(horizontal = if (edge) 12.dp else 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items(ordered, key = { it.authorId }) { ch ->
+            val fresh = seen.isNew(ch.authorId, latest[ch.authorId] ?: 0L)
+            Column(
+                Modifier.width(cell).clip(MaterialTheme.shapes.medium)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { onOpen(ch.authorId) })
+                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                    .semantics { if (fresh) stateDescription = newVideos }
+                    .testTag(if (fresh) "strip-new-${ch.authorId}" else "strip-${ch.authorId}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    ChannelAvatar(avatars[ch.authorId], ch.author, 56.dp)
+                    if (fresh) Badge(Modifier.align(Alignment.TopEnd).size(12.dp))
+                }
+                Text(
+                    ch.author, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                    fontWeight = if (fresh) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                )
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (mode) {
-                SubscriptionsMode.Channels -> ChannelsPane(state, settings, serverUrl, feed.videos, actions, onRefreshChannels, onUnsubscribe, initialQuery)
-                SubscriptionsMode.Videos -> SubscriptionsVideos(settings, serverUrl, feed, actions, grid)
+        item(key = "all") {
+            Box(Modifier.width(cell).heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+                TextButton(onClick = onAll, modifier = Modifier.testTag("strip-all")) { Text(stringResource(R.string.subscriptions_all), maxLines = 1) }
             }
         }
     }
 }
 
+/** The newest upload time of each channel in the loaded feed, in epoch seconds. */
+fun latestUploads(videos: List<FeedVideo>): Map<String, Long> {
+    val latest = HashMap<String, Long>()
+    videos.forEach { v -> if (v.published > (latest[v.authorId] ?: 0L)) latest[v.authorId] = v.published }
+    return latest
+}
+
+/** Where the Subscriptions tab reads and writes what the viewer has seen; null where nothing is kept (previews). */
+class SeenUploadsStore(val flow: kotlinx.coroutines.flow.Flow<SeenUploads>, val mark: suspend (String, Long) -> Unit)
+
+val LocalSeenUploads = androidx.compose.runtime.staticCompositionLocalOf<SeenUploadsStore?> { null }
+
 /** What Home was before it was diversified: the videos of the channels followed, newest first, whoever uploads most. */
 @Composable
-private fun SubscriptionsVideos(settings: SyncedSettings, serverUrl: String, feed: FeedState, actions: ShellActions, grid: LazyGridState) {
+private fun SubscriptionsVideos(
+    state: ChannelsState,
+    settings: SyncedSettings,
+    serverUrl: String,
+    feed: FeedState,
+    actions: ShellActions,
+    grid: LazyGridState,
+    seen: SeenUploads,
+    onSeen: (String) -> Unit,
+    onAll: () -> Unit,
+) {
     val instance = settings.feedInstance ?: serverUrl
     var filter by rememberSaveable { mutableStateOf(FeedFilter.All) }
     val now = System.currentTimeMillis() / 1000
@@ -174,6 +256,9 @@ private fun SubscriptionsVideos(settings: SyncedSettings, serverUrl: String, fee
         { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() },
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
+        header = state.channels?.takeIf { it.isNotEmpty() }?.let { channels ->
+            { ChannelStrip(channels, feed.videos, instance, seen, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true) }
+        },
     )
 }
 

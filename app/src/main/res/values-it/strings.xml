@@ -122,7 +122,8 @@
     <string name="remote_add_queue">Aggiungi alla coda della TV</string>
     <string name="remote_not_castable">Questo video non si può trasmettere</string>
     <string name="subscriptions_channels">Canali</string>
-    <string name="subscriptions_videos">Video</string>
+    <string name="subscriptions_all">Tutti</string>
+    <string name="channel_new_videos">Nuovi video</string>
     <string name="channels_search">Cerca canali</string>
     <string name="channels_search_clear">Cancella ricerca</string>
     <string name="channels_sort">Ordina</string>

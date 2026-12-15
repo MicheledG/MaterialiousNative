@@ -499,6 +499,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         androidx.compose.runtime.CompositionLocalProvider(
             it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
+            it.micheledg.materialious.ui.LocalWatchProgress provides services.watchProgress,
+            LocalSeenUploads provides seenUploads,
             it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
             it.micheledg.materialious.ui.LocalSignInAgain provides controller::startAdd,
             it.micheledg.materialious.ui.LocalPlaybackPosition provides playbackPosition,
