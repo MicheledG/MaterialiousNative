@@ -112,12 +112,19 @@ Checked against the code first: voice search, storyboard scrubbing with the chap
 | 2 | "Play all" and "Shuffle" on a channel's Videos tab. The queue is the channel's uploads list (`UC` becomes `UU`, newest first), read and started by the same `loadQueue` / `playAll` as a playlist, so the queue sheet, shuffle and repeat work unchanged. Hidden on Shorts and Live | `PlayUploadsTest`, `QueueTest`, shots `feature/channel/shots/{phone,tablet}-videos-*.png` |
 | 3 | End screen: a video that ended with nothing to play on (autoplay off, no playlist or hand queue) shows a two by two grid of the first four related videos and Replay in the middle, as YouTube does. The player has no image loader, so the host hands it `EndSuggestions` (items and a thumbnail slot); the watch page reports its related list through `onRelated`. Titles sit on the outer edge of each tile, clear of Replay. Not drawn in the bar, in picture in picture, with the countdown up, or with fewer than two suggestions | `PlayerControlsTest` (3 cases), shots `feature/player/shots/end-screen-*.png` |
 
+## Round 19 (2026-12-15, branch parity-19, on top of parity-18)
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | The lock screen and notification title follow the chapter. `SessionPlayer` (the player the media session sees) answers `getMediaMetadata()` with the chapter as the title and "video title, channel" as the artist, and tells its listeners when the chapter changes (checked on the 500 ms poll). The media item is never replaced, so the SABR source is not rebuilt, which was the risk in the earlier ranking. Not seen on a device: the notification needs a live video with chapters | `SessionPlayerTest` |
+| 2 | "Loop video" switch in the player settings sheet (stock `Switch` row), as in YouTube. It sets `REPEAT_MODE_ONE` for the video on screen and is off for the next one; hidden while the queue's own repeat-one is on | `PlayerControlsTest`, shots `feature/player/shots/settings-sheet-*.png` |
+
 ## Ranked, what remains
 
-1. Chapter title on the lock screen and notification (hit 3). Media3 shows the media item's metadata, and changing it at a chapter change means `replaceMediaItem` on the playing item, which the custom SABR source cannot update in place (`canUpdateMediaItem` is false), so it would rebuild the source mid-play. Needs a device run before it is tried; a safe way is a custom `MediaSession` metadata override.
-2. End-of-video suggestions grid when autoplay is off (hit 3). The player has no thumbnails (no image loader in `feature:player`) and no related list; the watch page owns both. Needs a slot parameter for the grid.
-3. Playlists shelf on You, as in YouTube (hit 2).
-4. Channel page "Play all" (hit 2).
-5. Notification feed and the bell: X, server.
-6. Dislike: X, no source.
-7. Pinch, PiP and the new sheet release on a real phone (hit 2): the release rule is covered by `settleTarget` tests and a drag check on the emulator (see the final report), not by a hand on glass.
+1. Check the chapter title on a real lock screen and notification with a live video (hit 3); if a controller ignores the session's metadata, fall back to a metadata-only `MediaSession.setPlayer` refresh.
+2. Notification feed and the bell: X, server.
+3. Dislike: X, no source.
+4. Pinch, PiP and the sheet release on a real phone (hit 2): covered by JVM tests, not by a hand on glass.
+5. Stable volume and a fullscreen lock button, both in the YouTube player menu (hit 1).
+6. Downloads and offline: absent by design.
+7. Uploads order for Channel "Play all" follows the newest first whatever the sort chip says (hit 1).
