@@ -188,4 +188,37 @@ class SettingsScreensTest {
         rule.onNodeWithTag("page-About").performClick()
         rule.onNodeWithTag("licences").assertIsDisplayed()
     }
+
+    @Test fun `signing out the other devices asks once with the one consequence and reports how many ended`() {
+        val calls = Calls()
+        open(calls, SettingsPage.Account)
+        rule.onNodeWithTag("sign-out-others").performClick()
+        rule.onNodeWithText("Sign out all other devices?").assertIsDisplayed()
+        rule.onNodeWithText("Every other device using this account has to sign in again. This one stays signed in.").assertIsDisplayed()
+        assertEquals(emptyList<String>(), calls.log)
+        tap("sign-out-others-confirm")
+        assertEquals(listOf("others"), calls.log)
+        rule.onNodeWithText("Signed out of 2 other devices").assertIsDisplayed()
+    }
+
+    private fun signOutOthers(ended: Int?, expected: String) {
+        open(Calls().apply { others = ended }, SettingsPage.Account)
+        tap("sign-out-others")
+        tap("sign-out-others-confirm")
+        rule.onNodeWithText(expected).assertIsDisplayed()
+    }
+
+    @Test fun `the notice counts one device`() = signOutOthers(1, "Signed out of 1 other device")
+
+    @Test fun `the notice says none was signed in`() = signOutOthers(0, "No other device was signed in")
+
+    @Test fun `the notice says when it failed`() = signOutOthers(null, "Couldn't sign out the other devices. Try again.")
+
+    @Test fun `cancelling the sign out of the other devices does nothing`() {
+        val calls = Calls()
+        open(calls, SettingsPage.Account)
+        rule.onNodeWithTag("sign-out-others").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList<String>(), calls.log)
+    }
 }

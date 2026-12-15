@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhonelinkErase
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -64,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -195,7 +197,7 @@ private fun PageContent(
     homeFeedActions: HomeFeedActions,
 ) {
     when (page) {
-        SettingsPage.Account -> AccountPage(profile, profiles, account, avatar)
+        SettingsPage.Account -> AccountPage(profile, profiles, account, avatar, snackbar)
         SettingsPage.Playback -> PlaybackPage(s, change)
         SettingsPage.Captions -> CaptionsPage(s, change)
         SettingsPage.Appearance -> AppearancePage(s, change)
@@ -257,10 +259,13 @@ private fun <T> ChoiceRow(label: String, value: String, options: List<Pair<T, St
 // ---- account ----
 
 @Composable
-private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions: AccountActions, avatar: @Composable (ProfileRow, Dp) -> Unit) {
+private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions: AccountActions, avatar: @Composable (ProfileRow, Dp) -> Unit, snackbar: SnackbarHostState) {
     var pinDialog by rememberSaveable { mutableStateOf(false) }
     var removePin by rememberSaveable { mutableStateOf(false) }
     var signOut by rememberSaveable { mutableStateOf(false) }
+    var signOutOthers by rememberSaveable { mutableStateOf(false) }
+    val coroutines = rememberCoroutineScope()
+    val resources = LocalContext.current.resources
     SectionHeader(stringResource(R.string.account_profiles))
     profiles.forEach { p ->
         val current = p.id == profile.id
@@ -293,6 +298,11 @@ private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions
     }
     HorizontalDivider()
     ListItem(
+        leadingContent = { Icon(Icons.Filled.PhonelinkErase, contentDescription = null) },
+        headlineContent = { Text(stringResource(R.string.account_sign_out_others)) },
+        modifier = Modifier.clickable { signOutOthers = true }.testTag("sign-out-others"),
+    )
+    ListItem(
         leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         headlineContent = { Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error) },
         modifier = Modifier.clickable { signOut = true }.testTag("sign-out"),
@@ -304,6 +314,22 @@ private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions
             title = { Text(stringResource(R.string.account_pin_remove)) },
             confirmButton = { TextButton(onClick = { removePin = false; actions.onClearPin() }) { Text(stringResource(R.string.settings_remove)) } },
             dismissButton = { TextButton(onClick = { removePin = false }) { Text(stringResource(R.string.settings_cancel)) } },
+        )
+    }
+    if (signOutOthers) {
+        SignOutOthersDialog(
+            onDismiss = { signOutOthers = false },
+            onConfirm = {
+                signOutOthers = false
+                coroutines.launch {
+                    val ended = actions.onSignOutOthers()
+                    snackbar.notice(
+                        if (ended == null) resources.getString(R.string.account_sign_out_others_failed)
+                        else if (ended == 0) resources.getString(R.string.account_sign_out_others_none)
+                        else resources.getQuantityString(R.plurals.account_sign_out_others_done, ended, ended),
+                    )
+                }
+            },
         )
     }
     if (signOut) {
@@ -319,6 +345,18 @@ private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions
             dismissButton = { TextButton(onClick = { signOut = false }) { Text(stringResource(R.string.settings_cancel)) } },
         )
     }
+}
+
+/** Asks once; the one thing it means is that every other device has to sign in again. */
+@Composable
+internal fun SignOutOthersDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.account_sign_out_others_title)) },
+        text = { Text(stringResource(R.string.account_sign_out_others_body)) },
+        confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("sign-out-others-confirm")) { Text(stringResource(R.string.account_sign_out_others)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+    )
 }
 
 /** True for exactly four digits. */

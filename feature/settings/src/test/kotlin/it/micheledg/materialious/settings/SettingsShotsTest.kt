@@ -35,6 +35,12 @@ class PhoneSettingsShots {
     @Test fun content() = rule.shot("phone", SettingsPage.Content)
     @Test fun about() = rule.shot("phone", SettingsPage.About)
     @Test fun homeFeed() = rule.shot("phone", SettingsPage.HomeFeed)
+    @Test fun signOutOthersDialog() = rule.shootAllLooks("phone", "settings-signout-others", windows = true) {
+        androidx.compose.foundation.layout.Box {
+            SettingsHarness(initial = sample, page = SettingsPage.Account)
+            SignOutOthersDialog({}, {})
+        }
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -46,4 +52,10 @@ class TabletSettingsShots {
     @Test fun captions() = rule.shot("tablet", SettingsPage.Captions)
     @Test fun playback() = rule.shot("tablet", SettingsPage.Playback)
     @Test fun content() = rule.shot("tablet", SettingsPage.Content)
+    @Test fun signOutOthersDialog() = rule.shootAllLooks("tablet", "settings-signout-others", windows = true) {
+        androidx.compose.foundation.layout.Box {
+            SettingsHarness(initial = sample, page = SettingsPage.Account)
+            SignOutOthersDialog({}, {})
+        }
+    }
 }

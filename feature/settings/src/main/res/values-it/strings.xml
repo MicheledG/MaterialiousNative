@@ -25,6 +25,15 @@
     <string name="account_has_pin">PIN impostato</string>
     <string name="account_sign_out">Esci</string>
     <string name="account_sign_out_confirm">Il profilo e l\'accesso salvato vengono rimossi da questo dispositivo.</string>
+    <string name="account_sign_out_others">Esci dagli altri dispositivi</string>
+    <string name="account_sign_out_others_title">Uscire da tutti gli altri dispositivi?</string>
+    <string name="account_sign_out_others_body">Ogni altro dispositivo che usa questo account dovrà accedere di nuovo. Questo resta connesso.</string>
+    <string name="account_sign_out_others_none">Nessun altro dispositivo era connesso</string>
+    <string name="account_sign_out_others_failed">Impossibile disconnettere gli altri dispositivi. Riprova.</string>
+    <plurals name="account_sign_out_others_done">
+        <item quantity="one">Disconnesso da %d altro dispositivo</item>
+        <item quantity="other">Disconnesso da %d altri dispositivi</item>
+    </plurals>
 
     <string name="playback_quality">Qualità predefinita</string>
     <string name="playback_quality_auto">Auto</string>

@@ -26,6 +26,8 @@ val aboutInfo = AboutInfo(
 class Calls {
     val states = mutableListOf<SettingsState>()
     val log = mutableListOf<String>()
+    /** What signing out the other devices answers: how many ended, or null for a failure. */
+    var others: Int? = 2
 }
 
 @Composable
@@ -58,6 +60,7 @@ fun SettingsHarness(
         account = AccountActions(
             onSwitch = { calls.log += "switch:$it" }, onAdd = { calls.log += "add" }, onSignOut = { calls.log += "signout" },
             onSetPin = { calls.log += "pin:$it" }, onClearPin = { calls.log += "clearpin" },
+            onSignOutOthers = { calls.log += "others"; calls.others },
         ),
         about = aboutInfo,
         onBack = { calls.log += "back" },

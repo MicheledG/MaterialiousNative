@@ -86,6 +86,8 @@ class AccountActions(
     val onSignOut: () -> Unit = {},
     val onSetPin: (String) -> Unit = {},
     val onClearPin: () -> Unit = {},
+    /** Ends every session of the account but this one; the number ended, or null when the server could not be reached or refused. */
+    val onSignOutOthers: suspend () -> Int? = { null },
 )
 
 /** What the About page shows. None of it is secret. */

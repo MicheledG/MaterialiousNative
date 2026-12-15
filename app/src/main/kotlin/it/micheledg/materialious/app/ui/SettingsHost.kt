@@ -136,6 +136,8 @@ fun SettingsHost(
             onSignOut = { controller.remove(profile.id) },
             onSetPin = { container.registry.setPin(profile.id, it) },
             onClearPin = { container.registry.clearPin(profile.id) },
+            // The account's other sessions end; this one, the one asking, stays. The count says how many devices that was.
+            onSignOutOthers = { withContext(Dispatchers.IO) { runCatching { scope.account.revokeOtherSessions() }.getOrNull() } },
         ),
         about = about,
         onBack = onBack,
