@@ -53,7 +53,13 @@ import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.R
 import it.micheledg.materialious.player.SkipNotice
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
+import it.micheledg.materialious.ui.NoticeHost
+import it.micheledg.materialious.ui.notice
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
@@ -124,6 +130,8 @@ fun PlayerScreen(
 
     val prefs = environment.prefs
     LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
+    // The choices changed (here, or on another device through the account): the video playing follows them.
+    LaunchedEffect(prefs.sponsorBlock) { controller.updateSponsorBlock(environment) }
     val snackbar = remember { SnackbarHostState() }
     SkipNotices(controller, snackbar)
     ResumedCue(snackbar, videoId, resumedAtMs)
@@ -275,7 +283,11 @@ fun PlayerScreen(
                     }
                 },
             )
-            if (!inPip && settledOpen) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+            if (!inPip && settledOpen) {
+                // Both sit above the seek bar, the notice at the start and the Skip button at the end.
+                NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter), bottomInset = PLAYER_NOTICE_INSET)
+                SkipButton(controller, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = PLAYER_NOTICE_INSET + 12.dp))
+            }
         }
     }
 }
@@ -304,19 +316,33 @@ fun PlayerLayout(
     }
 }
 
+internal val PLAYER_NOTICE_INSET = 48.dp
+
+/** "Skip sponsor": offered for as long as the playhead is inside a segment whose category is set to show the button. */
+@Composable
+private fun SkipButton(controller: PlaybackController, modifier: Modifier = Modifier) {
+    val segment by controller.skipOffer.collectAsState()
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    segment?.let { s -> SkipSegmentButton(resources.getString(R.string.sponsorblock_skip, categoryLabel(resources, s.category)), { controller.skipTo(s.endMs + 1_000) }, modifier) }
+}
+
+@Composable
+internal fun SkipSegmentButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.testTag("skip-segment")) { Text(label, maxLines = 1) }
+}
+
 /** The toast "Resumed at 3:21" for a video that started where the history left it; nothing for a start from the beginning. */
 @Composable
 internal fun ResumedCue(snackbar: SnackbarHostState, videoId: String, resumedAtMs: Long) {
     val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(videoId, resumedAtMs) {
         if (resumedAtMs > 0) {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(resources.getString(R.string.resumed_at, formatClock(resumedAtMs)), duration = SnackbarDuration.Short)
+            snackbar.notice(resources.getString(R.string.resumed_at, formatClock(resumedAtMs)))
         }
     }
 }
 
-/** Tells the viewer what SponsorBlock skipped (with Undo) or found ahead (with Skip). */
+/** Tells the viewer what SponsorBlock skipped, with Undo. */
 @Composable
 private fun SkipNotices(controller: PlaybackController, snackbar: SnackbarHostState) {
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -324,15 +350,8 @@ private fun SkipNotices(controller: PlaybackController, snackbar: SnackbarHostSt
     LaunchedEffect(controller) {
         controller.notices.collect { n ->
             scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
                 val label = categoryLabel(resources, n.category)
-                val result = when (n.kind) {
-                    SkipNotice.Kind.SKIPPED -> snackbar.showSnackbar(resources.getString(R.string.sponsorblock_skipped, label), resources.getString(R.string.sponsorblock_undo), duration = SnackbarDuration.Short)
-                    SkipNotice.Kind.OFFER -> snackbar.showSnackbar(resources.getString(R.string.sponsorblock_offer, label), resources.getString(R.string.sponsorblock_skip), duration = SnackbarDuration.Long)
-                }
-                if (result == SnackbarResult.ActionPerformed) {
-                    if (n.kind == SkipNotice.Kind.SKIPPED) controller.undoSkip() else controller.skipTo(n.skipToMs)
-                }
+                if (snackbar.notice(resources.getString(R.string.sponsorblock_skipped, label), resources.getString(R.string.sponsorblock_undo))) controller.undoSkip()
             }
         }
     }

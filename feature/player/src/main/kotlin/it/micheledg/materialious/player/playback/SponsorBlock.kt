@@ -1,5 +1,7 @@
 package it.micheledg.materialious.player.playback
 
+import it.micheledg.materialious.network.SponsorBlockCategories
+import it.micheledg.materialious.network.SponsorChoice
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,24 +28,16 @@ data class SponsorBlockPrefs(
 ) {
     companion object {
         /** Used when the account never chose categories, so the switch does something out of the box. */
-        val DEFAULT_CATEGORIES: Map<String, SkipMode> = mapOf("sponsor" to SkipMode.AUTOMATIC, "selfpromo" to SkipMode.AUTOMATIC, "interaction" to SkipMode.AUTOMATIC)
+        val DEFAULT_CATEGORIES: Map<String, SkipMode> = SponsorBlockCategories.DEFAULTS.mapValues { SkipMode.AUTOMATIC }
 
         /**
          * The web's `sponsorBlockCategoriesv2`: `{"sponsor":"automatic","intro":"manual","outro":"timeline"}`. `timeline` only
          * marks the seek bar on the web, so it is not a skip here. Null or unreadable text gives the defaults; an
          * object that was emptied on purpose gives no category at all.
          */
-        fun categoriesFrom(json: String?): Map<String, SkipMode> {
-            if (json.isNullOrBlank()) return DEFAULT_CATEGORIES
-            val o = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return DEFAULT_CATEGORIES
-            return o.mapNotNull { (k, v) ->
-                when (runCatching { v.jsonPrimitive.contentOrNull }.getOrNull()) {
-                    "automatic" -> k to SkipMode.AUTOMATIC
-                    "manual" -> k to SkipMode.MANUAL
-                    else -> null
-                }
-            }.toMap()
-        }
+        fun categoriesFrom(json: String?): Map<String, SkipMode> =
+            SponsorBlockCategories.parse(json).filterValues { it != SponsorChoice.Timeline }
+                .mapValues { if (it.value == SponsorChoice.Manual) SkipMode.MANUAL else SkipMode.AUTOMATIC }
     }
 }
 
@@ -95,10 +89,16 @@ sealed interface SkipAction {
  */
 class SponsorSkipper(private val segments: List<SponsorSegment>, private val modes: Map<String, SkipMode>) {
     private var handled: String? = null
+    /** Segments the viewer took back with Undo: left alone for the rest of the video. */
+    private val undone = mutableSetOf<String>()
     private var skipped: SponsorSegment? = null
 
+    /** The segment in manual mode the playhead is inside, for the Skip button; null outside one. */
+    fun manualAt(positionMs: Long): SponsorSegment? =
+        segments.firstOrNull { modes[it.category] == SkipMode.MANUAL && it.uuid !in undone && positionMs >= it.startMs && positionMs < it.endMs }
+
     fun check(positionMs: Long): SkipAction? {
-        val inside = segments.firstOrNull { modes.containsKey(it.category) && positionMs >= it.startMs && positionMs < it.endMs }
+        val inside = segments.firstOrNull { modes.containsKey(it.category) && it.uuid !in undone && positionMs >= it.startMs && positionMs < it.endMs }
         if (inside == null) {
             handled = null
             return null
@@ -116,5 +116,5 @@ class SponsorSkipper(private val segments: List<SponsorSegment>, private val mod
     }
 
     /** The viewer took the skip back: where to return to (the segment's start); the segment is not skipped again this visit. */
-    fun undo(): Long? = skipped?.let { handled = it.uuid; skipped = null; it.startMs }
+    fun undo(): Long? = skipped?.let { handled = it.uuid; undone += it.uuid; skipped = null; it.startMs }
 }

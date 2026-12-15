@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -81,6 +80,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.micheledg.materialious.network.SponsorBlockCategories
+import it.micheledg.materialious.ui.NoticeHost
+import it.micheledg.materialious.ui.notice
+import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.CaptionAction
 import it.micheledg.materialious.network.CaptionRuleSpec
 import it.micheledg.materialious.network.CaptionRulesDocument
@@ -139,7 +142,7 @@ fun SettingsRoute(
                     },
                 )
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { NoticeHost(snackbar) },
         ) { padding ->
             val content: @Composable () -> Unit = {
                 PageContent(shown, state, onChange, profile, profiles, account, about, snackbar, avatar, updates, content, homeFeed, homeFeedActions)
@@ -221,12 +224,13 @@ private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, 
 
 /** A row that shows its current value and opens a list of choices. */
 @Composable
-private fun <T> ChoiceRow(label: String, value: String, options: List<Pair<T, String>>, selected: T, tag: String = label, onSelect: (T) -> Unit) {
+private fun <T> ChoiceRow(label: String, value: String, options: List<Pair<T, String>>, selected: T, tag: String = label, enabled: Boolean = true, onSelect: (T) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(label) },
         trailingContent = { Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier.clickable { open = true }.testTag("choice-$tag"),
+        modifier = Modifier.clickable(enabled = enabled) { open = true }.testTag("choice-$tag"),
+        colors = if (enabled) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), trailingIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
     )
     if (open) {
         AlertDialog(
@@ -529,6 +533,7 @@ private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit, conte
     SwitchRow(stringResource(R.string.content_hide_shorts), s.hideShorts, tag = "hide-shorts") { change(s.copy(hideShorts = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock), s.sponsorBlock, tag = "sponsorblock") { change(s.copy(sponsorBlock = it)) }
     SwitchRow(stringResource(R.string.content_sponsorblock_toast), s.sponsorBlockToast, enabled = s.sponsorBlock, tag = "sponsorblock-toast") { change(s.copy(sponsorBlockToast = it)) }
+    SponsorChoiceRows(s, change)
     SwitchRow(stringResource(R.string.content_dearrow), s.deArrow, tag = "dearrow") { change(s.copy(deArrow = it)) }
     SwitchRow(stringResource(R.string.content_dearrow_titles), s.deArrowTitlesOnly, enabled = s.deArrow, tag = "dearrow-titles") { change(s.copy(deArrowTitlesOnly = it)) }
     val any = content.hiddenChannels > 0
@@ -537,10 +542,37 @@ private fun ContentPage(s: SettingsState, change: (SettingsState) -> Unit, conte
         trailingContent = { Text(content.hiddenChannels.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         modifier = Modifier.clickable(enabled = any) {
             content.onResetHiddenChannels()
-            scope.launch { snackbar.showSnackbar(done) }
+            scope.launch { snackbar.notice(done) }
         }.testTag("reset-hidden"),
         colors = if (any) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
     )
+}
+
+/** One selector per SponsorBlock category: off, a Skip button, or skipping at once. */
+@Composable
+private fun SponsorChoiceRows(s: SettingsState, change: (SettingsState) -> Unit) {
+    val all = listOf(
+        SponsorChoice.Off to stringResource(R.string.sb_choice_off),
+        SponsorChoice.Manual to stringResource(R.string.sb_choice_manual),
+        SponsorChoice.Automatic to stringResource(R.string.sb_choice_automatic),
+        SponsorChoice.Timeline to stringResource(R.string.sb_choice_timeline),
+    )
+    val labels = mapOf(
+        "sponsor" to R.string.sb_row_sponsor, "selfpromo" to R.string.sb_row_selfpromo, "interaction" to R.string.sb_row_interaction,
+        "intro" to R.string.sb_row_intro, "outro" to R.string.sb_row_outro, "preview" to R.string.sb_row_preview,
+        "filler" to R.string.sb_row_filler, "music_offtopic" to R.string.sb_row_music_offtopic,
+    )
+    SponsorBlockCategories.LISTED.forEach { category ->
+        val current = s.sponsorChoices[category] ?: SponsorChoice.Off
+        // "Seek bar only" is the web's, offered only while it is what is stored.
+        val choices = all.filter { it.first != SponsorChoice.Timeline || current == SponsorChoice.Timeline }
+        ChoiceRow(
+            stringResource(labels.getValue(category)), choices.first { it.first == current }.second, choices, current,
+            tag = "sb-$category", enabled = s.sponsorBlock,
+        ) { picked ->
+            change(s.copy(sponsorChoices = if (picked == SponsorChoice.Off) s.sponsorChoices - category else s.sponsorChoices + (category to picked)))
+        }
+    }
 }
 
 // ---- about ----
@@ -562,7 +594,7 @@ private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHost
         modifier = Modifier.clickable {
             scope.launch {
                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("diagnostics", Diagnostics.text(about, s))))
-                snackbar.showSnackbar(copied)
+                snackbar.notice(copied)
             }
         }.testTag("diagnostics"),
     )

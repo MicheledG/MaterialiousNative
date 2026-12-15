@@ -42,9 +42,9 @@ class SponsorBlockTest {
         assertEquals(10_500L, k.undo())
         assertNull(k.check(10_600))
         assertNull(k.check(15_000))
-        // Leaving and coming back is a new visit.
+        // An undone segment stays left alone for the rest of the video, leaving and coming back included.
         assertNull(k.check(30_000))
-        assertTrue(k.check(10_600) is SkipAction.Skip)
+        assertNull(k.check(10_600))
     }
 
     @Test fun `a manual segment is offered once`() {
@@ -56,5 +56,15 @@ class SponsorBlockTest {
 
     @Test fun `categories not chosen are left alone`() {
         assertNull(SponsorSkipper(SponsorBlockApi.parse(answer), emptyMap()).check(12_000))
+    }
+
+    @Test fun `the skip button shows for the whole of a manual segment and nowhere else`() {
+        val k = SponsorSkipper(SponsorBlockApi.parse(answer), mapOf("intro" to SkipMode.MANUAL, "sponsor" to SkipMode.AUTOMATIC))
+        assertNull(k.manualAt(5_000))
+        assertEquals("b", k.manualAt(100)?.uuid)
+        assertEquals("b", k.manualAt(4_900)?.uuid)
+        assertNull(k.manualAt(5_000))
+        // An automatic category never offers a button.
+        assertNull(k.manualAt(12_000))
     }
 }

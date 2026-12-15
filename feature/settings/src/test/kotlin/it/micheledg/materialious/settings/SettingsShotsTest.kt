@@ -1,6 +1,7 @@
 package it.micheledg.materialious.settings
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.ui.shots.shootAllLooks
 import org.junit.Rule
 import org.junit.Test
@@ -9,7 +10,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val sample = SettingsState(quality = 1080, captionSize = CaptionSize.Large, themeMode = ThemeMode.Dark, speed = 1.25f)
+private val sample = SettingsState(quality = 1080, captionSize = CaptionSize.Large, themeMode = ThemeMode.Dark, speed = 1.25f,
+    sponsorChoices = mapOf("sponsor" to SponsorChoice.Automatic, "selfpromo" to SponsorChoice.Manual, "intro" to SponsorChoice.Manual))
 
 private val feedSample = HomeFeedState(
     discovery = 60, follow = listOf("formula 1", "rust"), block = listOf("gossip"),
@@ -43,4 +45,5 @@ class TabletSettingsShots {
     @Test fun home() = rule.shot("tablet", SettingsPage.Home)
     @Test fun captions() = rule.shot("tablet", SettingsPage.Captions)
     @Test fun playback() = rule.shot("tablet", SettingsPage.Playback)
+    @Test fun content() = rule.shot("tablet", SettingsPage.Content)
 }

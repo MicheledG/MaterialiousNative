@@ -77,6 +77,18 @@
     <string name="content_sponsorblock">SponsorBlock</string>
     <string name="content_hide_shorts">Nascondi Shorts</string>
     <string name="content_sponsorblock_toast">Avvisa quando salta</string>
+    <string name="sb_row_sponsor">Sponsor</string>
+    <string name="sb_row_selfpromo">Autopromozione</string>
+    <string name="sb_row_interaction">Promemoria di interazione (iscriviti)</string>
+    <string name="sb_row_intro">Intermezzo o animazione di intro</string>
+    <string name="sb_row_outro">Schermate finali o titoli di coda</string>
+    <string name="sb_row_preview">Anteprima o riepilogo</string>
+    <string name="sb_row_filler">Digressioni e battute</string>
+    <string name="sb_row_music_offtopic">Parte non musicale</string>
+    <string name="sb_choice_off">Disattivato</string>
+    <string name="sb_choice_manual">Mostra pulsante Salta</string>
+    <string name="sb_choice_timeline">Solo barra di avanzamento</string>
+    <string name="sb_choice_automatic">Salta automaticamente</string>
     <string name="content_dearrow">DeArrow</string>
     <string name="content_dearrow_titles">Solo titoli</string>
 

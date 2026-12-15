@@ -45,6 +45,7 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     api(project(":core:network"))
+    implementation(project(":core:ui"))
     api(project(":playback:sabr"))
 
     val composeBom = platform(libs.androidx.compose.bom)

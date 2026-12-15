@@ -1,6 +1,8 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.network.CaptionRulesDocument
+import it.micheledg.materialious.network.SponsorBlockCategories
+import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.settings.CaptionBackground
 import it.micheledg.materialious.settings.CaptionSize
@@ -38,6 +40,7 @@ object SettingsMapping {
             hideShorts = s.hideShorts,
             sponsorBlock = s.sponsorBlock,
             sponsorBlockToast = s.sponsorBlockDisplayToast,
+            sponsorChoices = SponsorBlockCategories.parse(s.sponsorBlockCategories),
             deArrow = s.deArrowEnabled,
             deArrowTitlesOnly = s.deArrowTitlesOnly,
         )
@@ -66,6 +69,11 @@ object SettingsMapping {
         if (new.hideShorts != old.hideShorts) put("hideShorts", new.hideShorts.toString())
         if (new.sponsorBlock != old.sponsorBlock) put("sponsorBlock", new.sponsorBlock.toString())
         if (new.sponsorBlockToast != old.sponsorBlockToast) put("sponsorBlockDisplayToast", new.sponsorBlockToast.toString())
+        if (new.sponsorChoices != old.sponsorChoices) {
+            // One category at a time onto the stored text, so `timeline` entries and categories this app does not list survive.
+            val changed = (new.sponsorChoices.keys + old.sponsorChoices.keys).filter { (new.sponsorChoices[it] ?: SponsorChoice.Off) != (old.sponsorChoices[it] ?: SponsorChoice.Off) }
+            put("sponsorBlockCategoriesv2", changed.fold(current.sponsorBlockCategories) { json, c -> SponsorBlockCategories.with(json, c, new.sponsorChoices[c] ?: SponsorChoice.Off) }!!)
+        }
         if (new.deArrow != old.deArrow) put("deArrowEnabled", new.deArrow.toString())
         if (new.deArrowTitlesOnly != old.deArrowTitlesOnly) put("deArrowTitlesOnly", new.deArrowTitlesOnly.toString())
     }

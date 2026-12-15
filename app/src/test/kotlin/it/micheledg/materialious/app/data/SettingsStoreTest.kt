@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import it.micheledg.materialious.app.profiles.Credentials
 import it.micheledg.materialious.app.profiles.Profile
+import it.micheledg.materialious.network.SponsorBlockCategories
+import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.CaptionAction
 import it.micheledg.materialious.network.CaptionRuleSpec
@@ -102,6 +104,17 @@ class SettingsStoreTest {
         assertEquals("true", account.text("hideShorts"))
         assertEquals("true", account.text("darkMode"))
         assertEquals("""{"v":1,"rules":[{"match":"de","action":"translate","lang":"it"}]}""", account.text("captionRules"))
+    }
+
+    @Test
+    fun `a category choice is written onto the stored document and timeline entries survive`() = runBlocking {
+        val s = scope()
+        val first = s.settingsState.first()
+        assertEquals(SponsorBlockCategories.DEFAULTS, first.sponsorChoices)
+        s.saveSettings(first, first.copy(sponsorChoices = first.sponsorChoices + ("intro" to SponsorChoice.Manual) - "sponsor"))
+        assertNotNull(account.writes.poll(5, TimeUnit.SECONDS))
+        assertEquals("""{"selfpromo":"automatic","interaction":"automatic","intro":"manual"}""", account.text("sponsorBlockCategoriesv2"))
+        assertEquals(mapOf("selfpromo" to SponsorChoice.Automatic, "interaction" to SponsorChoice.Automatic, "intro" to SponsorChoice.Manual), s.settingsState.first().sponsorChoices)
     }
 
     @Test

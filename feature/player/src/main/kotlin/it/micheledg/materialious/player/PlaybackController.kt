@@ -48,6 +48,8 @@ import it.micheledg.materialious.player.playback.PlaybackMetrics
 import it.micheledg.materialious.player.playback.SabrMediaSource
 import it.micheledg.materialious.player.playback.SkipAction
 import it.micheledg.materialious.player.playback.SponsorBlockApi
+import it.micheledg.materialious.player.playback.SponsorBlockPrefs
+import it.micheledg.materialious.player.playback.SponsorSegment
 import it.micheledg.materialious.player.playback.SponsorSkipper
 import it.micheledg.materialious.player.playback.VideoLoader
 import it.micheledg.materialious.player.service.PlaybackService
@@ -69,15 +71,16 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "MatPlayer"
 
+/** The web seeks one second past a segment's end; so does this. */
+private const val SKIP_PAD_MS = 1_000L
+
 private const val LOAD_MIN_BUFFER_MS = 60_000
 private const val LOAD_MAX_BUFFER_MS = 120_000
 private const val LOAD_BUFFER_FOR_PLAYBACK_MS = 1_500
 private const val LOAD_BUFFER_AFTER_REBUFFER_MS = 4_000
 
-/** A SponsorBlock segment the viewer is told about: [SKIPPED] with Undo, or [OFFER] to skip to [skipToMs]. */
-data class SkipNotice(val category: String, val kind: Kind, val skipToMs: Long = 0) {
-    enum class Kind { SKIPPED, OFFER }
-}
+/** An automatic SponsorBlock skip the viewer is told about, with Undo. */
+data class SkipNotice(val category: String)
 
 /**
  * Owns the one [ExoPlayer] of the app, the playback loaded into it and the state the screen shows.
@@ -108,8 +111,12 @@ class PlaybackController private constructor(private val app: Application) {
     val captions: StateFlow<CaptionTimeline?> = _captions.asStateFlow()
 
     private val _notices = MutableSharedFlow<SkipNotice>(extraBufferCapacity = 4)
-    /** A SponsorBlock segment was skipped or is on offer; the screen shows it with its action. */
+    /** A SponsorBlock segment was skipped; the screen shows the notice with Undo. */
     val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
+
+    private val _skipOffer = MutableStateFlow<SponsorSegment?>(null)
+    /** The segment in manual mode the playhead is inside, for the Skip button; null outside one. */
+    val skipOffer: StateFlow<SponsorSegment?> = _skipOffer.asStateFlow()
 
     private val _frames = MutableStateFlow<FrameSource?>(null)
     /** The pictures of the seek preview for the video loaded; null while unknown or when the video has no storyboard. */
@@ -465,7 +472,10 @@ class PlaybackController private constructor(private val app: Application) {
     private fun startSponsorBlock(video: LoadedVideo, environment: PlayerEnvironment) {
         skipJob?.cancel()
         skipper = null
-        val prefs = environment.prefs.sponsorBlock ?: return
+        _skipOffer.value = null
+        sponsorApplied = environment.prefs.sponsorBlock
+        if (_state.value.segments.isNotEmpty()) _state.update { it.copy(segments = emptyList()) }
+        val prefs = sponsorApplied ?: return
         if (video.isLive) return
         skipJob = scope.launch {
             val segments = withContext(Dispatchers.IO) { SponsorBlockApi.fetch(sponsorHttp, prefs, video.videoId) }
@@ -474,18 +484,29 @@ class PlaybackController private constructor(private val app: Application) {
             if (_state.value.videoId == video.videoId) _state.update { it.copy(segments = segments) }
             val skipper = SponsorSkipper(segments, prefs.categories).also { this@PlaybackController.skipper = it }
             while (isActive) {
+                _skipOffer.value = skipper.manualAt(player.currentPosition)
                 if (player.isPlaying) when (val action = skipper.check(player.currentPosition)) {
                     is SkipAction.Skip -> {
-                        player.seekTo(action.segment.endMs)
+                        player.seekTo(action.segment.endMs + SKIP_PAD_MS)
                         log("sponsorblock: skipped ${action.segment.category}")
-                        if (prefs.notify) _notices.tryEmit(SkipNotice(action.segment.category, SkipNotice.Kind.SKIPPED))
+                        if (prefs.notify) _notices.tryEmit(SkipNotice(action.segment.category))
                     }
-                    is SkipAction.Offer -> _notices.tryEmit(SkipNotice(action.segment.category, SkipNotice.Kind.OFFER, action.segment.endMs))
+                    is SkipAction.Offer -> Unit
                     null -> Unit
                 }
                 delay(250)
             }
         }
+    }
+
+    private var sponsorApplied: SponsorBlockPrefs? = null
+
+    /** The profile's SponsorBlock choices changed (here or on another device) while a video is up: use them from now on. */
+    fun updateSponsorBlock(environment: PlayerEnvironment) {
+        env = environment
+        val video = loaded ?: return
+        if (environment.prefs.sponsorBlock == sponsorApplied) return
+        startSponsorBlock(video, environment)
     }
 
     /** Takes the last automatic skip back. */
@@ -705,6 +726,7 @@ class PlaybackController private constructor(private val app: Application) {
         resumeJob?.cancel()
         (loaded?.playback as? Playback.Sabr)?.session?.close()
         loaded = null
+        _skipOffer.value = null
         player.stop()
         player.clearMediaItems()
     }

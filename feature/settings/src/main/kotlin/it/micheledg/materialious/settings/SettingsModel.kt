@@ -2,6 +2,8 @@ package it.micheledg.materialious.settings
 
 import it.micheledg.materialious.network.CaptionRuleSpec
 import it.micheledg.materialious.network.CaptionRulesDocument
+import it.micheledg.materialious.network.SponsorBlockCategories
+import it.micheledg.materialious.network.SponsorChoice
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -62,6 +64,8 @@ data class SettingsState(
     val hideShorts: Boolean = false,
     val sponsorBlock: Boolean = true,
     val sponsorBlockToast: Boolean = false,
+    /** Synced `sponsorBlockCategoriesv2`: what the player does per category; one not in the map is off. */
+    val sponsorChoices: Map<String, SponsorChoice> = SponsorBlockCategories.DEFAULTS,
     val deArrow: Boolean = false,
     val deArrowTitlesOnly: Boolean = true,
 )

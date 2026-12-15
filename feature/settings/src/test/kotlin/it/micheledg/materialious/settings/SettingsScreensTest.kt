@@ -4,9 +4,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.CaptionAction
 import it.micheledg.materialious.network.CaptionRuleSpec
 import org.junit.Assert.assertEquals
@@ -105,6 +108,23 @@ class SettingsScreensTest {
         rule.onNodeWithTag("switch-dearrow-titles").assertIsNotEnabled()
         rule.onNodeWithTag("switch-sponsorblock").performClick()
         rule.onNodeWithTag("switch-sponsorblock-toast").assertIsEnabled()
+    }
+
+    @Test fun `each sponsorblock category picks off, button or automatic`() {
+        val calls = Calls()
+        open(calls, SettingsPage.Content, SettingsState())
+        rule.onNodeWithTag("choice-sb-sponsor").assertIsEnabled()
+        rule.onNodeWithTag("choice-sb-intro").performClick()
+        rule.onNodeWithText("Show skip button").performClick()
+        assertEquals(SponsorChoice.Manual, calls.states.last().sponsorChoices["intro"])
+        rule.onNodeWithTag("choice-sb-sponsor").performClick()
+        rule.onAllNodesWithText("Off").onLast().performClick()
+        assertEquals(null, calls.states.last().sponsorChoices["sponsor"])
+    }
+
+    @Test fun `the category rows follow the sponsorblock switch`() {
+        open(Calls(), SettingsPage.Content, SettingsState(sponsorBlock = false))
+        rule.onNodeWithTag("choice-sb-sponsor").assertIsNotEnabled()
     }
 
     @Test fun `a caption rule is added and another deleted`() {

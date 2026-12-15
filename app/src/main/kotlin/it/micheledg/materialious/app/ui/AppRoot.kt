@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import it.micheledg.materialious.ui.notice
 import it.micheledg.materialious.ui.VideoActions
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -300,9 +301,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val channelHiddenText = stringResource(R.string.home_channel_hidden)
         // A message with one action that takes it back; a new one replaces the one showing.
         suspend fun undoable(message: String, action: String, onUndo: suspend () -> Unit) {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(message, action, duration = androidx.compose.material3.SnackbarDuration.Long)
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onUndo()
+            if (snackbar.notice(message, action)) onUndo()
         }
         // A refresh that fails over a list that is already showing keeps the list and says so in a message with a retry.
         val feedFailed = feed.error?.takeIf { feed.videos.isNotEmpty() && it != FeedError.NotLinked }
@@ -424,9 +423,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 coroutines.launch {
                     val saved = runCatching { services.playlists.saveToWatchLater(ref) }.getOrNull()
                     if (saved != null) {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(if (saved == it.micheledg.materialious.data.WatchLaterSave.Added) savedText else alreadyText, changeText, duration = androidx.compose.material3.SnackbarDuration.Short)
-                        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) saveTarget = ref
+                        if (snackbar.notice(if (saved == it.micheledg.materialious.data.WatchLaterSave.Added) savedText else alreadyText, changeText)) saveTarget = ref
                     }
                 }
             }) else null,
@@ -585,7 +582,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                 },
             )
-            androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = if (watching != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f)))
+            it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), bottomInset = if (watching != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f))
             }
         }
         val current = watching
@@ -659,9 +656,7 @@ private fun queueUp(
     val video = it.micheledg.materialious.app.data.QueuedVideo.of(ref)
     if (first) queue.playNext(video) else queue.add(video)
     coroutines.launch {
-        snackbar.currentSnackbarData?.dismiss()
-        val result = snackbar.showSnackbar(message, viewLabel, duration = androidx.compose.material3.SnackbarDuration.Short)
-        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) view()
+        if (snackbar.notice(message, viewLabel)) view()
     }
 }
 

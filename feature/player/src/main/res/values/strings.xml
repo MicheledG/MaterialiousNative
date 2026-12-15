@@ -2,10 +2,9 @@
 <resources>
     <string name="share_at_time">Share at current time</string>
     <string name="play_on_tv">Play on TV</string>
-    <string name="sponsorblock_skipped">Skipped %1$s</string>
-    <string name="sponsorblock_offer">%1$s segment</string>
+    <string name="sponsorblock_skipped">Skipped: %1$s</string>
     <string name="sponsorblock_undo">Undo</string>
-    <string name="sponsorblock_skip">Skip</string>
+    <string name="sponsorblock_skip">Skip: %1$s</string>
     <string name="sb_sponsor">sponsor</string>
     <string name="sb_selfpromo">self-promotion</string>
     <string name="sb_interaction">interaction reminder</string>

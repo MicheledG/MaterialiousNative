@@ -77,6 +77,18 @@
     <string name="content_sponsorblock">SponsorBlock</string>
     <string name="content_hide_shorts">Hide Shorts</string>
     <string name="content_sponsorblock_toast">Show a notice when skipping</string>
+    <string name="sb_row_sponsor">Sponsor</string>
+    <string name="sb_row_selfpromo">Unpaid or self promotion</string>
+    <string name="sb_row_interaction">Interaction reminder (subscribe)</string>
+    <string name="sb_row_intro">Intermission or intro animation</string>
+    <string name="sb_row_outro">Endcards or credits</string>
+    <string name="sb_row_preview">Preview or recap</string>
+    <string name="sb_row_filler">Filler tangent or jokes</string>
+    <string name="sb_row_music_offtopic">Non-music part</string>
+    <string name="sb_choice_off">Off</string>
+    <string name="sb_choice_manual">Show skip button</string>
+    <string name="sb_choice_timeline">Seek bar only</string>
+    <string name="sb_choice_automatic">Skip automatically</string>
     <string name="content_dearrow">DeArrow</string>
     <string name="content_dearrow_titles">Titles only</string>
 
