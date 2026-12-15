@@ -37,4 +37,12 @@
     <string name="error_server">The server had a problem. Try again later.</string>
     <string name="sign_in_again">Sign in</string>
     <string name="share_start_at">Start at %1$s</string>
+    <string name="sb_category_sponsor">Sponsor</string>
+    <string name="sb_category_selfpromo">Unpaid or self promotion</string>
+    <string name="sb_category_interaction">Interaction reminder (subscribe)</string>
+    <string name="sb_category_intro">Intermission or intro animation</string>
+    <string name="sb_category_outro">Endcards or credits</string>
+    <string name="sb_category_preview">Preview or recap</string>
+    <string name="sb_category_filler">Filler tangent or jokes</string>
+    <string name="sb_category_music_offtopic">Non-music part</string>
 </resources>

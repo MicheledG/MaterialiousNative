@@ -37,4 +37,12 @@
     <string name="error_server">Problema del server. Riprova più tardi.</string>
     <string name="sign_in_again">Accedi</string>
     <string name="share_start_at">Inizia da %1$s</string>
+    <string name="sb_category_sponsor">Sponsor</string>
+    <string name="sb_category_selfpromo">Autopromozione</string>
+    <string name="sb_category_interaction">Promemoria di interazione (iscriviti)</string>
+    <string name="sb_category_intro">Intermezzo o animazione di intro</string>
+    <string name="sb_category_outro">Schermate finali o titoli di coda</string>
+    <string name="sb_category_preview">Anteprima o riepilogo</string>
+    <string name="sb_category_filler">Digressioni e battute</string>
+    <string name="sb_category_music_offtopic">Parte non musicale</string>
 </resources>

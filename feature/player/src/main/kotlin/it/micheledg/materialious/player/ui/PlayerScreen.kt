@@ -55,6 +55,7 @@ import it.micheledg.materialious.player.SkipNotice
 import androidx.compose.material3.SnackbarDuration
 import it.micheledg.materialious.ui.NoticeHost
 import it.micheledg.materialious.ui.notice
+import it.micheledg.materialious.ui.sponsorCategoryName
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
@@ -357,18 +358,7 @@ private fun SkipNotices(controller: PlaybackController, snackbar: SnackbarHostSt
     }
 }
 
-internal fun categoryLabel(resources: android.content.res.Resources, category: String): String = when (category) {
-    "sponsor" -> resources.getString(R.string.sb_sponsor)
-    "selfpromo" -> resources.getString(R.string.sb_selfpromo)
-    "interaction" -> resources.getString(R.string.sb_interaction)
-    "intro" -> resources.getString(R.string.sb_intro)
-    "outro" -> resources.getString(R.string.sb_outro)
-    "preview" -> resources.getString(R.string.sb_preview)
-    "filler" -> resources.getString(R.string.sb_filler)
-    "music_offtopic" -> resources.getString(R.string.sb_music_offtopic)
-    "poi_highlight" -> resources.getString(R.string.sb_poi_highlight)
-    else -> category
-}
+internal fun categoryLabel(resources: android.content.res.Resources, category: String): String = sponsorCategoryName(resources, category)
 
 /** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
 @Composable

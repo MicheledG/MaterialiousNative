@@ -558,9 +558,9 @@ private fun SponsorChoiceRows(s: SettingsState, change: (SettingsState) -> Unit)
         SponsorChoice.Timeline to stringResource(R.string.sb_choice_timeline),
     )
     val labels = mapOf(
-        "sponsor" to R.string.sb_row_sponsor, "selfpromo" to R.string.sb_row_selfpromo, "interaction" to R.string.sb_row_interaction,
-        "intro" to R.string.sb_row_intro, "outro" to R.string.sb_row_outro, "preview" to R.string.sb_row_preview,
-        "filler" to R.string.sb_row_filler, "music_offtopic" to R.string.sb_row_music_offtopic,
+        "sponsor" to it.micheledg.materialious.ui.R.string.sb_category_sponsor, "selfpromo" to it.micheledg.materialious.ui.R.string.sb_category_selfpromo, "interaction" to it.micheledg.materialious.ui.R.string.sb_category_interaction,
+        "intro" to it.micheledg.materialious.ui.R.string.sb_category_intro, "outro" to it.micheledg.materialious.ui.R.string.sb_category_outro, "preview" to it.micheledg.materialious.ui.R.string.sb_category_preview,
+        "filler" to it.micheledg.materialious.ui.R.string.sb_category_filler, "music_offtopic" to it.micheledg.materialious.ui.R.string.sb_category_music_offtopic,
     )
     SponsorBlockCategories.LISTED.forEach { category ->
         val current = s.sponsorChoices[category] ?: SponsorChoice.Off

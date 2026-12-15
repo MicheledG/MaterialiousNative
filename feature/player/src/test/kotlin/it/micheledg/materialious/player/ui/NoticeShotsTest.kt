@@ -50,10 +50,12 @@ class NoticeShotsTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, look.value.font)) {
                 MaterialTheme(colorScheme = if (look.value.dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme()) {
                     val host = remember { SnackbarHostState() }
-                    LaunchedEffect(look.value) { if (notice) host.showSnackbar("Skipped: sponsor", "Undo", duration = SnackbarDuration.Indefinite) }
+                    val res = androidx.compose.ui.platform.LocalResources.current
+                    val name = categoryLabel(res, "sponsor")
+                    LaunchedEffect(look.value) { if (notice) host.showSnackbar(res.getString(it.micheledg.materialious.player.R.string.sponsorblock_skipped, name), res.getString(it.micheledg.materialious.player.R.string.sponsorblock_undo), duration = SnackbarDuration.Indefinite) }
                     Box(Modifier.size(size.width, size.height).background(Color(0xFF1B2A3A))) {
                         NoticeHost(host, Modifier.align(Alignment.BottomCenter), bottomInset = PLAYER_NOTICE_INSET)
-                        if (button) SkipSegmentButton("Skip: sponsor", {}, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = PLAYER_NOTICE_INSET + 12.dp))
+                        if (button) SkipSegmentButton(res.getString(it.micheledg.materialious.player.R.string.sponsorblock_skip, name), {}, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = PLAYER_NOTICE_INSET + 12.dp))
                     }
                 }
             }

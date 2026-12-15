@@ -51,3 +51,16 @@ fun NoticeHost(state: SnackbarHostState, modifier: Modifier = Modifier, bottomIn
         }
     }
 }
+
+/** The name of a SponsorBlock category as the settings rows show it ("Sponsor"), or [category] itself when it is not one the app lists. */
+fun sponsorCategoryName(resources: android.content.res.Resources, category: String): String = when (category) {
+    "sponsor" -> resources.getString(R.string.sb_category_sponsor)
+    "selfpromo" -> resources.getString(R.string.sb_category_selfpromo)
+    "interaction" -> resources.getString(R.string.sb_category_interaction)
+    "intro" -> resources.getString(R.string.sb_category_intro)
+    "outro" -> resources.getString(R.string.sb_category_outro)
+    "preview" -> resources.getString(R.string.sb_category_preview)
+    "filler" -> resources.getString(R.string.sb_category_filler)
+    "music_offtopic" -> resources.getString(R.string.sb_category_music_offtopic)
+    else -> category
+}
