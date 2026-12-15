@@ -2,6 +2,14 @@ package it.micheledg.materialious.app
 
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.profiles.PinResult
+import it.micheledg.materialious.network.QrLink
+import it.micheledg.materialious.network.ReceivedLink
+
+/**
+ * The server the app's manifest claims `/link` addresses of (`yt.miro.micheledg.it`). A device with no account yet takes a
+ * code of this server; the manifest, not this constant, is what makes the system open the app for it.
+ */
+const val DEFAULT_SERVER = "https://yt.miro.micheledg.it"
 
 /** Which full-screen step the app is on. */
 sealed interface Screen {
@@ -23,6 +31,24 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     /** An address opened from outside the app; it waits here until a profile is open to show it. */
     private val _link = kotlinx.coroutines.flow.MutableStateFlow<it.micheledg.materialious.app.link.YouTubeLink?>(null)
     val link: kotlinx.coroutines.flow.StateFlow<it.micheledg.materialious.app.link.YouTubeLink?> = _link
+
+    /**
+     * A `/link` address a camera or a browser handed to the app (a QR code of a Quick Connect or phone-link code). It waits here
+     * until the screen that can act on it is up: the signed-in app asks to confirm, the sign-in screen joins a signed-in
+     * device's code. Only a link of a server this device has an account on, or the default one, gets this far.
+     */
+    private val _qrLink = kotlinx.coroutines.flow.MutableStateFlow<ReceivedLink?>(null)
+    val qrLink: kotlinx.coroutines.flow.StateFlow<ReceivedLink?> = _qrLink
+
+    fun openQrLink(address: String?) {
+        val link = address?.let { QrLink.receive(it, acceptedOrigins()) } ?: return
+        _qrLink.value = link
+    }
+
+    fun qrLinkHandled() { _qrLink.value = null }
+
+    /** The servers a scanned address may name: the accounts on this device, and the owner's own server. */
+    fun acceptedOrigins(): List<String> = registry.profiles.map { it.serverUrl } + DEFAULT_SERVER
 
     fun openLink(link: it.micheledg.materialious.app.link.YouTubeLink?) { _link.value = link }
     fun linkShown() { _link.value = null }

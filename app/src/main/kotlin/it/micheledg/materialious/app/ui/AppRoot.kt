@@ -38,6 +38,9 @@ import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.HomeRecommender
 import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.app.data.LinkCheck
+import it.micheledg.materialious.app.data.LinkResult
+import it.micheledg.materialious.app.data.QrLinkFlow
 import it.micheledg.materialious.app.data.TakeoutChannels
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profiles
@@ -55,6 +58,7 @@ import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.app.data.CastRemote
 import it.micheledg.materialious.app.data.RemoteLink
 import it.micheledg.materialious.network.CastMedia
+import it.micheledg.materialious.network.LinkKind
 import it.micheledg.materialious.network.RemoteCommand
 import it.micheledg.materialious.network.RemoteQueueItem
 import it.micheledg.materialious.network.SyncedSettings
@@ -153,6 +157,25 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
     val context = LocalContext.current
     val state by add.state.collectAsState()
     DisposableEffect(Unit) { onDispose { add.stop() } }
+    // Nobody looks at a code while the app is in the background: none is made then, and one is made when it comes back.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, add) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) add.visible(true)
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) add.visible(false)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    // A scanned code of a signed-in device is taken here: this device signs in with what that device sends. A code of a
+    // screen waiting for a sign-in has nothing to give it yet: the sign-in screen opens and the link waits for the sign-in.
+    val link by controller.qrLink.collectAsState()
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        if (l.target.kind == LinkKind.SignIn && state is AddState.Server && (state as AddState.Server).busy.not()) {
+            if (add.join(l.origin, l.target.code)) controller.qrLinkHandled()
+        }
+    }
     LaunchedEffect(state) { (state as? AddState.Added)?.let { controller.added(it.profile.id) } }
     BackHandler(enabled = !first || state !is AddState.Server) {
         if (state !is AddState.Server) add.back() else controller.cancel()
@@ -163,6 +186,7 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
             s, onMethod = add::select, onBack = add::back,
             onShare = { shareCode(context, it) }, onSignIn = add::signIn, onTwoFactor = add::submitTwoFactor,
         )
+        is AddState.Joining -> JoiningScreen(s.server, onBack = add::back)
         is AddState.Added -> Unit
     }
 }
@@ -477,6 +501,49 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 is YouTubeLink.Search -> { minimizePlayer(); backStack.add(SearchKey(l.query)) }
                 else -> channel?.let { minimizePlayer(); backStack.add(ChannelKey(it)) }
             }
+        }
+        // A scanned code: the signed-in half asks once, then sends this device's sign-in or links the phone to the TV.
+        val qr by controller.qrLink.collectAsState()
+        val linkFlow = remember(scope) { QrLinkFlow(scope.account, scope.credentials.masterKey, scope.remote) }
+        var linkAsk by remember(scope) { mutableStateOf<it.micheledg.materialious.network.LinkTarget?>(null) }
+        var linkBusy by remember(scope) { mutableStateOf(false) }
+        val linkTexts = listOf(
+            R.string.link_expired, R.string.link_already_signed_in, R.string.link_send_failed, R.string.link_other_server, R.string.link_sent,
+            R.string.remote_code_invalid, R.string.remote_code_limited, R.string.remote_code_network,
+        ).map { stringResource(it) }
+        LaunchedEffect(qr, scope) {
+            val received = qr ?: return@LaunchedEffect
+            // The check is waited for before the link is let go of: letting go restarts this effect.
+            val ownServer = it.micheledg.materialious.network.QrLink.originOf(scope.profile.serverUrl) == received.origin
+            val checked = if (ownServer) linkFlow.check(received.target) else null
+            controller.qrLinkHandled()
+            when (checked) {
+                LinkCheck.Confirm -> linkAsk = received.target
+                LinkCheck.Expired -> coroutines.launch { snackbar.notice(linkTexts[0]) }
+                LinkCheck.AlreadySignedIn -> coroutines.launch { snackbar.notice(linkTexts[1]) }
+                LinkCheck.Failed -> coroutines.launch { snackbar.notice(linkTexts[2]) }
+                null -> coroutines.launch { snackbar.notice(linkTexts[3]) }
+            }
+        }
+        linkAsk?.let { target ->
+            LinkConfirmDialog(
+                target.kind, target.code, busy = linkBusy, onDismiss = { linkAsk = null },
+                onConfirm = {
+                    linkBusy = true
+                    coroutines.launch {
+                        val result = linkFlow.confirm(target)
+                        linkBusy = false
+                        linkAsk = null
+                        when (result) {
+                            LinkResult.Done -> if (target.kind == LinkKind.Remote) remoteOpen = true else snackbar.notice(linkTexts[4])
+                            LinkResult.Expired, LinkResult.NotValid -> snackbar.notice(if (target.kind == LinkKind.Remote) linkTexts[5] else linkTexts[0])
+                            LinkResult.SendFailed -> snackbar.notice(linkTexts[2])
+                            LinkResult.Limited -> snackbar.notice(linkTexts[6])
+                            LinkResult.Network -> snackbar.notice(linkTexts[7])
+                        }
+                    }
+                },
+            )
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
         if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null })

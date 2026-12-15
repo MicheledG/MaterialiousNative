@@ -175,4 +175,17 @@
     <string name="feed_server_snack">Problema del server.</string>
     <string name="feed_expired_snack">Sessione scaduta.</string>
     <string name="sign_in_again_action">Accedi</string>
+    <string name="problem_code_expired">Il codice è scaduto. Chiedine uno nuovo.</string>
+    <string name="problem_code_used">Questo codice è già stato usato.</string>
+    <string name="link_waiting">In attesa che l\'altro dispositivo invii i dati di accesso…</string>
+    <string name="link_sign_in_title">Far accedere l\'altro dispositivo?</string>
+    <string name="link_sign_in_body">Avrà accesso completo al tuo account finché non lo disconnetti.</string>
+    <string name="link_remote_title">Collegare questo dispositivo alla TV?</string>
+    <string name="link_confirm_sign_in">Accedi</string>
+    <string name="link_confirm_link">Collega</string>
+    <string name="link_already_signed_in">Questo dispositivo ha già eseguito l\'accesso.</string>
+    <string name="link_expired">Il codice è scaduto. Chiedine uno nuovo.</string>
+    <string name="link_sent">Dati di accesso inviati.</string>
+    <string name="link_send_failed">Impossibile inviare i dati di accesso. Riprova.</string>
+    <string name="link_other_server">Questo codice è di un altro server.</string>
 </resources>

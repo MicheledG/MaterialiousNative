@@ -130,4 +130,31 @@ class AppControllerTest {
         assertEquals(Screen.Main, ctl.screen.value)
         assertEquals(a.id, c.scope.value!!.profile.id)
     }
+
+    @Test fun `a link of an account's server or the default one is kept, any other is ignored`() {
+        val r = registry()
+        add(r, "alice")
+        val c = controller(container(r))
+        val code = "/link?c=K7M2Q9XA&k=q"
+        c.openQrLink("https://evil.example.org$code")
+        assertNull(c.qrLink.value)
+        c.openQrLink("https://yt.example.org$code")
+        assertEquals("https://yt.example.org", c.qrLink.value?.origin)
+        c.qrLinkHandled()
+        assertNull(c.qrLink.value)
+        c.openQrLink("https://yt.miro.micheledg.it$code")
+        assertEquals(it.micheledg.materialious.network.LinkKind.SignIn, c.qrLink.value?.target?.kind)
+        c.qrLinkHandled()
+        c.openQrLink("https://yt.miro.micheledg.it/watch?v=dQw4w9WgXcQ")
+        c.openQrLink(null)
+        assertNull(c.qrLink.value)
+    }
+
+    @Test fun `a device with no account yet takes a code of the default server only`() {
+        val c = controller(container())
+        c.openQrLink("https://yt.example.org/link?c=K7M2Q9XA&k=q")
+        assertNull(c.qrLink.value)
+        c.openQrLink("https://yt.miro.micheledg.it/link?c=K7M2Q9XA&k=p")
+        assertEquals(it.micheledg.materialious.network.LinkKind.Remote, c.qrLink.value?.target?.kind)
+    }
 }

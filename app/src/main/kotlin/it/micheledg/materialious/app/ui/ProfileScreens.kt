@@ -166,4 +166,6 @@ private fun AddProblem.message(): Int = when (this) {
     AddProblem.NotMaterialious -> R.string.problem_not_materialious
     AddProblem.NoSignIn -> R.string.problem_no_sign_in
     AddProblem.Network -> R.string.problem_network
+    AddProblem.CodeExpired -> R.string.problem_code_expired
+    AddProblem.CodeUsed -> R.string.problem_code_used
 }

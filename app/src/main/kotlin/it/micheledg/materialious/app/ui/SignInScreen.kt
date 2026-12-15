@@ -51,6 +51,9 @@ import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.PasswordProblem
 import it.micheledg.materialious.app.data.SignInMethod
+import it.micheledg.materialious.network.LinkKind
+import it.micheledg.materialious.network.QrLink
+import it.micheledg.materialious.ui.CodeWithQr
 
 /**
  * Signing in to a server: a Code / Password switch (only when the server offers both) over either
@@ -66,6 +69,7 @@ fun SignInScreen(
     onShare: (String) -> Unit,
     onSignIn: (String, CharArray) -> Unit,
     onTwoFactor: (String) -> Unit,
+    clock: () -> Long = System::currentTimeMillis,
 ) {
     val server = when (state) {
         is AddState.Code -> state.server
@@ -95,7 +99,7 @@ fun SignInScreen(
         Centered(padding, Arrangement.spacedBy(24.dp)) {
             if (canSwitch) MethodSwitch(method, onMethod, enabled = (state as? AddState.Password)?.busy != true)
             when (state) {
-                is AddState.Code -> CodePanel(state.code)
+                is AddState.Code -> CodePanel(state.code, QrLink.build(server, LinkKind.SignIn, state.code), state.expiresAtMillis, clock)
                 is AddState.Password -> PasswordPanel(state, onSignIn, onTwoFactor)
                 else -> Unit
             }
@@ -118,22 +122,32 @@ private fun MethodSwitch(method: SignInMethod, onMethod: (SignInMethod) -> Unit,
     }
 }
 
-/** The code on one line in a monospace face; the text shrinks to fit, it never wraps. */
+/** The code on one line in a monospace face (the text shrinks to fit, it never wraps), its QR code and the time it has left. */
 @Composable
-private fun CodePanel(code: String) {
+private fun CodePanel(code: String, url: String, expiresAtMillis: Long, clock: () -> Long) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (code.isEmpty()) CircularProgressIndicator()
-        else {
-            Text(
-                code,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                style = MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Monospace),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 45.sp),
+        else CodeWithQr(code, url, expiresAtMillis, Modifier.padding(vertical = 8.dp), clock)
+    }
+}
+
+/** A signed-in device's code was joined: nothing to do here until that device sends the sign-in. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun JoiningScreen(server: String, onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(server.substringAfter("://"), maxLines = 1) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
             )
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        },
+    ) { padding ->
+        Centered(padding, Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.link_waiting), textAlign = TextAlign.Center)
+            }
         }
     }
 }

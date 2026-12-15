@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         if (BuildConfig.PROBES && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
         val app = application as MaterialiousApplication
         if (BuildConfig.DEBUG) debugProfile(app, intent)
-        if (savedInstanceState == null) app.controller.openLink(linkOf(intent))
+        if (savedInstanceState == null) openLinks(app, intent)
         // The notification permission is asked when the first video starts playing, not at launch.
         lifecycleScope.launch {
             PlaybackController.get(this@MainActivity).state.first { it.phase == Phase.READY }
@@ -88,7 +88,12 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        (application as MaterialiousApplication).controller.openLink(linkOf(intent))
+        openLinks(application as MaterialiousApplication, intent)
+    }
+
+    private fun openLinks(app: MaterialiousApplication, intent: Intent) {
+        app.controller.openLink(linkOf(intent))
+        if (intent.action == Intent.ACTION_VIEW) app.controller.openQrLink(intent.dataString)
     }
 
     /** A YouTube address from a link tap or from another app's share sheet. */

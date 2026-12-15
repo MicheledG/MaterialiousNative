@@ -61,4 +61,23 @@ class ManifestLinksTest {
         val parsed = understood.count { YouTubeLink.parse("https://www.youtube.com/$it") != null }
         assertTrue("only $parsed of ${understood.size} samples parse", parsed >= 12)
     }
+
+    @Test
+    fun `the link path of the default server is claimed with autoVerify and nothing wider`() {
+        val manifest = listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").map(::File).first { it.exists() }
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifest)
+        val nodes = doc.getElementsByTagName("intent-filter")
+        val ours = (0 until nodes.length).map { nodes.item(it) as Element }.filter { f ->
+            val d = f.getElementsByTagName("data")
+            (0 until d.length).any { (d.item(it) as Element).getAttribute("android:host") == "yt.miro.micheledg.it" }
+        }
+        org.junit.Assert.assertEquals(1, ours.size)
+        val filter = ours.single()
+        org.junit.Assert.assertEquals("true", filter.getAttribute("android:autoVerify"))
+        val data = filter.getElementsByTagName("data").item(0) as Element
+        org.junit.Assert.assertEquals("https", data.getAttribute("android:scheme"))
+        org.junit.Assert.assertEquals("/link", data.getAttribute("android:path"))
+        org.junit.Assert.assertEquals("", data.getAttribute("android:pathPrefix"))
+        org.junit.Assert.assertEquals(it.micheledg.materialious.app.DEFAULT_SERVER, "https://" + data.getAttribute("android:host"))
+    }
 }

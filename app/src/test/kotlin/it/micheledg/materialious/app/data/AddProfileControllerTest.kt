@@ -237,4 +237,71 @@ class AddProfileControllerTest {
         assertEquals("AAAA0002", (c.until { it is AddState.Code && it.code == "AAAA0002" } as AddState.Code).code)
         assertTrue(cancelled >= 1)
     }
+
+    private fun joinRoute(status: String, registered: Int = 200, credentials: () -> Pair<Int, String> = { 404 to "" }): (String, String) -> Pair<Int, String> = { path, _ ->
+        when {
+            path == "/api/config" -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true,"captchaDisabled":true}"""
+            path == "/api/user/quickConnect/K7M2Q9XA" -> if (status.isEmpty()) 404 to "" else 200 to status
+            path == "/api/user/quickConnect/K7M2Q9XA/receiver" -> registered to """{"success":true}"""
+            path == "/api/user/quickConnect/K7M2Q9XA/credentials" -> credentials()
+            path == "/api/user/me" -> 200 to """{"username":"alice"}"""
+            path == "/api/user/quickConnect/pair" -> 200 to """{"code":"ZZZZ0000","expires":"${java.time.Instant.now().plusSeconds(300)}"}"""
+            else -> 404 to ""
+        }
+    }
+
+    @Test
+    fun `a scanned code of a signed-in device is joined and the sign-in it sends opens the account`() = runBlocking {
+        var receiver: String? = null
+        val c = controller { path, body ->
+            if (path.endsWith("/receiver")) receiver = Regex("\"publicKey\":\"([^\"]+)\"").find(body)!!.groupValues[1]
+            joinRoute("""{"status":"pending"}""", credentials = {
+                receiver?.let { key ->
+                    val payload = """{"token":"sent-token","masterKey":"sent-master","username":"alice"}"""
+                    200 to """{"cipher":"${SodiumBase64.encode(Sodium.sealBox(payload.toByteArray(), SodiumBase64.decode(key)))}"}"""
+                } ?: (404 to "")
+            })(path, body)
+        }
+        assertTrue(c.join("https://yt.example.org", "K7M2Q9XA"))
+        val added = c.until { it is AddState.Added } as AddState.Added
+        assertEquals("alice", added.profile.username)
+        assertEquals("sent-token", registry.credentials(added.profile.id)?.token)
+    }
+
+    @Test
+    fun `joining shows the waiting state until the other device sends`() = runBlocking {
+        val c = controller(route = joinRoute("""{"status":"pending"}"""))
+        assertTrue(c.join("https://yt.example.org", "K7M2Q9XA"))
+        assertTrue(c.state.value is AddState.Joining)
+    }
+
+    @Test
+    fun `a code that is gone, used or for a screen waiting on a sign-in is told apart`() = runBlocking {
+        assertTrue(controller(route = joinRoute("")).also { it.join("https://yt.example.org", "K7M2Q9XA") }.state.value.let { it is AddState.Server && it.problem == AddProblem.CodeExpired })
+        assertTrue(controller(route = joinRoute("""{"status":"completed"}""")).also { it.join("https://yt.example.org", "K7M2Q9XA") }.state.value.let { it is AddState.Server && it.problem == AddProblem.CodeExpired })
+        assertTrue(controller(route = joinRoute("""{"status":"pending"}""", registered = 409)).also { it.join("https://yt.example.org", "K7M2Q9XA") }.state.value.let { it is AddState.Server && it.problem == AddProblem.CodeUsed })
+        // A screen waiting for a sign-in has nothing to give this device: the sign-in screen opens and the link waits.
+        val waiting = controller(route = joinRoute("""{"status":"awaiting"}""") )
+        assertEquals(false, waiting.join("https://yt.example.org", "K7M2Q9XA"))
+        assertTrue(waiting.until { it is AddState.Code } is AddState.Code)
+    }
+
+    @Test
+    fun `no code is made while the app is in the background and one is made when it returns`() = runBlocking {
+        var pairs = 0
+        val c = controller { path, _ ->
+            when {
+                path == "/api/config" -> 200 to """{"backend":"materialious","internalAuth":true,"quickConnect":true}"""
+                path == "/api/user/quickConnect/pair" -> { pairs++; 200 to """{"code":"K7M2Q9XA","expires":"${java.time.Instant.now().plusSeconds(300)}"}""" }
+                else -> 404 to ""
+            }
+        }
+        c.visible(false)
+        c.connect("https://yt.example.org")
+        delay(300)
+        assertEquals(0, pairs)
+        c.visible(true)
+        c.until { it is AddState.Code }
+        assertEquals(1, pairs)
+    }
 }

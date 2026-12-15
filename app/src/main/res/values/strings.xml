@@ -175,4 +175,17 @@
     <string name="feed_server_snack">The server had a problem.</string>
     <string name="feed_expired_snack">Session expired.</string>
     <string name="sign_in_again_action">Sign in</string>
+    <string name="problem_code_expired">That code has expired. Ask for a new one.</string>
+    <string name="problem_code_used">That code has already been used.</string>
+    <string name="link_waiting">Waiting for the other device to send sign-in details…</string>
+    <string name="link_sign_in_title">Sign in the other device?</string>
+    <string name="link_sign_in_body">It gets full access to your account until you sign it out.</string>
+    <string name="link_remote_title">Link this device to the TV?</string>
+    <string name="link_confirm_sign_in">Sign in</string>
+    <string name="link_confirm_link">Link</string>
+    <string name="link_already_signed_in">This device is already signed in.</string>
+    <string name="link_expired">That code has expired. Ask for a new one.</string>
+    <string name="link_sent">Sign-in details sent.</string>
+    <string name="link_send_failed">Couldn\'t send sign-in details. Try again.</string>
+    <string name="link_other_server">That code is for another server.</string>
 </resources>

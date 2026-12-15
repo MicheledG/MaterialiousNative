@@ -104,4 +104,17 @@ class SignInScreenTest {
         compose.onNodeWithText("Verify").performClick()
         assertEquals("123456", sent)
     }
+
+    @Test
+    fun `the code comes with its QR code and the time it has left`() {
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                SignInScreen(AddState.Code(server, "K7M2Q9XA", 247_000), {}, {}, {}, { _, _ -> }, {}, clock = { 0L })
+            }
+        }
+        compose.onNodeWithText("K7M2Q9XA").assertExists()
+        compose.onNodeWithContentDescription("QR code for signing in").assertExists()
+        compose.onNodeWithText("4:07").assertExists()
+        compose.onNodeWithContentDescription("Expires in 4:07").assertExists()
+    }
 }

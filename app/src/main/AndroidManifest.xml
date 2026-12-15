@@ -161,6 +161,14 @@
                 <data android:pathPrefix="/c/" />
                 <data android:pathPrefix="/user/" />
             </intent-filter>
+            <!-- The QR code of a sign-in or phone-link code. autoVerify checks it against the server's /.well-known/assetlinks.json,
+                 which names the release signing certificate: a debug or locally signed build is offered the link but never verified. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="yt.miro.micheledg.it" android:path="/link" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -112,19 +112,23 @@ class RemoteController(
 
     /** Links a TV with the code it shows; the TV then lists and is selected. */
     fun pair(code: String) {
-        coroutines.launch {
-            val outcome = runCatching { withContext(Dispatchers.IO) { client.pair(code) } }.getOrNull()
-            when (outcome) {
-                is PairOutcome.Linked -> {
-                    _ui.update { it.copy(pairFailed = null) }
-                    val list = runCatching { withContext(Dispatchers.IO) { client.receivers() } }.getOrDefault(emptyList())
-                    _ui.update { it.copy(receivers = list) }
-                    list.firstOrNull { it.id == outcome.id }?.let { select(it) }
-                }
-                PairOutcome.NotValid -> _ui.update { it.copy(pairFailed = PairFailure.NotValid) }
-                PairOutcome.Limited -> _ui.update { it.copy(pairFailed = PairFailure.Limited) }
-                null -> _ui.update { it.copy(pairFailed = PairFailure.Network) }
+        coroutines.launch { pairNow(code) }
+    }
+
+    /** [pair], waited for: null once linked, else what stopped it. */
+    suspend fun pairNow(code: String): PairFailure? {
+        val outcome = runCatching { withContext(Dispatchers.IO) { client.pair(code) } }.getOrNull()
+        return when (outcome) {
+            is PairOutcome.Linked -> {
+                _ui.update { it.copy(pairFailed = null) }
+                val list = runCatching { withContext(Dispatchers.IO) { client.receivers() } }.getOrDefault(emptyList())
+                _ui.update { it.copy(receivers = list) }
+                list.firstOrNull { it.id == outcome.id }?.let { select(it) }
+                null
             }
+            PairOutcome.NotValid -> PairFailure.NotValid.also { f -> _ui.update { it.copy(pairFailed = f) } }
+            PairOutcome.Limited -> PairFailure.Limited.also { f -> _ui.update { it.copy(pairFailed = f) } }
+            null -> PairFailure.Network.also { f -> _ui.update { it.copy(pairFailed = f) } }
         }
     }
 }
