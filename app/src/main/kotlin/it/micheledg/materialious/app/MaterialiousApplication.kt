@@ -36,6 +36,7 @@ class MaterialiousApplication : Application() {
             openDatabase = { id -> Room.databaseBuilder(this, ProfileDatabase::class.java, ProfileDatabase.fileName(id)).build() },
             openPrefs = prefs::get,
             homeCacheFile = { id -> File(cacheDir, "home/$id.json") },
+            channelSnapshotFile = { id -> File(cacheDir, "channels/$id.json") },
         )
     }
 

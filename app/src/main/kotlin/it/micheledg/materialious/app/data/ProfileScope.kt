@@ -53,6 +53,8 @@ class ProfileScope(
     localPrefs: LocalPrefs? = null,
     /** The last Home of this profile on disk; null keeps none. */
     val homeCache: HomeCache? = null,
+    /** The channels opened last on disk; null keeps none. */
+    val channelSnapshots: it.micheledg.materialious.data.ChannelSnapshotStore? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)
@@ -99,7 +101,7 @@ class ProfileScope(
             httpClient,
         )
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
-        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory)
+        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots)
     }
 
     /** DeArrow for the lists and the watch page, null when the profile has it off. It asks DeArrow directly, never with the session. */

@@ -198,7 +198,7 @@ class SettingsScreensTest {
         assertEquals(emptyList<String>(), calls.log)
         tap("sign-out-others-confirm")
         assertEquals(listOf("others"), calls.log)
-        rule.onNodeWithText("Signed out of 2 other devices").assertIsDisplayed()
+        rule.onNodeWithText("2 other devices signed out").assertIsDisplayed()
     }
 
     private fun signOutOthers(ended: Int?, expected: String) {
@@ -208,9 +208,9 @@ class SettingsScreensTest {
         rule.onNodeWithText(expected).assertIsDisplayed()
     }
 
-    @Test fun `the notice counts one device`() = signOutOthers(1, "Signed out of 1 other device")
+    @Test fun `the notice counts one device`() = signOutOthers(1, "1 other device signed out")
 
-    @Test fun `the notice says none was signed in`() = signOutOthers(0, "No other device was signed in")
+    @Test fun `the notice says none was signed in`() = signOutOthers(0, "No other devices were signed in")
 
     @Test fun `the notice says when it failed`() = signOutOthers(null, "Couldn't sign out the other devices. Try again.")
 

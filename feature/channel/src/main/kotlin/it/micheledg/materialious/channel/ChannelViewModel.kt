@@ -63,6 +63,20 @@ class ChannelViewModel(private val services: DataServices, private val channelId
     private val _sort = MutableStateFlow(ChannelSort.Newest)
     val sort: StateFlow<ChannelSort> = _sort.asStateFlow()
 
+    /** True while the page shows what was saved on the last visit because the network did not answer. */
+    private val _offline = MutableStateFlow(false)
+    val offline: StateFlow<Boolean> = _offline.asStateFlow()
+
+    // What the network gave this time, kept together for the next visit: the header and the first page of uploads.
+    private var liveDetails: ChannelDetails? = null
+    private var livePage: List<VideoItem>? = null
+
+    private suspend fun keep() {
+        val d = liveDetails ?: return
+        val v = livePage ?: return
+        services.channelSnapshots?.save(channelId, d, v)
+    }
+
     init { load() }
 
     fun load() {
@@ -70,6 +84,9 @@ class ChannelViewModel(private val services: DataServices, private val channelId
         viewModelScope.launch {
             try {
                 val details = services.invidious.channel(channelId)
+                _offline.value = false
+                liveDetails = details
+                keep()
                 _header.value = ChannelHeader.Loaded(details, subscribed = null)
                 if (services.subscriptions.available) {
                     val subscribed = runCatching { services.subscriptions.isSubscribed(channelId) }.getOrNull()
@@ -78,7 +95,12 @@ class ChannelViewModel(private val services: DataServices, private val channelId
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _header.value = ChannelHeader.Failed(e)
+                val saved = runCatching { services.channelSnapshots?.read(channelId) }.getOrNull()
+                if (saved == null) _header.value = ChannelHeader.Failed(e)
+                else {
+                    _offline.value = true
+                    _header.value = ChannelHeader.Loaded(saved.details, subscribed = null)
+                }
             }
         }
     }
@@ -89,11 +111,24 @@ class ChannelViewModel(private val services: DataServices, private val channelId
                 val seen = HashSet<String>()
                 Pager(DefaultPaging) {
                     continuationSource { token ->
-                        var page = services.invidious.channelVideos(channelId, tab, sort, token)
+                        val first = token == null && tab == ChannelTab.Videos && sort == ChannelSort.Newest
+                        var page = try {
+                            services.invidious.channelVideos(channelId, tab, sort, token)
+                        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // No network on the first page of the newest uploads: the last page seen, with no more after it.
+                            val saved = if (first) runCatching { services.channelSnapshots?.read(channelId) }.getOrNull() else null
+                            if (saved == null) throw e
+                            _offline.value = true
+                            return@continuationSource Paged(saved.videos.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && it.hiddenByHideShorts) }, null)
+                        }
                         // Invidious sends a page of unreadable items now and then; follow the token a few times past them.
                         var guard = 0
                         while (page.items.isEmpty() && page.next != null && guard++ < 3) page = services.invidious.channelVideos(channelId, tab, sort, page.next)
-                        Paged(page.items.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && tab == ChannelTab.Videos && it.hiddenByHideShorts) }, page.next)
+                        val shown = page.items.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && tab == ChannelTab.Videos && it.hiddenByHideShorts) }
+                        if (first) { livePage = shown; keep() }
+                        Paged(shown, page.next)
                     }
                 }.flow
             }

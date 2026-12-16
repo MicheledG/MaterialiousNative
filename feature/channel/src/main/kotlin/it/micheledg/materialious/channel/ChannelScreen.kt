@@ -68,8 +68,10 @@ import java.util.Date
 class ChannelActions(
     val video: VideoActions,
     val onOpenPlaylist: (playlistId: String) -> Unit,
-    /** Plays the channel's uploads from the newest, or (true) shuffled; null hides the buttons. */
-    val onPlayUploads: ((channelId: String, shuffle: Boolean) -> Unit)? = null,
+    /** Plays the channel's uploads in the order of the sort chip, or (true) shuffled; null hides the buttons. */
+    val onPlayUploads: ((channelId: String, sort: ChannelSort, shuffle: Boolean) -> Unit)? = null,
+    /** The page opened from what was saved, the network being down: the host tells the viewer. */
+    val onOffline: () -> Unit = {},
 )
 
 /** The channel page of [channelId]: banner, identity, subscribe, tabs and the paged lists. */
@@ -84,6 +86,8 @@ fun ChannelRoute(
     val header = viewModel.header.collectAsStateWithLifecycle().value
     val tab = viewModel.tab.collectAsStateWithLifecycle().value
     val sort = viewModel.sort.collectAsStateWithLifecycle().value
+    val offline = viewModel.offline.collectAsStateWithLifecycle().value
+    androidx.compose.runtime.LaunchedEffect(offline) { if (offline) actions.onOffline() }
     ChannelContent(
         header = header, tab = tab, sort = sort,
         videos = viewModel.videos.collectAsLazyPagingItems(), playlists = viewModel.playlists.collectAsLazyPagingItems(),
@@ -127,7 +131,7 @@ fun ChannelContent(
                     header = {
                         item(span = { GridItemSpan(maxLineSpan) }) { top() }
                         val play = actions.onPlayUploads
-                        if (tab == ChannelTab.Videos && play != null) item(span = { GridItemSpan(maxLineSpan) }) { PlayRow { shuffle -> play(header.details.authorId, shuffle) } }
+                        if (tab == ChannelTab.Videos && play != null) item(span = { GridItemSpan(maxLineSpan) }) { PlayRow { shuffle -> play(header.details.authorId, sort, shuffle) } }
                         item(span = { GridItemSpan(maxLineSpan) }) { SortRow(sort, onSort) }
                     },
                 ) { v, mode ->

@@ -371,7 +371,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // The playlist the open video came from, so its neighbours are one tap away and it plays on.
         var queue by remember(scope) { mutableStateOf<PlayQueue?>(null) }
         val queued by produceState<QueueData?>(null, queue?.playlistId, services) {
-            value = queue?.let { loadQueue(services.playlists, it.playlistId) }
+            value = queue?.let { loadQueueOf(services, it.playlistId) }
         }
         fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
             if (!keepQueue) queue = null
@@ -615,15 +615,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
                             ChannelRoute(services, key.channelId, ChannelActions(
                                 actions.video, actions.onOpenPlaylist,
-                                // The uploads list of a channel is its id with UC turned into UU; the newest comes first, as on YouTube.
-                                onPlayUploads = uploadsPlaylistId(key.channelId)?.let { list ->
-                                    { _, shuffle ->
+                                // The newest first is the uploads list (the id with UC turned into UU); the other sort chips read the Videos tab in that order.
+                                onPlayUploads = if (uploadsPlaylistId(key.channelId) == null) null else ({ _, sort, shuffle ->
+                                    channelQueueId(key.channelId, sort)?.let { list ->
                                         scope.coroutines.launch {
-                                            val all = loadQueue(services.playlists, list) ?: return@launch
+                                            val all = loadQueueOf(services, list) ?: return@launch
                                             playAll(list, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
                                         }
                                     }
-                                },
+                                    Unit
+                                }),
+                                onOffline = { scope.coroutines.launch { snackbar.notice(offlineText) } },
                             ), Modifier.padding(padding))
                         }
                     }

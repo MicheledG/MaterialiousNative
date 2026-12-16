@@ -81,4 +81,26 @@ class FeedControllerTest {
         none.refresh(); advanceUntilIdle()
         assertEquals(FeedError.NotLinked, none.state.value.error)
     }
+
+    @Test
+    fun `offline, the saved list stays through a pull and a load more, and an unreadable answer does not crash`() = runTest(dispatcher) {
+        var failure: Exception? = null
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { failure?.let { e -> throw e }; listOf(video("fresh")) } }, dispatcher)
+        c.restore(listOf(video("saved1"), video("saved2")))
+        failure = java.net.UnknownHostException("offline")
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("saved1", "saved2"), c.state.value.videos.map { it.videoId })
+        assertEquals(FeedError.Network, c.state.value.error)
+        assertFalse(c.state.value.refreshing)
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("saved1", "saved2"), c.state.value.videos.map { it.videoId })
+        assertFalse(c.state.value.loading)
+        failure = kotlinx.serialization.SerializationException("bad json")
+        c.refresh(); advanceUntilIdle()
+        assertEquals(FeedError.Server, c.state.value.error)
+        assertEquals(2, c.state.value.videos.size)
+        failure = null
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("fresh"), c.state.value.videos.map { it.videoId })
+    }
 }

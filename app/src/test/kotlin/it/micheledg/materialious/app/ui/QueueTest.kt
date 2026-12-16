@@ -129,4 +129,22 @@ class PlayAllTest {
         org.junit.Assert.assertNull(uploadsPlaylistId("@handle"))
         org.junit.Assert.assertNull(uploadsPlaylistId("UC"))
     }
+
+    @Test
+    fun `the queue of a channel follows the sort chip`() {
+        org.junit.Assert.assertEquals("UUabc123", channelQueueId("UCabc123", it.micheledg.materialious.data.ChannelSort.Newest))
+        org.junit.Assert.assertEquals("channel:popular:UCabc123", channelQueueId("UCabc123", it.micheledg.materialious.data.ChannelSort.Popular))
+        org.junit.Assert.assertEquals("channel:oldest:UCabc123", channelQueueId("UCabc123", it.micheledg.materialious.data.ChannelSort.Oldest))
+        org.junit.Assert.assertNull(channelQueueId("@handle", it.micheledg.materialious.data.ChannelSort.Popular))
+    }
+
+    @Test
+    fun `a sorted channel queue reads the Videos tab in that order`() = kotlinx.coroutines.test.runTest {
+        val api = it.micheledg.materialious.data.FakeInvidiousApi()
+        val services = it.micheledg.materialious.data.DataServices(api, null, it.micheledg.materialious.data.DataSettings(), "https://yt.example")
+        val data = loadQueueOf(services, "channel:popular:UC1")!!
+        org.junit.Assert.assertEquals(8, data.videos.size)
+        org.junit.Assert.assertEquals(data.videos.map { it.videoId }.distinct(), data.videos.map { it.videoId })
+        org.junit.Assert.assertTrue(api.calls.first().contains("channelVideos UC1 Videos Popular null"))
+    }
 }

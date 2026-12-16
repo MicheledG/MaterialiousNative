@@ -17,6 +17,8 @@ class AppContainer(
     private val openPrefs: ((profileId: String) -> LocalPrefs)? = null,
     /** Where a profile keeps the last Home; null (tests) keeps none. */
     private val homeCacheFile: ((profileId: String) -> java.io.File)? = null,
+    /** Where a profile keeps the channels it opened last; null (tests) keeps none. */
+    private val channelSnapshotFile: ((profileId: String) -> java.io.File)? = null,
     private val openDatabase: (profileId: String) -> ProfileDatabase,
 ) {
     private val _scope = MutableStateFlow<ProfileScope?>(null)
@@ -28,7 +30,7 @@ class AppContainer(
         val credentials = registry.credentials(id) ?: return null
         _scope.value?.takeIf { it.profile.id == id }?.let { return it }
         _scope.value?.close()
-        val scope = ProfileScope(profile, credentials, openDatabase(id), http, localPrefs = openPrefs?.invoke(id), homeCache = homeCacheFile?.invoke(id)?.let(::HomeCache))
+        val scope = ProfileScope(profile, credentials, openDatabase(id), http, localPrefs = openPrefs?.invoke(id), homeCache = homeCacheFile?.invoke(id)?.let(::HomeCache), channelSnapshots = channelSnapshotFile?.invoke(id)?.let { f -> it.micheledg.materialious.data.FileChannelSnapshots(f) })
         _scope.value = scope
         registry.setActive(id)
         return scope

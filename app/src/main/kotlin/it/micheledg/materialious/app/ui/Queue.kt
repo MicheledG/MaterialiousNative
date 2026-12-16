@@ -1,5 +1,8 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.data.ChannelSort
+import it.micheledg.materialious.data.ChannelTab
+import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.PlaylistRepository
 import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.player.PlayerQueue
@@ -118,3 +121,36 @@ fun playAll(playlistId: String, videos: List<String>, shuffle: Boolean, random: 
 
 /** The playlist of every upload of [channelId] (UC becomes UU), or null for an id that is not a channel's. */
 fun uploadsPlaylistId(channelId: String): String? = channelId.takeIf { it.startsWith("UC") && it.length > 2 }?.let { "UU" + it.drop(2) }
+
+private const val CHANNEL_QUEUE = "channel:"
+
+/**
+ * The queue id of a channel's uploads in [sort] order: the uploads list itself for the newest first, otherwise a
+ * `channel:<sort>:<id>` key that [loadQueueOf] reads from the channel's Videos tab. Null for an id that is not a channel's.
+ */
+fun channelQueueId(channelId: String, sort: ChannelSort): String? =
+    if (sort == ChannelSort.Newest) uploadsPlaylistId(channelId)
+    else channelId.takeIf { it.startsWith("UC") && it.length > 2 }?.let { "$CHANNEL_QUEUE${sort.query}:$it" }
+
+private fun channelQueueOf(queueId: String): Pair<ChannelSort, String>? {
+    if (!queueId.startsWith(CHANNEL_QUEUE)) return null
+    val (sort, id) = queueId.removePrefix(CHANNEL_QUEUE).split(':', limit = 2).takeIf { it.size == 2 } ?: return null
+    return ChannelSort.entries.firstOrNull { it.query == sort }?.let { it to id }
+}
+
+/** Reads the queue [queueId] names: a playlist, or a channel's uploads in the order of a sort chip (five pages at most). */
+suspend fun loadQueueOf(services: DataServices, queueId: String): QueueData? {
+    val (sort, channelId) = channelQueueOf(queueId) ?: return loadQueue(services.playlists, queueId)
+    val seen = HashSet<String>()
+    val all = mutableListOf<PlaylistVideo>()
+    var token: String? = null
+    var pages = 0
+    do {
+        val page = runCatching { services.invidious.channelVideos(channelId, ChannelTab.Videos, sort, token) }.getOrNull() ?: break
+        page.items.filter { !it.isUpcoming && seen.add(it.videoId) && !(services.settings.hideShorts && it.hiddenByHideShorts) }.mapTo(all) {
+            PlaylistVideo(it.videoId, it.title, it.author, it.authorId, it.videoThumbnails, it.lengthSeconds, it.viewCount, all.size)
+        }
+        token = page.next
+    } while (token != null && ++pages < QUEUE_PAGES)
+    return if (all.isEmpty()) null else QueueData(all.first().author, all)
+}

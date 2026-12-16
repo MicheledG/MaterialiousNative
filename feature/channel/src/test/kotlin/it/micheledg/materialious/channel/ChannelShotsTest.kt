@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val actions = ChannelActions(VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onOpenPlaylist = {}, onPlayUploads = { _, _ -> })
+private val actions = ChannelActions(VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onOpenPlaylist = {}, onPlayUploads = { _, _, _ -> })
 
 @Composable
 private fun Screen(header: ChannelHeader, tab: ChannelTab, videos: List<VideoItem> = emptyList(), playlists: List<PlaylistItem> = emptyList(), sort: ChannelSort = ChannelSort.Newest) {

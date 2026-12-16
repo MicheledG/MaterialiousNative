@@ -28,11 +28,11 @@
     <string name="account_sign_out_others">Sign out other devices</string>
     <string name="account_sign_out_others_title">Sign out all other devices?</string>
     <string name="account_sign_out_others_body">Every other device using this account has to sign in again. This one stays signed in.</string>
-    <string name="account_sign_out_others_none">No other device was signed in</string>
+    <string name="account_sign_out_others_none">No other devices were signed in</string>
     <string name="account_sign_out_others_failed">Couldn\'t sign out the other devices. Try again.</string>
     <plurals name="account_sign_out_others_done">
-        <item quantity="one">Signed out of %d other device</item>
-        <item quantity="other">Signed out of %d other devices</item>
+        <item quantity="one">%d other device signed out</item>
+        <item quantity="other">%d other devices signed out</item>
     </plurals>
 
     <string name="playback_quality">Default quality</string>

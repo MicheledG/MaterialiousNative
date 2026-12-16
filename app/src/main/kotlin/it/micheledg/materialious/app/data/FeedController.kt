@@ -89,6 +89,11 @@ class FeedController(
                 _state.update { it.copy(loading = false, refreshing = false, error = error) }
             } catch (e: java.io.IOException) {
                 _state.update { it.copy(loading = false, refreshing = false, error = FeedError.Network) }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An unreadable answer is a server problem on screen, never a crash of the app.
+                _state.update { it.copy(loading = false, refreshing = false, error = FeedError.Server) }
             } finally {
                 lock.unlock()
             }

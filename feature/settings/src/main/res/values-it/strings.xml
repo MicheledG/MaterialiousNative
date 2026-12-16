@@ -31,8 +31,8 @@
     <string name="account_sign_out_others_none">Nessun altro dispositivo era connesso</string>
     <string name="account_sign_out_others_failed">Impossibile disconnettere gli altri dispositivi. Riprova.</string>
     <plurals name="account_sign_out_others_done">
-        <item quantity="one">Disconnesso da %d altro dispositivo</item>
-        <item quantity="other">Disconnesso da %d altri dispositivi</item>
+        <item quantity="one">%d altro dispositivo disconnesso</item>
+        <item quantity="other">%d altri dispositivi disconnessi</item>
     </plurals>
 
     <string name="playback_quality">Qualità predefinita</string>

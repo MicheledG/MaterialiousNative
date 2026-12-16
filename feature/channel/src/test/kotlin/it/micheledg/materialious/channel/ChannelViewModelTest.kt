@@ -7,7 +7,11 @@ import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DataSettings
 import it.micheledg.materialious.data.FakeAccountApi
 import it.micheledg.materialious.data.FakeInvidiousApi
+import it.micheledg.materialious.data.ChannelDetails
+import it.micheledg.materialious.data.ChannelSnapshot
+import it.micheledg.materialious.data.ChannelSnapshotStore
 import it.micheledg.materialious.data.Fixtures
+import it.micheledg.materialious.data.VideoItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -118,5 +122,47 @@ class ChannelViewModelTest {
         assertEquals(listOf(ChannelTab.Videos, ChannelTab.Shorts, ChannelTab.Playlists, ChannelTab.About), tabsOf(details))
         assertEquals(ChannelTab.entries, tabsOf(details.copy(tabs = emptyList())))
         assertEquals(listOf(ChannelTab.Videos, ChannelTab.Live, ChannelTab.About), tabsOf(details.copy(tabs = listOf("videos", "streams"))))
+    }
+
+    private class MemorySnapshots : ChannelSnapshotStore {
+        val rows = mutableMapOf<String, ChannelSnapshot>()
+        override suspend fun read(channelId: String) = rows[channelId]
+        override suspend fun save(channelId: String, details: ChannelDetails, videos: List<VideoItem>) {
+            if (videos.isNotEmpty()) rows[channelId] = ChannelSnapshot(details, videos, 0)
+        }
+    }
+
+    private fun vmWith(store: MemorySnapshots) =
+        ChannelViewModel(DataServices(api, account, DataSettings(invidiousLinked = true), "https://yt.example", channelSnapshots = store), "UC1")
+
+    @Test fun anOnlineVisitSavesTheHeaderAndTheFirstPage() = runTest {
+        val store = MemorySnapshots()
+        val m = vmWith(store)
+        m.videos.asSnapshot()
+        val saved = store.rows.getValue("UC1")
+        assertEquals(Fixtures.channel.author, saved.details.author)
+        assertEquals(8, saved.videos.size)
+        assertFalse(m.offline.value)
+    }
+
+    @Test fun offlineTheLastVisitOpensAndItsVideosShowWithNoMoreAfterThem() = runTest {
+        val store = MemorySnapshots()
+        vmWith(store).videos.asSnapshot()
+        api.failWith = java.io.IOException("offline")
+        val m = vmWith(store)
+        assertTrue(m.header.value is ChannelHeader.Loaded)
+        assertTrue(m.offline.value)
+        assertEquals(8, m.videos.asSnapshot { scrollTo(30) }.size)
+        assertEquals(1, api.calls.count { it.contains("channelVideos UC1 Videos Newest token-2") }.coerceAtLeast(1))
+        api.failWith = null
+        m.load()
+        assertFalse(m.offline.value)
+    }
+
+    @Test fun offlineWithNothingSavedIsStillAFailure() = runTest {
+        api.failWith = java.io.IOException("offline")
+        val m = vmWith(MemorySnapshots())
+        assertTrue(m.header.value is ChannelHeader.Failed)
+        assertFalse(m.offline.value)
     }
 }

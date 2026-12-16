@@ -24,9 +24,9 @@ import org.robolectric.annotation.GraphicsMode
 class PlayUploadsTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(tab: ChannelTab, play: ((String, Boolean) -> Unit)?) = rule.setContent {
+    private fun show(tab: ChannelTab, play: ((String, ChannelSort, Boolean) -> Unit)?, sort: ChannelSort = ChannelSort.Newest) = rule.setContent {
         ChannelContent(
-            header = ChannelHeader.Loaded(Fixtures.channel, false), tab = tab, sort = ChannelSort.Newest,
+            header = ChannelHeader.Loaded(Fixtures.channel, false), tab = tab, sort = sort,
             videos = flowOf(PagingData.from(Fixtures.channelVideos)).collectAsLazyPagingItems(),
             playlists = flowOf(PagingData.from(Fixtures.channelPlaylists)).collectAsLazyPagingItems(),
             instance = "https://yt.example",
@@ -37,7 +37,7 @@ class PlayUploadsTest {
 
     @Test fun `the Videos tab plays the uploads in order or shuffled`() {
         val went = mutableListOf<Pair<String, Boolean>>()
-        show(ChannelTab.Videos) { id, shuffle -> went += id to shuffle }
+        show(ChannelTab.Videos, { id, _, shuffle -> went += id to shuffle })
         rule.onNodeWithTag("channel-play").performClick()
         rule.onNodeWithTag("channel-shuffle").performClick()
         assertEquals(listOf(Fixtures.channel.authorId to false, Fixtures.channel.authorId to true), went)
@@ -49,7 +49,14 @@ class PlayUploadsTest {
     }
 
     @Test fun `Shorts has no play buttons`() {
-        show(ChannelTab.Shorts) { _, _ -> }
+        show(ChannelTab.Shorts, { _, _, _ -> })
         rule.onNodeWithTag("channel-play").assertDoesNotExist()
+    }
+
+    @Test fun `the play buttons hand over the sort chip that is on`() {
+        val went = mutableListOf<ChannelSort>()
+        show(ChannelTab.Videos, { _, sort, _ -> went += sort }, ChannelSort.Popular)
+        rule.onNodeWithTag("channel-play").performClick()
+        assertEquals(listOf(ChannelSort.Popular), went)
     }
 }

@@ -282,6 +282,8 @@ class DataServices(
     val instance: String,
     /** The searches kept on this device; null hides the list of earlier searches. */
     val searchHistory: SearchHistoryStore? = null,
+    /** The Videos tab of the channels opened last; null keeps none. */
+    val channelSnapshots: ChannelSnapshotStore? = null,
 ) {
     val subscriptions = SubscriptionRepository(invidious, account, settings)
     val playlists = PlaylistRepository(invidious, account, settings, instance)
