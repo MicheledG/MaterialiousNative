@@ -26,6 +26,8 @@ import androidx.media3.exoplayer.source.MediaSource
 import it.micheledg.materialious.network.ProxyFetcher
 import it.micheledg.materialious.network.Storyboard
 import it.micheledg.materialious.player.playback.Sleep
+import it.micheledg.materialious.player.playback.LateResume
+import it.micheledg.materialious.player.playback.StartupTrace
 import it.micheledg.materialious.player.playback.SleepTimer
 import it.micheledg.materialious.player.playback.FrameSource
 import it.micheledg.materialious.player.playback.StoryboardFrames
@@ -76,7 +78,10 @@ private const val SKIP_PAD_MS = 1_000L
 
 private const val LOAD_MIN_BUFFER_MS = 60_000
 private const val LOAD_MAX_BUFFER_MS = 120_000
-private const val LOAD_BUFFER_FOR_PLAYBACK_MS = 1_500
+// Playback starts on half a second of media: the first frame does not wait for a second segment. A stall
+// still refills to LOAD_BUFFER_AFTER_REBUFFER_MS before it resumes.
+private const val LOAD_BUFFER_FOR_PLAYBACK_MS = 500
+private const val DEFER_CAP_MS = 3_000L
 private const val LOAD_BUFFER_AFTER_REBUFFER_MS = 4_000
 
 /** An automatic SponsorBlock skip the viewer is told about, with Undo. */
@@ -157,6 +162,50 @@ class PlaybackController private constructor(private val app: Application) {
     private var loading: Job? = null
     private var poll: Job? = null
     private var autoQuality: AutoQuality? = null
+    /** Stage timings of the open video, logged under the `Startup` tag. */
+    val startup = StartupTrace(sink = { android.util.Log.i("Startup", it) })
+    private val lateResume = LateResume()
+    private var viewerSeeked = false
+    private var ownSeek = false
+    private val deferred = ArrayList<() -> Unit>()
+    private var firstFrameSeen = false
+
+    /**
+     * Runs [block] once the first frame is up, or [DEFER_CAP_MS] after the start, so nothing that is not
+     * needed for the first frame (storyboards, SponsorBlock, the web player response) competes with it.
+     */
+    private fun afterFirstFrame(block: () -> Unit) {
+        if (firstFrameSeen) block() else deferred += block
+    }
+
+    private fun runDeferred() {
+        firstFrameSeen = true
+        main.removeCallbacks(deferCap)
+        val jobs = deferred.toList()
+        deferred.clear()
+        jobs.forEach { it() }
+    }
+
+    private val deferCap = Runnable { runDeferred() }
+
+    /**
+     * The saved position of [videoId] arrived after the video was opened. Before the source is attached it
+     * becomes the load's start position; after, a seek while the viewer has played under 4 s and has not
+     * sought. True when the position will be, or was, applied.
+     */
+    fun resumeAt(videoId: String, positionMs: Long): Boolean {
+        if (positionMs <= 0) return false
+        val attached = loaded?.videoId == videoId && player.mediaItemCount > 0
+        if (!attached) {
+            lateResume.hint(videoId, positionMs)
+            return true
+        }
+        if (!LateResume.accepts(player.currentPosition, viewerSeeked)) return false
+        ownSeek = true
+        player.seekTo(positionMs)
+        return true
+    }
+
     private var lastProgressMs = 0L
     private var resumeAfterLoadMs = 0L
     private val loadRetry = LoadRetryPolicy()
@@ -176,10 +225,13 @@ class PlaybackController private constructor(private val app: Application) {
             }
             override fun onRenderedFirstFrame() {
                 metrics.firstFrame()
+                startup.mark("first-frame")
+                runDeferred()
                 log(metrics.summary())
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else viewerSeeked = true }
             }
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 if (loaded?.playback is Playback.Plain && videoSize.height > 0) _state.update { it.copy(playingHeight = videoSize.height) }
@@ -286,13 +338,21 @@ class PlaybackController private constructor(private val app: Application) {
         val environment = env ?: return
         release()
         metrics.requested()
+        startup.begin(videoId)
+        viewerSeeked = false
+        firstFrameSeen = false
+        deferred.clear()
+        main.removeCallbacks(deferCap)
+        main.postDelayed(deferCap, DEFER_CAP_MS)
+        lateResume.keepOnlyFor(videoId)
         endedHandled = false
         chapterTitle = null
         _upNext.value = false
         resumeAfterLoadMs = startPositionMs
         _state.value = PlayerUiState(videoId = videoId, phase = Phase.LOADING)
         _captions.value = null
-        loadFrames(videoId, environment)
+        if (framesFor != videoId) { framesJob?.cancel(); _frames.value = null }
+        afterFirstFrame { loadFrames(videoId, environment) }
         ensureService()
         environment.debugClip?.invoke(videoId)?.let { item ->
             player.setMediaItem(item, startPositionMs)
@@ -314,7 +374,7 @@ class PlaybackController private constructor(private val app: Application) {
                         },
                     ) { attempt ->
                         withContext(Dispatchers.IO) {
-                            VideoLoader(environment.backend, log = ::log)
+                            VideoLoader(environment.backend, log = ::log, onPlainAnswer = { startup.mark("plain-answer") })
                                 .load(
                                     videoId, startPositionMs, environment.replay?.invoke(videoId), environment.formatPreferences, freshToken = attempt > 1,
                                     allowPlain = environment.plainFirst && !debugFlag(app, "debug-baseline") && !debugFlag(app, "debug-no-plain") && videoId !in plainBlocked, plainMaxHeight = environment.autoMaxHeight,
@@ -376,7 +436,10 @@ class PlaybackController private constructor(private val app: Application) {
 
     private val viaProxy = HashMap<String, Boolean>()
 
-    private fun attach(video: LoadedVideo, startPositionMs: Long, environment: PlayerEnvironment) {
+    private fun attach(video: LoadedVideo, requestedStartMs: Long, environment: PlayerEnvironment) {
+        startup.mark("load-ready")
+        // A saved position that came while the load ran is the start position itself, not a seek after it.
+        val startPositionMs = if (requestedStartMs == 0L) lateResume.take(video.videoId) ?: 0L else requestedStartMs
         loaded = video
         val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(video.description, video.durationMs)
         val choice = environment.captionRules.choose(video.spokenLanguage, video.captionTracks)
@@ -404,7 +467,8 @@ class PlaybackController private constructor(private val app: Application) {
         player.playbackParameters = PlaybackParameters(environment.prefs.speed)
         player.prepare()
         player.playWhenReady = true
-        startSponsorBlock(video, environment)
+        startup.mark("player-prepare")
+        afterFirstFrame { if (loaded === video) startSponsorBlock(video, environment) }
         val sabr = video.playback as? Playback.Sabr
         _state.update {
             it.copy(
@@ -424,7 +488,7 @@ class PlaybackController private constructor(private val app: Application) {
         }
         if (choice is CaptionChoice.Track) enableCaptions(choice.track)
         startPolling(video)
-        if (video.playback is Playback.Plain) describeInBackground(video, environment)
+        if (video.playback is Playback.Plain) afterFirstFrame { describeInBackground(video, environment) }
     }
 
     /**
@@ -440,6 +504,7 @@ class PlaybackController private constructor(private val app: Application) {
                     .getOrNull()
             } ?: return@launch
             if (_state.value.videoId != video.videoId) return@launch
+            startup.mark("details-ready")
             val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(meta.description, video.durationMs)
             _state.update { it.copy(title = meta.title ?: it.title, author = meta.author ?: it.author, chapters = chapters) }
             // The notification and lock screen name the video; the same item with its metadata filled in.

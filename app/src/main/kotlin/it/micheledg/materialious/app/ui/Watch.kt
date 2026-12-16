@@ -6,13 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
-import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.fillMaxSize
 import it.micheledg.materialious.app.data.ProfileScope
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.HistoryRepository
+import it.micheledg.materialious.player.playback.SaveGate
 import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.watch.WatchRoute
@@ -134,22 +134,31 @@ fun WatchHost(
     val local by scope.localPrefs.values.collectAsState(LocalValues())
     val context = LocalContext.current
     val latestActions by rememberUpdatedState(actions)
-    // Where the history says the video was left; the player starts once that is known (or after a short wait). Until the
-    // answer for a new video is in, the one before keeps playing.
+    // The player starts at once. The history's saved position is asked in parallel: when it lands before the
+    // player is given its source it is the load's start position, after that a seek (only while the viewer has
+    // played under 4 s and has not sought). History writes wait for it, up to 15 s, so a 0 never replaces it.
     var started by remember { mutableStateOf<Started?>(null) }
+    val saveGate = remember(target) { SaveGate() }
+    var lateResumedMs by remember(target) { mutableStateOf(0L) }
+    val controller = remember(context) { it.micheledg.materialious.player.PlaybackController.get(context) }
     LaunchedEffect(target, settings.savePlaybackPosition) {
+        controller.startup.begin(target.videoId)
         val fromLink = target.startSeconds > 0
-        val ms = if (fromLink) target.startSeconds * 1000L else if (!settings.savePlaybackPosition) 0L else withTimeoutOrNull(RESUME_WAIT_MS) {
-            runCatching { services.history.of(listOf(target.videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) }
-        } ?: 0L
-        started = Started(target.videoId, ms, resumed = !fromLink && ms > 0)
+        started = Started(target.videoId, if (fromLink) target.startSeconds * 1000L else 0L, resumed = false)
+        if (fromLink || !settings.savePlaybackPosition) { saveGate.settle(); return@LaunchedEffect }
+        scope.coroutines.launch {
+            val ms = runCatching { services.history.of(listOf(target.videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) } ?: 0L
+            controller.startup.mark("history-ready")
+            saveGate.settle()
+            if (ms > 0 && withContext(Dispatchers.Main) { controller.resumeAt(target.videoId, ms) }) lateResumedMs = ms
+        }
     }
     val (videoId, start, resumed) = started ?: run { Box(Modifier.fillMaxSize()); return }
     // The title and channel the details give, for the bar when the player has none.
     val position = it.micheledg.materialious.ui.LocalPlaybackPosition.current
     var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
     // The reference the history records progress against: known once the details arrive.
-    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition, position = position) { ref, watched, duration ->
+    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition, position = position, gate = saveGate) { ref, watched, duration ->
         scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
     } }
     androidx.compose.runtime.DisposableEffect(recorder) { onDispose { recorder.finish() } }
@@ -201,7 +210,7 @@ fun WatchHost(
         queueRequest = queueRequest,
         queue = playerQueue,
         endSuggestions = endSuggestions,
-        resumedAtMs = if (resumed) start else 0L,
+        resumedAtMs = if (resumed) start else lateResumedMs,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
@@ -211,8 +220,6 @@ fun WatchHost(
 
 /** What the player starts a video with: where, and whether the history said so (the cue "Resumed at" is for that case only). */
 private data class Started(val videoId: String, val positionMs: Long, val resumed: Boolean)
-
-private const val RESUME_WAIT_MS = 2_500L
 
 /** Where to start a video the history knows: its saved second, or the beginning when that is near either end. */
 fun resumeMillis(progressSeconds: Int, lengthSeconds: Int): Long =
@@ -226,6 +233,8 @@ class ProgressRecorder(
     private val saveProgress: Boolean = true,
     /** Told where the video is, for a Share that starts there. */
     private val position: it.micheledg.materialious.ui.PlaybackPosition? = null,
+    /** Progress writes wait for it to open: the saved position is not known yet. */
+    private val gate: SaveGate? = null,
     /** Told once, when the video is left, how many seconds of how many were watched: what the feed engine learns from. */
     private val onWatched: ((ref: VideoRef, watchedSeconds: Double, durationSeconds: Double) -> Unit)? = null,
 ) {
@@ -251,7 +260,7 @@ class ProgressRecorder(
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
         if (positionMs > furthestMs) furthestMs = positionMs
         if (durationMs > 0) this.durationMs = durationMs
-        if (!saveProgress || positionMs < 5_000) return
+        if (!saveProgress || positionMs < 5_000 || gate?.isOpen == false) return
         coroutines.launch { runCatching { history.record(ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds), (positionMs / 1000).toInt()) } }
     }
 }
