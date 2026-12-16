@@ -60,6 +60,9 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // A log line from a background coroutine (RemoteController.refresh) must not become an uncaught exception that the
+            // next runTest reports as UncaughtExceptionsBeforeTest.
+            isReturnDefaultValues = true
             all {
                 it.jvmArgs(
                     "--add-opens=java.base/java.lang=ALL-UNNAMED",

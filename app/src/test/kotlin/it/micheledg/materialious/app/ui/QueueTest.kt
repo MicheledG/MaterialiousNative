@@ -140,11 +140,19 @@ class PlayAllTest {
 
     @Test
     fun `a sorted channel queue reads the Videos tab in that order`() = kotlinx.coroutines.test.runTest {
-        val api = it.micheledg.materialious.data.FakeInvidiousApi()
+        // Plain items and no fixtures: the fixtures start an OkHttp client, which a JVM test of this module cannot (no android.util.Log).
+        fun item(id: String) = it.micheledg.materialious.data.VideoItem(videoId = id, title = id, author = "A")
+        val asked = mutableListOf<String>()
+        val api = object : it.micheledg.materialious.data.InvidiousApi by it.micheledg.materialious.data.FakeInvidiousApi() {
+            override suspend fun channelVideos(channelId: String, tab: it.micheledg.materialious.data.ChannelTab, sort: it.micheledg.materialious.data.ChannelSort, continuation: String?): it.micheledg.materialious.data.Paged<it.micheledg.materialious.data.VideoItem> {
+                asked += "$channelId $tab $sort $continuation"
+                return if (continuation == null) it.micheledg.materialious.data.Paged(listOf(item("a"), item("b")), "t2")
+                else it.micheledg.materialious.data.Paged(listOf(item("b"), item("c")), null)
+            }
+        }
         val services = it.micheledg.materialious.data.DataServices(api, null, it.micheledg.materialious.data.DataSettings(), "https://yt.example")
         val data = loadQueueOf(services, "channel:popular:UC1")!!
-        org.junit.Assert.assertEquals(8, data.videos.size)
-        org.junit.Assert.assertEquals(data.videos.map { it.videoId }.distinct(), data.videos.map { it.videoId })
-        org.junit.Assert.assertTrue(api.calls.first().contains("channelVideos UC1 Videos Popular null"))
+        org.junit.Assert.assertEquals(listOf("a", "b", "c"), data.videos.map { it.videoId })
+        org.junit.Assert.assertEquals(listOf("UC1 Videos Popular null", "UC1 Videos Popular t2"), asked)
     }
 }
