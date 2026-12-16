@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
@@ -153,6 +155,7 @@ class PlayerActions(
 
 private const val SEEK_STEP_MS = 10_000L
 private const val HIDE_AFTER_MS = 3_500L
+private const val UNLOCK_SHOWN_MS = 3_000L
 private const val HOLD_SPEED = 2f
 private const val SWIPE_DP = 64
 private const val CHIP_MS = 1_200L
@@ -238,6 +241,13 @@ fun PlayerContent(
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
     var fillFrame by rememberSaveable { mutableStateOf(false) }
+    // The screen lock of full screen: touches do nothing but ask for the unlock button, which goes away by itself.
+    var locked by rememberSaveable { mutableStateOf(false) }
+    var unlockShown by remember { mutableStateOf(false) }
+    LaunchedEffect(fullscreen) { if (!fullscreen) locked = false }
+    LaunchedEffect(locked, unlockShown) {
+        if (locked && unlockShown) { delay(UNLOCK_SHOWN_MS); unlockShown = false }
+    }
     var chip by remember { mutableStateOf<Zoom?>(null) }
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var containerAspect by remember { mutableFloatStateOf(0f) }
@@ -290,7 +300,17 @@ fun PlayerContent(
 
             val viewConfig = LocalViewConfiguration.current
             if (chromeVisible) Box(Modifier.fillMaxSize().graphicsLayer { alpha = chromeAlpha() }) {
-                if (interactive) {
+                if (interactive && locked) {
+                    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { unlockShown = true }) })
+                    if (unlockShown) {
+                        val unlock = stringResource(R.string.unlock_screen)
+                        IconButton(
+                            onClick = { locked = false; unlockShown = false; controlsVisible = true; touched() },
+                            modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp).testTag("unlock-screen"),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.6f), contentColor = Color.White),
+                        ) { Icon(Icons.Filled.LockOpen, contentDescription = unlock) }
+                    }
+                } else if (interactive) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -386,7 +406,7 @@ fun PlayerContent(
                 if (endScreen) EndScreen(endSuggestions!!, { player.seekTo(0); player.play() }, Modifier.fillMaxSize())
 
                 AnimatedVisibility(
-                    visible = controlsVisible && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended) && !endScreen,
+                    visible = controlsVisible && !locked && !inPictureInPicture && state.phase != Phase.FAILED && !(upNext && snapshot.ended) && !endScreen,
                     enter = fadeIn(), exit = fadeOut(),
                 ) {
                     Controls(
@@ -399,6 +419,7 @@ fun PlayerContent(
                         onShowChapters = { showChapters = true },
                         onShowSettings = { showSettings = true },
                         onShowQueue = { showQueue = true },
+                        onLock = if (fullscreen && interactive) ({ locked = true; unlockShown = false; controlsVisible = false }) else null,
                         autoplay = autoplay,
                         queue = queue,
                         scrubMs = scrubMs,
@@ -538,6 +559,7 @@ private fun Controls(
     onShowChapters: () -> Unit,
     onShowSettings: () -> Unit,
     onShowQueue: () -> Unit,
+    onLock: (() -> Unit)?,
     autoplay: Boolean,
     queue: PlayerQueue?,
     scrubMs: Long?,
@@ -662,8 +684,13 @@ private fun Controls(
                 if (snapshot.speed != 1f) {
                     Text(formatSpeed(snapshot.speed), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
                 }
+                onLock?.let { lock ->
+                    IconButton(onClick = lock, modifier = Modifier.testTag("lock-screen")) {
+                        Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.lock_screen))
+                    }
+                }
                 actions.onFullscreen?.let { toggle ->
-                    IconButton(onClick = { onTouched(); toggle() }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { onTouched(); toggle() }) {
                         Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, contentDescription = if (fullscreen) stringResource(R.string.fullscreen_exit) else stringResource(R.string.fullscreen))
                     }
                 }

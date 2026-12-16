@@ -32,6 +32,8 @@
     <string name="play">Play</string>
     <string name="next_chapter">Next chapter</string>
     <string name="fullscreen">Full screen</string>
+    <string name="lock_screen">Lock screen</string>
+    <string name="unlock_screen">Unlock screen</string>
     <string name="fullscreen_exit">Exit full screen</string>
     <string name="show_chapters">Show chapters</string>
     <string name="quality">Quality</string>

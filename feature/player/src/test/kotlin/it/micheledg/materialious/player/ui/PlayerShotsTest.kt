@@ -21,6 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -69,7 +74,7 @@ class PlayerShotsTest {
         LIGHT("light", false, 1f), DARK("dark", true, 1f), LARGE("large-font", false, 2f)
     }
 
-    private fun shoot(name: String, look: Look, content: @Composable () -> Unit) {
+    private fun shoot(name: String, look: Look, act: () -> Unit = {}, content: @Composable () -> Unit) {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, look.fontScale)) {
@@ -78,6 +83,9 @@ class PlayerShotsTest {
                 }
             }
         }
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.waitForIdle()
+        act()
         shadowOf(Looper.getMainLooper()).idle()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("shots/${name}-${look.label}.png")
@@ -172,6 +180,23 @@ class PlayerShotsTest {
     @Test fun queueControlsLight() = queueControls(Look.LIGHT)
     @Test fun queueControlsDark() = queueControls(Look.DARK)
     @Test fun queueControlsLarge() = queueControls(Look.LARGE)
+    private fun fullscreenControls(look: Look, name: String, locked: Boolean) = shoot(
+        name, look,
+        act = {
+            if (locked) {
+                rule.onNodeWithTag("lock-screen").performClick()
+                rule.mainClock.advanceTimeBy(600)
+                rule.onNodeWithContentDescription("Video player").performTouchInput { click(center) }
+                rule.mainClock.advanceTimeBy(300)
+            }
+        },
+    ) {
+        PlayerContent(TestPlayer(durationMs = 1_120_000, positionMs = 75_000, playing = false), ready, null, PlayerActions(onFullscreen = {}, onPictureInPicture = {}, onBack = {}), modifier = Modifier.fillMaxWidth().height(225.dp), fullscreen = true)
+    }
+    @Test fun fullscreenControlsLight() = fullscreenControls(Look.LIGHT, "fullscreen-controls", false)
+    @Test fun fullscreenControlsLarge() = fullscreenControls(Look.LARGE, "fullscreen-controls", false)
+    @Test fun lockedLight() = fullscreenControls(Look.LIGHT, "locked", true)
+    @Test fun lockedDark() = fullscreenControls(Look.DARK, "locked", true)
     private fun upNextCard(look: Look) = shoot("up-next-card", look) {
         PlayerContent(
             TestPlayer(durationMs = 1_120_000, positionMs = 1_120_000, ended = true, playing = false), ready, null, PlayerActions(),

@@ -303,14 +303,14 @@ class PlayerControlsTest {
         rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
     }
 
-    private fun showFullscreen(player: TestPlayer, actions: PlayerActions, fullscreen: Boolean, state: PlayerUiState = ready(), upNext: Boolean = false, nextUp: QueueEntry? = null) {
+    private fun showFullscreen(player: TestPlayer, actions: PlayerActions, fullscreen: Boolean, state: PlayerUiState = ready(), upNext: Boolean = false, nextUp: QueueEntry? = null, controls: Boolean = false) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
                 PlayerContent(
                     player, state, null, actions,
                     modifier = Modifier.fillMaxWidth().height(if (fullscreen) 400.dp else 225.dp),
-                    fullscreen = fullscreen, controlsInitiallyVisible = false, upNext = upNext, nextUp = nextUp,
+                    fullscreen = fullscreen, controlsInitiallyVisible = controls, upNext = upNext, nextUp = nextUp,
                 )
             }
         }
@@ -327,6 +327,46 @@ class PlayerControlsTest {
         settle(400)
         assertEquals(120_000, player.positionMs)
         rule.onNodeWithText("20 seconds").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the lock button is for full screen only`() {
+        showFullscreen(TestPlayer(), PlayerActions(onFullscreen = {}), fullscreen = false, controls = true)
+        rule.onNodeWithTag("lock-screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `locked, a swipe or a double tap does nothing, a tap offers the unlock button and it gives the controls back`() {
+        var left = 0
+        val player = TestPlayer(positionMs = 100_000, playing = false)
+        showFullscreen(player, PlayerActions(onFullscreen = {}, onExitFullscreen = { left++ }), fullscreen = true, controls = true)
+        rule.onNodeWithTag("lock-screen").performClick()
+        settle(400)
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        rule.onNodeWithTag("unlock-screen").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Video player").performTouchInput { swipeDown() }
+        settle(100)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { doubleClick(Offset(width * 0.8f, height * 0.5f)) }
+        settle(400)
+        assertEquals(0, left)
+        assertEquals(100_000, player.positionMs)
+        rule.onNodeWithTag("unlock-screen").assertIsDisplayed()
+        rule.onNodeWithTag("unlock-screen").performClick()
+        settle(400)
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        rule.onNodeWithTag("lock-screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the unlock button goes away by itself`() {
+        showFullscreen(TestPlayer(playing = false), PlayerActions(onFullscreen = {}), fullscreen = true, controls = true)
+        rule.onNodeWithTag("lock-screen").performClick()
+        settle(400)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { click(Offset(width * 0.8f, height * 0.5f)) }
+        settle(100)
+        rule.onNodeWithTag("unlock-screen").assertIsDisplayed()
+        settle(3_500)
+        rule.onNodeWithTag("unlock-screen").assertDoesNotExist()
     }
 
     @Test

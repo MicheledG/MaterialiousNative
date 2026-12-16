@@ -32,6 +32,8 @@
     <string name="play">Riproduci</string>
     <string name="next_chapter">Capitolo successivo</string>
     <string name="fullscreen">Schermo intero</string>
+    <string name="lock_screen">Blocca schermo</string>
+    <string name="unlock_screen">Sblocca schermo</string>
     <string name="fullscreen_exit">Esci da schermo intero</string>
     <string name="show_chapters">Mostra i capitoli</string>
     <string name="quality">Qualità</string>
