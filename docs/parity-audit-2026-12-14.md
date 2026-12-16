@@ -133,6 +133,30 @@ Compared with the web fork's offline work (`feedSnapshots`: Subscriptions first 
 
 Cold start: `app/src/main/baseline-prof.txt` is one wildcard rule over the app's own packages, so the new code is covered with no edit; `assembleRelease` emits `baselineProfiles/` in the release output. There is no macrobenchmark module, and the Windows AVD was not reachable from WSL this round, so no startup time was measured and the R8 smoke did not run.
 
+## Startup
+
+Round 16 applies what the web learned (parity-gaps rows 8 to 15) to the native watch screen. Logcat tag `Startup`, one line per stage, from the moment the watch screen opens the video: `history-ready`, `plain-answer`, `load-ready`, `player-prepare`, `first-frame`, `details-ready` (`PlaybackController.startup`, `StartupTrace`).
+
+| Point | State before | Now |
+|---|---|---|
+| 1 Plain-first | Already in place: `VideoLoader.load` asks `/api/plainPlayer` first and plays from it; title, channel and description come from `loadMetadata` beside playback. | Unchanged. A test with the plain answer at 0.5 s and every other route held 6 s checks that the load returns on the plain answer and calls nothing else. |
+| 2 Saved position never blocks | Not in place: the watch screen waited up to 2.5 s for `/api/user/history` before it even started the player. | The player starts at once. The position is asked in parallel: before the source is attached it is the load's start position; after, a seek while under 4 s have played and the viewer has not sought (`LateResume`, `PlaybackController.resumeAt`), with the usual "Resumed at" cue. History writes wait for it, capped at 15 s (`SaveGate`), so a 0 never replaces the stored progress. |
+| 3 Thin buffer | `bufferForPlaybackMs` 1500. | 500. `bufferForPlaybackAfterRebuffer` stays 4000, so a stall still refills before it resumes. |
+| 4 Defer heavy work | The web player response (session, script timestamp, `/player`), storyboards and the SponsorBlock fetch started with playback. | They start on the first frame, or 3 s after the start if none comes. |
+| 5 Start position at load | Already in place: `setMediaSource(source, startPositionMs)`. | A position that lands before the attach is used there, not as a seek afterwards. |
+
+Measured on the JVM against a fake backend (no device; the emulator was not set up this round):
+
+| Stage | Before | After |
+|---|---|---|
+| History answer at 5 s: start of the load | 2.5 s (the gate's cap) | 0 s |
+| History answer at 5 s, plain answer at 0.5 s: `player-prepare` | 3.0 s | 0.5 s |
+| Plain answer 0.5 s modelled, `/player` and `/next` 6 s: `VideoLoader.load` returns | n/a | about 1.0 s measured (0.5 s model plus a cold OkHttp and JSON parse), no other route called |
+
+The before figure for the gate is the old rule computed from its constants (`min(history, 2.5 s) + plain`), not a run of the old build. First-frame time itself needs a device: segment fetch through the proxy and decoder start are not modelled.
+
+For the reviewer on a real phone: a video with saved progress should open on the saved second (the cue shows once) whether history is quick or slow; a first-time video must not jump; seeking in the first 4 s must not be undone by a late position; the first frame should come sooner than before and a mid-play stall on a slow network should still refill to about 4 s; the title, channel and chapters should appear a little after the first frame, not before; a stale history write must not reset progress (open a video saved at 10 min, watch 6 s, leave, reopen).
+
 ## Ranked, what remains
 
 1. Check the chapter title on a real lock screen and notification with a live video (hit 3); if a controller ignores the session's metadata, fall back to a metadata-only `MediaSession.setPlayer` refresh.
