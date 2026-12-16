@@ -119,12 +119,26 @@ Checked against the code first: voice search, storyboard scrubbing with the chap
 | 1 | The lock screen and notification title follow the chapter. `SessionPlayer` (the player the media session sees) answers `getMediaMetadata()` with the chapter as the title and "video title, channel" as the artist, and tells its listeners when the chapter changes (checked on the 500 ms poll). The media item is never replaced, so the SABR source is not rebuilt, which was the risk in the earlier ranking. Not seen on a device: the notification needs a live video with chapters | `SessionPlayerTest` |
 | 2 | "Loop video" switch in the player settings sheet (stock `Switch` row), as in YouTube. It sets `REPEAT_MODE_ONE` for the video on screen and is off for the next one; hidden while the queue's own repeat-one is on | `PlayerControlsTest`, shots `feature/player/shots/settings-sheet-*.png` |
 
+## Round 20 (2026-12-16, branch parity-20, on top of main v0.3.0)
+
+Compared with the web fork's offline work (`feedSnapshots`: Subscriptions first page, channel Videos tab) and its sign-out-others notice. Already there before this round: the Subscriptions feed opens from the last Home cache (60 videos, per profile, `HomeCache`) and a failed pull or next page keeps the list and raises the "No connection" notice with Try again (`feedFailed` in `AppRoot`). Not there: the channel page.
+
+| # | Change | Evidence |
+|---|---|---|
+| 1 | Channel Videos tab offline. `FileChannelSnapshots` keeps, per profile, the header and the first 60 uploads of the 20 channels opened last (web `channelSnapshot` limits; an empty list never replaces a saved one; a damaged file is no snapshot). With the network down the header opens from it and the first page of the newest uploads is the saved page with nothing after it (no retry row, no crash on load more); the same "No connection" notice is raised. No snapshot keeps the old error screen | `ChannelSnapshotsTest`, `ChannelViewModelTest` (3 cases) |
+| 2 | `FeedController` turns an unreadable answer (not an IO or backend error) into a server problem, never an uncaught crash; test covers pull and load more offline over a restored list | `FeedControllerTest` |
+| 3 | Sign-out-others wording matches the web in English and Italian ("2 other devices signed out", "No other devices were signed in", "2 altri dispositivi disconnessi") | `SettingsScreensTest` |
+| 4 | Channel "Play all" and "Shuffle" follow the sort chip. Latest keeps the uploads list; Popular and Oldest read the Videos tab in that order (`channel:<sort>:<id>` queue key, five pages, `loadQueueOf`), so the queue sheet, shuffle and repeat work unchanged | `QueueTest`, `PlayUploadsTest` |
+| 5 | Screen lock in full screen (YouTube's lock): a lock button beside Full screen hides the controls and turns off every gesture; a tap shows an unlock button that goes away after 3 s; leaving full screen unlocks. The full screen button is now 48 dp (was 40) | `PlayerControlsTest` (3 cases), shots `feature/player/shots/{fullscreen-controls,locked}-*.png` |
+
+Cold start: `app/src/main/baseline-prof.txt` is one wildcard rule over the app's own packages, so the new code is covered with no edit; `assembleRelease` emits `baselineProfiles/` in the release output. There is no macrobenchmark module, and the Windows AVD was not reachable from WSL this round, so no startup time was measured and the R8 smoke did not run.
+
 ## Ranked, what remains
 
 1. Check the chapter title on a real lock screen and notification with a live video (hit 3); if a controller ignores the session's metadata, fall back to a metadata-only `MediaSession.setPlayer` refresh.
 2. Notification feed and the bell: X, server.
 3. Dislike: X, no source.
-4. Pinch, PiP and the sheet release on a real phone (hit 2): covered by JVM tests, not by a hand on glass.
-5. Stable volume and a fullscreen lock button, both in the YouTube player menu (hit 1).
-6. Downloads and offline: absent by design.
-7. Uploads order for Channel "Play all" follows the newest first whatever the sort chip says (hit 1).
+4. Pinch, PiP, the sheet release and the new lock on a real phone (hit 2): covered by JVM tests, not by a hand on glass.
+5. Stable volume (YouTube player menu, hit 1): needs the video's loudness figure, which the Invidious player data does not carry here; a blind compressor could distort, so it waits for a device to listen on.
+6. A macrobenchmark module to measure cold start with the baseline profile (needs a device).
+7. Downloads: absent by design.
