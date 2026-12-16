@@ -92,6 +92,8 @@ class VideoLoader(
     private val fetcher: Fetcher = ProxyFetcher(backend),
     private val nsig: NsigSolver = NsigSolver { id, values -> backend.nsig(id, values) },
     private val log: (String) -> Unit = {},
+    /** Told when the plain answer is in, for the startup timing. */
+    private val onPlainAnswer: () -> Unit = {},
 ) {
     fun load(
         videoId: String,
@@ -225,6 +227,7 @@ class VideoLoader(
             log("plain player unavailable (${e.message}); SABR")
             return null
         }
+        onPlainAnswer()
         if (answer !is PlainAnswer.Plain) {
             log("plain player advises SABR: ${(answer as PlainAnswer.Sabr).reason}")
             return null
