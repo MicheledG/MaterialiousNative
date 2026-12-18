@@ -1,128 +1,128 @@
 {
-	"name": "cap-prefers-shorter-list",
-	"description": "Only one channel has candidates left: the list stops at the cap of 2 instead of breaking it inside the first 20.",
-	"case": {
-		"kind": "rank",
-		"input": {
-			"profile": {
-				"v": 1,
-				"channels": {},
-				"topics": {},
-				"prefs": {
-					"priority": {},
-					"groups": {},
-					"discovery": null,
-					"follow": {},
-					"block": {},
-					"hiddenVideos": {},
-					"hiddenChannels": {}
-				}
-			},
-			"candidates": [
-				{
-					"videoId": "flood0",
-					"title": "Daily upload number 1",
-					"channelId": "chFlood",
-					"publishedMs": 1796889600000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood1",
-					"title": "Daily upload number 2",
-					"channelId": "chFlood",
-					"publishedMs": 1796846400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood2",
-					"title": "Daily upload number 3",
-					"channelId": "chFlood",
-					"publishedMs": 1796803200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood3",
-					"title": "Daily upload number 4",
-					"channelId": "chFlood",
-					"publishedMs": 1796760000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood4",
-					"title": "Daily upload number 5",
-					"channelId": "chFlood",
-					"publishedMs": 1796716800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood5",
-					"title": "Daily upload number 6",
-					"channelId": "chFlood",
-					"publishedMs": 1796673600000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood6",
-					"title": "Daily upload number 7",
-					"channelId": "chFlood",
-					"publishedMs": 1796630400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "flood7",
-					"title": "Daily upload number 8",
-					"channelId": "chFlood",
-					"publishedMs": 1796587200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				}
-			],
-			"options": {
-				"now": 1796904000000,
-				"limit": 20,
-				"discovery": 0
-			}
-		}
-	},
-	"expected": {
-		"items": [
-			{
-				"videoId": "flood0",
-				"channelId": "chFlood",
-				"score": 0.144334,
-				"reason": "subscribed",
-				"pool": "main"
-			},
-			{
-				"videoId": "flood1",
-				"channelId": "chFlood",
-				"score": 0.128587,
-				"reason": "subscribed",
-				"pool": "main"
-			}
-		]
-	}
+ "name": "cap-prefers-shorter-list",
+ "description": "Only one channel has candidates left: the list stops at the cap of 2 instead of breaking it inside the first 20.",
+ "case": {
+  "kind": "rank",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {},
+    "topics": {},
+    "prefs": {
+     "priority": {},
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "flood0",
+     "title": "Daily upload number 1",
+     "channelId": "chFlood",
+     "publishedMs": 1796889600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood1",
+     "title": "Daily upload number 2",
+     "channelId": "chFlood",
+     "publishedMs": 1796846400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood2",
+     "title": "Daily upload number 3",
+     "channelId": "chFlood",
+     "publishedMs": 1796803200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood3",
+     "title": "Daily upload number 4",
+     "channelId": "chFlood",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood4",
+     "title": "Daily upload number 5",
+     "channelId": "chFlood",
+     "publishedMs": 1796716800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood5",
+     "title": "Daily upload number 6",
+     "channelId": "chFlood",
+     "publishedMs": 1796673600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood6",
+     "title": "Daily upload number 7",
+     "channelId": "chFlood",
+     "publishedMs": 1796630400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "flood7",
+     "title": "Daily upload number 8",
+     "channelId": "chFlood",
+     "publishedMs": 1796587200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    }
+   ],
+   "options": {
+    "now": 1796904000000,
+    "limit": 20,
+    "discovery": 0
+   }
+  }
+ },
+ "expected": {
+  "items": [
+   {
+    "videoId": "flood0",
+    "channelId": "chFlood",
+    "score": 0.144334,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "flood1",
+    "channelId": "chFlood",
+    "score": 0.128587,
+    "reason": "subscribed",
+    "pool": "main"
+   }
+  ]
+ }
 }

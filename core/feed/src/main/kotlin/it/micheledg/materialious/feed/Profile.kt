@@ -42,7 +42,20 @@ data class ChannelEntry(
     val clicks: Long,
 )
 
-data class TopicEntry(val weight: Double, val updatedAtMin: Long)
+/**
+ * One device's numbers for one topic. [videos] counts the watched videos that contributed the topic
+ * and [channelHashes] holds up to TOPIC_CHANNEL_HASHES distinct [Profiles.channelHash] values.
+ * [videos] null marks a legacy entry stored before support was tracked (two numbers in JSON).
+ */
+data class TopicEntry(
+    val weight: Double,
+    val updatedAtMin: Long,
+    val videos: Long? = null,
+    val channelHashes: List<Long> = emptyList(),
+)
+
+/** How widely a topic is backed: watched videos over all devices, distinct channels. */
+data class TopicSupport(val videos: Long, val channels: Int)
 
 data class Prefs(
     val priority: Map<String, Reg<Priority>> = emptyMap(),
@@ -133,6 +146,37 @@ object Profiles {
             imp += v.imp
         }
         return (clk + 1) / (imp + 5)
+    }
+
+    /** FNV-1a 32 bit over the UTF-8 bytes of a channel id, unsigned. */
+    fun channelHash(channelId: String): Long {
+        var h = 0x811c9dc5L
+        for (b in channelId.toByteArray(Charsets.UTF_8)) {
+            h = h xor (b.toLong() and 0xff)
+            h = (h * 0x01000193L) and 0xffffffffL
+        }
+        return h
+    }
+
+    /**
+     * Videos summed over devices and the union of channel hashes. A legacy entry counts
+     * ceil(weight) videos and stands for CHIP_MIN_CHANNELS channels.
+     */
+    fun topicSupport(p: Profile, token: String): TopicSupport {
+        var videos = 0L
+        var legacy = false
+        val hashes = HashSet<Long>()
+        for (dev in p.topics[token].orEmpty().keys.sorted()) {
+            val e = p.topics.getValue(token).getValue(dev)
+            if (e.videos == null) {
+                legacy = true
+                videos += kotlin.math.ceil(e.weight - 1e-9).toLong()
+            } else {
+                videos += e.videos
+                hashes.addAll(e.channelHashes)
+            }
+        }
+        return TopicSupport(videos, hashes.size + if (legacy) FeedConstants.CHIP_MIN_CHANNELS else 0)
     }
 
     fun topicWeights(p: Profile, now: Long): Map<String, Double> {
@@ -343,7 +387,9 @@ object ProfileJson {
     fun entry(e: ChannelEntry): JsonElement =
         JsonArray(listOf(num(e.n), num(e.c), num(e.l), num(e.lastWatchedDay), num(e.updatedAtMin), num(e.impressions), num(e.clicks)))
 
-    fun topic(e: TopicEntry): JsonElement = JsonArray(listOf(num(e.weight), num(e.updatedAtMin)))
+    fun topic(e: TopicEntry): JsonElement =
+        if (e.videos == null) JsonArray(listOf(num(e.weight), num(e.updatedAtMin)))
+        else JsonArray(listOf(num(e.weight), num(e.updatedAtMin), num(e.videos)) + e.channelHashes.map { num(it) })
 
     fun group(g: Group?): JsonElement =
         if (g == null) JsonNull else JsonObject(mapOf("name" to JsonPrimitive(g.name), "channelIds" to JsonArray(g.channelIds.map { JsonPrimitive(it) })))
@@ -413,7 +459,8 @@ object ProfileJson {
             for ((dev, e) in devs.obj()) {
                 val a = e.arr() ?: continue
                 if (a.size < 2) continue
-                m[dev] = TopicEntry(a[0].d(), a[1].l())
+                m[dev] = if (a.size < 3) TopicEntry(a[0].d(), a[1].l())
+                else TopicEntry(a[0].d(), a[1].l(), a[2].l(), a.drop(3).map { it.l() })
             }
             topics[t] = m
         }

@@ -20,11 +20,26 @@ object Signals {
     /** Bigram tokens (containing a space) already present in the profile. */
     fun knownBigrams(p: Profile): Set<String> = p.topics.keys.filterTo(HashSet()) { ' ' in it }
 
-    private fun addTopic(topics: MutableMap<String, MutableMap<String, TopicEntry>>, dev: String, token: String, weight: Double, now: Long) {
+    /** [watchedFrom] is the channel of a watched video: it adds one video and its hash. Likes add weight only. */
+    private fun addTopic(topics: MutableMap<String, MutableMap<String, TopicEntry>>, dev: String, token: String, weight: Double, now: Long, watchedFrom: String? = null) {
         val devs = topics.getOrPut(token) { LinkedHashMap() }
         val cur = devs[dev]
         val f = if (cur != null) Maths.decay(now - cur.updatedAtMin * MINUTE_MS) else 1.0
-        devs[dev] = TopicEntry(Maths.r3((if (cur != null) cur.weight * f else 0.0) + weight), minutes(now))
+        // A legacy entry becomes a tracked one from its own lower bound.
+        val videos = when {
+            cur == null -> 0L
+            cur.videos == null -> kotlin.math.ceil(cur.weight - 1e-9).toLong()
+            else -> cur.videos
+        }
+        val hashes = ArrayList(if (cur?.videos != null) cur.channelHashes else emptyList())
+        if (watchedFrom != null) {
+            val h = Profiles.channelHash(watchedFrom)
+            if (hashes.size < FeedConstants.TOPIC_CHANNEL_HASHES && h !in hashes) hashes.add(h)
+        }
+        devs[dev] = TopicEntry(
+            Maths.r3((if (cur != null) cur.weight * f else 0.0) + weight), minutes(now),
+            videos + if (watchedFrom != null) 1 else 0, hashes,
+        )
     }
 
     private fun mutableTopics(p: Profile): MutableMap<String, MutableMap<String, TopicEntry>> =
@@ -61,7 +76,7 @@ object Signals {
         val channels = mutableChannels(p)
         bump(channels, dev, w.channelId, now, 1.0, completion, 0.0, now)
         val topics = mutableTopics(p)
-        for (t in Topics.tokenize((listOf(w.title) + w.keywords).joinToString(" "), knownBigrams(p))) addTopic(topics, dev, t, completion, now)
+        for (t in Topics.tokenize((listOf(w.title) + w.keywords).joinToString(" "), knownBigrams(p))) addTopic(topics, dev, t, completion, now, w.channelId)
         return p.copy(channels = channels, topics = topics)
     }
 

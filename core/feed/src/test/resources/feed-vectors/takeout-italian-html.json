@@ -1,111 +1,230 @@
 {
-	"name": "takeout-italian-html",
-	"description": "Italian HTML export: entities, post/ad/removed/music/Shorts skipped, CEST date, search history as a weak topic signal.",
-	"case": {
-		"kind": "takeout",
-		"input": {
-			"now": 1796904000000,
-			"files": {
-				"watchHistory": "<html><head><title>Cronologia</title><style type=\"text/css\">.outer-cell{padding:1em}.mdl-grid{display:flex}</style></head><body><div class=\"mdl-grid\"><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh1\">L&#39;Isola di Pasqua: tutto quello che c&#39;è da sapere</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>8 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh2\">Viaggio in Giappone: Tokyo e Kyoto</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>Guardato alle ore 12:22<br>1 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh3\">Viaggio in Giappone: Osaka e Nara</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>10 nov 2026, 14:00:00 CEST<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh4\">Viaggio in Islanda in camper</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>11 ott 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh5\">Pizza napoletana a casa: impasto 24 ore</a><br><a href=\"https://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb\">Cucina</a><br>24 mag 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai visualizzato <a href=\"https://www.youtube.com/post/UgkxP2DFPcGgor7YY7u5YpX9ivVWOtJXQHbs\">Un post della community</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Autore</a><br>9 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai visualizzato un post che non è più disponibile<br>9 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh6\">Offerta sponsorizzata</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Marca</a><br>7 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Dettagli:</b><br>&emsp;Da Programmi pubblicitari Google<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh7\">https://www.youtube.com/watch?v=hhhhhhhhhh7</a><br>6 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube Music<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh8\">Una canzone</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Artista</a><br>5 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/shorts/hhhhhhhhhh9\">Un breve video</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Shorts</a><br>4 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div></div></body></html>",
-				"searchHistory": "<html><head><title>Cronologia</title><style type=\"text/css\">.outer-cell{padding:1em}.mdl-grid{display:flex}</style></head><body><div class=\"mdl-grid\"><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+itinerario\">viaggio giappone itinerario</a><br>7 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+costi\">viaggio giappone costi</a><br>20 nov 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+treni\">viaggio giappone treni</a><br>31 ott 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=ricetta+pizza+napoletana\">ricetta pizza napoletana</a><br>1 set 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div></div></body></html>",
-				"subscriptions": "ID canale,URL canale,Titolo canale\nUCaaaaaaaaaaaaaaaaaaaaaa,http://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa,Viaggi & Misteri\nUCbbbbbbbbbbbbbbbbbbbbbb,http://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb,Cucina\n"
-			}
-		}
-	},
-	"expected": {
-		"likedVideoIds": [],
-		"profile": {
-			"channels": {
-				"UCaaaaaaaaaaaaaaaaaaaaaa": {
-					"tk": [3.341, 2.339, 0, 20795, 29948400, 0, 0]
-				},
-				"UCbbbbbbbbbbbbbbbbbbbbbb": {
-					"tk": [0.214, 0.15, 0, 20597, 29948400, 0, 0]
-				}
-			},
-			"prefs": {
-				"block": {},
-				"discovery": null,
-				"follow": {},
-				"groups": {},
-				"hiddenChannels": {},
-				"hiddenVideos": {},
-				"priority": {}
-			},
-			"topics": {
-				"camper": {
-					"tk": [0.441, 29948400]
-				},
-				"casa": {
-					"tk": [0.15, 29948400]
-				},
-				"costi": {
-					"tk": [0.257, 29948400]
-				},
-				"giappone": {
-					"tk": [1.979, 29948400]
-				},
-				"impasto": {
-					"tk": [0.15, 29948400]
-				},
-				"islanda": {
-					"tk": [0.441, 29948400]
-				},
-				"isola": {
-					"tk": [0.689, 29948400]
-				},
-				"itinerario": {
-					"tk": [0.293, 29948400]
-				},
-				"kyoto": {
-					"tk": [0.653, 29948400]
-				},
-				"napoletana": {
-					"tk": [0.289, 29948400]
-				},
-				"nara": {
-					"tk": [0.556, 29948400]
-				},
-				"ore": {
-					"tk": [0.15, 29948400]
-				},
-				"osaka": {
-					"tk": [0.556, 29948400]
-				},
-				"pasqua": {
-					"tk": [0.689, 29948400]
-				},
-				"pizza": {
-					"tk": [0.289, 29948400]
-				},
-				"ricetta": {
-					"tk": [0.139, 29948400]
-				},
-				"sapere": {
-					"tk": [0.689, 29948400]
-				},
-				"tokyo": {
-					"tk": [0.653, 29948400]
-				},
-				"treni": {
-					"tk": [0.22, 29948400]
-				},
-				"viaggio": {
-					"tk": [2.42, 29948400]
-				},
-				"viaggio giappone": {
-					"tk": [0.771, 29948400]
-				}
-			},
-			"v": 1
-		},
-		"stats": {
-			"channels": 2,
-			"historyEntries": 5,
-			"liked": 0,
-			"searches": 4,
-			"subscriptions": 2
-		},
-		"subscribedChannelIds": ["UCaaaaaaaaaaaaaaaaaaaaaa", "UCbbbbbbbbbbbbbbbbbbbbbb"]
-	}
+ "name": "takeout-italian-html",
+ "description": "Italian HTML export: entities, post/ad/removed/music/Shorts skipped, CEST date, search history as a weak topic signal.",
+ "case": {
+  "kind": "takeout",
+  "input": {
+   "now": 1796904000000,
+   "files": {
+    "watchHistory": "<html><head><title>Cronologia</title><style type=\"text/css\">.outer-cell{padding:1em}.mdl-grid{display:flex}</style></head><body><div class=\"mdl-grid\"><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh1\">L&#39;Isola di Pasqua: tutto quello che c&#39;è da sapere</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>8 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh2\">Viaggio in Giappone: Tokyo e Kyoto</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>Guardato alle ore 12:22<br>1 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh3\">Viaggio in Giappone: Osaka e Nara</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>10 nov 2026, 14:00:00 CEST<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh4\">Viaggio in Islanda in camper</a><br><a href=\"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa\">Viaggi &amp; Misteri</a><br>11 ott 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh5\">Pizza napoletana a casa: impasto 24 ore</a><br><a href=\"https://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb\">Cucina</a><br>24 mag 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai visualizzato <a href=\"https://www.youtube.com/post/UgkxP2DFPcGgor7YY7u5YpX9ivVWOtJXQHbs\">Un post della community</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Autore</a><br>9 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai visualizzato un post che non è più disponibile<br>9 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh6\">Offerta sponsorizzata</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Marca</a><br>7 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Dettagli:</b><br>&emsp;Da Programmi pubblicitari Google<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh7\">https://www.youtube.com/watch?v=hhhhhhhhhh7</a><br>6 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube Music<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/watch?v=hhhhhhhhhh8\">Una canzone</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Artista</a><br>5 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai guardato <a href=\"https://www.youtube.com/shorts/hhhhhhhhhh9\">Un breve video</a><br><a href=\"https://www.youtube.com/channel/UCcccccccccccccccccccccc\">Shorts</a><br>4 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div></div></body></html>",
+    "searchHistory": "<html><head><title>Cronologia</title><style type=\"text/css\">.outer-cell{padding:1em}.mdl-grid{display:flex}</style></head><body><div class=\"mdl-grid\"><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+itinerario\">viaggio giappone itinerario</a><br>7 dic 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+costi\">viaggio giappone costi</a><br>20 nov 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=viaggio+giappone+treni\">viaggio giappone treni</a><br>31 ott 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div><div class=\"outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp\"><div class=\"mdl-grid\"><div class=\"header-cell mdl-cell mdl-cell--12-col\"><p class=\"mdl-typography--title\">YouTube<br></p></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1\">Hai cercato <a href=\"https://www.youtube.com/results?search_query=ricetta+pizza+napoletana\">ricetta pizza napoletana</a><br>1 set 2026, 13:00:00 CET<br></div><div class=\"content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right\"></div><div class=\"content-cell mdl-cell mdl-cell--12-col mdl-typography--caption\"><b>Prodotti:</b><br>&emsp;YouTube<br><b>Perché vedo questa attività?</b><br>Testo di esempio.<a href=\"https://myaccount.google.com/activitycontrols\">qui</a>.</div></div></div></div></body></html>",
+    "subscriptions": "ID canale,URL canale,Titolo canale\nUCaaaaaaaaaaaaaaaaaaaaaa,http://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa,Viaggi & Misteri\nUCbbbbbbbbbbbbbbbbbbbbbb,http://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb,Cucina\n"
+   }
+  }
+ },
+ "expected": {
+  "likedVideoIds": [],
+  "profile": {
+   "channels": {
+    "UCaaaaaaaaaaaaaaaaaaaaaa": {
+     "tk": [
+      3.341,
+      2.339,
+      0,
+      20795,
+      29948400,
+      0,
+      0
+     ]
+    },
+    "UCbbbbbbbbbbbbbbbbbbbbbb": {
+     "tk": [
+      0.214,
+      0.15,
+      0,
+      20597,
+      29948400,
+      0,
+      0
+     ]
+    }
+   },
+   "prefs": {
+    "block": {},
+    "discovery": null,
+    "follow": {},
+    "groups": {},
+    "hiddenChannels": {},
+    "hiddenVideos": {},
+    "priority": {}
+   },
+   "topics": {
+    "camper": {
+     "tk": [
+      0.441,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "casa": {
+     "tk": [
+      0.15,
+      29948400,
+      1,
+      625976361
+     ]
+    },
+    "costi": {
+     "tk": [
+      0.257,
+      29948400,
+      0
+     ]
+    },
+    "giappone": {
+     "tk": [
+      1.979,
+      29948400,
+      2,
+      2319301887
+     ]
+    },
+    "impasto": {
+     "tk": [
+      0.15,
+      29948400,
+      1,
+      625976361
+     ]
+    },
+    "islanda": {
+     "tk": [
+      0.441,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "isola": {
+     "tk": [
+      0.689,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "itinerario": {
+     "tk": [
+      0.293,
+      29948400,
+      0
+     ]
+    },
+    "kyoto": {
+     "tk": [
+      0.653,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "napoletana": {
+     "tk": [
+      0.289,
+      29948400,
+      1,
+      625976361
+     ]
+    },
+    "nara": {
+     "tk": [
+      0.556,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "ore": {
+     "tk": [
+      0.15,
+      29948400,
+      1,
+      625976361
+     ]
+    },
+    "osaka": {
+     "tk": [
+      0.556,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "pasqua": {
+     "tk": [
+      0.689,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "pizza": {
+     "tk": [
+      0.289,
+      29948400,
+      1,
+      625976361
+     ]
+    },
+    "ricetta": {
+     "tk": [
+      0.139,
+      29948400,
+      0
+     ]
+    },
+    "sapere": {
+     "tk": [
+      0.689,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "tokyo": {
+     "tk": [
+      0.653,
+      29948400,
+      1,
+      2319301887
+     ]
+    },
+    "treni": {
+     "tk": [
+      0.22,
+      29948400,
+      0
+     ]
+    },
+    "viaggio": {
+     "tk": [
+      2.42,
+      29948400,
+      3,
+      2319301887
+     ]
+    },
+    "viaggio giappone": {
+     "tk": [
+      0.771,
+      29948400,
+      0
+     ]
+    }
+   },
+   "v": 1
+  },
+  "stats": {
+   "channels": 2,
+   "historyEntries": 5,
+   "liked": 0,
+   "searches": 4,
+   "subscriptions": 2
+  },
+  "subscribedChannelIds": [
+   "UCaaaaaaaaaaaaaaaaaaaaaa",
+   "UCbbbbbbbbbbbbbbbbbbbbbb"
+  ]
+ }
 }

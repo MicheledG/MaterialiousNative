@@ -150,4 +150,23 @@ class EngineBehaviourTest {
         assertEquals(0.85, Ranker.mmrLambda(0), 1e-12)
         assertEquals(0.55, Ranker.mmrLambda(100), 1e-12)
     }
+
+    private fun watch(p: Profile, ch: String, title: String) =
+        Signals.recordWatch(p, "d1", now, WatchSignal(ch, title, emptyList(), 300.0, 600.0))
+
+    @Test fun `one long title backs no chip and a recurring topic does`() {
+        var p = watch(Profile.EMPTY, "chA", "Che cosa sta succedendo fuori Vasseur Ferrari Monza podio")
+        assertTrue(Chips.topicChips(p, now).isEmpty())
+        for ((ch, t) in listOf("chA" to "Juventus Napoli sintesi", "chB" to "Juventus Roma gol", "chC" to "Juventus Inter analisi",
+            "chA" to "Mechanical keyboards review", "chB" to "Best mechanical keyboards", "chC" to "Mechanical switches")) p = watch(p, ch, t)
+        assertEquals(listOf("juventus", "mechanical"), Chips.topicChips(p, now))
+    }
+
+    @Test fun `the channel hash matches the TypeScript one and a legacy entry keeps its lower bound`() {
+        assertEquals(3716506781L, Profiles.channelHash("chA"))
+        val legacy = Profile(topics = mapOf("pasta" to mapOf("d1" to TopicEntry(4.5, now / 60_000))))
+        assertEquals(TopicSupport(5, 2), Profiles.topicSupport(legacy, "pasta"))
+        val parsed = Profiles.parse(Profiles.serialize(legacy, now))
+        assertNull(parsed.topics.getValue("pasta").getValue("d1").videos)
+    }
 }

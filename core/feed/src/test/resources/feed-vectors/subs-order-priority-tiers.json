@@ -1,102 +1,166 @@
 {
-	"name": "subs-order-priority-tiers",
-	"description": "more first, normal, less, never last; inside a tier the engagement score decides, so a heavily watched less channel stays under an unwatched normal one.",
-	"case": {
-		"kind": "channelOrder",
-		"input": {
-			"profile": {
-				"v": 1,
-				"channels": {
-					"e1": {
-						"d1": [6, 5.4, 0, 20795, 29938320, 0, 0]
-					},
-					"e2": {
-						"d1": [3, 2.7, 0, 20795, 29942640, 0, 0]
-					},
-					"e3": {
-						"d1": [1, 0.9, 0, 20795, 29945520, 0, 0]
-					},
-					"p-less": {
-						"d1": [10, 9, 0, 20796, 29934000, 0, 0]
-					},
-					"p-never": {
-						"d1": [10, 9, 0, 20796, 29934000, 0, 0]
-					}
-				},
-				"topics": {
-					"three": {
-						"d1": [0.9, 29945520]
-					},
-					"less": {
-						"d1": [9, 29934000]
-					},
-					"never": {
-						"d1": [9, 29934000]
-					}
-				},
-				"prefs": {
-					"priority": {
-						"p-more": ["more", 1796817600000],
-						"p-less": ["less", 1796817600000],
-						"p-never": ["never", 1796817600000]
-					},
-					"groups": {},
-					"discovery": null,
-					"follow": {},
-					"block": {},
-					"hiddenVideos": {},
-					"hiddenChannels": {}
-				}
-			},
-			"channels": [
-				{
-					"id": "e3",
-					"name": "Three",
-					"latestMs": 1796868000000,
-					"unseen": false
-				},
-				{
-					"id": "p-never",
-					"name": "Never",
-					"latestMs": 1796900400000,
-					"unseen": true
-				},
-				{
-					"id": "e1",
-					"name": "One",
-					"latestMs": 1795824000000,
-					"unseen": false
-				},
-				{
-					"id": "p-less",
-					"name": "Less",
-					"latestMs": 1796900400000,
-					"unseen": true
-				},
-				{
-					"id": "quiet",
-					"name": "Quiet",
-					"latestMs": 1796832000000,
-					"unseen": false
-				},
-				{
-					"id": "p-more",
-					"name": "More",
-					"latestMs": 1795464000000,
-					"unseen": false
-				},
-				{
-					"id": "e2",
-					"name": "Two",
-					"latestMs": 1796616000000,
-					"unseen": false
-				}
-			],
-			"now": 1796904000000,
-			"mode": "relevant"
-		}
-	},
-	"expected": {
-		"ids": ["p-more", "e1", "e2", "e3", "quiet", "p-less", "p-never"]
-	}
+ "name": "subs-order-priority-tiers",
+ "description": "more first, normal, less, never last; inside a tier the engagement score decides, so a heavily watched less channel stays under an unwatched normal one.",
+ "case": {
+  "kind": "channelOrder",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "e1": {
+      "d1": [
+       6,
+       5.4,
+       0,
+       20795,
+       29938320,
+       0,
+       0
+      ]
+     },
+     "e2": {
+      "d1": [
+       3,
+       2.7,
+       0,
+       20795,
+       29942640,
+       0,
+       0
+      ]
+     },
+     "e3": {
+      "d1": [
+       1,
+       0.9,
+       0,
+       20795,
+       29945520,
+       0,
+       0
+      ]
+     },
+     "p-less": {
+      "d1": [
+       10,
+       9,
+       0,
+       20796,
+       29934000,
+       0,
+       0
+      ]
+     },
+     "p-never": {
+      "d1": [
+       10,
+       9,
+       0,
+       20796,
+       29934000,
+       0,
+       0
+      ]
+     }
+    },
+    "topics": {
+     "three": {
+      "d1": [
+       0.9,
+       29945520,
+       1,
+       2249904681
+      ]
+     },
+     "less": {
+      "d1": [
+       9,
+       29934000,
+       10,
+       1942420383
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {
+      "p-more": [
+       "more",
+       1796817600000
+      ],
+      "p-less": [
+       "less",
+       1796817600000
+      ],
+      "p-never": [
+       "never",
+       1796817600000
+      ]
+     },
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "channels": [
+    {
+     "id": "e3",
+     "name": "Three",
+     "latestMs": 1796868000000,
+     "unseen": false
+    },
+    {
+     "id": "p-never",
+     "name": "Never",
+     "latestMs": 1796900400000,
+     "unseen": true
+    },
+    {
+     "id": "e1",
+     "name": "One",
+     "latestMs": 1795824000000,
+     "unseen": false
+    },
+    {
+     "id": "p-less",
+     "name": "Less",
+     "latestMs": 1796900400000,
+     "unseen": true
+    },
+    {
+     "id": "quiet",
+     "name": "Quiet",
+     "latestMs": 1796832000000,
+     "unseen": false
+    },
+    {
+     "id": "p-more",
+     "name": "More",
+     "latestMs": 1795464000000,
+     "unseen": false
+    },
+    {
+     "id": "e2",
+     "name": "Two",
+     "latestMs": 1796616000000,
+     "unseen": false
+    }
+   ],
+   "now": 1796904000000,
+   "mode": "relevant"
+  }
+ },
+ "expected": {
+  "ids": [
+   "p-more",
+   "e1",
+   "e2",
+   "e3",
+   "quiet",
+   "p-less",
+   "p-never"
+  ]
+ }
 }

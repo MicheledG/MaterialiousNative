@@ -1,553 +1,625 @@
 {
-	"name": "discovery-100",
-	"description": "Discovery 100: share of non-subscribed candidates and MMR lambda scale with the slider.",
-	"case": {
-		"kind": "feed",
-		"input": {
-			"profile": {
-				"v": 1,
-				"channels": {
-					"chA": {
-						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
-					},
-					"chB": {
-						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
-					},
-					"chC": {
-						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
-					}
-				},
-				"topics": {
-					"rust": {
-						"d1": [3.6, 29939760]
-					},
-					"programming": {
-						"d1": [3.6, 29939760]
-					},
-					"tutorial": {
-						"d1": [3.6, 29939760]
-					},
-					"cooking": {
-						"d1": [3.6, 29939760]
-					},
-					"pasta": {
-						"d1": [3.6, 29939760]
-					},
-					"recipe": {
-						"d1": [3.6, 29939760]
-					},
-					"jazz": {
-						"d1": [3.6, 29939760]
-					},
-					"piano": {
-						"d1": [3.6, 29939760]
-					},
-					"lesson": {
-						"d1": [3.6, 29939760]
-					}
-				},
-				"prefs": {
-					"priority": {},
-					"groups": {},
-					"discovery": [100, 1796817600000],
-					"follow": {},
-					"block": {},
-					"hiddenVideos": {},
-					"hiddenChannels": {}
-				}
-			},
-			"candidates": [
-				{
-					"videoId": "chA-s0",
-					"title": "rust programming tutorial part 0",
-					"channelId": "chA",
-					"publishedMs": 1796875200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chA-s1",
-					"title": "rust programming tutorial part 1",
-					"channelId": "chA",
-					"publishedMs": 1796842800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chA-s2",
-					"title": "rust programming tutorial part 2",
-					"channelId": "chA",
-					"publishedMs": 1796810400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chA-s3",
-					"title": "rust programming tutorial part 3",
-					"channelId": "chA",
-					"publishedMs": 1796778000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-s0",
-					"title": "cooking pasta recipe part 0",
-					"channelId": "chB",
-					"publishedMs": 1796868000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-s1",
-					"title": "cooking pasta recipe part 1",
-					"channelId": "chB",
-					"publishedMs": 1796835600000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-s2",
-					"title": "cooking pasta recipe part 2",
-					"channelId": "chB",
-					"publishedMs": 1796803200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-s3",
-					"title": "cooking pasta recipe part 3",
-					"channelId": "chB",
-					"publishedMs": 1796770800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-s0",
-					"title": "jazz piano lesson part 0",
-					"channelId": "chC",
-					"publishedMs": 1796875200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-s1",
-					"title": "jazz piano lesson part 1",
-					"channelId": "chC",
-					"publishedMs": 1796842800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-s2",
-					"title": "jazz piano lesson part 2",
-					"channelId": "chC",
-					"publishedMs": 1796810400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-s3",
-					"title": "jazz piano lesson part 3",
-					"channelId": "chC",
-					"publishedMs": 1796778000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "rel0",
-					"title": "programming deep dive number 0 compilers",
-					"channelId": "chX0",
-					"publishedMs": 1796832000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel1",
-					"title": "programming deep dive number 1 compilers",
-					"channelId": "chX1",
-					"publishedMs": 1796814000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel2",
-					"title": "programming deep dive number 2 compilers",
-					"channelId": "chX2",
-					"publishedMs": 1796796000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel3",
-					"title": "programming deep dive number 3 compilers",
-					"channelId": "chX3",
-					"publishedMs": 1796778000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel4",
-					"title": "programming deep dive number 4 compilers",
-					"channelId": "chX4",
-					"publishedMs": 1796760000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel5",
-					"title": "programming deep dive number 5 compilers",
-					"channelId": "chX5",
-					"publishedMs": 1796742000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel6",
-					"title": "programming deep dive number 6 compilers",
-					"channelId": "chX6",
-					"publishedMs": 1796724000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "rel7",
-					"title": "programming deep dive number 7 compilers",
-					"channelId": "chX7",
-					"publishedMs": 1796706000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "relatedRecent",
-					"seedVideoId": "chA-s0"
-				},
-				{
-					"videoId": "trend0",
-					"title": "trending clip 0 everyone shares",
-					"channelId": "chT0",
-					"publishedMs": 1796860800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "trend1",
-					"title": "trending clip 1 everyone shares",
-					"channelId": "chT1",
-					"publishedMs": 1796839200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "trend2",
-					"title": "trending clip 2 everyone shares",
-					"channelId": "chT2",
-					"publishedMs": 1796817600000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "trend3",
-					"title": "trending clip 3 everyone shares",
-					"channelId": "chT3",
-					"publishedMs": 1796796000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "trend4",
-					"title": "trending clip 4 everyone shares",
-					"channelId": "chT4",
-					"publishedMs": 1796774400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "trend5",
-					"title": "trending clip 5 everyone shares",
-					"channelId": "chT5",
-					"publishedMs": 1796752800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "pop0",
-					"title": "popular documentary 0 nature",
-					"channelId": "chP0",
-					"publishedMs": null,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "popular"
-				},
-				{
-					"videoId": "pop1",
-					"title": "popular documentary 1 nature",
-					"channelId": "chP1",
-					"publishedMs": null,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "popular"
-				},
-				{
-					"videoId": "pop2",
-					"title": "popular documentary 2 nature",
-					"channelId": "chP2",
-					"publishedMs": null,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "popular"
-				}
-			],
-			"ctx": {
-				"now": 1796904000000,
-				"limit": 40
-			}
-		}
-	},
-	"expected": {
-		"sections": [
-			{
-				"kind": "forYou",
-				"items": [
-					{
-						"videoId": "chC-s0",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.665224
-					},
-					{
-						"videoId": "rel0",
-						"channelId": "chX0",
-						"reason": "because:chA-s0",
-						"score": 0.096391
-					},
-					{
-						"videoId": "chB-s0",
-						"channelId": "chB",
-						"reason": "subscribed",
-						"score": 0.652539
-					},
-					{
-						"videoId": "chA-s0",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.656899
-					},
-					{
-						"videoId": "chC-s1",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.610013
-					},
-					{
-						"videoId": "rel1",
-						"channelId": "chX1",
-						"reason": "because:chA-s0",
-						"score": 0.091861
-					},
-					{
-						"videoId": "chA-s1",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.602379
-					},
-					{
-						"videoId": "rel2",
-						"channelId": "chX2",
-						"reason": "because:chA-s0",
-						"score": 0.087544
-					},
-					{
-						"videoId": "chB-s1",
-						"channelId": "chB",
-						"reason": "subscribed",
-						"score": 0.598381
-					},
-					{
-						"videoId": "rel3",
-						"channelId": "chX3",
-						"reason": "because:chA-s0",
-						"score": 0.08343
-					},
-					{
-						"videoId": "rel4",
-						"channelId": "chX4",
-						"reason": "because:chA-s0",
-						"score": 0.079509
-					},
-					{
-						"videoId": "rel5",
-						"channelId": "chX5",
-						"reason": "because:chA-s0",
-						"score": 0.075773
-					},
-					{
-						"videoId": "rel6",
-						"channelId": "chX6",
-						"reason": "because:chA-s0",
-						"score": 0.072212
-					},
-					{
-						"videoId": "rel7",
-						"channelId": "chX7",
-						"reason": "because:chA-s0",
-						"score": 0.068818
-					},
-					{
-						"videoId": "chC-s2",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.559385
-					},
-					{
-						"videoId": "chA-s2",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.552384
-					},
-					{
-						"videoId": "chB-s2",
-						"channelId": "chB",
-						"reason": "subscribed",
-						"score": 0.548717
-					},
-					{
-						"videoId": "pop2",
-						"channelId": "chP2",
-						"reason": "explore",
-						"score": 0.018126
-					},
-					{
-						"videoId": "chC-s3",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.512958
-					},
-					{
-						"videoId": "chA-s3",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.506538
-					},
-					{
-						"videoId": "chB-s3",
-						"channelId": "chB",
-						"reason": "subscribed",
-						"score": 0.503176
-					}
-				]
-			},
-			{
-				"kind": "explore",
-				"items": [
-					{
-						"videoId": "trend0",
-						"channelId": "chT0",
-						"reason": "trending",
-						"score": 0.057674
-					},
-					{
-						"videoId": "pop0",
-						"channelId": "chP0",
-						"reason": "explore",
-						"score": 0.018126
-					},
-					{
-						"videoId": "trend1",
-						"channelId": "chT1",
-						"reason": "trending",
-						"score": 0.054437
-					},
-					{
-						"videoId": "trend2",
-						"channelId": "chT2",
-						"reason": "trending",
-						"score": 0.051382
-					},
-					{
-						"videoId": "trend3",
-						"channelId": "chT3",
-						"reason": "trending",
-						"score": 0.048498
-					},
-					{
-						"videoId": "trend4",
-						"channelId": "chT4",
-						"reason": "trending",
-						"score": 0.045776
-					},
-					{
-						"videoId": "trend5",
-						"channelId": "chT5",
-						"reason": "trending",
-						"score": 0.043207
-					},
-					{
-						"videoId": "pop1",
-						"channelId": "chP1",
-						"reason": "explore",
-						"score": 0.018126
-					}
-				]
-			}
-		]
-	}
+ "name": "discovery-100",
+ "description": "Discovery 100: share of non-subscribed candidates and MMR lambda scale with the slider.",
+ "case": {
+  "kind": "feed",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chA": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chB": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chC": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     }
+    },
+    "topics": {
+     "rust": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "programming": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "tutorial": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "cooking": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "pasta": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "recipe": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "jazz": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     },
+     "piano": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     },
+     "lesson": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {},
+     "groups": {},
+     "discovery": [
+      100,
+      1796817600000
+     ],
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "chA-s0",
+     "title": "rust programming tutorial part 0",
+     "channelId": "chA",
+     "publishedMs": 1796875200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chA-s1",
+     "title": "rust programming tutorial part 1",
+     "channelId": "chA",
+     "publishedMs": 1796842800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chA-s2",
+     "title": "rust programming tutorial part 2",
+     "channelId": "chA",
+     "publishedMs": 1796810400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chA-s3",
+     "title": "rust programming tutorial part 3",
+     "channelId": "chA",
+     "publishedMs": 1796778000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-s0",
+     "title": "cooking pasta recipe part 0",
+     "channelId": "chB",
+     "publishedMs": 1796868000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-s1",
+     "title": "cooking pasta recipe part 1",
+     "channelId": "chB",
+     "publishedMs": 1796835600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-s2",
+     "title": "cooking pasta recipe part 2",
+     "channelId": "chB",
+     "publishedMs": 1796803200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-s3",
+     "title": "cooking pasta recipe part 3",
+     "channelId": "chB",
+     "publishedMs": 1796770800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-s0",
+     "title": "jazz piano lesson part 0",
+     "channelId": "chC",
+     "publishedMs": 1796875200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-s1",
+     "title": "jazz piano lesson part 1",
+     "channelId": "chC",
+     "publishedMs": 1796842800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-s2",
+     "title": "jazz piano lesson part 2",
+     "channelId": "chC",
+     "publishedMs": 1796810400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-s3",
+     "title": "jazz piano lesson part 3",
+     "channelId": "chC",
+     "publishedMs": 1796778000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "rel0",
+     "title": "programming deep dive number 0 compilers",
+     "channelId": "chX0",
+     "publishedMs": 1796832000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel1",
+     "title": "programming deep dive number 1 compilers",
+     "channelId": "chX1",
+     "publishedMs": 1796814000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel2",
+     "title": "programming deep dive number 2 compilers",
+     "channelId": "chX2",
+     "publishedMs": 1796796000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel3",
+     "title": "programming deep dive number 3 compilers",
+     "channelId": "chX3",
+     "publishedMs": 1796778000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel4",
+     "title": "programming deep dive number 4 compilers",
+     "channelId": "chX4",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel5",
+     "title": "programming deep dive number 5 compilers",
+     "channelId": "chX5",
+     "publishedMs": 1796742000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel6",
+     "title": "programming deep dive number 6 compilers",
+     "channelId": "chX6",
+     "publishedMs": 1796724000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "rel7",
+     "title": "programming deep dive number 7 compilers",
+     "channelId": "chX7",
+     "publishedMs": 1796706000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "seedVideoId": "chA-s0"
+    },
+    {
+     "videoId": "trend0",
+     "title": "trending clip 0 everyone shares",
+     "channelId": "chT0",
+     "publishedMs": 1796860800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "trend1",
+     "title": "trending clip 1 everyone shares",
+     "channelId": "chT1",
+     "publishedMs": 1796839200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "trend2",
+     "title": "trending clip 2 everyone shares",
+     "channelId": "chT2",
+     "publishedMs": 1796817600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "trend3",
+     "title": "trending clip 3 everyone shares",
+     "channelId": "chT3",
+     "publishedMs": 1796796000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "trend4",
+     "title": "trending clip 4 everyone shares",
+     "channelId": "chT4",
+     "publishedMs": 1796774400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "trend5",
+     "title": "trending clip 5 everyone shares",
+     "channelId": "chT5",
+     "publishedMs": 1796752800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "pop0",
+     "title": "popular documentary 0 nature",
+     "channelId": "chP0",
+     "publishedMs": null,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "popular"
+    },
+    {
+     "videoId": "pop1",
+     "title": "popular documentary 1 nature",
+     "channelId": "chP1",
+     "publishedMs": null,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "popular"
+    },
+    {
+     "videoId": "pop2",
+     "title": "popular documentary 2 nature",
+     "channelId": "chP2",
+     "publishedMs": null,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "popular"
+    }
+   ],
+   "ctx": {
+    "now": 1796904000000,
+    "limit": 40
+   }
+  }
+ },
+ "expected": {
+  "sections": [
+   {
+    "kind": "forYou",
+    "items": [
+     {
+      "videoId": "chC-s0",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.665224
+     },
+     {
+      "videoId": "rel0",
+      "channelId": "chX0",
+      "reason": "because:chA-s0",
+      "score": 0.096391
+     },
+     {
+      "videoId": "chB-s0",
+      "channelId": "chB",
+      "reason": "subscribed",
+      "score": 0.652539
+     },
+     {
+      "videoId": "chA-s0",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.656899
+     },
+     {
+      "videoId": "chC-s1",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.610013
+     },
+     {
+      "videoId": "rel1",
+      "channelId": "chX1",
+      "reason": "because:chA-s0",
+      "score": 0.091861
+     },
+     {
+      "videoId": "chA-s1",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.602379
+     },
+     {
+      "videoId": "rel2",
+      "channelId": "chX2",
+      "reason": "because:chA-s0",
+      "score": 0.087544
+     },
+     {
+      "videoId": "chB-s1",
+      "channelId": "chB",
+      "reason": "subscribed",
+      "score": 0.598381
+     },
+     {
+      "videoId": "rel3",
+      "channelId": "chX3",
+      "reason": "because:chA-s0",
+      "score": 0.08343
+     },
+     {
+      "videoId": "rel4",
+      "channelId": "chX4",
+      "reason": "because:chA-s0",
+      "score": 0.079509
+     },
+     {
+      "videoId": "rel5",
+      "channelId": "chX5",
+      "reason": "because:chA-s0",
+      "score": 0.075773
+     },
+     {
+      "videoId": "rel6",
+      "channelId": "chX6",
+      "reason": "because:chA-s0",
+      "score": 0.072212
+     },
+     {
+      "videoId": "rel7",
+      "channelId": "chX7",
+      "reason": "because:chA-s0",
+      "score": 0.068818
+     },
+     {
+      "videoId": "chC-s2",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.559385
+     },
+     {
+      "videoId": "chA-s2",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.552384
+     },
+     {
+      "videoId": "chB-s2",
+      "channelId": "chB",
+      "reason": "subscribed",
+      "score": 0.548717
+     },
+     {
+      "videoId": "pop2",
+      "channelId": "chP2",
+      "reason": "explore",
+      "score": 0.018126
+     },
+     {
+      "videoId": "chC-s3",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.512958
+     },
+     {
+      "videoId": "chA-s3",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.506538
+     },
+     {
+      "videoId": "chB-s3",
+      "channelId": "chB",
+      "reason": "subscribed",
+      "score": 0.503176
+     }
+    ]
+   },
+   {
+    "kind": "explore",
+    "items": [
+     {
+      "videoId": "trend0",
+      "channelId": "chT0",
+      "reason": "trending",
+      "score": 0.057674
+     },
+     {
+      "videoId": "pop0",
+      "channelId": "chP0",
+      "reason": "explore",
+      "score": 0.018126
+     },
+     {
+      "videoId": "trend1",
+      "channelId": "chT1",
+      "reason": "trending",
+      "score": 0.054437
+     },
+     {
+      "videoId": "trend2",
+      "channelId": "chT2",
+      "reason": "trending",
+      "score": 0.051382
+     },
+     {
+      "videoId": "trend3",
+      "channelId": "chT3",
+      "reason": "trending",
+      "score": 0.048498
+     },
+     {
+      "videoId": "trend4",
+      "channelId": "chT4",
+      "reason": "trending",
+      "score": 0.045776
+     },
+     {
+      "videoId": "trend5",
+      "channelId": "chT5",
+      "reason": "trending",
+      "score": 0.043207
+     },
+     {
+      "videoId": "pop1",
+      "channelId": "chP1",
+      "reason": "explore",
+      "score": 0.018126
+     }
+    ]
+   }
+  ]
+ }
 }

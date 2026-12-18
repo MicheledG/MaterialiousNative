@@ -290,9 +290,19 @@ object Takeout {
         val u = Math.floorDiv(now, MINUTE_MS)
 
         val ch = LinkedHashMap<String, Acc>()
-        val topics = LinkedHashMap<String, Double>()
-        fun addTopics(title: String, w: Double) {
-            for (t in Topics.tokenize(title, bigrams)) topics[t] = (topics[t] ?: 0.0) + w
+        class TopicAcc(var w: Double = 0.0, var videos: Long = 0, val hashes: ArrayList<Long> = ArrayList())
+        val topics = LinkedHashMap<String, TopicAcc>()
+        /** [watchedFrom] is the channel of a history entry; likes and searches add weight only. */
+        fun addTopics(title: String, w: Double, watchedFrom: String? = null) {
+            for (t in Topics.tokenize(title, bigrams)) {
+                val s = topics.getOrPut(t) { TopicAcc() }
+                s.w += w
+                if (watchedFrom != null) {
+                    s.videos += 1
+                    val h = Profiles.channelHash(watchedFrom)
+                    if (s.hashes.size < FeedConstants.TOPIC_CHANNEL_HASHES && h !in s.hashes) s.hashes.add(h)
+                }
+            }
         }
         val byVideo = HashMap<String, HistoryEntry>()
         for (h in history) {
@@ -301,7 +311,8 @@ object Takeout {
             s.n += f
             s.c += f * FeedConstants.TAKEOUT_COMPLETION
             s.lw = max(s.lw, Math.floorDiv(h.at, DAY_MS))
-            addTopics(h.title, f * FeedConstants.TAKEOUT_COMPLETION)
+            // A video watched again still backs a topic once.
+            addTopics(h.title, f * FeedConstants.TAKEOUT_COMPLETION, if (h.videoId in byVideo) null else h.channelId)
             byVideo[h.videoId] = h
         }
         for (q in searches) addTopics(q.query, SEARCH_WEIGHT * Maths.decay(now - q.at))
@@ -320,8 +331,9 @@ object Takeout {
         }
         val topicMap = LinkedHashMap<String, Map<String, TopicEntry>>()
         for (t in topics.keys.sorted()) {
-            val w = Maths.r3(topics.getValue(t))
-            if (w > 0) topicMap[t] = mapOf(dev to TopicEntry(w, u))
+            val s = topics.getValue(t)
+            val w = Maths.r3(s.w)
+            if (w > 0) topicMap[t] = mapOf(dev to TopicEntry(w, u, s.videos, s.hashes.toList()))
         }
         return TakeoutSeed(
             Profile(channels, topicMap), parsed.subscriptions.map { it.channelId }, likedIds,

@@ -1,151 +1,207 @@
 {
-	"name": "cold-start-app-history",
-	"description": "Fresh install with a short app history: the seed leads the profile, the feed leans toward the watched channels.",
-	"case": {
-		"kind": "feed",
-		"input": {
-			"profile": {
-				"channels": {
-					"UCaaaaaaaaaaaaaaaaaaaaaa": {
-						"tk": [1.918, 1.342, 0, 20795, 29948400, 0, 0]
-					},
-					"UCbbbbbbbbbbbbbbbbbbbbbb": {
-						"tk": [0.794, 0.556, 0, 20767, 29948400, 0, 0]
-					}
-				},
-				"prefs": {
-					"block": {},
-					"discovery": null,
-					"follow": {},
-					"groups": {},
-					"hiddenChannels": {},
-					"hiddenVideos": {},
-					"priority": {}
-				},
-				"seeded": 29948400,
-				"topics": {
-					"carbonara": {
-						"tk": [0.556, 29948400]
-					},
-					"formula": {
-						"tk": [1.342, 29948400]
-					},
-					"highlights": {
-						"tk": [0.653, 29948400]
-					},
-					"pasta": {
-						"tk": [0.556, 29948400]
-					},
-					"perfetta": {
-						"tk": [0.556, 29948400]
-					},
-					"qualifying": {
-						"tk": [0.689, 29948400]
-					},
-					"race": {
-						"tk": [0.653, 29948400]
-					},
-					"recap": {
-						"tk": [0.689, 29948400]
-					}
-				},
-				"v": 1
-			},
-			"candidates": [
-				{
-					"videoId": "s1",
-					"title": "Formula 1 season preview",
-					"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
-					"publishedMs": 1796860800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "s2",
-					"title": "Pasta cacio e pepe",
-					"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
-					"publishedMs": 1796832000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "s3",
-					"title": "Gadget unboxing",
-					"channelId": "UCcccccccccccccccccccccc",
-					"publishedMs": 1796886000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "n1",
-					"title": "Formula 1 history of safety",
-					"channelId": "chNew1",
-					"publishedMs": 1796760000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				},
-				{
-					"videoId": "n2",
-					"title": "Unrelated gadget review",
-					"channelId": "chNew2",
-					"publishedMs": 1796875200000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "trending"
-				}
-			],
-			"ctx": {
-				"now": 1796904000000,
-				"limit": 20
-			}
-		}
-	},
-	"expected": {
-		"sections": [
-			{
-				"kind": "forYou",
-				"items": [
-					{
-						"videoId": "s1",
-						"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
-						"reason": "subscribed",
-						"score": 0.471024
-					},
-					{
-						"videoId": "s2",
-						"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
-						"reason": "subscribed",
-						"score": 0.280866
-					},
-					{
-						"videoId": "s3",
-						"channelId": "UCcccccccccccccccccccccc",
-						"reason": "subscribed",
-						"score": 0.142951
-					},
-					{
-						"videoId": "n2",
-						"channelId": "chNew2",
-						"reason": "trending",
-						"score": 0.138881
-					},
-					{
-						"videoId": "n1",
-						"channelId": "chNew1",
-						"reason": "trending",
-						"score": 0.120111
-					}
-				]
-			}
-		]
-	}
+ "name": "cold-start-app-history",
+ "description": "Fresh install with a short app history: the seed leads the profile, the feed leans toward the watched channels.",
+ "case": {
+  "kind": "feed",
+  "input": {
+   "profile": {
+    "channels": {
+     "UCaaaaaaaaaaaaaaaaaaaaaa": {
+      "tk": [
+       1.918,
+       1.342,
+       0,
+       20795,
+       29948400,
+       0,
+       0
+      ]
+     },
+     "UCbbbbbbbbbbbbbbbbbbbbbb": {
+      "tk": [
+       0.794,
+       0.556,
+       0,
+       20767,
+       29948400,
+       0,
+       0
+      ]
+     }
+    },
+    "prefs": {
+     "block": {},
+     "discovery": null,
+     "follow": {},
+     "groups": {},
+     "hiddenChannels": {},
+     "hiddenVideos": {},
+     "priority": {}
+    },
+    "seeded": 29948400,
+    "topics": {
+     "carbonara": {
+      "tk": [
+       0.556,
+       29948400,
+       1,
+       625976361
+      ]
+     },
+     "formula": {
+      "tk": [
+       1.342,
+       29948400,
+       2,
+       2319301887
+      ]
+     },
+     "highlights": {
+      "tk": [
+       0.653,
+       29948400,
+       1,
+       2319301887
+      ]
+     },
+     "pasta": {
+      "tk": [
+       0.556,
+       29948400,
+       1,
+       625976361
+      ]
+     },
+     "perfetta": {
+      "tk": [
+       0.556,
+       29948400,
+       1,
+       625976361
+      ]
+     },
+     "qualifying": {
+      "tk": [
+       0.689,
+       29948400,
+       1,
+       2319301887
+      ]
+     },
+     "race": {
+      "tk": [
+       0.653,
+       29948400,
+       1,
+       2319301887
+      ]
+     },
+     "recap": {
+      "tk": [
+       0.689,
+       29948400,
+       1,
+       2319301887
+      ]
+     }
+    },
+    "v": 1
+   },
+   "candidates": [
+    {
+     "videoId": "s1",
+     "title": "Formula 1 season preview",
+     "channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+     "publishedMs": 1796860800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "s2",
+     "title": "Pasta cacio e pepe",
+     "channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+     "publishedMs": 1796832000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "s3",
+     "title": "Gadget unboxing",
+     "channelId": "UCcccccccccccccccccccccc",
+     "publishedMs": 1796886000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "n1",
+     "title": "Formula 1 history of safety",
+     "channelId": "chNew1",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    },
+    {
+     "videoId": "n2",
+     "title": "Unrelated gadget review",
+     "channelId": "chNew2",
+     "publishedMs": 1796875200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "trending"
+    }
+   ],
+   "ctx": {
+    "now": 1796904000000,
+    "limit": 20
+   }
+  }
+ },
+ "expected": {
+  "sections": [
+   {
+    "kind": "forYou",
+    "items": [
+     {
+      "videoId": "s1",
+      "channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": "subscribed",
+      "score": 0.471024
+     },
+     {
+      "videoId": "s2",
+      "channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+      "reason": "subscribed",
+      "score": 0.280866
+     },
+     {
+      "videoId": "s3",
+      "channelId": "UCcccccccccccccccccccccc",
+      "reason": "subscribed",
+      "score": 0.142951
+     },
+     {
+      "videoId": "n2",
+      "channelId": "chNew2",
+      "reason": "trending",
+      "score": 0.138881
+     },
+     {
+      "videoId": "n1",
+      "channelId": "chNew1",
+      "reason": "trending",
+      "score": 0.120111
+     }
+    ]
+   }
+  ]
+ }
 }

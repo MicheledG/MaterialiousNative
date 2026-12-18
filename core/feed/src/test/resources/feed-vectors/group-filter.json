@@ -1,155 +1,206 @@
 {
-	"name": "group-filter",
-	"description": "Selecting a group chip keeps only that group channels, in a single group section.",
-	"case": {
-		"kind": "feed",
-		"input": {
-			"profile": {
-				"v": 1,
-				"channels": {
-					"chA": {
-						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
-					},
-					"chB": {
-						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
-					},
-					"chC": {
-						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
-					}
-				},
-				"topics": {
-					"show": {
-						"d1": [5.358, 29942640]
-					},
-					"cha": {
-						"d1": [1.8, 29942640]
-					},
-					"chb": {
-						"d1": [1.8, 29942640]
-					},
-					"chc": {
-						"d1": [1.8, 29942640]
-					}
-				},
-				"prefs": {
-					"priority": {},
-					"groups": {
-						"g-news": [
-							{
-								"name": "News",
-								"channelIds": ["chA", "chC"]
-							},
-							1796817600000
-						],
-						"g-old": [null, 1796817600000]
-					},
-					"discovery": null,
-					"follow": {},
-					"block": {},
-					"hiddenVideos": {},
-					"hiddenChannels": {}
-				}
-			},
-			"candidates": [
-				{
-					"videoId": "chA-1",
-					"title": "bulletin chA",
-					"channelId": "chA",
-					"publishedMs": 1796889600000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chA-2",
-					"title": "report chA",
-					"channelId": "chA",
-					"publishedMs": 1796832000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-1",
-					"title": "bulletin chB",
-					"channelId": "chB",
-					"publishedMs": 1796886000000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chB-2",
-					"title": "report chB",
-					"channelId": "chB",
-					"publishedMs": 1796828400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-1",
-					"title": "bulletin chC",
-					"channelId": "chC",
-					"publishedMs": 1796882400000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				},
-				{
-					"videoId": "chC-2",
-					"title": "report chC",
-					"channelId": "chC",
-					"publishedMs": 1796824800000,
-					"lengthSeconds": 600,
-					"isLive": false,
-					"isShort": false,
-					"source": "subscription"
-				}
-			],
-			"ctx": {
-				"now": 1796904000000,
-				"groupId": "g-news"
-			}
-		}
-	},
-	"expected": {
-		"sections": [
-			{
-				"kind": "group",
-				"groupId": "g-news",
-				"items": [
-					{
-						"videoId": "chA-1",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.489742
-					},
-					{
-						"videoId": "chC-1",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.480403
-					},
-					{
-						"videoId": "chA-2",
-						"channelId": "chA",
-						"reason": "subscribed",
-						"score": 0.419828
-					},
-					{
-						"videoId": "chC-2",
-						"channelId": "chC",
-						"reason": "subscribed",
-						"score": 0.411822
-					}
-				]
-			}
-		]
-	}
+ "name": "group-filter",
+ "description": "Selecting a group chip keeps only that group channels, in a single group section.",
+ "case": {
+  "kind": "feed",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chA": {
+      "d1": [
+       2,
+       1.8,
+       0,
+       20794,
+       29942640,
+       0,
+       0
+      ]
+     },
+     "chB": {
+      "d1": [
+       2,
+       1.8,
+       0,
+       20794,
+       29942640,
+       0,
+       0
+      ]
+     },
+     "chC": {
+      "d1": [
+       2,
+       1.8,
+       0,
+       20794,
+       29942640,
+       0,
+       0
+      ]
+     }
+    },
+    "topics": {
+     "show": {
+      "d1": [
+       5.358,
+       29942640,
+       6,
+       3716506781,
+       3666173924
+      ]
+     },
+     "cha": {
+      "d1": [
+       1.8,
+       29942640,
+       2,
+       3716506781
+      ]
+     },
+     "chb": {
+      "d1": [
+       1.8,
+       29942640,
+       2,
+       3666173924
+      ]
+     },
+     "chc": {
+      "d1": [
+       1.8,
+       29942640,
+       2,
+       3682951543
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {},
+     "groups": {
+      "g-news": [
+       {
+        "name": "News",
+        "channelIds": [
+         "chA",
+         "chC"
+        ]
+       },
+       1796817600000
+      ],
+      "g-old": [
+       null,
+       1796817600000
+      ]
+     },
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "chA-1",
+     "title": "bulletin chA",
+     "channelId": "chA",
+     "publishedMs": 1796889600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chA-2",
+     "title": "report chA",
+     "channelId": "chA",
+     "publishedMs": 1796832000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-1",
+     "title": "bulletin chB",
+     "channelId": "chB",
+     "publishedMs": 1796886000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chB-2",
+     "title": "report chB",
+     "channelId": "chB",
+     "publishedMs": 1796828400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-1",
+     "title": "bulletin chC",
+     "channelId": "chC",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    },
+    {
+     "videoId": "chC-2",
+     "title": "report chC",
+     "channelId": "chC",
+     "publishedMs": 1796824800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription"
+    }
+   ],
+   "ctx": {
+    "now": 1796904000000,
+    "groupId": "g-news"
+   }
+  }
+ },
+ "expected": {
+  "sections": [
+   {
+    "kind": "group",
+    "groupId": "g-news",
+    "items": [
+     {
+      "videoId": "chA-1",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.489742
+     },
+     {
+      "videoId": "chC-1",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.480403
+     },
+     {
+      "videoId": "chA-2",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.419828
+     },
+     {
+      "videoId": "chC-2",
+      "channelId": "chC",
+      "reason": "subscribed",
+      "score": 0.411822
+     }
+    ]
+   }
+  ]
+ }
 }

@@ -1,72 +1,80 @@
 {
-	"name": "subs-order-new-activity",
-	"description": "New activity: unseen channels by newest upload, then the rest by newest upload, unknown last.",
-	"case": {
-		"kind": "channelOrder",
-		"input": {
-			"profile": {
-				"v": 1,
-				"channels": {},
-				"topics": {},
-				"prefs": {
-					"priority": {},
-					"groups": {},
-					"discovery": null,
-					"follow": {},
-					"block": {},
-					"hiddenVideos": {},
-					"hiddenChannels": {}
-				}
-			},
-			"channels": [
-				{
-					"id": "c1",
-					"name": "Alpha",
-					"latestMs": 1796184000000,
-					"unseen": false
-				},
-				{
-					"id": "c2",
-					"name": "Bravo",
-					"latestMs": 1796886000000,
-					"unseen": true
-				},
-				{
-					"id": "c3",
-					"name": "Charlie",
-					"latestMs": null,
-					"unseen": false
-				},
-				{
-					"id": "c4",
-					"name": "Delta",
-					"latestMs": 1796796000000,
-					"unseen": true
-				},
-				{
-					"id": "c5",
-					"name": "Echo",
-					"latestMs": 1796896800000,
-					"unseen": false
-				},
-				{
-					"id": "c6",
-					"name": "Foxtrot",
-					"latestMs": 1796544000000,
-					"unseen": true
-				},
-				{
-					"id": "c7",
-					"name": "Golf",
-					"latestMs": null,
-					"unseen": false
-				}
-			],
-			"now": 1796904000000,
-			"mode": "new"
-		}
-	},
-	"expected": {
-		"ids": ["c2", "c4", "c6", "c5", "c1", "c3", "c7"]
-	}
+ "name": "subs-order-new-activity",
+ "description": "New activity: unseen channels by newest upload, then the rest by newest upload, unknown last.",
+ "case": {
+  "kind": "channelOrder",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {},
+    "topics": {},
+    "prefs": {
+     "priority": {},
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "channels": [
+    {
+     "id": "c1",
+     "name": "Alpha",
+     "latestMs": 1796184000000,
+     "unseen": false
+    },
+    {
+     "id": "c2",
+     "name": "Bravo",
+     "latestMs": 1796886000000,
+     "unseen": true
+    },
+    {
+     "id": "c3",
+     "name": "Charlie",
+     "latestMs": null,
+     "unseen": false
+    },
+    {
+     "id": "c4",
+     "name": "Delta",
+     "latestMs": 1796796000000,
+     "unseen": true
+    },
+    {
+     "id": "c5",
+     "name": "Echo",
+     "latestMs": 1796896800000,
+     "unseen": false
+    },
+    {
+     "id": "c6",
+     "name": "Foxtrot",
+     "latestMs": 1796544000000,
+     "unseen": true
+    },
+    {
+     "id": "c7",
+     "name": "Golf",
+     "latestMs": null,
+     "unseen": false
+    }
+   ],
+   "now": 1796904000000,
+   "mode": "new"
+  }
+ },
+ "expected": {
+  "ids": [
+   "c2",
+   "c4",
+   "c6",
+   "c5",
+   "c1",
+   "c3",
+   "c7"
+  ]
+ }
 }

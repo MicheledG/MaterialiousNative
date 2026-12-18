@@ -63,6 +63,11 @@ object FeedConstants {
     const val EXPLORE_MIN_ITEMS = 4
     const val EXPLORE_MAX_ITEMS = 8
 
+    const val CHIP_MIN_VIDEOS = 3
+    const val CHIP_MIN_CHANNELS = 2
+    const val CHIP_MIN_TOPICS = 2
+    const val TOPIC_CHANNEL_HASHES = 2
+
     const val MAX_CHANNELS = 500
     const val MAX_TOPICS = 300
     const val MAX_PROFILE_BYTES = 60_000
