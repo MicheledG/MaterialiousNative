@@ -36,5 +36,11 @@ class StartupTrace(
         sink("$stage +$at ms ($id)")
     }
 
+    /** A free-form line in the same clock, for events that are not once-per-start stages. */
+    @Synchronized fun note(text: String) {
+        val id = videoId ?: return
+        sink("$text +${clock() - zero} ms ($id)")
+    }
+
     companion object { const val FIRST_FRAME = "first-frame" }
 }

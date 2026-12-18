@@ -27,6 +27,9 @@ import it.micheledg.materialious.network.ProxyFetcher
 import it.micheledg.materialious.network.Storyboard
 import it.micheledg.materialious.player.playback.Sleep
 import it.micheledg.materialious.player.playback.LateResume
+import it.micheledg.materialious.player.playback.DeferGate
+import it.micheledg.materialious.player.playback.LoadTuning
+import it.micheledg.materialious.player.playback.StartupProbe
 import it.micheledg.materialious.player.playback.StartupTrace
 import it.micheledg.materialious.player.playback.SleepTimer
 import it.micheledg.materialious.player.playback.FrameSource
@@ -78,11 +81,10 @@ private const val SKIP_PAD_MS = 1_000L
 
 private const val LOAD_MIN_BUFFER_MS = 60_000
 private const val LOAD_MAX_BUFFER_MS = 120_000
-// Playback starts on half a second of media: the first frame does not wait for a second segment. A stall
-// still refills to LOAD_BUFFER_AFTER_REBUFFER_MS before it resumes.
-private const val LOAD_BUFFER_FOR_PLAYBACK_MS = 500
-private const val DEFER_CAP_MS = 3_000L
-private const val LOAD_BUFFER_AFTER_REBUFFER_MS = 4_000
+private const val LOAD_BUFFER_FOR_PLAYBACK_MS = LoadTuning.START_MS
+private const val LOAD_BUFFER_AFTER_REBUFFER_MS = LoadTuning.AFTER_REBUFFER_MS
+private const val DEFER_CAP_MS = 15_000L
+private const val INITIAL_BITRATE_ESTIMATE = LoadTuning.INITIAL_BITRATE
 
 /** An automatic SponsorBlock skip the viewer is told about, with Undo. */
 data class SkipNotice(val category: String)
@@ -97,6 +99,7 @@ class PlaybackController private constructor(private val app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val player: ExoPlayer = ExoPlayer.Builder(app)
+        .setBandwidthMeter(androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.Builder(app).setInitialBitrateEstimate(INITIAL_BITRATE_ESTIMATE).build())
         .setLoadControl(if (debugFlag(app, "debug-baseline")) androidx.media3.exoplayer.DefaultLoadControl() else loadControl())
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
@@ -169,10 +172,12 @@ class PlaybackController private constructor(private val app: Application) {
     private var ownSeek = false
     private val deferred = ArrayList<() -> Unit>()
     private var firstFrameSeen = false
+    private val deferGate = DeferGate()
 
     /**
-     * Runs [block] once the first frame is up, or [DEFER_CAP_MS] after the start, so nothing that is not
-     * needed for the first frame (storyboards, SponsorBlock, the web player response) competes with it.
+     * Runs [block] once [DeferGate] opens (a buffer ahead of the playhead after the first frame), or
+     * [DEFER_CAP_MS] after the start, so nothing that is not needed to keep playing (storyboards,
+     * SponsorBlock, the web player response) competes with the first segments.
      */
     private fun afterFirstFrame(block: () -> Unit) {
         if (firstFrameSeen) block() else deferred += block
@@ -214,6 +219,7 @@ class PlaybackController private constructor(private val app: Application) {
     private var networkWatch: ConnectivityManager.NetworkCallback? = null
 
     init {
+        player.addAnalyticsListener(StartupProbe(player, startup))
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -226,7 +232,7 @@ class PlaybackController private constructor(private val app: Application) {
             override fun onRenderedFirstFrame() {
                 metrics.firstFrame()
                 startup.mark("first-frame")
-                runDeferred()
+                deferGate.onFirstFrame()
                 log(metrics.summary())
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
@@ -341,6 +347,7 @@ class PlaybackController private constructor(private val app: Application) {
         startup.begin(videoId)
         viewerSeeked = false
         firstFrameSeen = false
+        deferGate.begin()
         deferred.clear()
         main.removeCallbacks(deferCap)
         main.postDelayed(deferCap, DEFER_CAP_MS)
@@ -618,6 +625,13 @@ class PlaybackController private constructor(private val app: Application) {
             while (isActive) {
                 val position = player.currentPosition
                 sabr?.session?.reportPlayhead(position)
+                if (!firstFrameSeen) {
+                    val ahead = (player.bufferedPosition - position).coerceAtLeast(0)
+                    if (deferGate.isOpen(ahead)) {
+                        startup.note("deferred work starts, $ahead ms ahead")
+                        runDeferred()
+                    }
+                }
                 if (sabr != null && _state.value.selectedHeight == null) autoSwitch(sabr, video)
                 reportProgress(force = false)
                 followChapter(position)
