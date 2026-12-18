@@ -7,9 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import it.micheledg.materialious.data.DeArrowBranding
 import it.micheledg.materialious.data.DeArrowClient
+import it.micheledg.materialious.data.Thumbs
 import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.data.WatchProgress
 
@@ -176,18 +180,40 @@ fun UnsubscribeDialog(channel: String, onConfirm: () -> Unit, onDismiss: () -> U
     )
 }
 
+/** Addresses the image host answered 404 for this run, so a scroll does not ask for the same missing still again. */
+private val missingStills = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+/**
+ * A video still, fetched at the size it is drawn: the ladder's smallest still that is not blurrier than
+ * the box, with the next smaller one as the fallback when the widest does not exist for the video.
+ */
 @Composable
 fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
     val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        placeholder = placeholder,
-        error = placeholder,
-        fallback = placeholder,
-        contentScale = ContentScale.Crop,
-        modifier = modifier,
-    )
+    BoxWithConstraints(modifier) {
+        // The still is cropped to fill the box, so a tall box needs the width its height implies.
+        val w = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+        val h = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+        val px = maxOf(w, h * 16 / 9).takeIf { it > 0 } ?: 480
+        val chain = remember(url, px) { url?.let { Thumbs.candidates(it, px) }.orEmpty() }
+        var step by remember(chain) { mutableIntStateOf(chain.indexOfFirst { it !in missingStills }.coerceAtLeast(0)) }
+        AsyncImage(
+            model = chain.getOrNull(step) ?: url,
+            contentDescription = null,
+            placeholder = placeholder,
+            error = placeholder,
+            fallback = placeholder,
+            contentScale = ContentScale.Crop,
+            onError = { e ->
+                val failed = (e.result.throwable as? coil3.network.HttpException)?.response?.code == 404
+                if (failed) {
+                    chain.getOrNull(step)?.let(missingStills::add)
+                    if (step < chain.lastIndex) step++
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 /** The channel's picture, or its first letter on a tonal circle when the list carries none. */

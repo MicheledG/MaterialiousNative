@@ -2,14 +2,45 @@ package it.micheledg.materialious.data
 
 /** Picks one address out of the thumbnail lists Invidious sends; relative addresses belong to the instance. */
 object Thumbs {
-    /** The 16:9 thumbnail nearest to 480 px wide. */
+    /**
+     * The largest still Invidious lists for a video, the ceiling a card may ask for. The picture is
+     * cropped to 16:9 where it is drawn, so the 4:3 stills (their black bars cropped away) count by
+     * their width. The 168 px frames from the middle of the video and the 120 px default are no
+     * candidates. [candidates] steps down from here to the size the card needs.
+     */
     fun best(thumbnails: List<Thumbnail>, instance: String): String? {
         val usable = thumbnails.filter { it.url.isNotBlank() }
-        val pick = usable.filter { it.width in 1..640 && it.height > 0 && Math.abs(it.width / it.height.toDouble() - 16 / 9.0) < 0.15 }
-            .maxByOrNull { it.width }
+        val pick = usable.filter { it.quality !in FRAMES && it.width >= 320 }.maxByOrNull { it.width }
             ?: usable.firstOrNull { it.quality == "medium" }
             ?: usable.firstOrNull()
         return pick?.let { absolute(it.url, instance) }
+    }
+
+    private class Rung(val name: String, val width: Int)
+
+    /** The stills the image host keeps for every video, widest first; the card width picks the rung. */
+    private val ladder = listOf(Rung("maxresdefault", 1280), Rung("sddefault", 640), Rung("hqdefault", 480), Rung("mqdefault", 320))
+    private val still = Regex("""^(.*/vi(?:_webp)?/[^/]+/)(maxres|maxresdefault|sddefault|hq720|hqdefault|mqdefault)(\.[A-Za-z0-9]+)(.*)$""")
+    private val FRAMES = setOf("start", "middle", "end")
+
+    /**
+     * Addresses to try for a still drawn [widthPx] wide, best first: the smallest rung of the ladder
+     * that is not blurrier than the card (a tenth of slack), then each smaller one. [url] sets the
+     * ceiling. The widest rung is missing for some videos and the host answers 404; the caller moves
+     * to the next address then. An address that is not one of the ladder's stills comes back alone.
+     */
+    fun candidates(url: String, widthPx: Int): List<String> {
+        val m = still.matchEntire(url) ?: return listOf(url)
+        val top = when (m.groupValues[2]) {
+            "maxres", "maxresdefault" -> 0
+            "sddefault" -> 1
+            "hq720" -> 0
+            "hqdefault" -> 2
+            else -> 3
+        }
+        fun at(r: Rung) = m.groupValues[1] + r.name + m.groupValues[3] + m.groupValues[4]
+        val wanted = ladder.withIndex().lastOrNull { (i, r) -> i >= top && r.width * 10 >= widthPx * 9 }?.index ?: top
+        return ladder.drop(wanted).map(::at)
     }
 
     /** The avatar nearest to 88 px. */
