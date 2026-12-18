@@ -157,6 +157,24 @@ The before figure for the gate is the old rule computed from its constants (`min
 
 For the reviewer on a real phone: a video with saved progress should open on the saved second (the cue shows once) whether history is quick or slow; a first-time video must not jump; seeking in the first 4 s must not be undone by a late position; the first frame should come sooner than before and a mid-play stall on a slow network should still refill to about 4 s; the title, channel and chapters should appear a little after the first frame, not before; a stale history write must not reset progress (open a video saved at 10 min, watch 6 s, leave, reopen).
 
+## Thumbnails and the early stall (v0.3.4 candidate)
+
+Owner report on a phone over 5G: soft thumbnails, and a stall a few seconds after the start.
+
+Thumbnails. `Thumbs.best` kept 16:9 entries up to 640 px wide, which in an Invidious list is always `mqdefault` (320x180); `sddefault` and `hqdefault` are 4:3 and `maxres` is over 640. A full-width card (about 1080 px) upscaled it 3.4x. Stills are served by the instance's `/vi/<id>/<name>.jpg`, a straight proxy with no size or quality parameter; Coil adds none (no `size`, `Precision` or `allowRgb565` set). Now `best` returns the widest still and `Thumbnail` measures its box (the wider of its width and its height at 16:9) and asks for the smallest rung of `maxresdefault` 1280 / `sddefault` 640 / `hqdefault` 480 / `mqdefault` 320 that is not blurrier than the box (a tenth of slack). `ContentScale.Crop` removes the black bars of the 4:3 stills. A 404 (no `maxresdefault` for the video) steps to the next rung and is remembered for the run. Every card goes through `Thumbnail`: Home, Subscriptions, search, channel, playlists, history, Up Next, end screen, Shorts. DeArrow addresses are left alone.
+
+| Place | Box (phone, 2.6x) | Before | Now |
+|---|---|---|---|
+| Full-width card | about 1080 px | `/vi/ID/mqdefault.jpg` | `/vi/ID/maxresdefault.jpg`, then `sddefault`, `hqdefault`, `mqdefault` on 404 |
+| Two-column grid, tablet | about 640 px | `mqdefault` | `sddefault` |
+| List or Up Next row | about 330 px | `mqdefault` | `mqdefault` (no over-fetch) |
+
+Stall. Startup runs on plain DASH (`SegmentBase`, 5 s chunks one after another through the backend). Playback starts on the first chunk; the next is requested only when that one lands. The platform's bandwidth table answers tens of Mbit/s on 5G, so the first chunk was a 1080p one, slower through the proxy than assumed; the next chunk was late and the player stalled, then waited for the 4 s refill. The storyboards, SponsorBlock and the web metadata fired on the first frame, on the same connection pool, in the same window. Changes: start on 1 s (was 500 ms), refill to 2 s (was 4 s), initial estimate 3 Mbit/s (first rung 480p; the ladder climbs after 10 s buffered), deferred work waits for 8 s ahead (or 10 s after the first frame, 15 s from the start). `StartupProbe` logs under `Startup`: `state`, `rebuffer: BUFFERING after READY`, `load video|audio` with KiB, ms and kbit/s, `video format`, `deferred work starts`.
+
+Measured on a JVM model (`LoadTuningTest`: 5 s chunks, 300 ms request round trip, 8 Mbit/s for 3 s then 3 Mbit/s): old settings start at 5.9 s on 1080p with a stall; new start at 1.7 s on 480p, no stall. A model, not a device run. For 5 s chunks the refill value alone changes nothing (one chunk meets either threshold); the estimate and the deferral carry the fix.
+
+On the phone: `adb logcat -s Startup` while opening three videos on 5G: expect `video format` 480p first, a climb to 720p or more within about 15 s, no `rebuffer:` line in the first 30 s, `deferred work starts` after 8 s ahead. Check a card on Home is sharp, a very old video still shows a picture (maxres 404 falls back), and scrolling fast stays smooth (box measure per card).
+
 ## Ranked, what remains
 
 1. Check the chapter title on a real lock screen and notification with a live video (hit 3); if a controller ignores the session's metadata, fall back to a metadata-only `MediaSession.setPlayer` refresh.
