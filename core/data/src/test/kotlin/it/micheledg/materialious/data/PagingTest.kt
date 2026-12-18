@@ -45,13 +45,13 @@ class PagingTest {
         assertTrue(r is PagingSource.LoadResult.Error)
     }
 
-    @Test fun thumbnailPickingPrefersSixteenByNineAndResolvesRelativeUrls() {
+    @Test fun thumbnailPickingTakesTheWidestStillAndResolvesRelativeUrls() {
         val thumbs = listOf(
             Thumbnail("maxres", "/vi/x/maxres.jpg", 1280, 720),
             Thumbnail("medium", "/vi/x/mq.jpg", 320, 180),
             Thumbnail("high", "/vi/x/hq.jpg", 480, 360),
         )
-        assertEquals("https://yt.example/vi/x/mq.jpg", Thumbs.best(thumbs, "https://yt.example/"))
+        assertEquals("https://yt.example/vi/x/maxres.jpg", Thumbs.best(thumbs, "https://yt.example/"))
         assertEquals("https://i/x.jpg", Thumbs.absolute("//i/x.jpg", "https://yt.example"))
         assertNull(Thumbs.best(emptyList(), "https://yt.example"))
     }
