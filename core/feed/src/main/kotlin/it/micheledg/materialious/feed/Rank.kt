@@ -65,8 +65,14 @@ enum class ChannelOrderMode(val wire: String) {
 object Ranker {
     private fun textOf(c: Candidate) = (listOf(c.title) + c.keywords).joinToString(" ")
 
-    /** Hard filters and duplicate collapse. Output order is the input order. */
-    fun filter(candidates: List<Candidate>, profile: Profile, progress: Map<String, Double>, groupId: String?): List<Candidate> {
+    /**
+     * Hard filters and duplicate collapse. Output order is the input order. [onDrop] hears each dropped candidate with
+     * the reason (duplicate, short, hiddenVideo, hiddenChannel, never, watched, group, blocked); it changes nothing.
+     */
+    fun filter(
+        candidates: List<Candidate>, profile: Profile, progress: Map<String, Double>, groupId: String?,
+        onDrop: ((Candidate, String) -> Unit)? = null,
+    ): List<Candidate> {
         val block = Profiles.activePhrases(profile, PhraseKind.Block)
         val group = groupId?.let { id -> Profiles.activeGroups(profile).firstOrNull { it.id == id } }
         val groupSet = group?.channelIds?.toSet()
@@ -79,16 +85,16 @@ object Ranker {
         val out = ArrayList<Candidate>()
         val seen = HashSet<String>()
         for (c in candidates) {
-            if (best[c.videoId] !== c || !seen.add(c.videoId)) continue
-            if (c.isShort) continue
-            if (Profiles.isHidden(profile, HiddenKind.Videos, c.videoId)) continue
-            if (Profiles.isHidden(profile, HiddenKind.Channels, c.channelId)) continue
-            if (Profiles.priorityOf(profile, c.channelId) == Priority.Never) continue
-            if ((progress[c.videoId] ?: 0.0) >= FeedConstants.WATCHED_DROP) continue
-            if (groupSet != null && c.channelId !in groupSet) continue
+            if (best[c.videoId] !== c || !seen.add(c.videoId)) { onDrop?.invoke(c, "duplicate"); continue }
+            if (c.isShort) { onDrop?.invoke(c, "short"); continue }
+            if (Profiles.isHidden(profile, HiddenKind.Videos, c.videoId)) { onDrop?.invoke(c, "hiddenVideo"); continue }
+            if (Profiles.isHidden(profile, HiddenKind.Channels, c.channelId)) { onDrop?.invoke(c, "hiddenChannel"); continue }
+            if (Profiles.priorityOf(profile, c.channelId) == Priority.Never) { onDrop?.invoke(c, "never"); continue }
+            if ((progress[c.videoId] ?: 0.0) >= FeedConstants.WATCHED_DROP) { onDrop?.invoke(c, "watched"); continue }
+            if (groupSet != null && c.channelId !in groupSet) { onDrop?.invoke(c, "group"); continue }
             if (block.isNotEmpty()) {
                 val text = Topics.words(textOf(c)).joinToString(" ")
-                if (block.any { Topics.containsPhrase(text, it) }) continue
+                if (block.any { Topics.containsPhrase(text, it) }) { onDrop?.invoke(c, "blocked"); continue }
             }
             out.add(c)
         }
