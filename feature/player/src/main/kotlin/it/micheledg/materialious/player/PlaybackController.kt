@@ -340,8 +340,21 @@ class PlaybackController private constructor(private val app: Application) {
         _upNext.value = false
     }
 
+    private val background = BackgroundHold()
+
+    /** See [BackgroundHold]: while held, a load that finishes waits; ending the hold starts what was waiting. */
+    fun holdPlayback(hold: Boolean) {
+        if (hold) background.hold(loading = _state.value.phase == Phase.LOADING)
+        else if (background.release()) player.playWhenReady = true
+    }
+
+    private fun startPlaying() {
+        if (background.requestPlay()) player.playWhenReady = true
+    }
+
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
+        background.reset()
         release()
         metrics.requested()
         startup.begin(videoId)
@@ -364,7 +377,7 @@ class PlaybackController private constructor(private val app: Application) {
         environment.debugClip?.invoke(videoId)?.let { item ->
             player.setMediaItem(item, startPositionMs)
             player.prepare()
-            player.playWhenReady = true
+            startPlaying()
             _state.update { it.copy(phase = Phase.READY, title = item.mediaMetadata.title?.toString(), author = item.mediaMetadata.artist?.toString()) }
             return
         }
@@ -473,7 +486,7 @@ class PlaybackController private constructor(private val app: Application) {
         }
         player.playbackParameters = PlaybackParameters(environment.prefs.speed)
         player.prepare()
-        player.playWhenReady = true
+        startPlaying()
         startup.mark("player-prepare")
         afterFirstFrame { if (loaded === video) startSponsorBlock(video, environment) }
         val sabr = video.playback as? Playback.Sabr
