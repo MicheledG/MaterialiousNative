@@ -241,15 +241,20 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val feedEngine = scope.feedEngine
         val recommender = remember(services, feedEngine) {
             HomeRecommender(
-                history = { services.history.page(1) },
+                // Two pages: the seeds go back further, and more of what was watched is known as seen.
+                history = { services.history.page(1) + runCatching { services.history.page(2) }.getOrDefault(emptyList()) },
                 related = { id -> services.invidious.video(id).recommendedVideos },
-                popular = { services.invidious.popular() },
-                trending = { services.invidious.trending() },
                 // The channels the Takeout import found that are not subscribed to, once the profile is loaded.
                 takeoutChannels = {
                     feedEngine.ready.first { it }
                     val subscribed = services.subscriptions.list().mapTo(HashSet()) { it.authorId }
                     TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis(), count = TakeoutChannels.COUNT * 6)
+                },
+                // What the profile follows, then what it watches most: each is searched, so discovery starts from the viewer.
+                topicQueries = {
+                    feedEngine.ready.first { it }
+                    val p = feedEngine.profile.value
+                    (it.micheledg.materialious.feed.Profiles.activePhrases(p, it.micheledg.materialious.feed.PhraseKind.Follow) + HomeTopics.top(p, System.currentTimeMillis(), 6)).distinct()
                 },
                 search = { q ->
                     services.invidious.search(q, it.micheledg.materialious.data.SearchFilters(type = it.micheledg.materialious.data.SearchType.Video), 1)

@@ -13,29 +13,28 @@ class HomeRecommenderTest {
 
     private fun item(id: String) = VideoItem(videoId = id, title = id, authorId = "UC$id")
 
-    private class Calls { val related = mutableListOf<String>(); var popular = 0; var trending = 0; var clock = 0L }
+    private class Calls { val related = mutableListOf<String>(); var searches = mutableListOf<String>(); var clock = 0L }
 
     private fun recommender(
         calls: Calls,
         history: List<HistoryEntry>,
         related: (String) -> List<VideoItem> = { listOf(item("$it-1"), item("$it-2"), item("$it-3")) },
-        popular: () -> List<VideoItem> = { listOf(item("pop")) },
-        trending: () -> List<VideoItem> = { listOf(item("trend")) },
+        topics: List<String> = emptyList(),
+        search: (String) -> List<VideoItem> = { listOf(item("s-$it-1"), item("s-$it-2")) },
     ) = HomeRecommender(
         history = { history },
         related = { calls.related += it; related(it) },
-        popular = { calls.popular++; popular() },
-        trending = { calls.trending++; trending() },
+        topicQueries = { topics },
+        search = { calls.searches += it; search(it) },
         clock = { calls.clock },
     )
 
-    @Test fun `the last five videos watched seed it, newest first, one from each in turn`() = runTest {
+    @Test fun `the last eight videos watched seed it, newest first, one from each in turn`() = runTest {
         val calls = Calls()
-        val history = (1..8).map { entry("v$it", watchedAt = it.toLong()) }
+        val history = (1..12).map { entry("v$it", watchedAt = it.toLong()) }
         val out = recommender(calls, history).load()
-        assertEquals(setOf("v8", "v7", "v6", "v5", "v4"), calls.related.toSet())
-        assertEquals(listOf("v8-1", "v7-1", "v6-1", "v5-1", "v4-1", "v8-2"), out.recommendations.map { it.item.videoId }.take(6))
-        assertEquals(0, calls.popular)
+        assertEquals(setOf("v12", "v11", "v10", "v9", "v8", "v7", "v6", "v5"), calls.related.toSet())
+        assertEquals(listOf("v12-1", "v11-1", "v10-1", "v9-1", "v8-1", "v7-1", "v6-1", "v5-1", "v12-2"), out.recommendations.map { it.item.videoId }.take(9))
     }
 
     @Test fun `what was watched to ninety percent is marked and everything in the history is seen`() = runTest {
@@ -45,11 +44,14 @@ class HomeRecommenderTest {
         assertEquals(setOf("done", "half", "fresh"), out.seen)
     }
 
-    @Test fun `with no history popular stands in, and trending when popular is switched off`() = runTest {
+    @Test fun `with no history nothing global stands in, only the profile's topics are searched`() = runTest {
         val calls = Calls()
-        assertEquals(listOf("pop"), recommender(calls, emptyList()).load().recommendations.map { it.item.videoId })
-        val off = recommender(Calls(), emptyList(), popular = { throw java.io.IOException("403") })
-        assertEquals(listOf("trend"), off.load().recommendations.map { it.item.videoId })
+        assertTrue(recommender(calls, emptyList()).load().recommendations.isEmpty())
+        val topical = recommender(Calls(), emptyList(), topics = listOf("formula one"))
+        val out = topical.load().recommendations
+        assertEquals(listOf("s-formula one-1", "s-formula one-2"), out.map { it.item.videoId })
+        assertEquals(it.micheledg.materialious.feed.Source.RelatedRecent, out.first().source)
+        assertEquals(null, out.first().seedVideoId)
     }
 
     @Test fun `a seed that fails does not take the others down`() = runTest {
@@ -59,7 +61,7 @@ class HomeRecommenderTest {
     }
 
     @Test fun `every source failing leaves Home with just its subscriptions`() = runTest {
-        val out = recommender(Calls(), listOf(entry("a", 1)), related = { throw java.io.IOException() }, popular = { throw java.io.IOException() }, trending = { throw java.io.IOException() }).load()
+        val out = recommender(Calls(), listOf(entry("a", 1)), related = { throw java.io.IOException() }).load()
         assertTrue(out.recommendations.isEmpty())
     }
 
@@ -87,7 +89,6 @@ class HomeRecommenderTest {
         val rec = HomeRecommender(
             history = { listOf(entry("v1", 1)) },
             related = { listOf(item("rel-1")) },
-            popular = { emptyList() }, trending = { emptyList() },
             takeoutChannels = { listOf("UCa", "UCb") },
             channelLatest = { id -> (1..7).map { VideoItem(videoId = "$id-$it", authorId = id) } },
             clock = { 0L },
@@ -102,7 +103,6 @@ class HomeRecommenderTest {
     @Test fun `a failing takeout source leaves the rest alone`() = runTest {
         val rec = HomeRecommender(
             history = { listOf(entry("v1", 1)) }, related = { listOf(item("rel-1")) },
-            popular = { emptyList() }, trending = { emptyList() },
             takeoutChannels = { error("offline") }, clock = { 0L },
         )
         assertEquals(listOf("rel-1"), rec.load().recommendations.map { it.item.videoId })
@@ -113,7 +113,6 @@ class HomeRecommenderTest {
         var fetches = 0
         val rec = HomeRecommender(
             history = { listOf(entry("v1", 1)) }, related = { listOf(item("rel-1")) },
-            popular = { emptyList() }, trending = { emptyList() },
             takeoutChannels = { channels },
             channelLatest = { id -> fetches++; listOf(VideoItem(videoId = "$id-1", authorId = id)) },
             clock = { 0L },
@@ -129,12 +128,12 @@ class HomeRecommenderTest {
 
     @Test fun `more adds the next older seeds, once, and says when there is nothing left`() = runTest {
         val calls = Calls()
-        val history = (1..8).map { entry("v$it", watchedAt = it.toLong()) }
+        val history = (1..11).map { entry("v$it", watchedAt = it.toLong()) }
         val rec = recommender(calls, history)
         assertEquals(false, rec.more())
         val first = rec.load().recommendations.map { it.item.videoId }.toSet()
         assertEquals(true, rec.more())
-        assertEquals(setOf("v3", "v2", "v1"), calls.related.toSet() - setOf("v8", "v7", "v6", "v5", "v4"))
+        assertEquals(setOf("v3", "v2", "v1"), calls.related.toSet() - setOf("v11", "v10", "v9", "v8", "v7", "v6", "v5", "v4"))
         val after = rec.load().recommendations.map { it.item.videoId }
         assertEquals(after.size, after.toSet().size)
         assertTrue(after.toSet().containsAll(first))
