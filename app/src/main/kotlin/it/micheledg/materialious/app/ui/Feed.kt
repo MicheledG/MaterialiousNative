@@ -73,7 +73,7 @@ fun FeedContent(
     body: (androidx.compose.foundation.lazy.grid.LazyGridScope.(edge: Boolean) -> Unit)? = null,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
-        LaunchedEffect(grid, cards.size) {
+        LaunchedEffect(grid, cards.size, state.loading) {
             snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
                 if (cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
             }
