@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.QueueRepeat
 import androidx.media3.common.Player
@@ -142,7 +143,7 @@ fun PlayerScreen(
         if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_ONE
         onDispose { if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_OFF }
     }
-    LeaveBehaviour(prefs.backgroundPlay, activity) { controller.player.pause() }
+    LeaveBehaviour(prefs.backgroundPlay, activity, hold = controller::holdPlayback) { controller.player.pause() }
     // The previous and next of the media notification, the lock screen and a headset open what the queue or autoplay would.
     val latestQueue by rememberUpdatedState(queue)
     val latestEnv by rememberUpdatedState(environment)
@@ -192,11 +193,14 @@ fun PlayerScreen(
 
     // The video ratio and auto-enter keep picture in picture seamless while something plays; a minimised player is not a candidate.
     var videoBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
-    LaunchedEffect(snapshot.isPlaying, snapshot.videoAspect, activity, prefs.pictureInPicture, videoBounds) {
-        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture), sourceRect = videoBounds)) } }
+    // A video still loading counts: the viewer who leaves then must get the window as well, not a video that starts unseen.
+    val pipActive = state.phase == Phase.LOADING || (state.phase == Phase.READY && snapshot.playWhenReady && !snapshot.ended)
+    val pipNow = { pipDecision(pipActive, prefs.pictureInPicture, activity?.let { pipPermitted(it) } == true, prefs.backgroundPlay) == PipDecision.EnterPip }
+    LaunchedEffect(pipActive, snapshot.videoAspect, activity, prefs.pictureInPicture, prefs.backgroundPlay, videoBounds) {
+        activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipNow(), sourceRect = videoBounds)) } }
     }
     // Auto-enter covers the gesture to the home screen; the quick switch and the recents screen need the window asked for as the viewer leaves.
-    PipOnLeaveEffect(activity, pipOnLeave(snapshot.isPlaying, prefs.pictureInPicture), snapshot.videoAspect, videoBounds)
+    PipOnLeaveEffect(activity, pipNow, snapshot.videoAspect, videoBounds)
     KeepScreenOn(snapshot.isPlaying && expanded)
 
     DisposableEffect(controller) {
@@ -362,12 +366,18 @@ internal fun categoryLabel(resources: android.content.res.Resources, category: S
 
 /** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
 @Composable
-internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, pause: () -> Unit) {
+internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, hold: (Boolean) -> Unit = {}, pause: () -> Unit) {
     val owner = LocalLifecycleOwner.current
     val current by rememberUpdatedState(pause)
+    val holding by rememberUpdatedState(hold)
     DisposableEffect(owner, backgroundPlay, activity) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && !backgroundPlay && activity?.isInPictureInPictureMode != true && activity?.isChangingConfigurations != true) current()
+            if (event == Lifecycle.Event.ON_STOP && !backgroundPlay && activity?.isInPictureInPictureMode != true && activity?.isChangingConfigurations != true) {
+                // A load that ends while the app is away must not start playing unseen: it waits for the viewer to come back.
+                holding(true)
+                current()
+            }
+            if (event == Lifecycle.Event.ON_START) holding(false)
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
@@ -386,9 +396,6 @@ internal fun named(state: PlayerUiState, title: String?, author: String?): Playe
         title = state.title?.takeIf { it.isNotBlank() } ?: title,
         author = state.author?.takeIf { it.isNotBlank() } ?: author,
     )
-
-/** Leaving the app with a video playing (the page or the bar) takes it into a picture-in-picture window, when the setting allows. */
-internal fun pipOnLeave(playing: Boolean, setting: Boolean): Boolean = playing && setting
 
 internal fun pipParams(videoAspect: Float?, autoEnter: Boolean, sourceRect: android.graphics.Rect? = null): PictureInPictureParams =
     PictureInPictureParams.Builder()

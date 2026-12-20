@@ -76,10 +76,4 @@ class MiniPlayerNamesTest {
     @Test fun `the settled bar shows title and channel when the player has none, light`() = settled(false, named(ready, "Page title", "Page channel"), "mini-named-light")
 
     @Test fun `the settled bar shows title and channel when the player has none, dark`() = settled(true, named(ready, "Page title", "Page channel"), "mini-named-dark")
-
-    @Test fun `pip is for a playing video when the setting is on`() {
-        assertTrue(pipOnLeave(playing = true, setting = true))
-        assertEquals(false, pipOnLeave(playing = false, setting = true))
-        assertEquals(false, pipOnLeave(playing = true, setting = false))
-    }
 }

@@ -49,9 +49,41 @@ internal fun shouldEnterPip(
     sinceOwnLaunchMs: Long? = null,
 ): Boolean = wanted && !inPip && interactive && !multiWindow && (sinceOwnLaunchMs == null || sinceOwnLaunchMs > OWN_LAUNCH_WINDOW_MS)
 
-/** Asks for the picture-in-picture window when the viewer leaves the app while [wanted] holds (a video is playing and the setting is on). */
+/** What leaving the app does to a video that is on its way to playing. */
+internal enum class PipDecision { EnterPip, BackgroundAudio, Pause, Nothing }
+
+/**
+ * The one rule for leaving the app. [active] is a video that is loading, buffering or playing (the play intent, not the frame
+ * on screen: a load the viewer leaves is exactly the case to cover). A paused or ended video has nothing to protect. An active
+ * one enters the window when the setting and the system's permission allow and the audio is not all there is; otherwise it keeps
+ * playing as audio under the notification, or pauses when background play is off. Playback never goes on unseen and unannounced.
+ */
+internal fun pipDecision(
+    active: Boolean,
+    pipSetting: Boolean,
+    pipPermitted: Boolean,
+    backgroundPlay: Boolean,
+    audioOnly: Boolean = false,
+): PipDecision = when {
+    !active -> PipDecision.Nothing
+    pipSetting && pipPermitted && !audioOnly -> PipDecision.EnterPip
+    backgroundPlay -> PipDecision.BackgroundAudio
+    else -> PipDecision.Pause
+}
+
+/** Whether the system lets this app open a picture-in-picture window: the device feature and the viewer's per-app switch. */
+internal fun pipPermitted(context: Context): Boolean {
+    if (!context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false
+    val ops = context.getSystemService(Context.APP_OPS_SERVICE) as? android.app.AppOpsManager ?: return true
+    return runCatching {
+        ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_PICTURE_IN_PICTURE, android.os.Process.myUid(), context.packageName) ==
+            android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(true)
+}
+
+/** Asks for the picture-in-picture window when the viewer leaves the app while [wanted] holds (a video is loading or playing, the setting is on and the system allows it). */
 @Composable
-internal fun PipOnLeaveEffect(activity: Activity?, wanted: Boolean, aspect: Float?, bounds: android.graphics.Rect?) {
+internal fun PipOnLeaveEffect(activity: Activity?, wanted: () -> Boolean, aspect: Float?, bounds: android.graphics.Rect?) {
     val wantedNow by rememberUpdatedState(wanted)
     val aspectNow by rememberUpdatedState(aspect)
     val boundsNow by rememberUpdatedState(bounds)
@@ -63,7 +95,7 @@ internal fun PipOnLeaveEffect(activity: Activity?, wanted: Boolean, aspect: Floa
             val interactive = (activity?.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive != false
             val ownLaunch = notifier?.lastOwnLaunchUptime()?.let { android.os.SystemClock.uptimeMillis() - it }
             val enter = shouldEnterPip(
-                wantedNow, activity?.isInPictureInPictureMode == true, interactive,
+                wantedNow(), activity?.isInPictureInPictureMode == true, interactive,
                 multiWindow = activity?.isInMultiWindowMode == true, sinceOwnLaunchMs = ownLaunch,
             )
             android.util.Log.i("MatPlayer", "leave signal=$signal enter=$enter")

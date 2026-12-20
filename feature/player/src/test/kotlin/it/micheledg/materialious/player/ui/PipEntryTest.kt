@@ -43,4 +43,26 @@ class PipEntryTest {
     fun `split screen focus changes never enter the window`() {
         assertEquals(false, shouldEnterPip(true, false, true, multiWindow = true))
     }
+
+    private fun d(active: Boolean = true, setting: Boolean = true, permitted: Boolean = true, background: Boolean = true, audioOnly: Boolean = false) =
+        pipDecision(active, setting, permitted, background, audioOnly)
+
+    @Test fun `a loading, buffering or playing video enters pip when allowed`() {
+        assertEquals(PipDecision.EnterPip, d())
+        assertEquals(PipDecision.EnterPip, d(background = false))
+    }
+
+    @Test fun `a paused or ended video is left alone`() {
+        assertEquals(PipDecision.Nothing, d(active = false))
+        assertEquals(PipDecision.Nothing, d(active = false, setting = false, background = false))
+    }
+
+    @Test fun `without pip the background play setting decides`() {
+        assertEquals(PipDecision.BackgroundAudio, d(setting = false))
+        assertEquals(PipDecision.BackgroundAudio, d(permitted = false))
+        assertEquals(PipDecision.BackgroundAudio, d(audioOnly = true))
+        assertEquals(PipDecision.Pause, d(setting = false, background = false))
+        assertEquals(PipDecision.Pause, d(permitted = false, background = false))
+        assertEquals(PipDecision.Pause, d(audioOnly = true, background = false))
+    }
 }

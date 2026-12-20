@@ -196,3 +196,16 @@ On the phone: `adb logcat -s HomeFeed` on a cold start of Home. Expect `load:` w
 5. Stable volume (YouTube player menu, hit 1): needs the video's loudness figure, which the Invidious player data does not carry here; a blind compressor could distort, so it waits for a device to listen on.
 6. A macrobenchmark module to measure cold start with the baseline profile (needs a device).
 7. Downloads: absent by design.
+
+## PiP while a video is loading
+
+Reported on v0.3.4: leaving the app while a video was still loading gave no PiP window, and the video was playing when the viewer came back. Cause: the auto-enter flag and the leave handler were gated on `isPlaying`, which is false until the first frame, and `playWhenReady` is only set when the load ends, so a load finished in the background started playing unseen (with background play on, as audio; with it off, nothing paused it because the pause ran on leaving, before the load ended). Now `pipDecision` (`EnterPip`, `BackgroundAudio`, `Pause`, `Nothing`) is gated on the play intent (loading, or ready with `playWhenReady` and not ended), the auto-enter params are set while loading, and a held load (app away, no PiP, background play off) starts on return (`BackgroundHold`). The PiP app-op denial is read with `AppOpsManager`.
+
+| Active (loading, buffering, playing) | PiP setting | PiP allowed | Background play | Leaving does |
+|---|---|---|---|---|
+| no | any | any | any | nothing |
+| yes | on | yes | any | enter PiP |
+| yes | off or not allowed | | on | audio with notification |
+| yes | off or not allowed | | off | pause; a load in flight waits and starts on return |
+
+On the phone: open a video and leave at once with the gesture, with PiP on (window appears, aspect fixes itself at the first size); repeat with PiP off in system settings (audio plays with notification) and with background play off (silence, video starts on return); on the slowest connection available.
