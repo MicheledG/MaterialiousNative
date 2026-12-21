@@ -238,3 +238,7 @@ On the phone: open a video and leave at once with the gesture, with PiP on (wind
 ## You: History
 
 The You tab keeps the History shelf (latest 15, progress bars, long press to remove, View all) and now always carries a History row before Watch later, so the full history is one tap away even when the shelf is hidden (history off or nothing watched yet).
+
+## You: redesign (v0.3.8)
+
+The You tab follows the YouTube app: Settings is the gear in the top bar; the account header (large avatar, name, handle, chevron) opens an Accounts bottom sheet with every profile, the checked active one and Add profile; the History and Playlists headers with View all always show (shelves only when non-empty), then Watch later and Liked videos. The History row, the Settings row and the profile list are gone.
