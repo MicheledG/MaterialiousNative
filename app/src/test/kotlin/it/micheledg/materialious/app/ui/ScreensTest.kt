@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -113,16 +114,29 @@ class ScreensTest {
     }
 
     @Test
-    fun `the You page leads to history, playlists and settings`() {
+    fun `the You page leads to playlists and opens the accounts sheet`() {
         val went = mutableListOf<String>()
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
                 YouScreen(Samples.alice, Samples.profiles, null, ShellActions(onOpenPlaylists = { went += "playlists" }, onOpenSettings = { went += "settings" }))
             }
         }
-        compose.onNodeWithText("Playlists").performClick()
-        compose.onNodeWithText("Settings").performClick()
-        assertEquals(listOf("playlists", "settings"), went)
+        compose.onAllNodesWithText("View all")[1].performClick()
+        assertEquals(listOf("playlists"), went)
+        compose.onNodeWithText("Bob").assertDoesNotExist()
+        compose.onNodeWithText("Alice").performClick()
         compose.onNodeWithText("Bob").assertExists()
+    }
+
+    @Test
+    fun `the You tab has the settings gear and no avatar menu`() {
+        var settings = 0
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                TabScreen(Tab.You, Samples.alice, Samples.profiles, Samples.settings, FeedState(), ShellActions(onOpenSettings = { settings++ }), youLists = emptyList())
+            }
+        }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        assertEquals(1, settings)
     }
 }

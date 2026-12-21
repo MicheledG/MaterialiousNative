@@ -82,6 +82,7 @@
     <string name="problem_wrong_code">Codice errato</string>
     <string name="problem_captcha">Verifica rifiutata, riprova</string>
     <string name="problem_sign_in_network">Accesso non riuscito</string>
+    <string name="accounts">Account</string>
     <string name="you_liked">Video piaciuti</string>
     <string name="you_watch_later">Guarda più tardi</string>
     <string name="saved_to_watch_later">Salvato in Guarda più tardi</string>

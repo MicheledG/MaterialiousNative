@@ -39,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.LaunchedEffect
@@ -155,6 +156,9 @@ fun TabScreen(
     reselect: Int = 0,
     /** The player of one Short, drawn by the page in view; the Shorts tab has none without it. */
     shortsPlayer: @Composable (videoId: String, Modifier) -> Unit = { _, _ -> },
+    /** Fixtures for the You tab, which otherwise reads them from [services]. */
+    youLists: List<it.micheledg.materialious.data.PlaylistSummary>? = null,
+    youHistory: List<it.micheledg.materialious.data.HistoryEntry>? = null,
 ) {
     if (tab == Tab.Shorts) {
         ShortsTab(settings, profile.serverUrl, feed, actions, shortsPlayer, services)
@@ -197,7 +201,14 @@ fun TabScreen(
                     IconButton(onClick = actions.onOpenSearch) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search))
                     }
-                    AvatarMenu(profile, profiles, actions, menuExpanded)
+                    // On You the header below carries the account, and Settings is the gear.
+                    if (tab == Tab.You) {
+                        IconButton(onClick = actions.onOpenSettings) {
+                            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings))
+                        }
+                    } else {
+                        AvatarMenu(profile, profiles, actions, menuExpanded)
+                    }
                 },
             )
         },
@@ -207,7 +218,7 @@ fun TabScreen(
                 Tab.Home -> HomeTab(settings, profile.serverUrl, feed, home, actions, feedGrid, nowSeconds = now)
                 Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
                 Tab.Shorts -> Unit
-                Tab.You -> YouScreen(profile, profiles, services, actions)
+                Tab.You -> if (youLists != null || youHistory != null) YouContent(profile, profiles, services, actions, youLists.orEmpty(), youHistory.orEmpty()) else YouScreen(profile, profiles, services, actions)
             }
         }
     }

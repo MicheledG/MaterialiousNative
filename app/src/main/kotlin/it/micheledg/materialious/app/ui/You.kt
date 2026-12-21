@@ -16,8 +16,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.DropdownMenu
@@ -29,10 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WatchLater
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +65,8 @@ import it.micheledg.materialious.ui.Thumbnail
 import it.micheledg.materialious.ui.VideoCardModel
 
 /**
- * "You", as in the YouTube app: the profile, a row of what was watched last, the playlists, settings, and the other
- * accounts on this device to switch to.
+ * "You", as in the YouTube app: the profile (its header opens the Accounts sheet), what was watched last, the
+ * playlists, Watch later and Liked videos. Settings is the gear in the top bar.
  */
 @Composable
 fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions) {
@@ -91,33 +93,40 @@ const val HISTORY_SHELF_SIZE = 15
 
 /**
  * [playlists] are the lists the viewer made; Watch later and Liked videos have their own rows. [history] is the
- * latest watched, newest first: the shelf stays out while it is empty (history off, or nothing watched yet).
+ * latest watched, newest first. The History and Playlists headers, with "View all", always show, so the full screens
+ * stay one tap away when a shelf is empty (history off, nothing watched yet); only the shelf under them goes.
+ * The header opens the Accounts sheet; [accountsOpen] is where the sheet starts (a screenshot opens it).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouContent(
     profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions,
     playlists: List<PlaylistSummary> = emptyList(),
     history: List<HistoryEntry> = emptyList(),
+    accountsOpen: Boolean = false,
     onRemoveFromHistory: (String) -> Unit = {},
 ) {
     val shelf = playlists.filter { !it.isWatchLater && !it.isLiked }
+    var accounts by rememberSaveable { mutableStateOf(accountsOpen) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             item {
                 ListItem(
-                    leadingContent = { ProfileAvatar(profile, size = 56.dp) },
-                    headlineContent = { Text(profile.label) },
-                    supportingContent = { Text(profile.username) },
+                    modifier = Modifier.clickable { accounts = true },
+                    leadingContent = { ProfileAvatar(profile, size = 72.dp) },
+                    headlineContent = { Text(profile.label, style = MaterialTheme.typography.headlineSmall) },
+                    supportingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("@${profile.username}", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    },
                 )
             }
-            if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, actions.onOpenHistory, onRemoveFromHistory) }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable(onClick = actions.onOpenHistory),
-                    leadingContent = { Icon(Icons.Outlined.History, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.tab_history)) },
-                )
-            }
+            item { SectionHeader(stringResource(R.string.tab_history), actions.onOpenHistory) }
+            if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, onRemoveFromHistory) }
+            item { SectionHeader(stringResource(R.string.tab_playlists), actions.onOpenPlaylists) }
+            if (shelf.isNotEmpty()) item { PlaylistShelf(shelf, actions.onOpenPlaylist) }
             if (services != null && services.playlists.providers.isNotEmpty()) item {
                 ListItem(
                     modifier = Modifier.clickable(onClick = actions.onOpenWatchLater),
@@ -132,33 +141,36 @@ fun YouContent(
                     headlineContent = { Text(stringResource(R.string.you_liked)) },
                 )
             }
-            if (shelf.isEmpty()) item {
+        }
+    }
+    if (accounts) AccountsSheet(profile, profiles, actions, onDismiss = { accounts = false })
+}
+
+/** Every profile on this device, the one in use checked, and "Add profile" last. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AccountsSheet(profile: Profile, profiles: List<Profile>, actions: ShellActions, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(stringResource(R.string.accounts), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        LazyColumn {
+            items(profiles, key = { it.id }) { p ->
                 ListItem(
-                    modifier = Modifier.clickable(onClick = actions.onOpenPlaylists),
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.tab_playlists)) },
-                )
-            } else item { PlaylistShelf(shelf, actions.onOpenPlaylist, actions.onOpenPlaylists) }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable(onClick = actions.onOpenSettings),
-                    leadingContent = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.settings)) },
-                )
-            }
-            item { HorizontalDivider() }
-            items(profiles.filter { it.id != profile.id }, key = { it.id }) { p ->
-                ListItem(
-                    modifier = Modifier.clickable { actions.onSwitchProfile(p) },
+                    modifier = Modifier.clickable { onDismiss(); if (p.id != profile.id) actions.onSwitchProfile(p) },
                     leadingContent = { ProfileAvatar(p, size = 40.dp) },
                     headlineContent = { Text(p.label) },
-                    trailingContent = { if (p.hasPin) Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin)) },
+                    supportingContent = { Text("@${p.username}") },
+                    trailingContent = {
+                        when {
+                            p.id == profile.id -> Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.current_profile))
+                            p.hasPin -> Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin))
+                        }
+                    },
                 )
             }
             item {
                 ListItem(
-                    modifier = Modifier.clickable(onClick = actions.onAddProfile),
-                    leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    modifier = Modifier.clickable { onDismiss(); actions.onAddProfile() },
+                    leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_profile)) },
                 )
             }
@@ -166,15 +178,20 @@ fun YouContent(
     }
 }
 
-/** The last videos watched, a row to scroll sideways, and "View all" for the whole history. A long press offers removal. */
+/** A shelf's title with "View all" on its right. */
+@Composable
+private fun SectionHeader(title: String, onViewAll: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        trailingContent = { TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) } },
+    )
+}
+
+/** The last videos watched, a row to scroll sideways. A long press offers removal. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HistoryShelf(items: List<HistoryEntry>, onOpenVideo: (String) -> Unit, onViewAll: () -> Unit, onRemove: (String) -> Unit) {
+fun HistoryShelf(items: List<HistoryEntry>, onOpenVideo: (String) -> Unit, onRemove: (String) -> Unit) {
     Column {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.tab_history), style = MaterialTheme.typography.titleMedium) },
-            trailingContent = { TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) } },
-        )
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             items(items, key = { it.videoId }) { e ->
                 val m = VideoCardModel.from(e)
@@ -200,14 +217,10 @@ fun HistoryShelf(items: List<HistoryEntry>, onOpenVideo: (String) -> Unit, onVie
     }
 }
 
-/** The viewer's own playlists as a row of cards, with "View all" for the library. */
+/** The viewer's own playlists as a row of cards. */
 @Composable
-fun PlaylistShelf(items: List<PlaylistSummary>, onOpen: (String) -> Unit, onViewAll: () -> Unit) {
+fun PlaylistShelf(items: List<PlaylistSummary>, onOpen: (String) -> Unit) {
     Column {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.tab_playlists), style = MaterialTheme.typography.titleMedium) },
-            trailingContent = { TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) } },
-        )
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             items(items, key = { it.playlistId }) { p ->
                 Column(Modifier.width(160.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(p.playlistId) }) {

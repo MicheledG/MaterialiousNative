@@ -82,6 +82,7 @@
     <string name="problem_wrong_code">Wrong code</string>
     <string name="problem_captcha">The check was refused, try again</string>
     <string name="problem_sign_in_network">Could not sign in</string>
+    <string name="accounts">Accounts</string>
     <string name="you_liked">Liked videos</string>
     <string name="you_watch_later">Watch later</string>
     <string name="saved_to_watch_later">Saved to Watch later</string>
