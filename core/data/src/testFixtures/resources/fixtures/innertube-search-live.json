@@ -1,0 +1,606 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "videoRenderer": {
+           "videoId": "3EnpPgG6IHs",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/3EnpPgG6IHs/hq720.jpg?v=65ea58ab&sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLANOreyw8K-evlIgJc_lzg3XcyC0w",
+              "width": 360,
+              "height": 202
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "ASMR 24/7 💙🌀 Tingly Triggers for Sleep & Relaxation | No Talking, No Ads 🩵 | BlueFridayASMR |"
+             }
+            ]
+           },
+           "longBylineText": {
+            "runs": [
+             {
+              "text": "BlueFridayASMR",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@bluefridayasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCPrPV_H6wlfRE0hMzzBfdiQ",
+                "canonicalBaseUrl": "/@bluefridayasmr"
+               }
+              }
+             }
+            ]
+           },
+           "viewCountText": {
+            "runs": [
+             {
+              "text": "66"
+             },
+             {
+              "text": " watching"
+             }
+            ]
+           },
+           "navigationEndpoint": {
+            "commandMetadata": {
+             "webCommandMetadata": {
+              "url": "/watch?v=3EnpPgG6IHs&pp=ygUJYXNtciBsaXZl",
+              "webPageType": "WEB_PAGE_TYPE_WATCH",
+              "rootVe": 3832
+             }
+            },
+            "watchEndpoint": {
+             "videoId": "3EnpPgG6IHs"
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "icon": {
+               "iconType": "LIVE"
+              },
+              "style": "BADGE_STYLE_TYPE_LIVE_NOW",
+              "label": "LIVE"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "BlueFridayASMR",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@bluefridayasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCPrPV_H6wlfRE0hMzzBfdiQ",
+                "canonicalBaseUrl": "/@bluefridayasmr"
+               }
+              }
+             }
+            ]
+           },
+           "shortBylineText": {
+            "runs": [
+             {
+              "text": "BlueFridayASMR",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@bluefridayasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCPrPV_H6wlfRE0hMzzBfdiQ",
+                "canonicalBaseUrl": "/@bluefridayasmr"
+               }
+              }
+             }
+            ]
+           },
+           "showActionMenu": false,
+           "shortViewCountText": {
+            "runs": [
+             {
+              "text": "66"
+             },
+             {
+              "text": " watching"
+             }
+            ]
+           },
+           "detailedMetadataSnippets": [
+            {
+             "snippetText": {
+              "runs": [
+               {
+                "text": "This 24/7 "
+               },
+               {
+                "text": "ASMR livestream",
+                "bold": true
+               },
+               {
+                "text": " is carefully designed to bring you endless soothing triggers without interruptions: What You'll ..."
+               }
+              ]
+             },
+             "snippetHoverText": {
+              "runs": [
+               {
+                "text": "From the video description"
+               }
+              ]
+             },
+             "maxOneLine": false
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/VBBX-_yLdYa7-HIRs87MYg6ftdXRw9xS3CKG0W-Bro0n2QxQwyA21cpTgsbN0h_LhMz8Lcg8Nfs=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Go to channel BlueFridayASMR",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "commandMetadata": {
+                  "webCommandMetadata": {
+                   "url": "/@bluefridayasmr",
+                   "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                   "rootVe": 3611,
+                   "apiUrl": "/youtubei/v1/browse"
+                  }
+                 },
+                 "browseEndpoint": {
+                  "browseId": "UCPrPV_H6wlfRE0hMzzBfdiQ",
+                  "canonicalBaseUrl": "/@bluefridayasmr"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "gAHFnnV8SiE",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/gAHFnnV8SiE/hq720.jpg?v=6b292650&sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDHKPAANETrnWDah8sfEFcTwX19Xw",
+              "width": 360,
+              "height": 202
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Raw Egg  Peeling  ASMR live Part-200| #shorts #live #asmr #eggpeeling #satisfyingvideo"
+             }
+            ]
+           },
+           "longBylineText": {
+            "runs": [
+             {
+              "text": "Nine Zero",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@ninezerobd",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UC2MS1SO1AWxI9SOLhTQVZkQ",
+                "canonicalBaseUrl": "/@ninezerobd"
+               }
+              }
+             }
+            ]
+           },
+           "viewCountText": {
+            "runs": [
+             {
+              "text": "369"
+             },
+             {
+              "text": " watching"
+             }
+            ]
+           },
+           "navigationEndpoint": {
+            "commandMetadata": {
+             "webCommandMetadata": {
+              "url": "/watch?v=gAHFnnV8SiE&pp=ygUJYXNtciBsaXZl0AUB",
+              "webPageType": "WEB_PAGE_TYPE_WATCH",
+              "rootVe": 3832
+             }
+            },
+            "watchEndpoint": {
+             "videoId": "gAHFnnV8SiE"
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "icon": {
+               "iconType": "LIVE"
+              },
+              "style": "BADGE_STYLE_TYPE_LIVE_NOW",
+              "label": "LIVE"
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "New"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Nine Zero",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@ninezerobd",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UC2MS1SO1AWxI9SOLhTQVZkQ",
+                "canonicalBaseUrl": "/@ninezerobd"
+               }
+              }
+             }
+            ]
+           },
+           "shortBylineText": {
+            "runs": [
+             {
+              "text": "Nine Zero",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@ninezerobd",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UC2MS1SO1AWxI9SOLhTQVZkQ",
+                "canonicalBaseUrl": "/@ninezerobd"
+               }
+              }
+             }
+            ]
+           },
+           "showActionMenu": false,
+           "shortViewCountText": {
+            "runs": [
+             {
+              "text": "369"
+             },
+             {
+              "text": " watching"
+             }
+            ]
+           },
+           "detailedMetadataSnippets": [
+            {
+             "snippetText": {
+              "runs": [
+               {
+                "text": "Raw Egg Peeling "
+               },
+               {
+                "text": "ASMR live",
+                "bold": true
+               },
+               {
+                "text": " Part-200| #shorts #live #asmr #eggpeeling #satisfyingvideo Nine Zero, we share Egg Peeling ASMR ..."
+               }
+              ]
+             },
+             "snippetHoverText": {
+              "runs": [
+               {
+                "text": "From the video description"
+               }
+              ]
+             },
+             "maxOneLine": false
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/oKoHMEoUv27ja3_Odu78zuCxj-ZJQYkre3EJ_UllKqUWIf8D5ZYXR2IIcNBkT2u6uIeCKA7qzQ=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Go to channel Nine Zero",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "commandMetadata": {
+                  "webCommandMetadata": {
+                   "url": "/@ninezerobd",
+                   "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                   "rootVe": 3611,
+                   "apiUrl": "/youtubei/v1/browse"
+                  }
+                 },
+                 "browseEndpoint": {
+                  "browseId": "UC2MS1SO1AWxI9SOLhTQVZkQ",
+                  "canonicalBaseUrl": "/@ninezerobd"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "oDgsj4HKpzk",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/oDgsj4HKpzk/hq720.jpg?v=6b291e32&sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCvtfLwdSufYIrUJsviFC3TMhi1lQ",
+              "width": 360,
+              "height": 202
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Most Satisfying Kinetic Sand ASMR Live 🍭✨ I Relaxing & Crunchy Sounds"
+             }
+            ]
+           },
+           "longBylineText": {
+            "runs": [
+             {
+              "text": "Florifyasmr",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Florifyasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCT6HpvFAAK0NWhX9sCyADwA",
+                "canonicalBaseUrl": "/@Florifyasmr"
+               }
+              }
+             }
+            ]
+           },
+           "viewCountText": {
+            "runs": [
+             {
+              "text": "1 watching"
+             }
+            ]
+           },
+           "navigationEndpoint": {
+            "commandMetadata": {
+             "webCommandMetadata": {
+              "url": "/watch?v=oDgsj4HKpzk&pp=ygUJYXNtciBsaXZl0AUB0gcJCeIIAYcqIYzv",
+              "webPageType": "WEB_PAGE_TYPE_WATCH",
+              "rootVe": 3832
+             }
+            },
+            "watchEndpoint": {
+             "videoId": "oDgsj4HKpzk"
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "icon": {
+               "iconType": "LIVE"
+              },
+              "style": "BADGE_STYLE_TYPE_LIVE_NOW",
+              "label": "LIVE"
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "New"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Florifyasmr",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Florifyasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCT6HpvFAAK0NWhX9sCyADwA",
+                "canonicalBaseUrl": "/@Florifyasmr"
+               }
+              }
+             }
+            ]
+           },
+           "shortBylineText": {
+            "runs": [
+             {
+              "text": "Florifyasmr",
+              "navigationEndpoint": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Florifyasmr",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCT6HpvFAAK0NWhX9sCyADwA",
+                "canonicalBaseUrl": "/@Florifyasmr"
+               }
+              }
+             }
+            ]
+           },
+           "showActionMenu": false,
+           "shortViewCountText": {
+            "runs": [
+             {
+              "text": "1"
+             },
+             {
+              "text": " watching"
+             }
+            ]
+           },
+           "detailedMetadataSnippets": [
+            {
+             "snippetText": {
+              "runs": [
+               {
+                "text": "Welcome to my world of satisfying Kinetic Sand "
+               },
+               {
+                "text": "ASMR",
+                "bold": true
+               },
+               {
+                "text": "! Enjoy colorful kinetic sand cutting, crunchy sounds, satistying shapes, ..."
+               }
+              ]
+             },
+             "snippetHoverText": {
+              "runs": [
+               {
+                "text": "From the video description"
+               }
+              ]
+             },
+             "maxOneLine": false
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/QefpDUOoOyiPngh0HvQsUGuBf1abdiHXrdABhqXwDWLRfCs9ViVy1SPp3JFx6DbK79Rs_TSi4A=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Go to channel Florifyasmr",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "commandMetadata": {
+                  "webCommandMetadata": {
+                   "url": "/@Florifyasmr",
+                   "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                   "rootVe": 3611,
+                   "apiUrl": "/youtubei/v1/browse"
+                  }
+                 },
+                 "browseEndpoint": {
+                  "browseId": "UCT6HpvFAAK0NWhX9sCyADwA",
+                  "canonicalBaseUrl": "/@Florifyasmr"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

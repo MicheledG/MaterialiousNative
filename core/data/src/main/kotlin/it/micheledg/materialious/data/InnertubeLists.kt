@@ -143,20 +143,57 @@ object InnertubeParse {
         val hasAuthorRow = authorId.isNotEmpty() || byline == 1 && rows.size > 1
         val author = if (hasAuthorRow) part(0, 0).orEmpty() else ""
         val statsRow = if (hasAuthorRow) 1 else 0
-        val badges = l.path("contentImage", "thumbnailViewModel", "overlays").arr().orEmpty().flatMap { o ->
-            o.obj()?.path("thumbnailBottomOverlayViewModel", "badges").arr().orEmpty().mapNotNull { b -> b.obj()?.get("thumbnailBadgeViewModel").obj() }
-        }
-        val live = badges.any { b -> b["text"].text()?.equals("LIVE", true) == true || b["badgeStyle"].text()?.contains("LIVE") == true }
-        val length = badges.firstNotNullOfOrNull { b -> seconds(b["text"].text()) } ?: 0
+        // A LIVE badge may sit in any overlay of the thumbnail, so every badge under it is read.
+        val badges = badgesUnder(l.path("contentImage", "thumbnailViewModel", "overlays"))
+        val statsText = part(statsRow, 0).orEmpty()
         val age = part(statsRow, 1).orEmpty()
-        val upcoming = !live && (age.startsWith("Scheduled", true) || age.startsWith("Premieres", true))
+        val live = badges.any { b -> LIVE_BADGE.containsMatchIn(b["text"].text()?.trim().orEmpty()) || b["badgeStyle"].text()?.contains("LIVE") == true } || VIEWERS.containsMatchIn(statsText)
+        val length = badges.firstNotNullOfOrNull { b -> seconds(b["text"].text()) } ?: 0
+        val upcoming = !live && UPCOMING.containsMatchIn(age.trim())
         return VideoItem(
             videoId = id, title = title, author = author, authorId = authorId,
             authorThumbnails = sources(avatar?.path("avatar", "avatarViewModel", "image", "sources")),
             videoThumbnails = stills(id), lengthSeconds = if (live) 0 else length,
-            viewCountText = part(statsRow, 0).orEmpty().substringBefore(' '), publishedText = age,
+            // A live's text keeps its word ("57 watching"): the viewers are not views.
+            viewCount = countOf(statsText), viewCountText = if (live) statsText else statsText.substringBefore(' '), publishedText = age,
             liveNow = live, isUpcoming = upcoming,
         )
+    }
+
+    private val LIVE_BADGE = Regex("^(live|in diretta|en directo|en direct|im livestream)\\b", RegexOption.IGNORE_CASE)
+    private val VIEWERS = Regex("\\b(watching|viewers|spettatori|in visione|espectadores|spectateurs|zuschauer)\\b", RegexOption.IGNORE_CASE)
+    private val UPCOMING = Regex("^(scheduled|premieres|upcoming|programmato|in programma|in anteprima|programado|prévu)", RegexOption.IGNORE_CASE)
+    private val SUFFIXES = mapOf("k" to 1e3, "mil" to 1e3, "mila" to 1e3, "m" to 1e6, "mln" to 1e6, "mio" to 1e6, "b" to 1e9, "bn" to 1e9, "mrd" to 1e9)
+
+    /** Every `thumbnailBadgeViewModel` under [root], whichever overlay carries it. */
+    private fun badgesUnder(root: JsonElement?): List<JsonObject> {
+        val out = ArrayList<JsonObject>()
+        fun walk(e: JsonElement?) {
+            when (e) {
+                is JsonArray -> e.forEach(::walk)
+                is JsonObject -> e.forEach { (k, v) -> if (k == "thumbnailBadgeViewModel" && v is JsonObject) out += v else walk(v) }
+                else -> Unit
+            }
+        }
+        walk(root)
+        return out
+    }
+
+    /**
+     * The number a card's count text states: "444K views", "1.1B", "1,234 views", "1,2 Mln di visualizzazioni", "66 watching".
+     * "No views" and its Italian, Spanish, French and German forms are 0. Null when the text is no count. Same rules as
+     * `countOfText` in the web fork's `lockup.ts`.
+     */
+    fun countOf(text: String?): Long? {
+        val value = text?.trim().orEmpty()
+        if (value.isEmpty()) return null
+        if (Regex("^(no|nessuna|ninguna|aucune|keine)\\b", RegexOption.IGNORE_CASE).containsMatchIn(value)) return 0
+        val found = Regex("^(\\d[\\d.,\\s\\u00A0]*)\\s*(\\p{L}+)?").find(value) ?: return null
+        val digits = found.groupValues[1].trim()
+        val suffix = SUFFIXES[found.groupValues[2].lowercase()]
+        if (suffix == null) return digits.replace(Regex("[.,\\s\\u00A0]"), "").toLongOrNull()
+        val amount = digits.replace(',', '.').toDoubleOrNull() ?: return null
+        return Math.round(amount * suffix)
     }
 
     private fun runs(e: JsonElement?): String =
@@ -170,12 +207,13 @@ object InnertubeParse {
             r["thumbnailOverlays"].arr().orEmpty().any { it.obj()?.path("thumbnailOverlayTimeStatusRenderer", "style").text() == "LIVE" }
         val upcoming = r["upcomingEventData"] != null
         val views = runs(r["shortViewCountText"]).ifEmpty { runs(r["viewCountText"]) }
+        val watching = live || VIEWERS.containsMatchIn(views)
         return VideoItem(
             videoId = id, title = runs(r["title"]), author = runs(owner), authorId = authorId,
             authorThumbnails = sources(r.path("avatar", "decoratedAvatarViewModel", "avatar", "avatarViewModel", "image", "sources")),
-            videoThumbnails = stills(id), lengthSeconds = if (live) 0 else seconds(runs(r["lengthText"])) ?: 0,
-            viewCountText = views.substringBefore(' '), publishedText = runs(r["publishedTimeText"]),
-            liveNow = live, isUpcoming = upcoming,
+            videoThumbnails = stills(id), lengthSeconds = if (watching) 0 else seconds(runs(r["lengthText"])) ?: 0,
+            viewCount = countOf(views), viewCountText = if (watching) views else views.substringBefore(' '), publishedText = runs(r["publishedTimeText"]),
+            liveNow = watching, isUpcoming = upcoming,
         )
     }
 
@@ -183,9 +221,10 @@ object InnertubeParse {
         val id = s["entityId"].text()?.removePrefix("shorts-shelf-item-")?.takeIf { it.isNotEmpty() }
             ?: s.path("onTap", "innertubeCommand", "reelWatchEndpoint", "videoId").text() ?: return null
         val title = s.path("overlayMetadata", "primaryText", "content").text().orEmpty()
+        val views = s.path("overlayMetadata", "secondRow").obj()?.get("metadataParts").arr()?.firstOrNull().obj()?.path("text", "content").text().orEmpty()
         return VideoItem(
             type = "shortVideo", videoId = id, title = title, author = channel?.second.orEmpty(), authorId = channel?.first.orEmpty(),
-            videoThumbnails = stills(id), viewCountText = s.path("overlayMetadata", "secondRow").obj()?.get("metadataParts").arr()?.firstOrNull().obj()?.path("text", "content").text().orEmpty().substringBefore(' '),
+            videoThumbnails = stills(id), viewCount = countOf(views), viewCountText = views.substringBefore(' '),
         )
     }
 

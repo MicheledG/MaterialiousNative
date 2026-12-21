@@ -47,8 +47,9 @@ data class VideoCardModel(
                 thumbnailUrl = Thumbs.best(video.videoThumbnails, instance),
                 avatarUrl = Thumbs.avatar(video.authorThumbnails, instance),
                 duration = if (live || upcoming || video.lengthSeconds <= 0) null else clock(video.lengthSeconds),
-                views = video.viewCount?.takeIf { !upcoming && it > 0 },
-                viewsText = if (video.viewCount == null || video.viewCount == 0L) video.viewCountText else "",
+                // A live's count is its viewers: its own text ("57 watching") says so, "57 views" would not.
+                views = video.viewCount?.takeIf { !upcoming && !live && it > 0 },
+                viewsText = if (live || video.viewCount == null || video.viewCount == 0L) video.viewCountText else "",
                 published = if (live) "" else publishedLabel(video.publishedText, video.published, now),
                 live = live,
                 upcoming = upcoming,

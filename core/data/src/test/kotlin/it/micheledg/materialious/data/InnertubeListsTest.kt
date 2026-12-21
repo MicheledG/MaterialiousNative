@@ -1,6 +1,7 @@
 package it.micheledg.materialious.data
 
 import it.micheledg.materialious.network.Fetcher
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import okhttp3.MediaType.Companion.toMediaType
@@ -32,6 +33,65 @@ class InnertubeListsTest {
         // A stream that has ended is a video, not a live one.
         assertFalse(list[1].liveNow)
         assertEquals("Streamed 5h ago", list[1].publishedText)
+    }
+
+    @Test fun `a related card's views are a number`() {
+        val list = InnertubeParse.related(answer("innertube-next.json"))
+        assertEquals(444_000L, list.first().viewCount)
+        assertEquals(1_100_000_000L, list.last().viewCount)
+    }
+
+    // Recorded from YouTube's search with the Live filter on 2026-12-21: a live's viewers are in its count text.
+    @Test fun `a live search result is live, has no length and counts its viewers`() {
+        val list = InnertubeParse.search(answer("innertube-search-live.json"))
+        assertEquals(listOf("3EnpPgG6IHs", "gAHFnnV8SiE", "oDgsj4HKpzk"), list.map { it.videoId })
+        assertTrue(list.all { it.liveNow && it.lengthSeconds == 0 })
+        assertEquals(listOf(66L, 369L, 1L), list.map { it.viewCount })
+        assertEquals("66 watching", list.first().viewCountText)
+        assertEquals("1 watching", list.last().viewCountText)
+    }
+
+    // The lockup of a live card, in the shape of the watch page's other cards: a LIVE badge on an overlay that is
+    // not the bottom one, and the viewers where the views go. Built by hand: the recorded related lists held none.
+    @Test fun `a live lockup card is live wherever its badge sits and counts its viewers`() {
+        fun card(overlay: String, stats: String) = Json.parseToJsonElement(
+            """{"contents":{"twoColumnWatchNextResults":{"secondaryResults":{"secondaryResults":{"results":[{"lockupViewModel":{
+              "contentType":"LOCKUP_CONTENT_TYPE_VIDEO","contentId":"liveliveliv",
+              "contentImage":{"thumbnailViewModel":{"overlays":[$overlay]}},
+              "metadata":{"lockupMetadataViewModel":{"title":{"content":"Guess the Face LIVE! #asmr"},
+                "image":{"decoratedAvatarViewModel":{"rendererContext":{"commandContext":{"onTap":{"innertubeCommand":{"browseEndpoint":{"browseId":"UCfoilpop"}}}}}}},
+                "metadata":{"contentMetadataViewModel":{"metadataRows":[
+                  {"metadataParts":[{"text":{"content":"Foil Pop ASMR"}}]},
+                  {"metadataParts":[$stats]}]}}}}}}]}}}}}""",
+        ).jsonObject
+        val badge = """{"thumbnailOverlayBadgeViewModel":{"thumbnailBadges":[{"thumbnailBadgeViewModel":{"text":"LIVE","badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"}}]}}"""
+        val viewers = """{"text":{"content":"0 watching"}}"""
+        val live = InnertubeParse.related(card(badge, viewers)).single()
+        assertTrue(live.liveNow)
+        assertEquals("UCfoilpop", live.authorId)
+        assertEquals(0L, live.viewCount)
+        assertEquals("0 watching", live.viewCountText)
+        // The viewers alone are enough when the badge is somewhere else again.
+        assertTrue(InnertubeParse.related(card("", """{"text":{"content":"57 watching"}}""")).single().liveNow)
+        // A video with a clock badge and views is a video.
+        val plain = InnertubeParse.related(card("""{"thumbnailBottomOverlayViewModel":{"badges":[{"thumbnailBadgeViewModel":{"text":"4:39","badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"}}]}}""", """{"text":{"content":"1.2K views"}},{"text":{"content":"3 days ago"}}""")).single()
+        assertFalse(plain.liveNow)
+        assertEquals(1200L, plain.viewCount)
+        assertEquals(279, plain.lengthSeconds)
+    }
+
+    @Test fun `a count text is read in its compact and plain forms`() {
+        assertEquals(444_000L, InnertubeParse.countOf("444K views"))
+        assertEquals(1_100_000_000L, InnertubeParse.countOf("1.1B"))
+        assertEquals(1234L, InnertubeParse.countOf("1,234 views"))
+        assertEquals(1234L, InnertubeParse.countOf("1.234 visualizzazioni"))
+        assertEquals(1_200_000L, InnertubeParse.countOf("1,2 Mln di visualizzazioni"))
+        assertEquals(66L, InnertubeParse.countOf("66 watching"))
+        assertEquals(0L, InnertubeParse.countOf("No views"))
+        assertEquals(0L, InnertubeParse.countOf("Nessuna visualizzazione"))
+        assertEquals(null, InnertubeParse.countOf("Streamed"))
+        assertEquals(null, InnertubeParse.countOf(""))
+        assertEquals(null, InnertubeParse.countOf(null))
     }
 
     @Test fun `a card carries the stills the app loads through its instance`() {
