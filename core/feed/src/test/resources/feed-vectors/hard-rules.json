@@ -32,7 +32,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "h2",
@@ -42,7 +43,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": true,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "h3",
@@ -52,7 +54,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "h4",
@@ -62,7 +65,8 @@
      "lengthSeconds": 600,
      "isLive": true,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "h5",
@@ -72,7 +76,8 @@
      "lengthSeconds": 600,
      "isLive": true,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "h1",
@@ -82,7 +87,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "trending"
+     "source": "trending",
+     "viewCount": 50000
     },
     {
      "videoId": "h6",
@@ -93,6 +99,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "h1"
     },
     {
@@ -103,7 +110,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     }
    ],
    "options": {

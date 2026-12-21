@@ -17,6 +17,8 @@ data class HomeItem(
     val published: Long = 0,
     val liveNow: Boolean = false,
     val isUpcoming: Boolean = false,
+    /** Views, or the viewers of a live; null when the list does not say. */
+    val viewCount: Long? = null,
     /** The platform's Short rule applied to a feed item; read for the subscription and Takeout channel sources only. */
     val short: Boolean = false,
 )
@@ -74,6 +76,7 @@ object Home {
             publishedMs = item.published.takeIf { it > 0 }?.times(1000),
             lengthSeconds = item.lengthSeconds,
             isLive = item.liveNow || item.isUpcoming || item.type == "stream",
+            viewCount = item.viewCount?.takeIf { it >= 0 },
             // A related item does not say it is a Short; a video of a minute or less is taken for one.
             isShort = if (feedItem) item.short else item.type == "shortVideo" || item.lengthSeconds in 1..RELATED_SHORT_MAX_SECONDS,
             source = source, seedVideoId = seedVideoId?.takeIf { it.isNotEmpty() },
@@ -122,6 +125,7 @@ object Home {
     fun assemble(
         feed: List<HomeItem>, recommendations: List<HomeRecommendation>, history: List<HomeHistoryEntry>, profile: Profile, now: Long,
         extra: List<HomeRecommendation> = emptyList(), groupId: String? = null, topic: String? = null,
+        subscribed: Set<String> = emptySet(),
     ): HomeResult {
         val candidates = ArrayList<Candidate>()
         for (item in feed) toCandidate(item, Source.Subscription)?.let(candidates::add)
@@ -140,7 +144,7 @@ object Home {
             partial += PartialWatch(h.videoId, h.title, h.authorId, ratio, h.watchedMs)
             recent += RecentWatch(h.videoId, h.title, h.authorId, h.watchedMs, ratio)
         }
-        val sections = Shelves.build(candidates, profile, FeedContext(now = now, groupId = groupId, topic = topic, progress = progress, partial = partial, recentWatches = recent))
+        val sections = Shelves.build(candidates, profile, FeedContext(now = now, groupId = groupId, topic = topic, progress = progress, partial = partial, recentWatches = recent, subscribed = subscribed))
         return HomeResult(sections, titles)
     }
 

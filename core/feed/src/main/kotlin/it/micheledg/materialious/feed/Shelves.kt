@@ -15,6 +15,8 @@ data class FeedContext(
     val discovery: Int? = null,
     val partial: List<PartialWatch> = emptyList(),
     val recentWatches: List<RecentWatch> = emptyList(),
+    /** Ids of the subscribed channels: their videos are exempt from the discovery floor. */
+    val subscribed: Set<String> = emptySet(),
 )
 
 data class ShelfItem(val videoId: String, val channelId: String, val reason: String, val score: Double)
@@ -34,7 +36,7 @@ object Shelves {
     private fun toItem(r: RankedItem) = ShelfItem(r.videoId, r.channelId, r.reason, r.score)
 
     private fun options(ctx: FeedContext, discovery: Int) =
-        RankOptions(ctx.now, ctx.limit, ctx.groupId, ctx.progress, discovery)
+        RankOptions(ctx.now, ctx.subscribed, ctx.limit, ctx.groupId, ctx.progress, discovery)
 
     fun build(candidates: List<Candidate>, profile: Profile, ctx: FeedContext): List<Section> {
         val now = ctx.now
@@ -67,7 +69,7 @@ object Shelves {
         }
 
         // Digest: a prolific channel the user rarely clicks becomes one shelf.
-        val kept = Ranker.filter(pool, profile, ctx.progress, ctx.groupId)
+        val kept = Ranker.filter(pool, profile, ctx.progress, ctx.groupId, ctx.now, ctx.subscribed)
         val mean = Profiles.meanCtr(profile, now)
         val recent = LinkedHashMap<String, MutableList<Candidate>>()
         for (c in kept) {
@@ -116,7 +118,7 @@ object Shelves {
             for (r in ranked) taken[r.channelId] = (taken[r.channelId] ?: 0) + 1
             val inList = ranked.map { it.videoId }.toSet()
             val overflow = java.util.TreeMap<String, MutableList<Candidate>>()
-            for (c in Ranker.filter(pool, profile, ctx.progress, ctx.groupId)) {
+            for (c in Ranker.filter(pool, profile, ctx.progress, ctx.groupId, ctx.now, ctx.subscribed)) {
                 if (c.videoId in inList || (taken[c.channelId] ?: 0) < FeedConstants.CHANNEL_CAP) continue
                 overflow.getOrPut(c.channelId) { ArrayList() }.add(c)
             }

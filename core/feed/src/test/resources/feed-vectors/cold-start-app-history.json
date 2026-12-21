@@ -116,7 +116,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "s2",
@@ -126,7 +127,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "s3",
@@ -136,7 +138,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "n1",
@@ -146,7 +149,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "trending"
+     "source": "trending",
+     "viewCount": 50000
     },
     {
      "videoId": "n2",
@@ -156,7 +160,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "trending"
+     "source": "trending",
+     "viewCount": 50000
     }
    ],
    "ctx": {

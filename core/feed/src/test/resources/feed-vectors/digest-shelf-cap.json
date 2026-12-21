@@ -27,7 +27,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chDelta-1",
@@ -37,7 +38,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chDelta-2",
@@ -47,7 +49,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chDelta-3",
@@ -57,7 +60,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chDelta-4",
@@ -67,7 +71,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chDelta-5",
@@ -77,7 +82,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-0",
@@ -87,7 +93,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-1",
@@ -97,7 +104,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-2",
@@ -107,7 +115,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-3",
@@ -117,7 +126,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-4",
@@ -127,7 +137,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-5",
@@ -137,7 +148,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-6",
@@ -147,7 +159,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-7",
@@ -157,7 +170,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-8",
@@ -167,7 +181,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chAlpha-9",
@@ -177,7 +192,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-0",
@@ -187,7 +203,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-1",
@@ -197,7 +214,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-2",
@@ -207,7 +225,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-3",
@@ -217,7 +236,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-4",
@@ -227,7 +247,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-5",
@@ -237,7 +258,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-6",
@@ -247,7 +269,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chCharlie-7",
@@ -257,7 +280,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-0",
@@ -267,7 +291,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-1",
@@ -277,7 +302,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-2",
@@ -287,7 +313,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-3",
@@ -297,7 +324,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-4",
@@ -307,7 +335,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-5",
@@ -317,7 +346,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-6",
@@ -327,7 +357,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "chBravo-7",
@@ -337,7 +368,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "calm0",
@@ -347,7 +379,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     }
    ],
    "ctx": {

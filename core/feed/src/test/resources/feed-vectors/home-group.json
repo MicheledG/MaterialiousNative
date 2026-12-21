@@ -213,7 +213,8 @@
      "published": 1796896800,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz01",
@@ -224,7 +225,8 @@
      "published": 1796882400,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz02",
@@ -235,7 +237,8 @@
      "published": 1796868000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz03",
@@ -246,7 +249,8 @@
      "published": 1796853600,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz04",
@@ -257,7 +261,8 @@
      "published": 1796839200,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz05",
@@ -268,7 +273,8 @@
      "published": 1796824800,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz06",
@@ -279,7 +285,8 @@
      "published": 1796810400,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz07",
@@ -290,7 +297,8 @@
      "published": 1796796000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz08",
@@ -301,7 +309,8 @@
      "published": 1796781600,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz09",
@@ -312,7 +321,8 @@
      "published": 1796767200,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz10",
@@ -323,7 +333,8 @@
      "published": 1796752800,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "dz11",
@@ -334,7 +345,8 @@
      "published": 1796738400,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fa1",
@@ -345,7 +357,8 @@
      "published": 1796886000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fa2",
@@ -356,7 +369,8 @@
      "published": 1796760000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fb1",
@@ -367,7 +381,8 @@
      "published": 1796871600,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fc1",
@@ -378,7 +393,8 @@
      "published": 1796796000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fd1",
@@ -389,7 +405,8 @@
      "published": 1796688000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "fs1",
@@ -400,7 +417,8 @@
      "published": 1796893200,
      "liveNow": false,
      "isUpcoming": false,
-     "short": true
+     "short": true,
+     "viewCount": 50000
     },
     {
      "videoId": "fl1",
@@ -411,7 +429,8 @@
      "published": 1796900400,
      "liveNow": true,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     },
     {
      "videoId": "w1",
@@ -422,7 +441,8 @@
      "published": 1796832000,
      "liveNow": false,
      "isUpcoming": false,
-     "short": false
+     "short": false,
+     "viewCount": 50000
     }
    ],
    "recommendations": [
@@ -436,7 +456,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -451,7 +472,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -466,7 +488,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -481,7 +504,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -496,7 +520,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w2"
@@ -511,7 +536,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w2"
@@ -526,7 +552,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w2"
@@ -541,7 +568,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w2"
@@ -556,7 +584,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -571,7 +600,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w1"
@@ -586,7 +616,8 @@
       "published": 1796796000,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "takeoutChannel"
     },
@@ -600,7 +631,8 @@
       "published": 1796724000,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "takeoutChannel"
     },
@@ -614,7 +646,8 @@
       "published": 1796652000,
       "liveNow": false,
       "isUpcoming": false,
-      "short": true
+      "short": true,
+      "viewCount": 50000
      },
      "source": "takeoutChannel"
     },
@@ -628,7 +661,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "trending"
     },
@@ -642,7 +676,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "trending"
     },
@@ -656,7 +691,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "trending"
     },
@@ -670,7 +706,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "trending"
     },
@@ -684,7 +721,8 @@
       "published": 0,
       "liveNow": false,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "trending"
     },
@@ -698,7 +736,8 @@
       "published": 0,
       "liveNow": true,
       "isUpcoming": false,
-      "short": false
+      "short": false,
+      "viewCount": 50000
      },
      "source": "relatedRecent",
      "seedVideoId": "w4"

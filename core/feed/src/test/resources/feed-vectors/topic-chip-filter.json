@@ -210,7 +210,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "t2",
@@ -220,7 +221,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "trending"
+     "source": "trending",
+     "viewCount": 50000
     },
     {
      "videoId": "t3",
@@ -230,7 +232,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "t4",
@@ -240,7 +243,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "t5",
@@ -251,6 +255,7 @@
      "isLive": false,
      "isShort": false,
      "source": "subscription",
+     "viewCount": 50000,
      "keywords": [
       "formula qualifying"
      ]
@@ -263,7 +268,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "trending"
+     "source": "trending",
+     "viewCount": 50000
     }
    ],
    "ctx": {

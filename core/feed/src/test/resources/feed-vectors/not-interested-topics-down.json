@@ -1,0 +1,229 @@
+{
+ "name": "not-interested-topics-down",
+ "description": "\"Not interested\" takes 0.5 of weight from each topic of the title the profile already knows, on the device that pressed it; unknown topics are untouched and weights never read below 0.",
+ "case": {
+  "kind": "signals",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chFormula": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       0,
+       0
+      ]
+     },
+     "chPasta": {
+      "d1": [
+       3,
+       2.7,
+       0,
+       20794,
+       29941200,
+       0,
+       0
+      ]
+     }
+    },
+    "topics": {
+     "formula": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       1559530944
+      ]
+     },
+     "qualifying": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       1559530944
+      ]
+     },
+     "highlights": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       1559530944
+      ]
+     },
+     "cooking": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     },
+     "pasta": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     },
+     "carbonara": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {},
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "events": [
+    {
+     "type": "notInterested",
+     "dev": "d2",
+     "now": 1796900400000,
+     "videoId": "f1",
+     "channelId": "chOther",
+     "title": "Formula qualifying drama zebra"
+    },
+    {
+     "type": "notInterested",
+     "dev": "d2",
+     "now": 1796904000000,
+     "videoId": "f2",
+     "channelId": "chOther2",
+     "title": "Formula qualifying again"
+    }
+   ]
+  }
+ },
+ "expected": {
+  "profile": {
+   "channels": {
+    "chFormula": {
+     "d1": [
+      4,
+      3.6,
+      0,
+      20794,
+      29939760,
+      0,
+      0
+     ]
+    },
+    "chPasta": {
+     "d1": [
+      3,
+      2.7,
+      0,
+      20794,
+      29941200,
+      0,
+      0
+     ]
+    }
+   },
+   "prefs": {
+    "block": {},
+    "discovery": null,
+    "follow": {},
+    "groups": {},
+    "hiddenChannels": {},
+    "hiddenVideos": {
+     "f1": [
+      true,
+      1796900400000
+     ],
+     "f2": [
+      true,
+      1796904000000
+     ]
+    },
+    "priority": {
+     "chOther": [
+      "less",
+      1796900400000
+     ],
+     "chOther2": [
+      "less",
+      1796904000000
+     ]
+    }
+   },
+   "topics": {
+    "carbonara": {
+     "d1": [
+      2.7,
+      29941200,
+      3,
+      397692165
+     ]
+    },
+    "cooking": {
+     "d1": [
+      2.7,
+      29941200,
+      3,
+      397692165
+     ]
+    },
+    "formula": {
+     "d1": [
+      3.6,
+      29939760,
+      4,
+      1559530944
+     ],
+     "d2": [
+      -1,
+      29948400,
+      0
+     ]
+    },
+    "highlights": {
+     "d1": [
+      3.6,
+      29939760,
+      4,
+      1559530944
+     ]
+    },
+    "pasta": {
+     "d1": [
+      2.7,
+      29941200,
+      3,
+      397692165
+     ]
+    },
+    "qualifying": {
+     "d1": [
+      3.6,
+      29939760,
+      4,
+      1559530944
+     ],
+     "d2": [
+      -1,
+      29948400,
+      0
+     ]
+    }
+   },
+   "v": 1
+  }
+ }
+}

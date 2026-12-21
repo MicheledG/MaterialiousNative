@@ -26,15 +26,17 @@ object VectorRunner {
             publishedMs = o["publishedMs"].lOrNull(), lengthSeconds = o["lengthSeconds"]?.l()?.toInt() ?: 0,
             isLive = (o["isLive"] as? JsonPrimitive)?.booleanOrNull ?: false, isShort = (o["isShort"] as? JsonPrimitive)?.booleanOrNull ?: false,
             source = Source.of(o.getValue("source").s()), seedVideoId = o["seedVideoId"].sOrNull(),
-            keywords = o["keywords"]?.a()?.map { it.s() }.orEmpty(),
+            keywords = o["keywords"]?.a()?.map { it.s() }.orEmpty(), viewCount = o["viewCount"].lOrNull(),
         )
     }
+
+    private fun subscribed(o: JsonObject): Set<String> = o["subscribed"]?.a()?.map { it.s() }?.toSet().orEmpty()
 
     private fun progress(el: JsonElement?): Map<String, Double> = el?.o()?.mapValues { it.value.d() }.orEmpty()
 
     fun options(o: JsonObject) = RankOptions(
         now = o.getValue("now").l(), limit = o["limit"]?.l()?.toInt() ?: FeedConstants.DEFAULT_LIMIT, groupId = o["groupId"].sOrNull(),
-        progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(),
+        progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(), subscribed = subscribed(o),
     )
 
     private fun item(i: RankedItem) = JsonObject(mapOf(
@@ -69,6 +71,7 @@ object VectorRunner {
         progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(),
         partial = o["partial"]?.a()?.map { p -> p.o().let { PartialWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("progress").d(), it.getValue("at").l()) } }.orEmpty(),
         recentWatches = o["recentWatches"]?.a()?.map { p -> p.o().let { RecentWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("at").l(), it.getValue("completion").d()) } }.orEmpty(),
+        subscribed = subscribed(o),
     )
 
     private fun homeItem(e: JsonElement): HomeItem {
@@ -77,7 +80,7 @@ object VectorRunner {
             videoId = o["videoId"].sOrNull().orEmpty(), title = o["title"].sOrNull().orEmpty(), authorId = o["authorId"].sOrNull().orEmpty(),
             type = o["type"].sOrNull() ?: "video", lengthSeconds = o["lengthSeconds"].lOrNull()?.toInt() ?: 0, published = o["published"].lOrNull() ?: 0,
             liveNow = (o["liveNow"] as? JsonPrimitive)?.booleanOrNull ?: false, isUpcoming = (o["isUpcoming"] as? JsonPrimitive)?.booleanOrNull ?: false,
-            short = (o["short"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            short = (o["short"] as? JsonPrimitive)?.booleanOrNull ?: false, viewCount = o["viewCount"].lOrNull(),
         )
     }
 
@@ -144,6 +147,7 @@ object VectorRunner {
                     feed = input.getValue("feed").a().map(::homeItem), recommendations = input.getValue("recommendations").a().map(::recommendation),
                     history = input.getValue("history").a().map(::historyEntry), profile = profileOf(input["profile"]), now = input.getValue("now").l(),
                     extra = input["extra"]?.a()?.map(::recommendation).orEmpty(), groupId = input["groupId"].sOrNull(), topic = input["topic"].sOrNull(),
+                    subscribed = subscribed(input),
                 )
                 JsonObject(mapOf(
                     "sections" to JsonArray(result.sections.map(::section)),
@@ -220,13 +224,15 @@ object VectorRunner {
                 var p = profileOf(input["profile"])
                 for (e in input.getValue("events").a()) {
                     val o = e.o()
-                    val dev = o.getValue("dev").s()
+                    val dev = o["dev"].sOrNull().orEmpty()
                     val now = o.getValue("now").l()
                     p = when (val t = o.getValue("type").s()) {
                         "watch" -> Signals.recordWatch(p, dev, now, WatchSignal(o.getValue("channelId").s(), o.getValue("title").s(), o["keywords"]?.a()?.map { it.s() }.orEmpty(), o.getValue("watchedSeconds").d(), o.getValue("durationSeconds").d()))
                         "like" -> Signals.recordLike(p, dev, now, o.getValue("channelId").s(), o.getValue("title").s())
                         "click" -> Signals.recordClick(p, dev, now, o.getValue("channelId").s())
                         "impressions" -> Signals.recordImpressions(p, dev, now, o.getValue("channelIds").a().map { it.s() })
+                        "notInterested" -> Signals.recordNotInterested(p, dev, now, o.getValue("videoId").s(), o.getValue("channelId").s(), o.getValue("title").s())
+                        "dontRecommend" -> Signals.recordDontRecommend(p, now, o.getValue("channelId").s())
                         else -> error("unknown event $t")
                     }
                 }

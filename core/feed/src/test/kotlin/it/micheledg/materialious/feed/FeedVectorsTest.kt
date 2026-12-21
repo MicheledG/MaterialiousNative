@@ -42,6 +42,11 @@ class FeedVectorsTest {
 
     @Test fun the_home_vectors_are_all_there() = assertEquals(6, files.count { it.name.startsWith("home-") })
 
+    @Test fun the_quality_and_feedback_vectors_are_all_there() {
+        assertEquals(6, files.count { it.name.startsWith("quality-") })
+        assertEquals(3, files.count { it.name.startsWith("not-interested-") })
+    }
+
     @Test fun every_vector_matches() {
         val failures = ArrayList<String>()
         for (f in files) {

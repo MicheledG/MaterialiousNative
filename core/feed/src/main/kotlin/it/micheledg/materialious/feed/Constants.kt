@@ -47,6 +47,16 @@ object FeedConstants {
     const val CHANNEL_CAP = 2
     const val DIGEST_MAX_SHELVES = 2
     const val MAX_LIVE = 1
+    /** Discovery quality floor: a stranger's video needs this many views... */
+    const val DISCOVERY_MIN_VIEWS = 1000L
+    /** ...and, while it is younger than [DISCOVERY_FRESH_MS], this many. */
+    const val DISCOVERY_FRESH_MS = DAY_MS
+    const val DISCOVERY_FRESH_MIN_VIEWS = 300L
+    /** A title with this many hashtags, or a hashtag share of its words above [SPAM_HASHTAG_SHARE], is spam. */
+    const val SPAM_HASHTAGS_MIN = 3
+    const val SPAM_HASHTAG_SHARE = 0.4
+    /** Weight taken from each known topic of a video the viewer is not interested in. */
+    const val NOT_INTERESTED_TOPIC_PENALTY = 0.5
     const val WATCHED_DROP = 0.9
 
     const val CONTINUE_MIN = 0.05

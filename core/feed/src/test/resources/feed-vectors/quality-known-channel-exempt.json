@@ -1,0 +1,247 @@
+{
+ "name": "quality-known-channel-exempt",
+ "description": "A subscribed, Takeout or More-often channel keeps its low-view, live and hashtag uploads: only strangers meet the floor.",
+ "case": {
+  "kind": "rank",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chA": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chB": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chTakeout": {
+      "tk": [
+       2,
+       1.4,
+       0,
+       20000,
+       29000000,
+       0,
+       0
+      ]
+     }
+    },
+    "topics": {
+     "rust": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "programming": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "tutorial": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "cooking": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "pasta": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "recipe": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {
+      "chMore": [
+       "more",
+       1796817600000
+      ]
+     },
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "m1",
+     "title": "Rust programming tutorial part 1",
+     "channelId": "chA",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "m2",
+     "title": "Cooking pasta recipe part 1",
+     "channelId": "chB",
+     "publishedMs": 1796871600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "k1",
+     "title": "Takeout channel small upload",
+     "channelId": "chTakeout",
+     "publishedMs": 1796886000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 3,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "k2",
+     "title": "More often channel #a #b #c #d",
+     "channelId": "chMore",
+     "publishedMs": 1796878800000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 0,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "k3",
+     "title": "Subscribed small upload",
+     "channelId": "chSub",
+     "publishedMs": 1796864400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": null,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "k4",
+     "title": "Takeout pick latest upload",
+     "channelId": "chPicked",
+     "publishedMs": 1796857200000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "takeoutChannel",
+     "viewCount": 10
+    },
+    {
+     "videoId": "s1",
+     "title": "Stranger small upload",
+     "channelId": "chStranger",
+     "publishedMs": 1796850000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 10,
+     "seedVideoId": "w1"
+    }
+   ],
+   "options": {
+    "now": 1796904000000,
+    "discovery": 50,
+    "subscribed": [
+     "chSub"
+    ]
+   }
+  }
+ },
+ "expected": {
+  "items": [
+   {
+    "videoId": "m1",
+    "channelId": "chA",
+    "score": 0.715165,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "m2",
+    "channelId": "chB",
+    "score": 0.694805,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "k4",
+    "channelId": "chPicked",
+    "score": 0.03543,
+    "reason": "takeoutChannel",
+    "pool": "main"
+   },
+   {
+    "videoId": "k2",
+    "channelId": "chMore",
+    "score": 0.160158,
+    "reason": "because:w1",
+    "pool": "explore"
+   },
+   {
+    "videoId": "k3",
+    "channelId": "chSub",
+    "score": 0.096317,
+    "reason": "because:w1",
+    "pool": "explore"
+   },
+   {
+    "videoId": "k1",
+    "channelId": "chTakeout",
+    "score": 0.103068,
+    "reason": "because:w1",
+    "pool": "explore"
+   }
+  ]
+ }
+}

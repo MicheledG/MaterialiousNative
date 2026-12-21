@@ -1,0 +1,180 @@
+{
+ "name": "not-interested-feed-effect",
+ "description": "After \"Not interested\" the video is gone, the channel sinks and the topic counts for less in the same ranking.",
+ "case": {
+  "kind": "rank",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chFormula": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       0,
+       0
+      ]
+     },
+     "chPasta": {
+      "d1": [
+       3,
+       2.7,
+       0,
+       20794,
+       29941200,
+       0,
+       0
+      ]
+     }
+    },
+    "topics": {
+     "formula": {
+      "d1": [
+       2.939,
+       29948340,
+       4,
+       1559530944
+      ]
+     },
+     "qualifying": {
+      "d1": [
+       2.939,
+       29948340,
+       4,
+       1559530944
+      ]
+     },
+     "highlights": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       1559530944
+      ]
+     },
+     "cooking": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     },
+     "pasta": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     },
+     "carbonara": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       397692165
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {
+      "chFormula": [
+       "less",
+       1796900400000
+      ]
+     },
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {
+      "f1": [
+       true,
+       1796900400000
+      ]
+     },
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "f1",
+     "title": "Formula qualifying drama",
+     "channelId": "chFormula",
+     "publishedMs": 1796886000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "f2",
+     "title": "Formula qualifying review",
+     "channelId": "chFormula",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "f3",
+     "title": "Formula qualifying analysis",
+     "channelId": "chOther",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "p1",
+     "title": "Cooking pasta carbonara tips",
+     "channelId": "chPasta",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    }
+   ],
+   "options": {
+    "now": 1796904000000,
+    "discovery": 0
+   }
+  }
+ },
+ "expected": {
+  "items": [
+   {
+    "videoId": "p1",
+    "channelId": "chPasta",
+    "score": 0.68209,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "f2",
+    "channelId": "chFormula",
+    "score": 0.28583,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "f3",
+    "channelId": "chOther",
+    "score": 0.174204,
+    "reason": "subscribed",
+    "pool": "main"
+   }
+  ]
+ }
+}

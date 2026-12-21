@@ -99,7 +99,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     },
     {
      "videoId": "r1",
@@ -110,6 +111,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wA"
     },
     {
@@ -121,6 +123,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wA"
     },
     {
@@ -132,6 +135,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wA"
     },
     {
@@ -143,6 +147,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wB"
     },
     {
@@ -154,6 +159,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wB"
     },
     {
@@ -165,6 +171,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedRecent",
+     "viewCount": 50000,
      "seedVideoId": "wB"
     },
     {
@@ -176,6 +183,7 @@
      "isLive": false,
      "isShort": false,
      "source": "relatedLiked",
+     "viewCount": 50000,
      "seedVideoId": "wC"
     },
     {
@@ -186,7 +194,8 @@
      "lengthSeconds": 600,
      "isLive": false,
      "isShort": false,
-     "source": "subscription"
+     "source": "subscription",
+     "viewCount": 50000
     }
    ],
    "ctx": {

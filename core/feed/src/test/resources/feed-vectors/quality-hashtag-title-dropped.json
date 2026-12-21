@@ -1,0 +1,222 @@
+{
+ "name": "quality-hashtag-title-dropped",
+ "description": "A stranger title with 3 hashtags or more, or a hashtag share of its words above 40 %, is dropped; 40 % exactly and two tags in a long title stay.",
+ "case": {
+  "kind": "rank",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chA": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chB": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     }
+    },
+    "topics": {
+     "rust": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "programming": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "tutorial": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "cooking": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "pasta": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "recipe": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {},
+     "groups": {},
+     "discovery": null,
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "candidates": [
+    {
+     "videoId": "m1",
+     "title": "Rust programming tutorial part 1",
+     "channelId": "chA",
+     "publishedMs": 1796882400000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "m2",
+     "title": "Cooking pasta recipe part 1",
+     "channelId": "chB",
+     "publishedMs": 1796871600000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "subscription",
+     "viewCount": 50000
+    },
+    {
+     "videoId": "h3",
+     "title": "one two three four five six seven #a #b #c",
+     "channelId": "chH3",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 50000,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "hshare",
+     "title": "Cute cat #cats #funny",
+     "channelId": "chH4",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 50000,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "hedge",
+     "title": "a b c #d #e",
+     "channelId": "chH5",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 50000,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "hlong",
+     "title": "Great cat video compilation #cats #funny",
+     "channelId": "chH6",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 50000,
+     "seedVideoId": "w1"
+    },
+    {
+     "videoId": "hhash",
+     "title": "Issue # 5 and C# tips",
+     "channelId": "chH7",
+     "publishedMs": 1796760000000,
+     "lengthSeconds": 600,
+     "isLive": false,
+     "isShort": false,
+     "source": "relatedRecent",
+     "viewCount": 50000,
+     "seedVideoId": "w1"
+    }
+   ],
+   "options": {
+    "now": 1796904000000,
+    "discovery": 50
+   }
+  }
+ },
+ "expected": {
+  "items": [
+   {
+    "videoId": "m1",
+    "channelId": "chA",
+    "score": 0.714075,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "m2",
+    "channelId": "chB",
+    "score": 0.693747,
+    "reason": "subscribed",
+    "pool": "main"
+   },
+   {
+    "videoId": "hedge",
+    "channelId": "chH5",
+    "score": 0.072855,
+    "reason": "because:w1",
+    "pool": "explore"
+   },
+   {
+    "videoId": "hhash",
+    "channelId": "chH7",
+    "score": 0.072855,
+    "reason": "because:w1",
+    "pool": "explore"
+   },
+   {
+    "videoId": "hlong",
+    "channelId": "chH6",
+    "score": 0.072855,
+    "reason": "because:w1",
+    "pool": "explore"
+   }
+  ]
+ }
+}

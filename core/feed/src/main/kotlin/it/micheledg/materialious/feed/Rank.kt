@@ -31,10 +31,14 @@ data class Candidate(
     /** The watched or liked video a related candidate came from. */
     val seedVideoId: String? = null,
     val keywords: List<String> = emptyList(),
+    /** Views (viewers, for a live); null when the list does not say. */
+    val viewCount: Long? = null,
 )
 
 data class RankOptions(
     val now: Long,
+    /** Ids of the channels the viewer is subscribed to: their videos are never held to the discovery floor. */
+    val subscribed: Set<String> = emptySet(),
     val limit: Int = FeedConstants.DEFAULT_LIMIT,
     /** Show only this group's channels. */
     val groupId: String? = null,
@@ -65,12 +69,40 @@ enum class ChannelOrderMode(val wire: String) {
 object Ranker {
     private fun textOf(c: Candidate) = (listOf(c.title) + c.keywords).joinToString(" ")
 
+    private val TITLE_SPACE = Regex("[ \\t\\n\\r\\u00A0]+")
+    private val HASHTAG = Regex("^#[\\p{L}\\p{N}]")
+
+    /** A title that is mostly hashtags: at least SPAM_HASHTAGS_MIN of them, or more than SPAM_HASHTAG_SHARE of its words. */
+    fun isHashtagSpam(title: String): Boolean {
+        val parts = title.split(TITLE_SPACE).filter { it.isNotEmpty() }
+        val tags = parts.count { HASHTAG.containsMatchIn(it) }
+        return tags >= FeedConstants.SPAM_HASHTAGS_MIN || (parts.isNotEmpty() && tags.toDouble() / parts.size > FeedConstants.SPAM_HASHTAG_SHARE)
+    }
+
+    /** A channel the viewer knows: in the Takeout, or set to More often. Subscriptions come from the options. */
+    fun isKnownChannel(profile: Profile, channelId: String): Boolean =
+        profile.channels[channelId]?.containsKey(FeedConstants.TAKEOUT_DEVICE) == true || Profiles.priorityOf(profile, channelId) == Priority.More
+
+    /**
+     * What a video of a channel the viewer neither follows nor knows must clear to reach Home: no live or premiere, at least
+     * DISCOVERY_MIN_VIEWS views, DISCOVERY_FRESH_MIN_VIEWS in its first day, no hashtag spam.
+     */
+    fun failsDiscoveryFloor(c: Candidate, now: Long): Boolean {
+        if (c.isLive) return true
+        val views = c.viewCount
+        if (views == null || views < FeedConstants.DISCOVERY_MIN_VIEWS) return true
+        val published = c.publishedMs
+        if (published != null && now - published < FeedConstants.DISCOVERY_FRESH_MS && views < FeedConstants.DISCOVERY_FRESH_MIN_VIEWS) return true
+        return isHashtagSpam(c.title)
+    }
+
     /**
      * Hard filters and duplicate collapse. Output order is the input order. [onDrop] hears each dropped candidate with
-     * the reason (duplicate, short, hiddenVideo, hiddenChannel, never, watched, group, blocked); it changes nothing.
+     * the reason (duplicate, short, hiddenVideo, hiddenChannel, never, watched, group, floor, blocked); it changes nothing.
      */
     fun filter(
         candidates: List<Candidate>, profile: Profile, progress: Map<String, Double>, groupId: String?,
+        now: Long, subscribed: Set<String> = emptySet(),
         onDrop: ((Candidate, String) -> Unit)? = null,
     ): List<Candidate> {
         val block = Profiles.activePhrases(profile, PhraseKind.Block)
@@ -92,6 +124,7 @@ object Ranker {
             if (Profiles.priorityOf(profile, c.channelId) == Priority.Never) { onDrop?.invoke(c, "never"); continue }
             if ((progress[c.videoId] ?: 0.0) >= FeedConstants.WATCHED_DROP) { onDrop?.invoke(c, "watched"); continue }
             if (groupSet != null && c.channelId !in groupSet) { onDrop?.invoke(c, "group"); continue }
+            if (c.source.isDiscover && c.channelId !in subscribed && !isKnownChannel(profile, c.channelId) && failsDiscoveryFloor(c, now)) { onDrop?.invoke(c, "floor"); continue }
             if (block.isNotEmpty()) {
                 val text = Topics.words(textOf(c)).joinToString(" ")
                 if (block.any { Topics.containsPhrase(text, it) }) { onDrop?.invoke(c, "blocked"); continue }
@@ -218,7 +251,7 @@ object Ranker {
         val limit = opts.limit
         val lambda = mmrLambda(discovery)
 
-        val all = score(filter(candidates, profile, opts.progress, opts.groupId), profile, now)
+        val all = score(filter(candidates, profile, opts.progress, opts.groupId, now, opts.subscribed), profile, now)
             .sortedWith(::byRel).take(FeedConstants.CANDIDATE_CAP)
         var main = all.filter { it.pool == Pool.Main }.toMutableList()
         val explore = (if (discovery == 0) emptyList() else all.filter { it.pool == Pool.Explore }).toMutableList()

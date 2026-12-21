@@ -88,6 +88,40 @@ object Signals {
         return p.copy(channels = channels, topics = topics)
     }
 
+    /**
+     * "Not interested" in a video: the video is hidden, the channel is pushed down a step (anything above Less often becomes
+     * Less often; a second one on a channel already there makes it Never on Home), and every topic of the title the profile
+     * already knows loses NOT_INTERESTED_TOPIC_PENALTY of weight on this device. A topic the profile has never seen is left alone.
+     */
+    fun recordNotInterested(p: Profile, dev: String, now: Long, videoId: String, channelId: String, title: String, keywords: List<String> = emptyList()): Profile {
+        var out = Profiles.setHidden(p, HiddenKind.Videos, videoId, true, now)
+        if (channelId.isNotEmpty()) {
+            val before = Profiles.priorityOf(out, channelId)
+            out = Profiles.setPriority(out, channelId, if (before == Priority.Normal || before == Priority.More) Priority.Less else Priority.Never, now)
+        }
+        return withTopicWeight(out, dev, now, title, keywords, -FeedConstants.NOT_INTERESTED_TOPIC_PENALTY)
+    }
+
+    /** "Don't recommend channel": Never on Home at once, and listed among the hidden channels so a reset brings it back. */
+    fun recordDontRecommend(p: Profile, now: Long, channelId: String): Profile {
+        if (channelId.isEmpty()) return p
+        return Profiles.setPriority(Profiles.setHidden(p, HiddenKind.Channels, channelId, true, now), channelId, Priority.Never, now)
+    }
+
+    /** Takes back a "Not interested": the video shows again, the channel returns to [before], the topics get their weight back. */
+    fun undoNotInterested(p: Profile, dev: String, now: Long, videoId: String, channelId: String, title: String, before: Priority, keywords: List<String> = emptyList()): Profile {
+        var out = Profiles.setHidden(p, HiddenKind.Videos, videoId, false, now)
+        if (channelId.isNotEmpty()) out = Profiles.setPriority(out, channelId, before, now)
+        return withTopicWeight(out, dev, now, title, keywords, FeedConstants.NOT_INTERESTED_TOPIC_PENALTY)
+    }
+
+    /** Adds [weight] to every token of the title that the profile already holds. */
+    private fun withTopicWeight(p: Profile, dev: String, now: Long, title: String, keywords: List<String>, weight: Double): Profile {
+        val topics = mutableTopics(p)
+        for (t in Topics.tokenize((listOf(title) + keywords).joinToString(" "), knownBigrams(p))) if (t in topics) addTopic(topics, dev, t, weight, now)
+        return p.copy(topics = topics)
+    }
+
     private fun counter(channels: MutableMap<String, MutableMap<String, ChannelEntry>>, dev: String, channelId: String, now: Long, edit: (ChannelEntry) -> ChannelEntry) {
         val s = channels.getOrPut(channelId) { LinkedHashMap() }
         val cur = s[dev] ?: ChannelEntry(0.0, 0.0, 0.0, 0, minutes(now), 0, 0)
