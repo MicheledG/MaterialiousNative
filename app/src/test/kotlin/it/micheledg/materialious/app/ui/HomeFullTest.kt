@@ -52,7 +52,7 @@ class HomeFullTest {
 
     private fun related(seed: String) = (1..10).map {
         val n = seed.removePrefix("h").toInt() * 100 + it
-        VideoItem(videoId = "r$n", title = "Related $n", author = "Other ${n % 40}", authorId = "UCother${n % 40}", lengthSeconds = 700, published = now - 3 * 86_400L - n * 60L)
+        VideoItem(videoId = "r$n", title = "Related $n", author = "Other ${n % 40}", authorId = "UCother${n % 40}", lengthSeconds = 700, viewCount = 50_000, published = now - 3 * 86_400L - n * 60L)
     }
 
     private val profile = Profile(
@@ -112,11 +112,11 @@ class HomeFullTest {
         assertTrue(items.any { it.videoId.startsWith("r") })
     }
 
-    @Test fun `live streams in the related lists never take over, the engine lets one into For you`() = runTest {
+    @Test fun `live streams of strangers in the related lists never reach For you`() = runTest {
         val (h, _) = filled(signals(lives = 3))
         val live = forYou(h).filter { it.videoId.startsWith("live") }
         println("HOME-FULL lives in For you: ${live.size} of ${forYou(h).size}")
-        assertTrue(live.size <= 1)
+        assertTrue(live.isEmpty())
     }
 
     @Test fun `the Shorts shelf is the first subscriptions' clips, one from each in turn, outside For you`() = runTest {

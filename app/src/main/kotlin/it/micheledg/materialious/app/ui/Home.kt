@@ -107,10 +107,13 @@ fun homeFeed(
     items: Map<String, VideoItem> = emptyMap(),
     /** The search's answer for a topic chip. */
     topicVideos: List<VideoItem> = emptyList(),
+    /** The channels the viewer follows; the authors of the subscription feed count too. */
+    followed: Set<String> = emptySet(),
 ): HomeFeed {
     val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
     val groupId = (chip as? HomeChip.Group)?.id
     val topic = (chip as? HomeChip.Topic)?.token
+    val subscribed = followed + videos.map { it.authorId }.filter { it.isNotEmpty() }
     // The Live and Shorts chips list what the engine drops, so what they list is not marked as such.
     fun neutral(i: HomeItem): HomeItem = when (filter) {
         FeedFilter.Live -> i.copy(type = "video", liveNow = false, isUpcoming = false)
@@ -118,15 +121,15 @@ fun homeFeed(
         else -> i
     }
     val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
-        neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.isShort))
+        neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.viewCount, it.isShort))
     }
     val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId) }
     val extra = if (topic == null) emptyList() else topicVideos.map { HomeRecommendation(neutral(it.toHomeItem()), Source.Trending) }
     val result = Home.assemble(
         feed = subs, recommendations = recs, history = home.history,
-        profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic,
+        profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic, subscribed = subscribed,
     )
-    logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home)
+    logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home, subscribed)
     // The Shorts shelf: the latest clips of the first subscriptions' channels; the engine itself never lists a Short.
     val shortIds = if (filter != FeedFilter.All || groupId != null || topic != null) emptyList() else
         home.shorts.filter { (home.progress[it.videoId] ?: 0.0) < 0.9 && !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) && !Profiles.isHidden(profile, HiddenKind.Channels, it.authorId) && Profiles.priorityOf(profile, it.authorId) != Priority.Never }
@@ -135,10 +138,10 @@ fun homeFeed(
 }
 
 /** One line under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only. */
-private fun logFeed(subs: List<HomeItem>, recs: List<HomeRecommendation>, sections: List<Section>, profile: it.micheledg.materialious.feed.Profile, now: Long, home: HomeSignals) {
+private fun logFeed(subs: List<HomeItem>, recs: List<HomeRecommendation>, sections: List<Section>, profile: it.micheledg.materialious.feed.Profile, now: Long, home: HomeSignals, subscribed: Set<String>) {
     val candidates = subs.mapNotNull { Home.toCandidate(it, Source.Subscription) } + recs.mapNotNull { Home.toCandidate(it.item, it.source, it.seedVideoId) }
     val drops = HashMap<Source, HashMap<String, Int>>()
-    Ranker.filter(candidates, profile, home.progress, null) { c, why -> drops.getOrPut(c.source) { HashMap() }.merge(why, 1, Int::plus) }
+    Ranker.filter(candidates, profile, home.progress, null, now, subscribed) { c, why -> drops.getOrPut(c.source) { HashMap() }.merge(why, 1, Int::plus) }
     val sourceOf = candidates.associate { it.videoId to it.source }
     val kept = HashMap<Source, Int>()
     val lists = HashMap<String, Int>()
@@ -201,8 +204,8 @@ fun HomeTab(
         feed.videos.forEach { byId[it.videoId] = it.toItem(settings.displayThumbnailAvatars) }
         byId
     }
-    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos) {
-        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos)
+    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels) {
+        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId })
     }
     val shown = remember(chip) { Shown() }
     val sections = remember(built) {

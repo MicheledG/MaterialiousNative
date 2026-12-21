@@ -40,7 +40,7 @@ class HomeTest {
     private val now = Samples.NOW
     private fun v(id: String, channel: String, age: Long = 3600, type: String = "video", length: Int = 600) =
         FeedVideo(type = type, videoId = id, title = "T-$id", author = "N-$channel", authorId = channel, lengthSeconds = length, published = now - age)
-    private fun item(id: String, channel: String, length: Int = 600) = VideoItem(videoId = id, title = "T-$id", author = "N-$channel", authorId = channel, lengthSeconds = length)
+    private fun item(id: String, channel: String, length: Int = 600) = VideoItem(videoId = id, title = "T-$id", author = "N-$channel", authorId = channel, lengthSeconds = length, viewCount = 50_000)
     private fun rec(id: String, channel: String, length: Int = 600, source: Source = Source.Popular, seed: String? = null) = Recommendation(item(id, channel, length), source, seed)
 
     private fun feedOf(

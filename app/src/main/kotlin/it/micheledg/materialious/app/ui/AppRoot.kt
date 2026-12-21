@@ -475,14 +475,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             }) else null,
             onNotInterested = { ref ->
                 coroutines.launch {
-                    feedEngine.hideVideo(ref.videoId)
-                    undoable(videoHiddenText, undoText) { feedEngine.hideVideo(ref.videoId, hidden = false) }
+                    val undo = feedEngine.notInterested(ref.videoId, ref.authorId, ref.title)
+                    undoable(videoHiddenText, undoText) { undo() }
                 }
             },
             onDontRecommendChannel = { ref ->
                 if (ref.authorId.isNotBlank()) coroutines.launch {
-                    feedEngine.hideChannel(ref.authorId)
-                    undoable(String.format(channelHiddenText, ref.author), undoText) { feedEngine.hideChannel(ref.authorId, hidden = false) }
+                    val undo = feedEngine.dontRecommend(ref.authorId)
+                    undoable(String.format(channelHiddenText, ref.author), undoText) { undo() }
                 }
             },
             onShowMore = { ref -> steer(ref, Priority.More) },

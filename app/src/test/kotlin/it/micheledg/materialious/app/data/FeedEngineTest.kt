@@ -324,6 +324,41 @@ class FeedEngineTest {
         e.resetHiddenChannels()
         assertFalse(Profiles.isHidden(e.profile.value, HiddenKind.Channels, "UC2"))
     }
+
+    @Test fun `not interested hides the video, steps the channel down twice to never and takes weight from known topics`() = runBlocking {
+        val e = engine(); e.start()
+        e.recordWatch("UCwatched", "formula qualifying highlights", 540.0, 600.0)
+        val before = Profiles.topicWeights(e.profile.value, clock).getValue("formula")
+        e.notInterested("v1", "UCx", "Formula qualifying drama")
+        assertTrue(Profiles.isHidden(e.profile.value, HiddenKind.Videos, "v1"))
+        assertEquals(Priority.Less, Profiles.priorityOf(e.profile.value, "UCx"))
+        assertTrue(Profiles.topicWeights(e.profile.value, clock).getValue("formula") < before)
+        e.notInterested("v2", "UCx", "Another stream")
+        assertEquals(Priority.Never, Profiles.priorityOf(e.profile.value, "UCx"))
+    }
+
+    @Test fun `not interested can be taken back`() = runBlocking {
+        val e = engine(); e.start()
+        e.setPriority("UCx", Priority.More)
+        val undo = e.notInterested("v1", "UCx", "Some title")
+        assertEquals(Priority.Less, Profiles.priorityOf(e.profile.value, "UCx"))
+        undo()
+        assertFalse(Profiles.isHidden(e.profile.value, HiddenKind.Videos, "v1"))
+        assertEquals(Priority.More, Profiles.priorityOf(e.profile.value, "UCx"))
+    }
+
+    @Test fun `don't recommend sets never at once and resetting the hidden channels brings the channel back`() = runBlocking {
+        val e = engine(); e.start()
+        val undo = e.dontRecommend("UCy")
+        assertEquals(Priority.Never, Profiles.priorityOf(e.profile.value, "UCy"))
+        assertTrue(Profiles.isHidden(e.profile.value, HiddenKind.Channels, "UCy"))
+        undo()
+        assertEquals(Priority.Normal, Profiles.priorityOf(e.profile.value, "UCy"))
+        e.dontRecommend("UCz")
+        e.resetHiddenChannels()
+        assertEquals(Priority.Normal, Profiles.priorityOf(e.profile.value, "UCz"))
+        assertFalse(Profiles.isHidden(e.profile.value, HiddenKind.Channels, "UCz"))
+    }
 }
 
 class TakeoutImportTest {

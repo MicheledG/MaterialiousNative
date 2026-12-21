@@ -39,7 +39,7 @@ data class HomeSignals(
 /** A list item as the engine reads it; [short] is the app's Short rule, which the engine reads for feed items. */
 fun VideoItem.toHomeItem(short: Boolean = hiddenByHideShorts) = HomeItem(
     videoId = videoId, title = title, authorId = authorId, type = type, lengthSeconds = lengthSeconds, published = published,
-    liveNow = liveNow, isUpcoming = isUpcoming, short = short,
+    liveNow = liveNow, isUpcoming = isUpcoming, viewCount = viewCount, short = short,
 )
 
 /**

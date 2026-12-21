@@ -186,10 +186,32 @@ class FeedEngine(
     fun hideVideo(videoId: String, hidden: Boolean = true) { update { p, now -> Profiles.setHidden(p, HiddenKind.Videos, videoId, hidden, now) }; bump() }
     fun hideChannel(channelId: String, hidden: Boolean = true) { update { p, now -> Profiles.setHidden(p, HiddenKind.Channels, channelId, hidden, now) }; bump() }
 
-    /** Settings, Content: every hidden channel is on Home again. */
+    /**
+     * "Not interested": the video is hidden, its channel gets a "less" push (a second one makes it Never on Home) and its
+     * topics lose weight. Returns what undoes it.
+     */
+    fun notInterested(videoId: String, channelId: String, title: String): () -> Unit {
+        val before = Profiles.priorityOf(_profile.value, channelId)
+        update { p, now -> Signals.recordNotInterested(p, device, now, videoId, channelId, title) }
+        bump()
+        return { update { p, now -> Signals.undoNotInterested(p, device, now, videoId, channelId, title, before) }; bump() }
+    }
+
+    /** "Don't recommend channel": Never on Home at once. Returns what undoes it. */
+    fun dontRecommend(channelId: String): () -> Unit {
+        val before = Profiles.priorityOf(_profile.value, channelId)
+        update { p, now -> Signals.recordDontRecommend(p, now, channelId) }
+        bump()
+        return { update { p, now -> Profiles.setPriority(Profiles.setHidden(p, HiddenKind.Channels, channelId, false, now), channelId, before, now) }; bump() }
+    }
+
+    /** Settings, Content: every hidden channel is on Home again, and no longer Never on Home. */
     fun resetHiddenChannels() {
         update { p, now ->
-            p.prefs.hiddenChannels.filterValues { it.value }.keys.fold(p) { acc, id -> Profiles.setHidden(acc, HiddenKind.Channels, id, false, now) }
+            p.prefs.hiddenChannels.filterValues { it.value }.keys.fold(p) { acc, id ->
+                val shown = Profiles.setHidden(acc, HiddenKind.Channels, id, false, now)
+                if (Profiles.priorityOf(shown, id) == Priority.Never) Profiles.setPriority(shown, id, Priority.Normal, now) else shown
+            }
         }
         bump()
     }
