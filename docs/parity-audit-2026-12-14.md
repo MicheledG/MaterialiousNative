@@ -187,6 +187,31 @@ Changes (native only). The fake in `HomeFullTest` models 150 subscriptions, 60 h
 
 On the phone: `adb logcat -s HomeFeed` on a cold start of Home. Expect `load:` with `suggestions` above 0, no `source failed` for related, 40 or more items after the first screens of scroll, no live card unless its channel is a Takeout one or a followed topic, the DAZN shelf still there. If `suggestions=0` and `round 0` shows `empty=` equal to `seeds`, the server's related and search both fail: check the instance.
 
+## Home follows the TV (v0.3.6 candidate)
+
+Owner report on v0.3.5: the phone Home still works worse than the TV's. The TV's Home (`src/lib/tv/Home.svelte`, `src/lib/feed/homeData.ts`) and the phone's differed in the sources, in what was done with them and in what was invented only here.
+
+| | TV (web fork) | Phone before | Phone now |
+|---|---|---|---|
+| Related list of a watched video | YouTube's `/next` through YouTube.js | the instance's Invidious `videos/<id>`, often empty | `/next` (`InnertubeLists.related`), the instance only when YouTube fails or answers nothing |
+| Seeds | the last 5 watched to half or more | the last 8 of any watch, then a title search when the list was empty | `Home.relatedSeeds`: the last 5 watched to half or more, 10 items each, one from each in turn |
+| Takeout channels | 6 best, latest 5 uploads each, from YouTube | 10, from Invidious | `Home.pickTakeoutChannels` (6, then 6 more a round), `/browse` Videos tab, 5 each |
+| Topic search | only when a topic chip is open | also 3 topic searches a round as discovery | chip only, `/search` |
+| Trending and popular | trending when the backend has it (none on YouTube.js) | removed in v0.3.5 | none |
+| Dropping history and lives | the engine's rules only | also every video in the history and every live stream of an unfollowed channel | the engine's rules only (at most one live stream in For you, watched to 90% dropped) |
+| Candidate rules | `engine/home.ts` | a Kotlin copy in `homeFeed` | `Home.assemble`, ported and held by the `home-*` vectors |
+| Rows | For you, Shorts, Continue, shelves; cards capped at 40 | Continue, 8 of For you, shelves, up to 24, Shorts, rest | the same blocks, from `Home.layout`, the web new UI's too |
+| Shorts shelf | Shorts tab of the first 5 subscriptions, one clip each in turn, about 15 | Shorts of the feed, 4 to 12, shown from 4 | the same list as the TV (`Home.interleaveShorts`), shown from 1 |
+| Refresh | pull to refresh, and TV's own on resume | pull to refresh | pull to refresh, and on returning to the app after ten minutes (`HomeAway`) |
+
+The vertical layout follows the new UI: a grid of For you with the Continue shelf above it and the Because / digest / Explore shelves after its first eight items, which is the phone's form of the TV's rows (a TV row is a vertical section here, a shelf where it holds a few cards).
+
+Engine. `core/feed/.../Home.kt` is the Kotlin port of `engine/home.ts`; six vectors (`home-assembly`, `home-assembly-no-shorts`, `home-subscriptions-only`, `home-group`, `home-topic-chip`, `home-sources`) run in `FeedVectorsTest` beside the 45 older ones (51 in all, as on the web side). `HomeSignals` now carries the history instead of the derived `seen`, `watched`, `partial` and `recentWatches`; the Home cache file is version 2, so a first launch after the update builds Home from the network.
+
+YouTube's answers. `InnertubeLists` posts `/youtubei/v1/next`, `/search`, `/browse` through the backend's proxy (the same `ProxyFetcher` the player uses) and reads the new lockup cards and the older video renderers. The fixtures are recorded answers trimmed to a few items. Items carry the instance's `/vi/<id>/` stills, like every other list. Checked live from the JVM on 2026-12-21: a related list of 19, a search of 20, a channel's Videos tab of 30 and its Shorts tab of 48, all parsed with lengths and channels.
+
+On the phone: `adb logcat -s HomeFeed` on a cold start. Expect `load:` with `suggestions` above 0 and `shorts` above 0, no `youtube related failed` lines (a line means YouTube refused and the instance stood in), `round 0:` with `empty=` below the seeds, 40 or more items in For you after the first screens, and one Shorts shelf after the first 24. Put the app away for ten minutes and come back: the list should reload.
+
 ## Ranked, what remains
 
 1. Check the chapter title on a real lock screen and notification with a live video (hit 3); if a controller ignores the session's metadata, fall back to a metadata-only `MediaSession.setPlayer` refresh.
