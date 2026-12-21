@@ -1,0 +1,877 @@
+{
+ "name": "home-group",
+ "description": "A group chip lists its channels in one group section, Continue ahead of it.",
+ "case": {
+  "kind": "home",
+  "input": {
+   "profile": {
+    "v": 1,
+    "channels": {
+     "chA": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chB": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chC": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chD": {
+      "d1": [
+       4,
+       3.6,
+       0,
+       20794,
+       29939760,
+       12,
+       6
+      ]
+     },
+     "chDAZN": {
+      "d1": [
+       3,
+       2.7,
+       0,
+       20794,
+       29941200,
+       200,
+       2
+      ]
+     }
+    },
+    "topics": {
+     "rust": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "programming": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "tutorial": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3716506781
+      ]
+     },
+     "cooking": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "pasta": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "recipe": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3666173924
+      ]
+     },
+     "jazz": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     },
+     "piano": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     },
+     "lesson": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3682951543
+      ]
+     },
+     "travel": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3632618686
+      ]
+     },
+     "vlog": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3632618686
+      ]
+     },
+     "japan": {
+      "d1": [
+       3.6,
+       29939760,
+       4,
+       3632618686
+      ]
+     },
+     "serie": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       1068312513
+      ]
+     },
+     "highlights": {
+      "d1": [
+       2.7,
+       29941200,
+       3,
+       1068312513
+      ]
+     }
+    },
+    "prefs": {
+     "priority": {},
+     "groups": {
+      "g-learn": [
+       {
+        "name": "Learn",
+        "channelIds": [
+         "chA",
+         "chR1",
+         "chR2"
+        ]
+       },
+       1796817600000
+      ]
+     },
+     "discovery": [
+      30,
+      1796817600000
+     ],
+     "follow": {},
+     "block": {},
+     "hiddenVideos": {},
+     "hiddenChannels": {}
+    }
+   },
+   "now": 1796904000000,
+   "feed": [
+    {
+     "videoId": "dz00",
+     "title": "Serie A highlights giornata 1",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796896800,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz01",
+     "title": "Serie A highlights giornata 2",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796882400,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz02",
+     "title": "Serie A highlights giornata 3",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796868000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz03",
+     "title": "Serie A highlights giornata 4",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796853600,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz04",
+     "title": "Serie A highlights giornata 5",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796839200,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz05",
+     "title": "Serie A highlights giornata 6",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796824800,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz06",
+     "title": "Serie A highlights giornata 7",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796810400,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz07",
+     "title": "Serie A highlights giornata 8",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796796000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz08",
+     "title": "Serie A highlights giornata 9",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796781600,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz09",
+     "title": "Serie A highlights giornata 10",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796767200,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz10",
+     "title": "Serie A highlights giornata 11",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796752800,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "dz11",
+     "title": "Serie A highlights giornata 12",
+     "authorId": "chDAZN",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796738400,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fa1",
+     "title": "Rust async runtime deep dive",
+     "authorId": "chA",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796886000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fa2",
+     "title": "Rust macros explained",
+     "authorId": "chA",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796760000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fb1",
+     "title": "Fresh pasta from scratch",
+     "authorId": "chB",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796871600,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fc1",
+     "title": "Jazz piano chords lesson",
+     "authorId": "chC",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796796000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fd1",
+     "title": "Travel vlog kyoto",
+     "authorId": "chD",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796688000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "fs1",
+     "title": "Quick pasta #shorts",
+     "authorId": "chB",
+     "type": "shortVideo",
+     "lengthSeconds": 30,
+     "published": 1796893200,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": true
+    },
+    {
+     "videoId": "fl1",
+     "title": "Live jazz session",
+     "authorId": "chC",
+     "type": "video",
+     "lengthSeconds": 0,
+     "published": 1796900400,
+     "liveNow": true,
+     "isUpcoming": false,
+     "short": false
+    },
+    {
+     "videoId": "w1",
+     "title": "Rust programming tutorial",
+     "authorId": "chA",
+     "type": "video",
+     "lengthSeconds": 600,
+     "published": 1796832000,
+     "liveNow": false,
+     "isUpcoming": false,
+     "short": false
+    }
+   ],
+   "recommendations": [
+    {
+     "item": {
+      "videoId": "r1-1",
+      "title": "Rust language guide part 1",
+      "authorId": "chR1",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "r1-2",
+      "title": "Rust language guide part 2",
+      "authorId": "chR2",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "r1-3",
+      "title": "Rust language guide part 3",
+      "authorId": "chR3",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "r1-4",
+      "title": "Rust language guide part 4",
+      "authorId": "chR4",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "r2-1",
+      "title": "Cooking pasta tips 1",
+      "authorId": "chS1",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w2"
+    },
+    {
+     "item": {
+      "videoId": "r2-2",
+      "title": "Cooking pasta tips 2",
+      "authorId": "chS2",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w2"
+    },
+    {
+     "item": {
+      "videoId": "r2-3",
+      "title": "Cooking pasta tips 3",
+      "authorId": "chS3",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w2"
+    },
+    {
+     "item": {
+      "videoId": "r2-short",
+      "title": "Pasta in a minute",
+      "authorId": "chS9",
+      "type": "video",
+      "lengthSeconds": 45,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w2"
+    },
+    {
+     "item": {
+      "videoId": "r1-dup",
+      "title": "Rust async runtime deep dive",
+      "authorId": "chA",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "fa1",
+      "title": "Rust async runtime deep dive",
+      "authorId": "chA",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w1"
+    },
+    {
+     "item": {
+      "videoId": "tk1",
+      "title": "Motorbike restoration part 1",
+      "authorId": "chT1",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 1796796000,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "takeoutChannel"
+    },
+    {
+     "item": {
+      "videoId": "tk2",
+      "title": "Motorbike restoration part 2",
+      "authorId": "chT1",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 1796724000,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "takeoutChannel"
+    },
+    {
+     "item": {
+      "videoId": "tk3",
+      "title": "Gardening in small spaces",
+      "authorId": "chT2",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 1796652000,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": true
+     },
+     "source": "takeoutChannel"
+    },
+    {
+     "item": {
+      "videoId": "tr1",
+      "title": "Something new 1",
+      "authorId": "chX1",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "trending"
+    },
+    {
+     "item": {
+      "videoId": "tr2",
+      "title": "Something new 2",
+      "authorId": "chX2",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "trending"
+    },
+    {
+     "item": {
+      "videoId": "tr3",
+      "title": "Something new 3",
+      "authorId": "chX3",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "trending"
+    },
+    {
+     "item": {
+      "videoId": "tr4",
+      "title": "Something new 4",
+      "authorId": "chX4",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "trending"
+    },
+    {
+     "item": {
+      "videoId": "tr5",
+      "title": "Something new 5",
+      "authorId": "chX5",
+      "type": "video",
+      "lengthSeconds": 600,
+      "published": 0,
+      "liveNow": false,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "trending"
+    },
+    {
+     "item": {
+      "videoId": "nolive",
+      "title": "Live stream somewhere",
+      "authorId": "chX9",
+      "type": "video",
+      "lengthSeconds": 0,
+      "published": 0,
+      "liveNow": true,
+      "isUpcoming": false,
+      "short": false
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w4"
+    },
+    {
+     "item": {
+      "videoId": "nochannel",
+      "title": "No channel",
+      "published": 0
+     },
+     "source": "relatedRecent",
+     "seedVideoId": "w4"
+    }
+   ],
+   "history": [
+    {
+     "videoId": "w1",
+     "title": "Rust programming tutorial",
+     "authorId": "chA",
+     "lengthSeconds": 600,
+     "progressSeconds": 570,
+     "watchedMs": 1796896800000
+    },
+    {
+     "videoId": "w2",
+     "title": "Cooking pasta recipe",
+     "authorId": "chB",
+     "lengthSeconds": 600,
+     "progressSeconds": 500,
+     "watchedMs": 1796889600000
+    },
+    {
+     "videoId": "w3",
+     "title": "Half way video",
+     "authorId": "chA",
+     "lengthSeconds": 1000,
+     "progressSeconds": 400,
+     "watchedMs": 1796900400000
+    },
+    {
+     "videoId": "w4",
+     "title": "Skipped quickly",
+     "authorId": "chC",
+     "lengthSeconds": 600,
+     "progressSeconds": 60,
+     "watchedMs": 1796893200000
+    },
+    {
+     "videoId": "w5",
+     "title": "No channel known",
+     "lengthSeconds": 100,
+     "progressSeconds": 100,
+     "watchedMs": 1796886000000
+    },
+    {
+     "videoId": "w6",
+     "title": "Length unknown",
+     "authorId": "chB",
+     "lengthSeconds": 0,
+     "progressSeconds": 0,
+     "watchedMs": 1796882400000
+    },
+    {
+     "videoId": "w7",
+     "title": "Jazz piano lesson",
+     "authorId": "chC",
+     "lengthSeconds": 900,
+     "progressSeconds": 880,
+     "watchedMs": 1796878800000
+    },
+    {
+     "videoId": "w8",
+     "title": "Travel vlog japan",
+     "authorId": "chD",
+     "lengthSeconds": 900,
+     "progressSeconds": 460,
+     "watchedMs": 1796875200000
+    }
+   ],
+   "groupId": "g-learn",
+   "shorts": true
+  }
+ },
+ "expected": {
+  "sections": [
+   {
+    "kind": "continue",
+    "items": [
+     {
+      "videoId": "w3",
+      "channelId": "chA",
+      "reason": "continue",
+      "score": 0
+     }
+    ]
+   },
+   {
+    "kind": "group",
+    "groupId": "g-learn",
+    "items": [
+     {
+      "videoId": "fa1",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.825609
+     },
+     {
+      "videoId": "r1-1",
+      "channelId": "chR1",
+      "reason": "because:w1",
+      "score": 0.118271
+     },
+     {
+      "videoId": "fa2",
+      "channelId": "chA",
+      "reason": "subscribed",
+      "score": 0.589441
+     },
+     {
+      "videoId": "r1-2",
+      "channelId": "chR2",
+      "reason": "because:w1",
+      "score": 0.118271
+     }
+    ]
+   }
+  ],
+  "titles": {
+   "w1": "Rust programming tutorial",
+   "w2": "Cooking pasta recipe",
+   "w3": "Half way video",
+   "w4": "Skipped quickly",
+   "w5": "No channel known",
+   "w7": "Jazz piano lesson",
+   "w8": "Travel vlog japan"
+  },
+  "blocks": [
+   {
+    "kind": "shelf",
+    "section": "continue",
+    "ids": [
+     "w3"
+    ]
+   },
+   {
+    "kind": "grid",
+    "ids": [
+     "fa1",
+     "r1-1",
+     "fa2",
+     "r1-2"
+    ]
+   },
+   {
+    "kind": "shorts"
+   }
+  ],
+  "rows": [
+   {
+    "kind": "continue",
+    "ids": [
+     "w3"
+    ]
+   },
+   {
+    "kind": "topic",
+    "ids": [
+     "fa1",
+     "r1-1",
+     "fa2",
+     "r1-2"
+    ]
+   }
+  ]
+ }
+}

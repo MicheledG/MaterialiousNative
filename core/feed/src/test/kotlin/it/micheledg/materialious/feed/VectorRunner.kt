@@ -71,6 +71,56 @@ object VectorRunner {
         recentWatches = o["recentWatches"]?.a()?.map { p -> p.o().let { RecentWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("at").l(), it.getValue("completion").d()) } }.orEmpty(),
     )
 
+    private fun homeItem(e: JsonElement): HomeItem {
+        val o = e.o()
+        return HomeItem(
+            videoId = o["videoId"].sOrNull().orEmpty(), title = o["title"].sOrNull().orEmpty(), authorId = o["authorId"].sOrNull().orEmpty(),
+            type = o["type"].sOrNull() ?: "video", lengthSeconds = o["lengthSeconds"].lOrNull()?.toInt() ?: 0, published = o["published"].lOrNull() ?: 0,
+            liveNow = (o["liveNow"] as? JsonPrimitive)?.booleanOrNull ?: false, isUpcoming = (o["isUpcoming"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            short = (o["short"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        )
+    }
+
+    private fun recommendation(e: JsonElement): HomeRecommendation {
+        val o = e.o()
+        return HomeRecommendation(homeItem(o.getValue("item")), Source.of(o.getValue("source").s()), o["seedVideoId"].sOrNull())
+    }
+
+    private fun historyEntry(e: JsonElement): HomeHistoryEntry {
+        val o = e.o()
+        return HomeHistoryEntry(
+            o.getValue("videoId").s(), o.getValue("title").s(), o["authorId"].sOrNull(), o.getValue("lengthSeconds").l().toInt(),
+            o.getValue("progressSeconds").d(), o.getValue("watchedMs").l(),
+        )
+    }
+
+    private fun ids(items: List<ShelfItem>) = JsonArray(items.map { JsonPrimitive(it.videoId) })
+
+    private fun sectionName(s: Section) = when (s) {
+        is Section.Continue -> "continue"; is Section.ForYou -> "forYou"; is Section.Group -> "group"
+        is Section.Because -> "because"; is Section.Digest -> "digest"; is Section.Explore -> "explore"
+    }
+
+    private fun block(b: HomeBlock): JsonElement = when (b) {
+        HomeBlock.Shorts -> JsonObject(mapOf("kind" to JsonPrimitive("shorts")))
+        is HomeBlock.Grid -> JsonObject(mapOf("kind" to JsonPrimitive("grid"), "ids" to ids(b.items)))
+        is HomeBlock.Shelf -> JsonObject(mapOf("kind" to JsonPrimitive("shelf"), "section" to JsonPrimitive(sectionName(b.section)), "ids" to ids(b.items)))
+    }
+
+    private fun row(r: TvRow): JsonElement {
+        fun o(kind: String, items: List<ShelfItem>, vararg more: Pair<String, JsonElement>) =
+            JsonObject(mapOf("kind" to JsonPrimitive(kind), "ids" to ids(items)) + more)
+        return when (r) {
+            TvRow.Shorts -> JsonObject(mapOf("kind" to JsonPrimitive("shorts")))
+            is TvRow.ForYou -> o("forYou", r.items)
+            is TvRow.Continue -> o("continue", r.items)
+            is TvRow.Because -> o("because", r.items, "seed" to JsonPrimitive(r.seedVideoId))
+            is TvRow.Digest -> o("digest", r.items, "channelId" to JsonPrimitive(r.channelId))
+            is TvRow.Explore -> o("explore", r.items)
+            is TvRow.Topic -> o("topic", r.items)
+        }
+    }
+
     private fun profileOf(el: JsonElement?): Profile = el?.let(ProfileJson::parseProfile) ?: Profile.EMPTY
 
     fun run(case: JsonObject): JsonElement {
@@ -88,6 +138,46 @@ object VectorRunner {
             "feed" -> JsonObject(mapOf("sections" to JsonArray(
                 Shelves.build(input.getValue("candidates").a().map(::candidate), profileOf(input["profile"]), ctx(input.getValue("ctx").o())).map(::section),
             )))
+            "home" -> {
+                val shorts = (input.getValue("shorts") as JsonPrimitive).booleanOrNull ?: false
+                val result = Home.assemble(
+                    feed = input.getValue("feed").a().map(::homeItem), recommendations = input.getValue("recommendations").a().map(::recommendation),
+                    history = input.getValue("history").a().map(::historyEntry), profile = profileOf(input["profile"]), now = input.getValue("now").l(),
+                    extra = input["extra"]?.a()?.map(::recommendation).orEmpty(), groupId = input["groupId"].sOrNull(), topic = input["topic"].sOrNull(),
+                )
+                JsonObject(mapOf(
+                    "sections" to JsonArray(result.sections.map(::section)),
+                    "titles" to JsonObject(result.titles.mapValues { JsonPrimitive(it.value) }),
+                    "blocks" to JsonArray(Home.layout(result.sections, shorts = shorts).map(::block)),
+                    "rows" to JsonArray(Home.tvRows(result.sections, shorts).map(::row)),
+                ))
+            }
+            "homeSources" -> {
+                val history = input.getValue("history").a().map(::historyEntry)
+                val profile = profileOf(input["profile"])
+                val now = input.getValue("now").l()
+                val relatedBy = input.getValue("related").o().mapValues { e -> e.value.a().map(::homeItem) }
+                val channelVideos = input.getValue("channelVideos").o().mapValues { e -> e.value.a().map(::homeItem) }
+                val seeds = Home.relatedSeeds(history)
+                val more = Home.relatedSeeds(history, 5, 5)
+                val related = Home.interleaveRelated(seeds.map { it.videoId to relatedBy[it.videoId].orEmpty() })
+                val picks = Home.pickTakeoutChannels(profile, input.getValue("subscribed").a().map { it.s() }.toSet(), now)
+                val merged = Home.withTakeoutChannels(related, picks.map { channelVideos[it].orEmpty() }, input.getValue("trending").a().map(::homeItem))
+                fun text(v: String?) = v?.let { JsonPrimitive(it) } ?: JsonNull
+                JsonObject(mapOf(
+                    "seeds" to JsonArray(seeds.map { JsonPrimitive(it.videoId) }),
+                    "moreSeeds" to JsonArray(more.map { JsonPrimitive(it.videoId) }),
+                    "related" to JsonArray(related.map { JsonObject(mapOf("videoId" to JsonPrimitive(it.item.videoId), "seed" to text(it.seedVideoId))) }),
+                    "picks" to JsonArray(picks.map { JsonPrimitive(it) }),
+                    "merged" to JsonArray(merged.map { r ->
+                        JsonObject(buildMap {
+                            put("videoId", JsonPrimitive(r.item.videoId)); put("source", JsonPrimitive(r.source.wire))
+                            r.seedVideoId?.let { put("seed", JsonPrimitive(it)) }
+                        })
+                    }),
+                    "shorts" to JsonArray(Home.interleaveShorts(input.getValue("shortsLists").a().map { l -> l.a().map(::homeItem) }).map { JsonPrimitive(it.videoId) }),
+                ))
+            }
             "chips" -> {
                 val chips = Chips.topicChips(profileOf(input["profile"]), input.getValue("now").l(), input["max"]?.l()?.toInt() ?: Chips.MAX)
                 JsonObject(mapOf("chips" to JsonArray(chips.map { JsonPrimitive(it) }), "labels" to JsonArray(chips.map { JsonPrimitive(Chips.label(it)) })))

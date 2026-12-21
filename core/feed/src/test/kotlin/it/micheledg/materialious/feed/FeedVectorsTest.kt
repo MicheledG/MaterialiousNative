@@ -40,6 +40,8 @@ class FeedVectorsTest {
 
     @Test fun the_channel_order_vectors_are_all_there() = assertEquals(9, files.count { it.name.startsWith("subs-order-") })
 
+    @Test fun the_home_vectors_are_all_there() = assertEquals(6, files.count { it.name.startsWith("home-") })
+
     @Test fun every_vector_matches() {
         val failures = ArrayList<String>()
         for (f in files) {
