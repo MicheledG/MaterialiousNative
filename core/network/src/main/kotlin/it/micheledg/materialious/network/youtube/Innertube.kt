@@ -218,6 +218,33 @@ class Innertube(
         }
     }
 
+    /**
+     * `POST /youtubei/v1/<endpoint>` with the session's context and [fields] (`videoId`, `query`, `browseId`...), as YouTube.js
+     * sends it. The answer is the raw JSON object; an error status throws [YouTubeException].
+     */
+    fun call(session: WebSession, endpoint: String, fields: Map<String, JsonElement>): JsonObject {
+        val body = buildJsonObject {
+            fields.forEach { (k, v) -> put(k, v) }
+            put("context", session.context)
+        }.toString().toByteArray(Charsets.UTF_8)
+        val headers = mapOf(
+            "Content-Type" to "application/json",
+            "Accept" to "*/*",
+            "Accept-Language" to "*",
+            "X-Goog-Visitor-Id" to session.visitorData,
+            "X-Youtube-Client-Version" to session.clientVersion,
+            "X-Youtube-Client-Name" to "1",
+            "User-Agent" to userAgent,
+            "Origin" to base,
+        )
+        val text = fetcher.open("$base/youtubei/v1/$endpoint?prettyPrint=false&alt=json", headers, body, "POST").use { r ->
+            val answer = r.body.string()
+            if (!r.isSuccessful) throw YouTubeException("POST /youtubei/v1/$endpoint answered ${r.code}")
+            answer
+        }
+        return parse(text)
+    }
+
     fun parse(text: String): JsonObject = json.parseToJsonElement(text).jsonObject
 
     private fun randomString(length: Int): String {
