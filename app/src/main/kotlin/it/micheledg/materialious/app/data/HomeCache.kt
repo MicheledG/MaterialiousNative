@@ -1,8 +1,7 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.data.VideoItem
-import it.micheledg.materialious.feed.PartialWatch
-import it.micheledg.materialious.feed.RecentWatch
+import it.micheledg.materialious.feed.HomeHistoryEntry
 import it.micheledg.materialious.feed.Source
 import it.micheledg.materialious.network.FeedVideo
 import kotlinx.coroutines.Dispatchers
@@ -18,24 +17,21 @@ class CachedHome(val feed: List<FeedVideo>, val signals: HomeSignals)
 private data class CachedRecommendation(val item: VideoItem, val source: String, val seed: String? = null)
 
 @Serializable
-private data class CachedPartial(val videoId: String, val title: String, val channelId: String, val progress: Double, val at: Long)
-
-@Serializable
-private data class CachedRecent(val videoId: String, val title: String, val channelId: String, val at: Long, val completion: Double)
+private data class CachedHistory(
+    val videoId: String, val title: String, val authorId: String? = null, val lengthSeconds: Int, val progressSeconds: Double, val watchedMs: Long,
+)
 
 @Serializable
 private data class CachedFile(
-    val version: Int = 1,
+    val version: Int = VERSION,
     val feed: List<FeedVideo> = emptyList(),
     val recommendations: List<CachedRecommendation> = emptyList(),
-    val watched: Set<String> = emptySet(),
-    val seen: Set<String> = emptySet(),
-    val progress: Map<String, Double> = emptyMap(),
-    val partial: List<CachedPartial> = emptyList(),
-    val recent: List<CachedRecent> = emptyList(),
-    val titles: Map<String, String> = emptyMap(),
+    val history: List<CachedHistory> = emptyList(),
     val historyItems: Map<String, VideoItem> = emptyMap(),
+    val shorts: List<VideoItem> = emptyList(),
 )
+
+private const val VERSION = 2
 
 /**
  * The inputs of the last Home of one profile, kept in a small file beside the other per-profile files. A missing,
@@ -45,15 +41,13 @@ class HomeCache(private val file: File, private val json: Json = Json { ignoreUn
     suspend fun read(): CachedHome? = withContext(Dispatchers.IO) {
         runCatching {
             val c = json.decodeFromString(CachedFile.serializer(), file.readText())
-            if (c.version != 1 || (c.feed.isEmpty() && c.recommendations.isEmpty())) return@runCatching null
+            if (c.version != VERSION || (c.feed.isEmpty() && c.recommendations.isEmpty())) return@runCatching null
             CachedHome(
                 c.feed,
                 HomeSignals(
                     recommendations = c.recommendations.mapNotNull { r -> runCatching { Recommendation(r.item, Source.of(r.source), r.seed) }.getOrNull() },
-                    watched = c.watched, seen = c.seen, progress = c.progress,
-                    partial = c.partial.map { PartialWatch(it.videoId, it.title, it.channelId, it.progress, it.at) },
-                    recentWatches = c.recent.map { RecentWatch(it.videoId, it.title, it.channelId, it.at, it.completion) },
-                    titles = c.titles, historyItems = c.historyItems,
+                    history = c.history.map { HomeHistoryEntry(it.videoId, it.title, it.authorId, it.lengthSeconds, it.progressSeconds, it.watchedMs) },
+                    historyItems = c.historyItems, shorts = c.shorts,
                 ),
             )
         }.getOrNull()
@@ -64,10 +58,8 @@ class HomeCache(private val file: File, private val json: Json = Json { ignoreUn
             val data = CachedFile(
                 feed = feed.take(MAX_FEED),
                 recommendations = s.recommendations.take(MAX_RECOMMENDATIONS).map { CachedRecommendation(it.item, it.source.wire, it.seedVideoId) },
-                watched = s.watched, seen = s.seen, progress = s.progress,
-                partial = s.partial.map { CachedPartial(it.videoId, it.title, it.channelId, it.progress, it.at) },
-                recent = s.recentWatches.map { CachedRecent(it.videoId, it.title, it.channelId, it.at, it.completion) },
-                titles = s.titles, historyItems = s.historyItems,
+                history = s.history.map { CachedHistory(it.videoId, it.title, it.authorId, it.lengthSeconds, it.progressSeconds, it.watchedMs) },
+                historyItems = s.historyItems, shorts = s.shorts,
             )
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")

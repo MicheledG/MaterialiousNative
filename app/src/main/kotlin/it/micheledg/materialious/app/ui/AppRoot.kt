@@ -41,7 +41,14 @@ import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.data.LinkCheck
 import it.micheledg.materialious.app.data.LinkResult
 import it.micheledg.materialious.app.data.QrLinkFlow
-import it.micheledg.materialious.app.data.TakeoutChannels
+import it.micheledg.materialious.app.data.HomeAway
+import it.micheledg.materialious.app.data.HomeSources
+import it.micheledg.materialious.data.InnertubeLists
+import it.micheledg.materialious.feed.Home
+import it.micheledg.materialious.network.ProxyFetcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profiles
 import it.micheledg.materialious.app.data.ProfileScope
@@ -239,28 +246,24 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val services = remember(scope, settings) { scope.dataServices(settings) }
         // Home asks for its recommendations on the side: the subscriptions are on screen before they arrive.
         val feedEngine = scope.feedEngine
-        val recommender = remember(services, feedEngine) {
+        val homeSources = remember(services, scope) { HomeSources(InnertubeLists(ProxyFetcher(scope.backend)), services.invidious) }
+        val recommender = remember(services, feedEngine, homeSources) {
             HomeRecommender(
-                // Two pages: the seeds go back further, and more of what was watched is known as seen.
+                // Two pages: the seeds go back further.
                 history = { services.history.page(1) + runCatching { services.history.page(2) }.getOrDefault(emptyList()) },
-                related = { id -> services.invidious.video(id).recommendedVideos },
-                // The channels the Takeout import found that are not subscribed to, once the profile is loaded.
+                related = homeSources::related,
+                // The channels the Takeout import found that are not subscribed to, once the profile is loaded; every round's worth.
                 takeoutChannels = {
                     feedEngine.ready.first { it }
                     val subscribed = services.subscriptions.list().mapTo(HashSet()) { it.authorId }
-                    TakeoutChannels.pick(feedEngine.profile.value, subscribed, System.currentTimeMillis(), count = TakeoutChannels.COUNT * 6)
+                    Home.pickTakeoutChannels(feedEngine.profile.value, subscribed, System.currentTimeMillis(), count = Home.TAKEOUT_CHANNELS * 6)
                 },
-                // What the profile follows, then what it watches most: each is searched, so discovery starts from the viewer.
-                topicQueries = {
-                    feedEngine.ready.first { it }
-                    val p = feedEngine.profile.value
-                    (it.micheledg.materialious.feed.Profiles.activePhrases(p, it.micheledg.materialious.feed.PhraseKind.Follow) + HomeTopics.top(p, System.currentTimeMillis(), 6)).distinct()
+                channelLatest = homeSources::channelLatest,
+                // The Shorts shelf: the first few subscriptions' Shorts tabs, as on the TV.
+                shortLists = {
+                    coroutineScope { services.subscriptions.list().take(Home.SHORTS_CHANNELS).map { c -> async { runCatching { homeSources.channelShorts(c.authorId) }.getOrDefault(emptyList()) } }.awaitAll() }
                 },
-                search = { q ->
-                    services.invidious.search(q, it.micheledg.materialious.data.SearchFilters(type = it.micheledg.materialious.data.SearchType.Video), 1)
-                        .filterIsInstance<it.micheledg.materialious.data.SearchItem.Video>().map { it.video }
-                },
-                channelLatest = { id -> services.invidious.channelVideos(id, it.micheledg.materialious.data.ChannelTab.Videos, it.micheledg.materialious.data.ChannelSort.Newest, null).items },
+                search = homeSources::search,
             )
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
@@ -294,8 +297,22 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         var freshSignals by remember(recommender) { mutableStateOf<HomeSignals?>(null) }
         LaunchedEffect(recommender, homeReload, homeRevision) { freshSignals = recommender.load(force = homeReload > 0) }
+        // Coming back to the app after ten minutes away asks for a new Home, as a pull to refresh does.
+        val homeLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(homeLifecycle, recommender) {
+            val away = HomeAway()
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) away.left(System.currentTimeMillis())
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_START && away.stale(System.currentTimeMillis())) {
+                    scope.feed.refresh()
+                    homeReload++
+                }
+            }
+            homeLifecycle.addObserver(observer)
+            onDispose { homeLifecycle.removeObserver(observer) }
+        }
         // An answer with nothing in it (every source failed: no network) does not replace the last Home's.
-        val usable = freshSignals?.takeIf { it.recommendations.isNotEmpty() || it.seen.isNotEmpty() }
+        val usable = freshSignals?.takeIf { it.recommendations.isNotEmpty() || it.history.isNotEmpty() }
         val homeSignals = usable ?: cachedHome?.signals ?: freshSignals ?: HomeSignals()
         // What Home was built from goes to disk once the network has answered, for the next launch.
         LaunchedEffect(usable, feed.videos.size, feed.refreshing, feed.error) {

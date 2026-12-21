@@ -45,15 +45,17 @@ import it.micheledg.materialious.R
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.data.Recommendation
+import it.micheledg.materialious.app.data.toHomeItem
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.app.data.HomeLog
-import it.micheledg.materialious.feed.Candidate
+import it.micheledg.materialious.feed.Home
+import it.micheledg.materialious.feed.HomeBlock
+import it.micheledg.materialious.feed.HomeItem
+import it.micheledg.materialious.feed.HomeRecommendation
 import it.micheledg.materialious.feed.HiddenKind
 import it.micheledg.materialious.feed.PhraseKind
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Ranker
-import it.micheledg.materialious.feed.Topics
-import it.micheledg.materialious.feed.FeedContext
 import it.micheledg.materialious.feed.Profiles
 import it.micheledg.materialious.feed.Section
 import it.micheledg.materialious.feed.Shelves
@@ -92,9 +94,9 @@ class HomeFeed(val sections: List<Section>, val items: Map<String, VideoItem>, v
 }
 
 /**
- * The Home sections for a chip: the subscriptions and the recommendations through the engine. A filter chip narrows
- * the videos before the engine ranks them; a group chip limits them to its channels. The Live chip lists every live
- * video, the Shorts chip the Shorts, which the engine otherwise drops.
+ * The Home sections for a chip: the subscriptions and the recommendations through the engine's Home assembly, the same
+ * the TV's Home calls. A filter chip narrows the videos before the engine ranks them; a group chip limits them to its
+ * channels. The Live chip lists every live video, the Shorts chip the Shorts, which the engine otherwise drops.
  */
 fun homeFeed(
     videos: List<FeedVideo>,
@@ -109,73 +111,44 @@ fun homeFeed(
     val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
     val groupId = (chip as? HomeChip.Group)?.id
     val topic = (chip as? HomeChip.Topic)?.token
+    // The Live and Shorts chips list what the engine drops, so what they list is not marked as such.
+    fun neutral(i: HomeItem): HomeItem = when (filter) {
+        FeedFilter.Live -> i.copy(type = "video", liveNow = false, isUpcoming = false)
+        FeedFilter.Shorts -> i.copy(type = "video", lengthSeconds = 0, short = false)
+        else -> i
+    }
     val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
-        Candidate(
-            videoId = it.videoId, title = it.title, channelId = it.authorId, publishedMs = it.published.takeIf { p -> p > 0 }?.times(1000),
-            lengthSeconds = it.lengthSeconds, isLive = (it.liveNow || it.isUpcoming) && filter != FeedFilter.Live,
-            isShort = it.isShort && filter != FeedFilter.Shorts, source = Source.Subscription,
-        )
+        neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.isShort))
     }
-    val topical = if (topic == null) emptyList() else topicVideos.map { Recommendation(it, Source.Popular) }
-    val follow = Profiles.activePhrases(profile, PhraseKind.Follow)
-    val all = (home.recommendations + topical).distinctBy { it.item.videoId }
-    var seenDrops = 0
-    var filterDrops = 0
-    var liveDrops = 0
-    val recs = all
-        .filter { (it.item.videoId !in home.seen).also { keep -> if (!keep) seenDrops++ } && filter.accepts(it.item.toFeedVideo(), nowSeconds).also { keep -> if (!keep) filterDrops++ } }
-        // A live stream of a channel the viewer has no tie to leads nothing: it comes only when it speaks of a followed topic.
-        .filter { r -> (!(r.item.liveNow || r.item.isUpcoming) || filter == FeedFilter.Live || r.source == Source.TakeoutChannel || speaksOf(r.item.title, follow)).also { keep -> if (!keep) liveDrops++ } }
-        .map {
-        val v = it.item
-        // A related item does not say it is a Short; a video of a minute or less is taken for one.
-        val short = (v.hiddenByHideShorts || v.lengthSeconds in 1..60) && filter != FeedFilter.Shorts
-        Candidate(
-            videoId = v.videoId, title = v.title, channelId = v.authorId, publishedMs = v.published.takeIf { p -> p > 0 }?.times(1000),
-            lengthSeconds = v.lengthSeconds, isLive = (v.liveNow || v.isUpcoming) && filter != FeedFilter.Live, isShort = short,
-            source = it.source, seedVideoId = it.seedVideoId,
-        )
-    }
-    val ctx = FeedContext(
-        now = nowSeconds * 1000, groupId = groupId, topic = topic, progress = home.progress,
-        partial = if (filter == FeedFilter.All) home.partial else emptyList(), recentWatches = home.recentWatches,
+    val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId) }
+    val extra = if (topic == null) emptyList() else topicVideos.map { HomeRecommendation(neutral(it.toHomeItem()), Source.Trending) }
+    val result = Home.assemble(
+        feed = subs, recommendations = recs, history = home.history,
+        profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic,
     )
-    val candidates = subs + recs
-    val sections = Shelves.build(candidates, profile, ctx)
-    logFeed(candidates, sections, profile, ctx, subs.size, all.size, seenDrops, filterDrops, liveDrops)
-    // The Shorts shelf: the subscriptions' Shorts first, then the related ones; the engine itself never lists a Short.
+    logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home)
+    // The Shorts shelf: the latest clips of the first subscriptions' channels; the engine itself never lists a Short.
     val shortIds = if (filter != FeedFilter.All || groupId != null || topic != null) emptyList() else
-        (subs.filter { it.isShort }.sortedByDescending { it.publishedMs ?: 0L } + recs.filter { it.isShort })
-            .filter { (home.progress[it.videoId] ?: 0.0) < 0.9 && !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) && !Profiles.isHidden(profile, HiddenKind.Channels, it.channelId) && Profiles.priorityOf(profile, it.channelId) != Priority.Never }
-            .map { it.videoId }.distinct().take(SHORTS_SHELF_MAX)
-    return HomeFeed(sections, items, shortIds)
+        home.shorts.filter { (home.progress[it.videoId] ?: 0.0) < 0.9 && !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) && !Profiles.isHidden(profile, HiddenKind.Channels, it.authorId) && Profiles.priorityOf(profile, it.authorId) != Priority.Never }
+            .map { it.videoId }.distinct()
+    return HomeFeed(result.sections, items, shortIds)
 }
 
-private fun speaksOf(title: String, phrases: List<String>): Boolean {
-    if (phrases.isEmpty()) return false
-    val text = Topics.words(title).joinToString(" ")
-    return phrases.any { Topics.containsPhrase(text, it) }
-}
-
-/** One line per source under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only. */
-private fun logFeed(
-    candidates: List<Candidate>, sections: List<Section>, profile: it.micheledg.materialious.feed.Profile, ctx: FeedContext,
-    subs: Int, recs: Int, seenDrops: Int, filterDrops: Int, liveDrops: Int,
-) {
+/** One line under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only. */
+private fun logFeed(subs: List<HomeItem>, recs: List<HomeRecommendation>, sections: List<Section>, profile: it.micheledg.materialious.feed.Profile, now: Long, home: HomeSignals) {
+    val candidates = subs.mapNotNull { Home.toCandidate(it, Source.Subscription) } + recs.mapNotNull { Home.toCandidate(it.item, it.source, it.seedVideoId) }
     val drops = HashMap<Source, HashMap<String, Int>>()
-    Ranker.filter(candidates, profile, ctx.progress, ctx.groupId) { c, why -> drops.getOrPut(c.source) { HashMap() }.merge(why, 1, Int::plus) }
+    Ranker.filter(candidates, profile, home.progress, null) { c, why -> drops.getOrPut(c.source) { HashMap() }.merge(why, 1, Int::plus) }
     val sourceOf = candidates.associate { it.videoId to it.source }
     val kept = HashMap<Source, Int>()
     val lists = HashMap<String, Int>()
-    for (s in sections) for (i in s.items) {
-        sourceOf[i.videoId]?.let { kept.merge(it, 1, Int::plus) }
-    }
+    for (s in sections) for (i in s.items) sourceOf[i.videoId]?.let { kept.merge(it, 1, Int::plus) }
     for (s in sections) lists.merge(s::class.simpleName.orEmpty(), s.items.size, Int::plus)
     val line = Source.entries.mapNotNull { src ->
         val n = candidates.count { it.source == src }
         if (n == 0) null else "${src.wire}: in=$n kept=${kept[src] ?: 0} dropped=${drops[src].orEmpty()}"
     }.joinToString("; ")
-    HomeLog.d("build: subs=$subs recs=$recs (seen=$seenDrops filtered=$filterDrops liveUnfollowed=$liveDrops) | $line | sections=$lists")
+    HomeLog.d("build: subs=${subs.size} recs=${recs.size} shorts=${home.shorts.size} | $line | sections=$lists")
 }
 
 /**
@@ -188,14 +161,6 @@ fun keepingPrefix(previous: List<String>, keep: Int, ranked: List<String>): List
     val headSet = head.toHashSet()
     return head + ranked.filterNot { it in headSet }
 }
-
-/** The first items of For you come before any shelf; the shelves follow one after another, then the rest. */
-private const val HOME_HEAD = 8
-
-/** The Shorts shelf comes after this many items of For you, and holds at most [SHORTS_SHELF_MAX]. */
-private const val SHORTS_AFTER = 24
-private const val SHORTS_SHELF_MAX = 12
-private const val SHORTS_SHELF_MIN = 4
 
 /** Home fetches more of the subscriptions until For you holds this many items, up to [FILL_PAGES_MAX] extra pages. */
 private const val FILL_TARGET = 40
@@ -265,7 +230,7 @@ fun HomeTab(
     }
     fun model(id: String, progress: Float = 0f): VideoCardModel? = items[id]?.let { VideoCardModel.from(it, instance).copy(progress = progress) }
     val forYou = sections.firstOrNull { it is Section.ForYou || it is Section.Group }?.items.orEmpty().mapNotNull { model(it.videoId) }
-    val shortCards = remember(built, items) { built.shorts.mapNotNull { model(it) }.takeIf { it.size >= SHORTS_SHELF_MIN }.orEmpty() }
+    val shortCards = remember(built, items) { built.shorts.mapNotNull { model(it) } }
     val cards = remember(sections, items) {
         sections.flatMap { s -> s.items.mapNotNull { model(it.videoId) } }
     }
@@ -323,7 +288,7 @@ fun HomeTab(
             ChipRow(chips, topics, groups.map { FeedGroup(it.id, it.name, it.channelIds) }, chip, edge, engine.onSaveGroup != null,
                 onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
         },
-        body = { edge -> homeBody(sections, forYou, shortCards, ::model, built, home, videoActions, edge) },
+        body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, edge) },
     )
 
     whyId?.let { id ->
@@ -377,38 +342,38 @@ private fun ChipRow(
     }
 }
 
-/** The grid items: Continue watching first, then For you with the shelves between its rows. */
+/**
+ * The grid items in the engine's page order ([Home.layout], the same blocks the web's new UI draws): Continue watching,
+ * the head of For you, the shelves, the next items, the Shorts shelf, the rest.
+ */
 private fun LazyGridScope.homeBody(
-    sections: List<Section>, forYou: List<VideoCardModel>, shorts: List<VideoCardModel>, model: (String, Float) -> VideoCardModel?, built: HomeFeed,
+    sections: List<Section>, shorts: List<VideoCardModel>, model: (String, Float) -> VideoCardModel?,
     home: HomeSignals, actions: VideoActions, edge: Boolean,
 ) {
     val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(span = { GridItemSpan(maxLineSpan) }, key = key) { content() } }
-    sections.filterIsInstance<Section.Continue>().firstOrNull()?.let { s ->
-        val cards = s.items.mapNotNull { model(it.videoId, (home.progress[it.videoId] ?: 0.0).toFloat()) }
-        if (cards.isNotEmpty()) full("shelf-continue") { Shelf(stringResource(R.string.home_continue), cards, actions, edge) }
-    }
-    val shelves = sections.filter { it is Section.Because || it is Section.Digest || it is Section.Explore }
-    var next = 0
-    fun lay(count: Int) {
-        val part = forYou.drop(next).take(count)
-        next += part.size
-        items(part, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
-    }
-    lay(HOME_HEAD)
-    shelves.forEachIndexed { i, s ->
-        val cards = s.items.mapNotNull { model(it.videoId, 0f) }
-        if (cards.size >= 2 || (s is Section.Explore && cards.isNotEmpty())) full("shelf-$i") {
-            val title = when (s) {
-                is Section.Because -> stringResource(R.string.home_because, s.seedTitle)
-                is Section.Digest -> pluralStringResource(R.plurals.home_digest, s.items.size, cards.first().channel, s.items.size)
-                else -> stringResource(R.string.home_explore)
+    Home.layout(sections, shorts = shorts.isNotEmpty()).forEachIndexed { at, block ->
+        when (block) {
+            is HomeBlock.Grid -> {
+                val cards = block.items.mapNotNull { model(it.videoId, 0f) }
+                items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
             }
-            Shelf(title, cards, actions, edge)
+            HomeBlock.Shorts -> full("shelf-shorts") { Shelf(stringResource(R.string.filter_shorts), shorts, actions, edge) }
+            is HomeBlock.Shelf -> {
+                val s = block.section
+                val cards = block.items.mapNotNull { model(it.videoId, if (s is Section.Continue) (home.progress[it.videoId] ?: 0.0).toFloat() else 0f) }
+                if (s is Section.Continue) {
+                    if (cards.isNotEmpty()) full("shelf-continue") { Shelf(stringResource(R.string.home_continue), cards, actions, edge) }
+                } else if (cards.size >= 2 || (s is Section.Explore && cards.isNotEmpty())) full("shelf-$at") {
+                    val title = when (s) {
+                        is Section.Because -> stringResource(R.string.home_because, s.seedTitle)
+                        is Section.Digest -> pluralStringResource(R.plurals.home_digest, s.items.size, cards.first().channel, s.items.size)
+                        else -> stringResource(R.string.home_explore)
+                    }
+                    Shelf(title, cards, actions, edge)
+                }
+            }
         }
     }
-    lay(SHORTS_AFTER - HOME_HEAD)
-    if (shorts.isNotEmpty()) full("shelf-shorts") { Shelf(stringResource(R.string.filter_shorts), shorts, actions, edge) }
-    lay(Int.MAX_VALUE)
 }
 
 @Composable

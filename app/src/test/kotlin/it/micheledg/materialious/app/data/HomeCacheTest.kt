@@ -1,7 +1,7 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.data.VideoItem
-import it.micheledg.materialious.feed.PartialWatch
+import it.micheledg.materialious.feed.HomeHistoryEntry
 import it.micheledg.materialious.feed.Source
 import it.micheledg.materialious.network.FeedVideo
 import kotlinx.coroutines.test.runTest
@@ -16,8 +16,8 @@ class HomeCacheTest {
 
     private val signals = HomeSignals(
         recommendations = listOf(Recommendation(VideoItem(videoId = "r1", title = "R1"), Source.RelatedRecent, "seed")),
-        watched = setOf("w"), seen = setOf("w", "s"), progress = mapOf("s" to 0.4),
-        partial = listOf(PartialWatch("s", "S", "C", 0.4, 5L)), titles = mapOf("s" to "S"),
+        history = listOf(HomeHistoryEntry("s", "S", "C", 600, 240.0, 5L)),
+        shorts = listOf(VideoItem(type = "shortVideo", videoId = "sh1")),
     )
 
     @Test fun `what Home was built from comes back as it was written`() = runTest {
@@ -28,8 +28,9 @@ class HomeCacheTest {
         assertEquals("r1", back.signals.recommendations.single().item.videoId)
         assertEquals(Source.RelatedRecent, back.signals.recommendations.single().source)
         assertEquals("seed", back.signals.recommendations.single().seedVideoId)
-        assertEquals(signals.partial, back.signals.partial)
-        assertEquals(signals.seen, back.signals.seen)
+        assertEquals(signals.history, back.signals.history)
+        assertEquals(mapOf("s" to 0.4), back.signals.progress)
+        assertEquals(listOf("sh1"), back.signals.shorts.map { it.videoId })
     }
 
     @Test fun `a missing or broken file is no cache`() = runTest {

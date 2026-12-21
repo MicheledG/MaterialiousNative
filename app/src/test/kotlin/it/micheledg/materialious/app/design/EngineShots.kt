@@ -19,11 +19,10 @@ import it.micheledg.materialious.data.Subscription
 import it.micheledg.materialious.data.Thumbnail
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.feed.Group
-import it.micheledg.materialious.feed.PartialWatch
+import it.micheledg.materialious.feed.HomeHistoryEntry
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profile
 import it.micheledg.materialious.feed.Profiles
-import it.micheledg.materialious.feed.RecentWatch
 import it.micheledg.materialious.feed.Source
 import it.micheledg.materialious.network.FeedVideo
 import it.micheledg.materialious.settings.ChannelChoice
@@ -71,10 +70,10 @@ class EngineShots {
         val explore = (1..5).map { Recommendation(item("exp$it", "Something new to look at $it", "Fresh Channel $it", it + 4), Source.Popular) }
         HomeSignals(
             recommendations = related + explore,
-            progress = mapOf("part" to 0.4),
-            partial = listOf(PartialWatch("part", "Learning Rust in an afternoon", "UCP", 0.4, now * 1000 - 5_000)),
-            recentWatches = listOf(RecentWatch("seed1", "Rust ownership in ten minutes", "UCS", now * 1000 - 3_600_000, 0.9)),
-            titles = mapOf("seed1" to "Rust ownership in ten minutes"),
+            history = listOf(
+                HomeHistoryEntry("part", "Learning Rust in an afternoon", "UCP", 1000, 400.0, now * 1000 - 5_000),
+                HomeHistoryEntry("seed1", "Rust ownership in ten minutes", "UCS", 600, 540.0, now * 1000 - 3_600_000),
+            ),
             historyItems = mapOf("part" to item("part", "Learning Rust in an afternoon", "Crab Lab", 0)),
         )
     }

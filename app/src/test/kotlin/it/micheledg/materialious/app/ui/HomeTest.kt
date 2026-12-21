@@ -14,6 +14,7 @@ import it.micheledg.materialious.app.design.PHONE
 import it.micheledg.materialious.app.design.Samples
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.feed.Group
+import it.micheledg.materialious.feed.HomeHistoryEntry
 import it.micheledg.materialious.feed.HiddenKind
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profile
@@ -62,7 +63,7 @@ class HomeTest {
     @Test fun `hidden videos and channels, watched videos and Shorts stay off`() {
         val subs = listOf(v("a", "A"), v("b", "B"), v("c", "C"), v("w", "W"), v("sh", "S", type = "shortVideo", length = 30), v("ok", "OK"))
         val profile = Profiles.setHidden(Profiles.setHidden(Profile.EMPTY, HiddenKind.Videos, "a", true, 1), HiddenKind.Channels, "B", true, 1)
-        val out = order(subs, home = HomeSignals(progress = mapOf("w" to 0.95)), profile = profile)
+        val out = order(subs, home = HomeSignals(history = listOf(HomeHistoryEntry("w", "T-w", "W", 100, 95.0, 1L))), profile = profile)
         assertEquals(setOf("c", "ok"), out.toSet())
     }
 
@@ -102,7 +103,7 @@ class HomeTest {
     }
 
     @Test fun `what was started shows under Continue watching and not again in the list`() {
-        val home = HomeSignals(partial = listOf(it.micheledg.materialious.feed.PartialWatch("a", "T-a", "A", 0.4, now * 1000 - 1000)), progress = mapOf("a" to 0.4))
+        val home = HomeSignals(history = listOf(HomeHistoryEntry("a", "T-a", "A", 1000, 400.0, now * 1000 - 1000)))
         val sections = feedOf(listOf(v("a", "A"), v("b", "B")), home = home).sections
         assertEquals(listOf("a"), sections.filterIsInstance<Section.Continue>().single().items.map { it.videoId })
         assertEquals(listOf("b"), sections.filterIsInstance<Section.ForYou>().single().items.map { it.videoId })

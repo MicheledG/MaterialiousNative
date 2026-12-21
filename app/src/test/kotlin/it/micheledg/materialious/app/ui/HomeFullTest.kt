@@ -59,15 +59,14 @@ class HomeFullTest {
         channels = subscribed.take(60).associateWith { mapOf("tk" to ChannelEntry(n = 6.0, c = 4.0, l = 1.0, lastWatchedDay = 20_000, updatedAtMin = now / 60 - 600, impressions = 10, clicks = 3)) },
     )
 
-    private suspend fun signals(
-        popularLive: Boolean = false, topics: List<String> = emptyList(), relatedWorks: Boolean = true,
-    ): HomeSignals {
-        val live = VideoItem(videoId = "liveX", title = "Random challenge", author = "Nobody", authorId = "UCnobody", liveNow = true, published = now)
+    private val clips = (1..4).map { c -> (1..5).map { VideoItem(type = "shortVideo", videoId = "sh$c-$it", title = "Clip $c $it", author = "Clipper $c", authorId = "UCclip$c") } }
+
+    private suspend fun signals(lives: Int = 0, relatedWorks: Boolean = true): HomeSignals {
+        val liveStreams = (1..lives).map { VideoItem(videoId = "live$it", title = "Live stream $it", author = "Nobody $it", authorId = "UCnobody$it", liveNow = true, published = now) }
         val rec = HomeRecommender(
             history = { history },
-            related = { id -> (if (popularLive) listOf(live) else emptyList()) + if (relatedWorks) related(id) else emptyList() },
-            topicQueries = { topics },
-            search = { q -> (1..10).map { VideoItem(videoId = "s-${q.hashCode()}-$it", title = "$q $it", author = "S", authorId = "UCs$it", lengthSeconds = 500, published = now - 86_400L) } },
+            related = { id -> liveStreams + if (relatedWorks) related(id) else emptyList() },
+            shortLists = { clips },
             clock = { 0L },
         )
         return rec.load()
@@ -84,15 +83,6 @@ class HomeFullTest {
             h = homeFeed((1..pages).flatMap { page(it) }, home, profile, HomeChip.Filter(FeedFilter.All), now)
         }
         return h to pages
-    }
-
-    /** The owner's Home as the phone drew it: one page of the prolific channel, a random live stream the only suggestion. */
-    @Test fun `before - one page of the prolific channel and a lone live stream leave Home with a card and a shelf`() = runTest {
-        val live = VideoItem(videoId = "liveX", title = "Random challenge", author = "Nobody", authorId = "UCnobody", liveNow = true, published = now)
-        val passThrough = Profile(channels = profile.channels, prefs = Prefs(follow = mapOf("random challenge" to Reg(true, 1))))
-        val h = homeFeed(page(1), HomeSignals(listOf(it.micheledg.materialious.app.data.Recommendation(live, Source.Popular))), passThrough, HomeChip.Filter(FeedFilter.All), now)
-        println("HOME-FULL before: forYou=${forYou(h).size} first=${forYou(h).firstOrNull()?.videoId} digests=${h.sections.count { it is Section.Digest }}")
-        assertEquals(listOf("liveX"), forYou(h).map { it.videoId })
     }
 
     @Test fun `Home fills itself by asking for more pages, and reaches at least forty items, when the related lists are empty`() = runTest {
@@ -120,33 +110,24 @@ class HomeFullTest {
         assertTrue(items.first().videoId.startsWith("o") || items.first().videoId.startsWith("r"))
         assertTrue(reasons.contains("subscribed") || reasons.contains("because"))
         assertTrue(items.any { it.videoId.startsWith("r") })
-        assertTrue(items.none { it.videoId in home.seen })
     }
 
-    @Test fun `a live stream of an unknown channel never leads Home, unless it speaks of a followed topic`() = runTest {
-        val home = signals(popularLive = true)
-        val (h, _) = filled(home)
-        assertFalse(forYou(h).any { it.videoId == "liveX" })
-        val follows = Profile(channels = profile.channels, prefs = Prefs(follow = mapOf("random challenge" to Reg(true, 1))))
-        val (f, _) = filled(home, follows)
-        println("HOME-FULL follow: ${f.sections.map { s -> s::class.simpleName to s.items.any { it.videoId == "liveX" } }} ${log.last { it.startsWith("build:") }}")
-        assertTrue(f.sections.any { s -> s.items.any { it.videoId == "liveX" } })
+    @Test fun `live streams in the related lists never take over, the engine lets one into For you`() = runTest {
+        val (h, _) = filled(signals(lives = 3))
+        val live = forYou(h).filter { it.videoId.startsWith("live") }
+        println("HOME-FULL lives in For you: ${live.size} of ${forYou(h).size}")
+        assertTrue(live.size <= 1)
     }
 
-    @Test fun `discovery comes from the profile's topics when the history has no related videos`() = runTest {
-        val rec = HomeRecommender(
-            history = { emptyList() }, related = { emptyList() }, topicQueries = { listOf("formula one") },
-            search = { q -> (1..10).map { VideoItem(videoId = "s$it", title = "$q $it", authorId = "UCs$it", lengthSeconds = 500, published = now - 86_400L) } }, clock = { 0L },
-        )
-        val home = rec.load()
-        assertEquals(10, home.recommendations.size)
-        assertTrue(home.recommendations.all { it.source == Source.RelatedRecent && it.seedVideoId == null })
-    }
-
-    @Test fun `Shorts of the subscriptions make a shelf of their own, outside For you`() = runTest {
-        val h = homeFeed((1..9).flatMap { page(it) }, signals(), profile, HomeChip.Filter(FeedFilter.All), now)
-        assertTrue(h.shorts.size >= 4)
+    @Test fun `the Shorts shelf is the first subscriptions' clips, one from each in turn, outside For you`() = runTest {
+        val home = signals()
+        val h = homeFeed((1..9).flatMap { page(it) }, home, profile, HomeChip.Filter(FeedFilter.All), now)
+        assertEquals(listOf("sh1-1", "sh2-1", "sh3-1", "sh4-1", "sh1-2", "sh2-2"), h.shorts.take(6))
+        // The shelf stops after the round that reaches fifteen, as the TV's does: four channels give sixteen.
+        assertEquals(16, h.shorts.size)
         assertTrue(forYou(h).none { it.videoId in h.shorts })
+        // Another chip has no shelf.
+        assertTrue(homeFeed(page(1), home, profile, HomeChip.Filter(FeedFilter.Videos), now).shorts.isEmpty())
     }
 
     @Test fun `the log says per source what came in, what stayed and why the rest went`() = runTest {
