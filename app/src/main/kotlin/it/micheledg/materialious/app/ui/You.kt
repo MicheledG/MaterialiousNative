@@ -17,6 +17,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
@@ -37,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,12 +75,31 @@ fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?
             value = try { repo.summaries() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { value }
         }
     }
-    YouContent(profile, profiles, services, actions, playlists)
+    var reload by remember { mutableIntStateOf(0) }
+    val recent by produceState<List<HistoryEntry>>(emptyList(), services, reload) {
+        val repo = services?.history?.takeIf { it.available } ?: return@produceState
+        value = try { repo.page(1).take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    }
+    val scope = rememberCoroutineScope()
+    YouContent(profile, profiles, services, actions, playlists, recent) { id ->
+        scope.launch { runCatching { services?.history?.delete(id) }; reload++ }
+    }
 }
 
-/** [playlists] are the lists the viewer made; Watch later and Liked videos have their own rows. */
+/** How many of the latest watched videos the shelf shows. */
+const val HISTORY_SHELF_SIZE = 15
+
+/**
+ * [playlists] are the lists the viewer made; Watch later and Liked videos have their own rows. [history] is the
+ * latest watched, newest first: the shelf stays out while it is empty (history off, or nothing watched yet).
+ */
 @Composable
-fun YouContent(profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions, playlists: List<PlaylistSummary> = emptyList()) {
+fun YouContent(
+    profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions,
+    playlists: List<PlaylistSummary> = emptyList(),
+    history: List<HistoryEntry> = emptyList(),
+    onRemoveFromHistory: (String) -> Unit = {},
+) {
     val shelf = playlists.filter { !it.isWatchLater && !it.isLiked }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
@@ -80,7 +110,14 @@ fun YouContent(profile: Profile, profiles: List<Profile>, services: DataServices
                     supportingContent = { Text(profile.username) },
                 )
             }
-            if (services != null && services.history.available) item { HistoryPreview(services, actions) }
+            if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, actions.onOpenHistory, onRemoveFromHistory) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable(onClick = actions.onOpenHistory),
+                    leadingContent = { Icon(Icons.Outlined.History, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.tab_history)) },
+                )
+            }
             if (services != null && services.playlists.providers.isNotEmpty()) item {
                 ListItem(
                     modifier = Modifier.clickable(onClick = actions.onOpenWatchLater),
@@ -129,28 +166,34 @@ fun YouContent(profile: Profile, profiles: List<Profile>, services: DataServices
     }
 }
 
-/** The last videos watched, a row to scroll sideways, and "View all" for the whole history. Nothing shows while loading or when empty. */
+/** The last videos watched, a row to scroll sideways, and "View all" for the whole history. A long press offers removal. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryPreview(services: DataServices, actions: ShellActions) {
-    val recent by produceState<List<HistoryEntry>>(emptyList(), services) {
-        value = try { services.history.page(1).take(12) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-    }
-    if (recent.isEmpty()) return
+fun HistoryShelf(items: List<HistoryEntry>, onOpenVideo: (String) -> Unit, onViewAll: () -> Unit, onRemove: (String) -> Unit) {
     Column {
         ListItem(
             headlineContent = { Text(stringResource(R.string.tab_history), style = MaterialTheme.typography.titleMedium) },
-            trailingContent = { TextButton(onClick = actions.onOpenHistory) { Text(stringResource(R.string.view_all)) } },
+            trailingContent = { TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) } },
         )
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-            items(recent, key = { it.videoId }) { e ->
+            items(items, key = { it.videoId }) { e ->
                 val m = VideoCardModel.from(e)
-                Column(Modifier.width(160.dp).clip(MaterialTheme.shapes.medium).clickable { actions.onOpenVideo(e.videoId) }) {
-                    Box(Modifier.clip(MaterialTheme.shapes.medium)) {
-                        Thumbnail(m.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                        it.micheledg.materialious.ui.WatchedBar(m, Modifier.align(Alignment.BottomCenter))
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    Column(Modifier.width(160.dp).clip(MaterialTheme.shapes.medium).combinedClickable(onClick = { onOpenVideo(e.videoId) }, onLongClick = { menu = true })) {
+                        Box(Modifier.clip(MaterialTheme.shapes.medium)) {
+                            Thumbnail(m.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                            it.micheledg.materialious.ui.WatchedBar(m, Modifier.align(Alignment.BottomCenter))
+                        }
+                        Text(m.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                        Text(m.channel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(m.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    Text(m.channel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(it.micheledg.materialious.history.R.string.remove_from_history)) },
+                            onClick = { menu = false; onRemove(e.videoId) },
+                        )
+                    }
                 }
             }
         }

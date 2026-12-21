@@ -234,3 +234,7 @@ Reported on v0.3.4: leaving the app while a video was still loading gave no PiP 
 | yes | off or not allowed | | off | pause; a load in flight waits and starts on return |
 
 On the phone: open a video and leave at once with the gesture, with PiP on (window appears, aspect fixes itself at the first size); repeat with PiP off in system settings (audio plays with notification) and with background play off (silence, video starts on return); on the slowest connection available.
+
+## You: History
+
+The You tab keeps the History shelf (latest 15, progress bars, long press to remove, View all) and now always carries a History row before Watch later, so the full history is one tap away even when the shelf is hidden (history off or nothing watched yet).

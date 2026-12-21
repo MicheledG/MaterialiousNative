@@ -2,11 +2,14 @@ package it.micheledg.materialious.app.design
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import it.micheledg.materialious.app.ui.ShellActions
 import it.micheledg.materialious.app.ui.YouContent
+import it.micheledg.materialious.data.HistoryEntry
 import it.micheledg.materialious.data.LIKED_TITLE
 import it.micheledg.materialious.data.PlaylistSummary
 import it.micheledg.materialious.data.WATCH_LATER_TITLE
@@ -50,5 +53,37 @@ class Parity18Shots {
         compose.onNodeWithText("Rust").performClick()
         compose.onNodeWithText("View all").performClick()
         assertEquals(listOf("p3", "all"), went)
+    }
+
+    private val watched = Samples.videos.mapIndexed { i, v ->
+        HistoryEntry(v.videoId, v.title, v.author, v.authorId, Samples.url(i), v.lengthSeconds, if (i % 2 == 0) v.lengthSeconds / 3 else 0, 1_800_000_000_000L - i * 3_600_000L)
+    }
+
+    @Test fun youHistoryShelf() = compose.designShot("phone", "you", "history-shelf") {
+        YouContent(Samples.alice, Samples.profiles, null, ShellActions(), lists, watched)
+    }
+
+    @Test fun historyRowStaysWithoutAShelf() {
+        var opened = 0
+        compose.setContent {
+            it.micheledg.materialious.app.ui.MaterialiousTheme(dynamic = false) {
+                YouContent(Samples.alice, Samples.profiles, null, ShellActions(onOpenHistory = { opened++ }), lists, emptyList())
+            }
+        }
+        compose.onAllNodesWithText("View all").assertCountEquals(1)
+        compose.onNodeWithText("History").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun shelfOpensAVideoAndTheFullHistory() {
+        val went = mutableListOf<String>()
+        compose.setContent {
+            it.micheledg.materialious.app.ui.MaterialiousTheme(dynamic = false) {
+                YouContent(Samples.alice, Samples.profiles, null, ShellActions(onOpenVideo = { went += it }, onOpenHistory = { went += "all" }), emptyList(), watched)
+            }
+        }
+        compose.onNodeWithText(watched[2].title).performClick()
+        compose.onAllNodesWithText("View all")[0].performClick()
+        assertEquals(listOf(watched[2].videoId, "all"), went)
     }
 }
