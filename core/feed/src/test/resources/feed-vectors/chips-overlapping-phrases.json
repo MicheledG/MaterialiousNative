@@ -1,0 +1,67 @@
+{
+	"name": "chips-overlapping-phrases",
+	"description": "Two phrases of the same title that share a word give one chip: the stronger one. Its other words come back as single words only when no chosen phrase holds them.",
+	"case": {
+		"kind": "chips",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chScienza": {
+						"d1": [2, 1.8, 0, 20796, 29944080, 0, 0]
+					},
+					"chUni": {
+						"d1": [2, 1.8, 0, 20795, 29942640, 0, 0]
+					},
+					"chPane": {
+						"d1": [2, 1.8, 0, 20796, 29944080, 0, 0]
+					},
+					"chForno": {
+						"d1": [1, 0.9, 0, 20795, 29945520, 0, 0]
+					}
+				},
+				"topics": {
+					"fisica quantistica": {
+						"d1": [4.1, 29942640, 4, 4145838653, 3821288252]
+					},
+					"quantistica spiegata": {
+						"d1": [3.2, 29944080, 3, 4145838653, 3821288252]
+					},
+					"lievito madre": {
+						"d1": [3.2, 29944080, 3, 1403245896, 4179584026]
+					},
+					"fisica": {
+						"d1": [3.6, 29942640, 4, 4145838653, 3821288252]
+					},
+					"quantistica": {
+						"d1": [3.6, 29942640, 4, 4145838653, 3821288252]
+					},
+					"spiegata": {
+						"d1": [2.7, 29944080, 3, 4145838653, 3821288252]
+					},
+					"lievito": {
+						"d1": [2.7, 29944080, 3, 1403245896, 4179584026]
+					},
+					"madre": {
+						"d1": [2.7, 29944080, 3, 1403245896, 4179584026]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"max": 8
+		}
+	},
+	"expected": {
+		"chips": ["fisica quantistica", "lievito madre", "spiegata"],
+		"labels": ["Fisica Quantistica", "Lievito Madre", "Spiegata"]
+	}
+}

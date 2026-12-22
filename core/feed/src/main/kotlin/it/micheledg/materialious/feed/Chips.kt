@@ -2,7 +2,8 @@ package it.micheledg.materialious.feed
 
 /**
  * Topic chips: the strongest topics seen in at least 3 watched videos from at least 2 channels,
- * bigrams first, a unigram skipped when a chosen bigram holds it. Fewer than 2 eligible topics: none.
+ * bigrams first, each sharing no word with a stronger one ("fisica quantistica" leaves out "quantistica spiegata"),
+ * then the unigrams no chosen bigram holds. Fewer than 2 eligible topics: none.
  */
 object Chips {
     const val MAX = 8
@@ -20,8 +21,10 @@ object Chips {
         val used = HashSet<String>()
         for (b in bigrams) {
             if (out.size >= max) return out
+            val words = b.key.split(' ')
+            if (words.any { it in used }) continue
             out.add(b.key)
-            used.addAll(b.key.split(' '))
+            used.addAll(words)
         }
         for (u in unigrams) {
             if (out.size >= max) break
