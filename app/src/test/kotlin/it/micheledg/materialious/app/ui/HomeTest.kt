@@ -68,7 +68,8 @@ class HomeTest {
     }
 
     @Test fun `a recommendation of a minute or less is taken for a Short`() {
-        assertEquals(listOf("long"), order(recs = listOf(rec("short", "A", 45), rec("long", "B", 300))))
+        val wanted = Profiles.setPriority(Profiles.setPriority(Profile.EMPTY, "A", Priority.More, 1), "B", Priority.More, 1)
+        assertEquals(listOf("long"), order(recs = listOf(rec("short", "A", 45), rec("long", "B", 300)), profile = wanted))
     }
 
     @Test fun `the Today chip takes no recommendation, it has no date`() {

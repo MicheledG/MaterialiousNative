@@ -3,6 +3,8 @@ package it.micheledg.materialious.app.ui
 import it.micheledg.materialious.data.Subscription
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -83,7 +85,7 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText(Samples.videos[1].title).assertExists()
-        compose.onNodeWithText("Live").performClick()
+        compose.onNode(hasText("Live") and isSelectable()).performClick()
         compose.onNodeWithText(Samples.videos[1].title).assertDoesNotExist()
         compose.onNodeWithContentDescription("Open ${Samples.videos[4].title}", substring = true).assertExists()
         compose.onNodeWithText("All").performClick()

@@ -48,11 +48,11 @@ class HomeFullTest {
     }
     private fun page(n: Int) = feed.drop((n - 1) * 30).take(30)
 
-    private val history = (1..60).map { HistoryEntry("h$it", "Watched $it", "Chan", subscribed[it % 60], "", 600, if (it % 5 == 0) 200 else 590, (100L - it) * 60_000) }
+    private val history = (1..60).map { HistoryEntry("h$it", "Telescope mirrors $it", "Chan", subscribed[it % 60], "", 600, if (it % 5 == 0) 200 else 590, (100L - it) * 60_000) }
 
     private fun related(seed: String) = (1..10).map {
         val n = seed.removePrefix("h").toInt() * 100 + it
-        VideoItem(videoId = "r$n", title = "Related $n", author = "Other ${n % 40}", authorId = "UCother${n % 40}", lengthSeconds = 700, viewCount = 50_000, published = now - 3 * 86_400L - n * 60L)
+        VideoItem(videoId = "r$n", title = "Telescope mirrors explained $n", author = "Other ${n % 40}", authorId = "UCother${n % 40}", lengthSeconds = 700, viewCount = 50_000, published = now - 3 * 86_400L - n * 60L)
     }
 
     private val profile = Profile(

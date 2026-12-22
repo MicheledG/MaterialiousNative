@@ -23,8 +23,9 @@ fun ComposeTestRule.a11yProblems(minDp: Float = 48f): List<String> {
             problems += "no name: tag=$tag at ${n.boundsInRoot}"
         }
         if (n.size.width == 0 || n.size.height == 0 || n.touchBoundsInRoot.isEmpty) continue
-        val w = n.touchBoundsInRoot.width / density
-        val h = n.touchBoundsInRoot.height / density
+        // A card scrolled partly off screen has clipped bounds; what counts is the size it was laid out with.
+        val w = maxOf(n.touchBoundsInRoot.width, if (n.boundsInRoot.width < n.size.width - 1) n.size.width.toFloat() else 0f) / density
+        val h = maxOf(n.touchBoundsInRoot.height, if (n.boundsInRoot.height < n.size.height - 1) n.size.height.toFloat() else 0f) / density
         // Rows and cards are wider than a finger; only a control narrower or lower than the minimum is a problem.
         if (h < minDp - 0.5f || w < minDp - 0.5f) problems += "small ${w.toInt()}x${h.toInt()}dp: '$name' tag=$tag"
     }
