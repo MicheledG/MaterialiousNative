@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.CaptionAction
 import it.micheledg.materialious.network.CaptionRuleSpec
@@ -46,6 +47,7 @@ class SettingsScreensTest {
     @Test fun `the reset row shows how many are hidden and brings them back`() {
         var reset = 0
         rule.setContent { SettingsHarness(page = SettingsPage.Content, content = ContentActions(3) { reset++ }) }
+        rule.onNodeWithTag("reset-hidden").performScrollTo()
         rule.onNodeWithText("3").assertIsDisplayed()
         rule.onNodeWithTag("reset-hidden").performClick()
         assertEquals(1, reset)

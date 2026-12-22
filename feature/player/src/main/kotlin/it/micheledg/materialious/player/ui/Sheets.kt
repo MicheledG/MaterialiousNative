@@ -1,6 +1,7 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.compose.ui.draw.clip
+import it.micheledg.materialious.ui.sheetItemColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
@@ -76,7 +77,7 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
     val listState = rememberLazyListState()
     LaunchedEffect(Unit) { if (current > 0) listState.scrollToItem(current) }
     LazyColumn(state = listState) {
-        itemsIndexed(chapters.list) { index, chapter ->
+        itemsIndexed(chapters.list, contentType = { _, _ -> "chapter" }) { index, chapter ->
             ListItem(
                 headlineContent = { Text(chapter.title, maxLines = 2) },
                 supportingContent = { Text(formatClock(chapter.startMs)) },
@@ -84,7 +85,7 @@ fun ChapterSheetContent(chapters: Chapters, positionMs: Long, onSelect: (Long) -
                 colors = if (index == current) {
                     ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                 } else {
-                    ListItemDefaults.colors()
+                    sheetItemColors()
                 },
                 modifier = Modifier.clickable { onSelect(chapter.startMs) },
             )
@@ -138,6 +139,7 @@ fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
                 }
                 itemsIndexed(queue.upNext, key = { i, e -> "u$i:${e.videoId}" }) { i, e ->
                     ListItem(
+                        colors = sheetItemColors(),
                         modifier = Modifier.clickable { queue.onUpNextPlay(i) },
                         headlineContent = { Text(e.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(e.author, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -154,6 +156,7 @@ fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
             if (queue.hasList) itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
                 val now = i == queue.index
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onSelect(i) },
                     leadingContent = {
                         // One width for the number and the marker, so the titles line up.
@@ -218,6 +221,7 @@ fun SettingsSheetContent(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (page != SettingsPage.MAIN) {
                 ListItem(
+                    colors = sheetItemColors(),
                     headlineContent = {
                         Text(
                             when (page) {
@@ -238,6 +242,7 @@ fun SettingsSheetContent(
                 SettingsPage.MAIN -> {
                     if (state.heights.isNotEmpty()) {
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.quality)) },
                             supportingContent = {
                                 Text(if (state.selectedHeight == null) "Auto (${state.playingHeight ?: "-"}p)" else "${state.selectedHeight}p")
@@ -247,6 +252,7 @@ fun SettingsSheetContent(
                         )
                     }
                     ListItem(
+                        colors = sheetItemColors(),
                         headlineContent = { Text(stringResource(R.string.playback_speed)) },
                         supportingContent = { Text(formatSpeed(speed)) },
                         leadingContent = { Icon(Icons.Filled.Speed, contentDescription = null) },
@@ -254,6 +260,7 @@ fun SettingsSheetContent(
                     )
                     if (state.captionTracks.isNotEmpty()) {
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.captions)) },
                             supportingContent = { Text(state.activeCaption?.let(::captionLabel) ?: stringResource(R.string.off)) },
                             leadingContent = { Icon(Icons.Filled.ClosedCaption, contentDescription = null) },
@@ -262,6 +269,7 @@ fun SettingsSheetContent(
                     }
                     onLoop?.let { change ->
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.loop_video)) },
                             leadingContent = { Icon(Icons.Filled.Repeat, contentDescription = null) },
                             trailingContent = { Switch(checked = loop, onCheckedChange = null) },
@@ -270,6 +278,7 @@ fun SettingsSheetContent(
                     }
                     onSleep?.let {
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.sleep_timer)) },
                             supportingContent = { Text(sleepLabel(sleep)) },
                             leadingContent = { Icon(Icons.Filled.Bedtime, contentDescription = null) },
@@ -278,6 +287,7 @@ fun SettingsSheetContent(
                     }
                     onPlayOnTv?.let { play ->
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.play_on_tv)) },
                             leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
                             modifier = Modifier.clickable { onDismiss(); play() },
@@ -285,6 +295,7 @@ fun SettingsSheetContent(
                     }
                     onShareAtTime?.let { share ->
                         ListItem(
+                            colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.share_at_time)) },
                             leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
                             modifier = Modifier.clickable { onDismiss(); share() },
@@ -333,6 +344,7 @@ internal fun captionLabel(t: CaptionTrackInfo): String =
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     ListItem(
+        colors = sheetItemColors(),
         headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.clickable(onClick = onClick),

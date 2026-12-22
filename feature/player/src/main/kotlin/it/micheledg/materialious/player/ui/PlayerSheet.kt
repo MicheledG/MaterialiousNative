@@ -63,6 +63,9 @@ import kotlin.math.roundToInt
 /** How far of the way a release commits to the other position without speed: YouTube lets go of the page earlier than half way. */
 internal const val SHEET_COMMIT_FRACTION = 0.3f
 
+/** How far of the way to the bar a back gesture pulls the page before it is let go. */
+internal const val BACK_PEEK_FRACTION = 0.2f
+
 /** Where the player rests: the whole screen, or the bar above the bottom navigation. In between it only is while a finger or a fling moves it. */
 enum class PlayerPosition { Expanded, Minimized }
 
@@ -116,6 +119,14 @@ class PlayerSheetState internal constructor(initial: PlayerPosition, private val
         override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) {
             draggable.anchoredDrag(dragPriority) { _ -> scope.block() }
         }
+    }
+
+    /** A back gesture under way, [fraction] of the way through: the open page follows it down a little. */
+    internal fun peekBack(fraction: Float) {
+        val d = distance
+        val offset = draggable.offset
+        if (d.isNaN() || offset.isNaN()) return
+        draggable.dispatchRawDelta(d * BACK_PEEK_FRACTION * fraction.coerceIn(0f, 1f) - offset)
     }
 
     suspend fun expand() = draggable.animateTo(PlayerPosition.Expanded)

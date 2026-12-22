@@ -3,6 +3,8 @@ package it.micheledg.materialious.history
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import it.micheledg.materialious.data.HistoryEntry
@@ -27,10 +29,13 @@ private val entries = listOf(
     HistoryEntry("a4", "Live set recording", "Music", "UC4", "https://i/a4", 5400, 10, now - 9 * 86_400_000),
 )
 
+/** Both ends loaded: without it an empty list reads as still loading. */
+private val loaded = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))
+
 @Composable
 private fun Screen(list: List<HistoryEntry>, available: Boolean = true) {
     HistoryContent(
-        available = available, entries = flowOf(groupByDay(PagingData.from(list))).collectAsLazyPagingItems(),
+        available = available, entries = flowOf(groupByDay(PagingData.from(list, loaded))).collectAsLazyPagingItems(),
         actions = VideoActions(onOpen = {}, onOpenChannel = {}, onAddToPlaylist = {}), onDelete = {}, onClear = {}, nowMillis = now,
     )
 }

@@ -83,6 +83,7 @@ fun HistoryContent(
     )
     PagedGrid(
         items = entries, modifier = modifier, state = state, fullSpan = { it is HistoryRow.Day },
+        id = { if (it is HistoryRow.Entry) it.entry.videoId else (it as HistoryRow.Day).day },
         header = {
             // The field stays while a query shows nothing, so the words can be changed.
             if (entries.itemCount > 0 || query.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {

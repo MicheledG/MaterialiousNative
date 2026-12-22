@@ -2,12 +2,26 @@ package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.AssistChip
+import it.micheledg.materialious.data.Thumbs
+import it.micheledg.materialious.ui.Thumbnail
+import it.micheledg.materialious.ui.sheetItemColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -77,13 +91,13 @@ data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?, onDismiss: () -> Unit) {
+fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?, onDismiss: () -> Unit, instance: String = "") {
     val ui by remote.ui.collectAsState()
     val castUi by cast.ui.collectAsState()
     LaunchedEffect(Unit) { remote.refresh(); cast.start(); cast.startDiscovery() }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cast.stopDiscovery() } }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val selected = ui.selected
             val casting = castUi.connected
             if (casting != null) {
@@ -94,27 +108,27 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                 }
                 offer?.let { OfferButton(it, castUi.state.videoId) { o -> cast.play(o.item, queueOnly = o.queueOnly) } }
                 castUi.failure?.let { Text(stringResource(if (it == CastFailure.Network) R.string.remote_code_network else R.string.remote_not_castable), color = MaterialTheme.colorScheme.error) }
-                RemoteControls(castUi.state, castUi.stateAt, cast::send)
+                RemoteControls(castUi.state, castUi.stateAt, cast::send, instance)
             } else if (selected == null) {
                 Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
                 if (ui.loadFailed) Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
                 else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
-                LazyColumn {
-                    itemsIndexed(ui.receivers, key = { _, r -> "tv-" + r.id }) { _, r ->
-                        ListItem(
-                            modifier = Modifier.fillMaxWidth().clickable { remote.select(r) },
-                            leadingContent = { Icon(Icons.Filled.Tv, null) },
-                            headlineContent = { Text(r.name) },
-                            supportingContent = r.nowPlayingTitle?.let { { Text(it, maxLines = 1) } },
-                        )
-                    }
-                    itemsIndexed(castUi.devices, key = { _, d -> "cast-" + d.id }) { _, d ->
-                        ListItem(
-                            modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
-                            leadingContent = { Icon(Icons.Filled.Cast, null) },
-                            headlineContent = { Text(d.name) },
-                        )
-                    }
+                ui.receivers.forEach { r ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.fillMaxWidth().clickable { remote.select(r) },
+                        leadingContent = { Icon(Icons.Filled.Tv, null) },
+                        headlineContent = { Text(r.name) },
+                        supportingContent = r.nowPlayingTitle?.let { { Text(it, maxLines = 1) } },
+                    )
+                }
+                castUi.devices.forEach { d ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
+                        leadingContent = { Icon(Icons.Filled.Cast, null) },
+                        headlineContent = { Text(d.name) },
+                    )
                 }
                 LinkWithCode(ui.pairFailed, remote::pair)
             } else {
@@ -129,7 +143,7 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                     RemoteLink.Live -> Unit
                 }
                 offer?.let { OfferButton(it, ui.state.videoId) { o -> remote.send(if (o.queueOnly) RemoteCommand.QueueAdd(o.item) else RemoteCommand.Load(o.item.videoId)) } }
-                RemoteControls(ui.state, ui.stateAt, remote::send)
+                RemoteControls(ui.state, ui.stateAt, remote::send, instance)
             }
         }
     }
@@ -159,69 +173,89 @@ private fun LinkWithCode(failure: PairFailure?, onLink: (String) -> Unit) {
     }
 }
 
+/** What the TV plays and its controls, laid out like a player: picture, words, position, transport, volume, up next. */
 @Composable
-fun RemoteControls(state: RemoteState, stateAt: Long, send: (RemoteCommand) -> Unit) {
-    if (state.videoId == null) { Text(stringResource(R.string.remote_idle)); return }
+fun RemoteControls(state: RemoteState, stateAt: Long, send: (RemoteCommand) -> Unit, instance: String = "") {
+    val playingId = state.videoId
+    if (playingId == null) { Text(stringResource(R.string.remote_idle)); return }
     // The position moves between reports; a drag holds it still until released.
     var clockNow by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state, stateAt) { while (true) { clockNow = System.currentTimeMillis(); delay(500) } }
     var dragging by remember { mutableStateOf<Float?>(null) }
     val position = dragging ?: state.positionAfter(clockNow - stateAt).toFloat()
-    Text(state.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
-    Text(state.author, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-    if (!state.live && state.duration > 0) {
-        Slider(
-            value = position.coerceIn(0f, state.duration.toFloat()), valueRange = 0f..state.duration.toFloat(),
-            onValueChange = { dragging = it },
-            onValueChangeFinished = { dragging?.let { send(RemoteCommand.Seek(it.toDouble())) }; dragging = null },
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Thumbnail(
+            still(instance, playingId),
+            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 400.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(remoteClock(position.toDouble()), style = MaterialTheme.typography.labelMedium)
-            Text(remoteClock(state.duration), style = MaterialTheme.typography.labelMedium)
+        Column {
+            Text(state.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(state.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-    val playing = state.status == "playing" || state.status == "buffering"
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { send(RemoteCommand.Previous) }) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.remote_previous)) }
-        IconButton(onClick = { send(RemoteCommand.SeekBy(-10.0)) }) { Icon(Icons.Filled.Replay10, stringResource(R.string.remote_back_10)) }
-        FilledIconButton(onClick = { send(if (playing) RemoteCommand.Pause else RemoteCommand.Play) }) {
-            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (playing) R.string.remote_pause else R.string.remote_play))
-        }
-        IconButton(onClick = { send(RemoteCommand.SeekBy(10.0)) }) { Icon(Icons.Filled.Forward10, stringResource(R.string.remote_forward_10)) }
-        IconButton(onClick = { send(RemoteCommand.Next) }) { Icon(Icons.Filled.SkipNext, stringResource(R.string.remote_next)) }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { send(RemoteCommand.Mute(!state.muted)) }) {
-            Icon(if (state.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, stringResource(if (state.muted) R.string.remote_unmute else R.string.remote_mute))
-        }
-        var volume by remember(state.volume) { mutableStateOf(state.volume.toFloat()) }
-        Slider(value = volume, onValueChange = { volume = it }, onValueChangeFinished = { send(RemoteCommand.Volume(volume.toDouble())) }, modifier = Modifier.weight(1f))
-        IconButton(onClick = { send(RemoteCommand.Stop) }) { Icon(Icons.Filled.Stop, stringResource(R.string.remote_stop)) }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.captionTracks.isNotEmpty()) {
-            var open by remember { mutableStateOf(false) }
-            val active = state.captionTracks.firstOrNull { it.id == state.activeCaption }?.label ?: stringResource(R.string.remote_captions_off)
-            TextButton(onClick = { open = true }) { Text(stringResource(R.string.remote_captions) + ": " + active) }
-            DropdownMenu(open, { open = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.remote_captions_off)) }, onClick = { open = false; send(RemoteCommand.Captions(null)) })
-                state.captionTracks.forEach { t -> DropdownMenuItem(text = { Text(t.label) }, onClick = { open = false; send(RemoteCommand.Captions(t.id)) }) }
+        if (!state.live && state.duration > 0) Column {
+            Slider(
+                value = position.coerceIn(0f, state.duration.toFloat()), valueRange = 0f..state.duration.toFloat(),
+                onValueChange = { dragging = it },
+                onValueChangeFinished = { dragging?.let { send(RemoteCommand.Seek(it.toDouble())) }; dragging = null },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(remoteClock(position.toDouble()), style = MaterialTheme.typography.labelMedium)
+                Text(remoteClock(state.duration), style = MaterialTheme.typography.labelMedium)
             }
         }
-        var speedOpen by remember { mutableStateOf(false) }
-        TextButton(onClick = { speedOpen = true }) { Text(stringResource(R.string.remote_speed) + ": " + "%sx".format(state.speed.toString().removeSuffix(".0"))) }
-        DropdownMenu(speedOpen, { speedOpen = false }) {
-            SPEEDS.forEach { r -> DropdownMenuItem(text = { Text("%sx".format(r.toString().removeSuffix(".0"))) }, onClick = { speedOpen = false; send(RemoteCommand.Speed(r)) }) }
+        val playing = state.status == "playing" || state.status == "buffering"
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { send(RemoteCommand.Previous) }) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.remote_previous), Modifier.size(32.dp)) }
+            IconButton(onClick = { send(RemoteCommand.SeekBy(-10.0)) }) { Icon(Icons.Filled.Replay10, stringResource(R.string.remote_back_10), Modifier.size(32.dp)) }
+            FilledIconButton(onClick = { send(if (playing) RemoteCommand.Pause else RemoteCommand.Play) }, modifier = Modifier.size(96.dp)) {
+                Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (playing) R.string.remote_pause else R.string.remote_play), Modifier.size(48.dp))
+            }
+            IconButton(onClick = { send(RemoteCommand.SeekBy(10.0)) }) { Icon(Icons.Filled.Forward10, stringResource(R.string.remote_forward_10), Modifier.size(32.dp)) }
+            IconButton(onClick = { send(RemoteCommand.Next) }) { Icon(Icons.Filled.SkipNext, stringResource(R.string.remote_next), Modifier.size(32.dp)) }
         }
-    }
-    if (state.queue.isNotEmpty()) {
-        Text(stringResource(R.string.remote_queue), style = MaterialTheme.typography.titleSmall)
-        state.queue.take(8).forEachIndexed { index, item ->
-            ListItem(
-                modifier = Modifier.clickable { send(RemoteCommand.QueuePlay(index)) },
-                headlineContent = { Text(item.title ?: item.videoId, maxLines = 1) },
-                trailingContent = { IconButton(onClick = { send(RemoteCommand.QueueRemove(index)) }) { Icon(Icons.Filled.Close, stringResource(R.string.remote_queue_remove)) } },
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = { send(RemoteCommand.Mute(!state.muted)) }) {
+                Icon(if (state.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, stringResource(if (state.muted) R.string.remote_unmute else R.string.remote_mute))
+            }
+            var volume by remember(state.volume) { mutableStateOf(state.volume.toFloat()) }
+            val volumeName = stringResource(R.string.remote_volume)
+            Slider(value = volume, onValueChange = { volume = it }, onValueChangeFinished = { send(RemoteCommand.Volume(volume.toDouble())) }, modifier = Modifier.weight(1f).semantics { contentDescription = volumeName })
+            IconButton(onClick = { send(RemoteCommand.Stop) }) { Icon(Icons.Filled.Stop, stringResource(R.string.remote_stop)) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.captionTracks.isNotEmpty()) Box {
+                var open by remember { mutableStateOf(false) }
+                val active = state.captionTracks.firstOrNull { it.id == state.activeCaption }?.label ?: stringResource(R.string.remote_captions_off)
+                AssistChip(onClick = { open = true }, label = { Text(stringResource(R.string.remote_captions) + ": " + active) })
+                DropdownMenu(open, { open = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.remote_captions_off)) }, onClick = { open = false; send(RemoteCommand.Captions(null)) })
+                    state.captionTracks.forEach { t -> DropdownMenuItem(text = { Text(t.label) }, onClick = { open = false; send(RemoteCommand.Captions(t.id)) }) }
+                }
+            }
+            Box {
+                var speedOpen by remember { mutableStateOf(false) }
+                AssistChip(onClick = { speedOpen = true }, label = { Text(stringResource(R.string.remote_speed) + ": " + "%sx".format(state.speed.toString().removeSuffix(".0"))) })
+                DropdownMenu(speedOpen, { speedOpen = false }) {
+                    SPEEDS.forEach { r -> DropdownMenuItem(text = { Text("%sx".format(r.toString().removeSuffix(".0"))) }, onClick = { speedOpen = false; send(RemoteCommand.Speed(r)) }) }
+                }
+            }
+        }
+        if (state.queue.isNotEmpty()) Column {
+            Text(stringResource(R.string.remote_queue), style = MaterialTheme.typography.titleSmall)
+            state.queue.take(8).forEachIndexed { index, item ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { send(RemoteCommand.QueuePlay(index)) }.padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Thumbnail(still(instance, item.videoId), Modifier.width(96.dp).aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
+                    Text(item.title ?: item.videoId, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { send(RemoteCommand.QueueRemove(index)) }) { Icon(Icons.Filled.Close, stringResource(R.string.remote_queue_remove)) }
+                }
+            }
         }
     }
 }
+
+/** The instance's still of a video: what a TV reports carries no picture. */
+private fun still(instance: String, videoId: String) = Thumbs.absolute("/vi/$videoId/mqdefault.jpg", instance)

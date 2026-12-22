@@ -123,6 +123,7 @@ class SubscriptionsTest {
         val opened = mutableListOf<String>()
         val gone = mutableListOf<String>()
         screen(actions = ShellActions(onOpenChannel = { opened += it }), onUnsubscribe = { gone += it.authorId })
+        compose.onNodeWithTag("channel-menu-G").performClick()
         compose.onNodeWithTag("unsubscribe-G").performClick()
         assertEquals(listOf("G"), gone)
         assertEquals(emptyList<String>(), opened)

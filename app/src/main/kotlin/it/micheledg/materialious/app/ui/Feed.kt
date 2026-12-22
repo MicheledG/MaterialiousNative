@@ -71,6 +71,8 @@ fun FeedContent(
     chipRow: (@Composable (edge: Boolean) -> Unit)? = null,
     /** The body of the grid in place of the plain list of [cards] (Home lays its shelves here). */
     body: (androidx.compose.foundation.lazy.grid.LazyGridScope.(edge: Boolean) -> Unit)? = null,
+    /** [body] is not ready yet. */
+    preparing: Boolean = false,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LaunchedEffect(grid, cards.size, state.loading) {
@@ -96,14 +98,16 @@ fun FeedContent(
                     rowItems(filters) { f -> FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(f.label), maxLines = 1) }) }
                 }
             }
-            if (body != null) body(edge) else items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
+            if (body != null) body(edge) else items(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 if (cards.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
+            } else if (cards.isEmpty() && (preparing || state.loading || state.refreshing || state.videos.isEmpty() && !state.endReached && filter == FeedFilter.All)) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "skeleton") { it.micheledg.materialious.ui.CardsSkeleton(edgeToEdge = edge) }
             } else if (state.loading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) }
                 }
-            } else if (cards.isEmpty() && !state.refreshing && (state.endReached || filter != FeedFilter.All)) {
+            } else if (cards.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     it.micheledg.materialious.ui.Placeholder(stringResource(R.string.feed_empty), icon = Icons.Filled.Subscriptions)
                 }

@@ -132,7 +132,8 @@ class ShellActions(
     /** Tells the viewer what just happened, with one action to take it back. */
     val onUndoable: (message: String, action: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
 ) {
-    val video: VideoActions get() = VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater, likes = likes, queueing = queueing)
+    // One instance, so a list that hands it to its cards does not redraw them all each time.
+    val video: VideoActions by lazy { VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater, likes = likes, queueing = queueing) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -159,6 +160,10 @@ fun TabScreen(
     /** Fixtures for the You tab, which otherwise reads them from [services]. */
     youLists: List<it.micheledg.materialious.data.PlaylistSummary>? = null,
     youHistory: List<it.micheledg.materialious.data.HistoryEntry>? = null,
+    /** Fixture for the Subscriptions tab, which otherwise reads the channels from [services]. */
+    channels: it.micheledg.materialious.app.data.ChannelsState? = null,
+    initialSubscriptionsMode: SubscriptionsMode = SubscriptionsMode.Videos,
+    seen: it.micheledg.materialious.app.data.SeenUploads = it.micheledg.materialious.app.data.SeenUploads.None,
 ) {
     if (tab == Tab.Shorts) {
         ShortsTab(settings, profile.serverUrl, feed, actions, shortsPlayer, services)
@@ -176,14 +181,17 @@ fun TabScreen(
             Tab.You -> Unit
         }
     }
+    // The list of channels is a page of its own, with its own bar and back.
+    var subscriptionsMode by rememberSaveable { mutableStateOf(initialSubscriptionsMode) }
+    val channelsPage = tab == Tab.Subscriptions && subscriptionsMode == SubscriptionsMode.Channels
     Scaffold(
         modifier = Modifier.nestedScroll(barBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            if (!channelsPage) TopAppBar(
                 scrollBehavior = barBehavior,
                 title = {
-                    // The feed follows YouTube: the mark, not a page title (the navigation bar names the tab).
-                    if (tab == Tab.Home) {
+                    // The feeds follow YouTube: the mark, not a page title (the navigation bar names the tab).
+                    if (tab == Tab.Home || tab == Tab.Subscriptions) {
                         Icon(
                             painterResource(R.drawable.ic_mark),
                             contentDescription = stringResource(R.string.app_name),
@@ -216,7 +224,11 @@ fun TabScreen(
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
                 Tab.Home -> HomeTab(settings, profile.serverUrl, feed, home, actions, feedGrid, nowSeconds = now)
-                Tab.Subscriptions -> if (services != null) SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid)
+                Tab.Subscriptions -> if (channels != null) {
+                    SubscriptionsScreen(channels, settings, profile.serverUrl, feed, actions, subsGrid, mode = subscriptionsMode, onMode = { subscriptionsMode = it }, seen = seen)
+                } else if (services != null) {
+                    SubscriptionsTab(services, settings, profile.serverUrl, feed, actions, subsGrid, subscriptionsMode) { subscriptionsMode = it }
+                }
                 Tab.Shorts -> Unit
                 Tab.You -> if (youLists != null || youHistory != null) YouContent(profile, profiles, services, actions, youLists.orEmpty(), youHistory.orEmpty()) else YouScreen(profile, profiles, services, actions)
             }

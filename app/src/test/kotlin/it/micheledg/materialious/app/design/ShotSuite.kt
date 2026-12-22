@@ -112,13 +112,28 @@ abstract class ShotSuite(private val device: String) {
 
     @Test fun subscriptions() = shot("subscriptions") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
-            SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", subsFeed, ShellActions(), seen = SeenUploads(baseline = Samples.NOW - 3 * 3_600L), order = shotOrder)
+            TabScreen(Tab.Subscriptions, Samples.alice, Samples.profiles, Samples.settings, subsFeed, ShellActions(), channels = channelsState, seen = SeenUploads(baseline = Samples.NOW - 3 * 3_600L))
         }
     }
 
     @Test fun subscriptionsChannels() = shot("subscriptions-channels") {
         TabSuite(Tab.Subscriptions, onSelect = {}) {
             SubscriptionsScreen(channelsState, Samples.settings, "https://yt.example.org", Samples.feed, ShellActions(), initialMode = SubscriptionsMode.Channels, order = shotOrder)
+        }
+    }
+
+    @Test fun subscriptionsChannelsPage() = shot("subscriptions-channels-page") {
+        TabSuite(Tab.Subscriptions, onSelect = {}) {
+            TabScreen(
+                Tab.Subscriptions, Samples.alice, Samples.profiles, Samples.settings, Samples.feed, ShellActions(),
+                channels = channelsState, initialSubscriptionsMode = SubscriptionsMode.Channels,
+            )
+        }
+    }
+
+    @Test fun feedLoading() = shot("feed-loading") {
+        TabSuite(Tab.Home, onSelect = {}) {
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, it.micheledg.materialious.app.data.FeedState(loading = true), ShellActions())
         }
     }
 

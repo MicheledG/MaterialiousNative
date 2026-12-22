@@ -153,8 +153,9 @@ fun AccountsSheet(profile: Profile, profiles: List<Profile>, actions: ShellActio
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(stringResource(R.string.accounts), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         LazyColumn {
-            items(profiles, key = { it.id }) { p ->
+            items(profiles, key = { it.id }, contentType = { "profile" }) { p ->
                 ListItem(
+                    colors = it.micheledg.materialious.ui.sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); if (p.id != profile.id) actions.onSwitchProfile(p) },
                     leadingContent = { ProfileAvatar(p, size = 40.dp) },
                     headlineContent = { Text(p.label) },
@@ -169,6 +170,7 @@ fun AccountsSheet(profile: Profile, profiles: List<Profile>, actions: ShellActio
             }
             item {
                 ListItem(
+                    colors = it.micheledg.materialious.ui.sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); actions.onAddProfile() },
                     leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_profile)) },

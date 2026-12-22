@@ -42,13 +42,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -127,6 +127,8 @@ fun SubscriptionsTab(
     feed: FeedState,
     actions: ShellActions,
     grid: LazyGridState = rememberLazyGridState(),
+    mode: SubscriptionsMode? = null,
+    onMode: (SubscriptionsMode) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val controller = remember(services) {
@@ -144,7 +146,7 @@ fun SubscriptionsTab(
     val undo = stringResource(R.string.undo)
     SubscriptionsScreen(
         state, settings, serverUrl, feed, actions, grid,
-        onRefreshChannels = controller::refresh,
+        onRefreshChannels = controller::refresh, mode = mode, onMode = onMode,
         seen = seen, onSeen = { id -> scope.launch { prefs?.mark?.invoke(id, System.currentTimeMillis() / 1000) } },
         order = order, onOrder = { ordering?.set?.invoke(it) },
         onUnsubscribe = { ch ->
@@ -173,22 +175,30 @@ fun SubscriptionsScreen(
     order: ChannelListOrder = ChannelListOrder(),
     onOrder: (ChannelOrderMode) -> Unit = {},
     initialSortOpen: Boolean = false,
+    /** Set when the host holds which page is up (it draws the bar of the feed, so it must know); null keeps it here. */
+    mode: SubscriptionsMode? = null,
+    onMode: (SubscriptionsMode) -> Unit = {},
 ) {
-    var mode by rememberSaveable { mutableStateOf(initialMode) }
+    var own by rememberSaveable { mutableStateOf(initialMode) }
+    val page = mode ?: own
+    val open: (SubscriptionsMode) -> Unit = { own = it; onMode(it) }
     // As in YouTube, the feed is the page and the channels are one step in: "All" at the end of the strip opens them.
-    androidx.activity.compose.BackHandler(enabled = mode == SubscriptionsMode.Channels) { mode = SubscriptionsMode.Videos }
-    when (mode) {
+    androidx.activity.compose.BackHandler(enabled = page == SubscriptionsMode.Channels) { open(SubscriptionsMode.Videos) }
+    when (page) {
         SubscriptionsMode.Channels -> Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { mode = SubscriptionsMode.Videos }, modifier = Modifier.testTag("channels-back")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(it.micheledg.materialious.ui.R.string.back))
-                }
-                Text(stringResource(R.string.subscriptions_channels), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-            }
+            TopAppBar(
+                title = { Text(stringResource(R.string.subscriptions_channels), maxLines = 1) },
+                navigationIcon = {
+                    IconButton(onClick = { open(SubscriptionsMode.Videos) }, modifier = Modifier.testTag("channels-back")) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(it.micheledg.materialious.ui.R.string.back))
+                    }
+                },
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) { ChannelsPane(state, settings, serverUrl, feed.videos, actions, onRefreshChannels, onUnsubscribe, initialQuery, seen, order, onOrder, initialSortOpen) }
         }
         SubscriptionsMode.Videos -> SubscriptionsVideos(
-            state, settings, serverUrl, feed, actions, grid, seen, onSeen, order, onAll = { mode = SubscriptionsMode.Channels },
+            state, settings, serverUrl, feed, actions, grid, seen, onSeen, order, onAll = { open(SubscriptionsMode.Channels) },
         )
     }
 }
@@ -216,7 +226,7 @@ private fun ChannelStrip(
         contentPadding = PaddingValues(horizontal = if (edge) 12.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(ordered, key = { it.authorId }) { ch ->
+        items(ordered, key = { it.authorId }, contentType = { "channel" }) { ch ->
             val fresh = seen.isNew(ch.authorId, latest[ch.authorId] ?: 0L)
             Column(
                 Modifier.width(cell).clip(MaterialTheme.shapes.medium)
@@ -279,7 +289,7 @@ private fun SubscriptionsVideos(
     val fractions by (watch?.fractions ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyMap()) }).collectAsState()
     LaunchedEffect(watch, filter.needsProgress, feed.videos.size) { if (filter.needsProgress) feed.videos.forEach { watch?.want(it.videoId) } }
     val shown = if (filter == FeedFilter.All) feed.videos else feed.videos.filter { filter.accepts(it, now, fractions[it.videoId] ?: 0f) }
-    val cards = shown.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
+    val cards = remember(shown, instance, settings.displayThumbnailAvatars) { shown.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) } }
     val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && (!it.needsProgress || watch?.available == true) }
     FeedContent(
         feed, cards, actions.onRefresh,
@@ -342,12 +352,12 @@ private fun ChannelsPane(
                 )
             }
             when {
-                channels == null -> Unit
+                channels == null -> item(key = "loading") { it.micheledg.materialious.ui.ChannelsSkeleton() }
                 state.failed && channels.isEmpty() -> item(key = "failed") { ChannelsFailed(onRefresh) }
                 channels.isEmpty() -> item(key = "empty") { Placeholder(stringResource(R.string.subscriptions_empty), icon = Icons.Filled.Subscriptions) }
                 shown.isEmpty() -> item(key = "none") { Placeholder(stringResource(R.string.channels_none_match), icon = Icons.Filled.SearchOff) }
-                else -> items(shown, key = { it.authorId }) { ch ->
-                    ChannelRow(ch, avatars[ch.authorId], onOpen = { actions.onOpenChannel(ch.authorId) }, onUnsubscribe = { onUnsubscribe(ch) }, menu = { ChannelMenu(ch, actions.home) })
+                else -> items(shown, key = { it.authorId }, contentType = { "channel" }) { ch ->
+                    ChannelRow(ch, avatars[ch.authorId], onOpen = { actions.onOpenChannel(ch.authorId) }, onUnsubscribe = { onUnsubscribe(ch) }, home = actions.home)
                 }
             }
         }
@@ -381,26 +391,13 @@ private fun ChannelsFailed(onRetry: () -> Unit) {
     }
 }
 
-/** A channel followed: its picture and name open it, the Subscribed button unsubscribes. */
+/** A channel followed: its picture and name open it, the bell holds what is shown of it and Unsubscribe. */
 @Composable
-fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUnsubscribe: () -> Unit, modifier: Modifier = Modifier, menu: (@Composable () -> Unit)? = null) {
-    // With very large text the button would squeeze the name into broken words: it goes under the name instead.
-    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f
-    val button: @Composable () -> Unit = {
-        FilledTonalButton(onClick = onUnsubscribe, modifier = Modifier.testTag("unsubscribe-${channel.authorId}")) {
-            Text(stringResource(R.string.channel_subscribed), maxLines = 1)
-        }
-    }
+fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUnsubscribe: () -> Unit, modifier: Modifier = Modifier, home: HomeActions = HomeActions()) {
     ListItem(
         modifier = modifier.clickable(onClick = onOpen),
         leadingContent = { ChannelAvatar(avatar, channel.author, 48.dp) },
         headlineContent = { Text(channel.author, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = if (stacked) button else null,
-        trailingContent = if (stacked && menu == null) null else ({
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!stacked) button()
-                menu?.invoke()
-            }
-        }),
+        trailingContent = { ChannelMenu(channel, home, onUnsubscribe = onUnsubscribe) },
     )
 }

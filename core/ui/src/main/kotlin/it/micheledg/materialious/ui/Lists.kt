@@ -94,6 +94,10 @@ fun <T : Any> PagedGrid(
     vertical: Dp = 8.dp,
     header: (LazyGridScope.(GridMode) -> Unit)? = null,
     fullSpan: (T) -> Boolean = { false },
+    /** What identifies an item, so a page that arrives or an item that goes does not redraw the others. */
+    id: ((T) -> Any)? = null,
+    /** What the list shows while its first page is on the way. */
+    skeleton: @Composable (GridMode) -> Unit = { if (it.rows) RowsSkeleton() else CardsSkeleton(edgeToEdge = it.edgeToEdge) },
     empty: @Composable () -> Unit = { Placeholder(stringResource(R.string.nothing_here)) },
     itemContent: @Composable (T, GridMode) -> Unit,
 ) {
@@ -101,6 +105,7 @@ fun <T : Any> PagedGrid(
     val refresh = items.loadState.refresh
     val cardPadding = if (mode.rows) 0.dp else 16.dp
     val sidePadding = if (mode.rows || mode.edgeToEdge) 0.dp else 16.dp
+    val keys = id?.let { items.stableKeys(it) }
     LazyVerticalGrid(
         state = state,
         columns = mode.cells,
@@ -110,12 +115,16 @@ fun <T : Any> PagedGrid(
         modifier = modifier.fillMaxSize(),
     ) {
         header?.invoke(this, mode)
-        items(count = items.itemCount, span = { i -> if (items.peek(i)?.let(fullSpan) == true) GridItemSpan(maxLineSpan) else GridItemSpan(1) }) { i ->
+        items(
+            count = items.itemCount, key = keys,
+            contentType = { i -> items.peek(i)?.let { it::class.simpleName to fullSpan(it) } },
+            span = { i -> if (items.peek(i)?.let(fullSpan) == true) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+        ) { i ->
             items[i]?.let { itemContent(it, mode) }
         }
         when {
             refresh is LoadState.Loading && items.itemCount == 0 ->
-                item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                item(span = { GridItemSpan(maxLineSpan) }) { skeleton(mode) }
             refresh is LoadState.Error && items.itemCount == 0 ->
                 item(span = { GridItemSpan(maxLineSpan) }) { Problem(problemOf(refresh.error), onRetry = { items.retry() }) }
             refresh is LoadState.NotLoading && items.itemCount == 0 && items.loadState.append.endOfPaginationReached ->

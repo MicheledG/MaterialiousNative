@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,12 +26,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,22 +66,45 @@ fun ProfilePickerScreen(profiles: List<Profile>, onPick: (Profile) -> Unit, onAd
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.profiles)) }) }) { padding ->
         Centered(padding) {
             profiles.forEach { p ->
-                OutlinedCard(onClick = { onPick(p) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    ListItem(
-                        leadingContent = { ProfileAvatar(p) },
-                        headlineContent = { Text(p.label) },
-                        supportingContent = { Text(p.serverUrl.substringAfter("://")) },
-                        trailingContent = if (p.hasPin) {
-                            { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin)) }
-                        } else null,
-                    )
-                }
+                ProfileRow(
+                    onClick = { onPick(p) },
+                    leading = { ProfileAvatar(p) },
+                    title = p.label,
+                    supporting = p.serverUrl.substringAfter("://"),
+                    trailing = if (p.hasPin) ({ Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin)) }) else null,
+                )
             }
-            TextButton(onClick = onAdd, modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(stringResource(R.string.add_profile), modifier = Modifier.padding(start = 8.dp))
-            }
+            ProfileRow(
+                onClick = onAdd,
+                leading = {
+                    Surface(Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, contentDescription = null) }
+                    }
+                },
+                title = stringResource(R.string.add_profile),
+            )
         }
+    }
+}
+
+/** One card, one tap target: a profile, or the way to add one. */
+@Composable
+private fun ProfileRow(
+    onClick: () -> Unit,
+    leading: @Composable () -> Unit,
+    title: String,
+    supporting: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        ListItem(
+            colors = it.micheledg.materialious.ui.sheetItemColors(),
+            modifier = Modifier.heightIn(min = 72.dp),
+            leadingContent = leading,
+            headlineContent = { Text(title) },
+            supportingContent = supporting?.let { { Text(it) } },
+            trailingContent = trailing,
+        )
     }
 }
 
@@ -120,6 +144,7 @@ fun PinScreen(profile: Profile, message: String?, onSubmit: (String) -> Unit, on
                 supportingText = message?.let { { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (pin.length == 4) { onSubmit(pin); pin = "" } }),
                 modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
             )
             Button(onClick = { onSubmit(pin); pin = "" }, enabled = pin.length == 4) { Text(stringResource(R.string.unlock)) }
@@ -151,6 +176,7 @@ fun AddServerScreen(busy: Boolean, problem: AddProblem?, first: Boolean, onConne
                 isError = problem != null,
                 supportingText = problem?.let { { Text(stringResource(it.message())) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (!busy && address.isNotBlank()) onConnect(address) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(onClick = { onConnect(address) }, enabled = !busy && address.isNotBlank()) {

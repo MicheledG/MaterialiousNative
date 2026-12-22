@@ -230,9 +230,10 @@ private fun <T> ChoiceRow(label: String, value: String, options: List<Pair<T, St
     var open by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(label) },
-        trailingContent = { Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        // Under the label, not beside it: a long value squeezed the label into a column of broken words.
+        supportingContent = { Text(value) },
         modifier = Modifier.clickable(enabled = enabled) { open = true }.testTag("choice-$tag"),
-        colors = if (enabled) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), trailingIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
+        colors = if (enabled) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), supportingColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
     )
     if (open) {
         AlertDialog(

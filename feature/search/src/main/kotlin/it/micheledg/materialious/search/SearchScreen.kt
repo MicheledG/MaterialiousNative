@@ -133,6 +133,13 @@ fun SearchContent(
             PagedGrid(
                 items = results, state = state,
                 fullSpan = { it !is SearchItem.Video },
+                id = {
+                    when (it) {
+                        is SearchItem.Video -> "v:${it.video.videoId}"
+                        is SearchItem.Channel -> "c:${it.channel.authorId}"
+                        is SearchItem.Playlist -> "p:${it.playlist.playlistId}"
+                    }
+                },
                 empty = { if (submitted != null) Placeholder(stringResource(R.string.no_results), icon = Icons.Filled.SearchOff) },
             ) { item, mode ->
                 when (item) {
@@ -154,6 +161,7 @@ fun SearchContent(
                 if (typed.isEmpty() && submitted == null) remembered.map { Suggestion(it, remembered = true) } else emptyList()
             } else remembered.map { Suggestion(it, remembered = true) } + suggestions.filter { s -> remembered.none { it.equals(s, ignoreCase = true) } }.map { Suggestion(it, remembered = false) }
             if (shown.isNotEmpty()) Suggestions(shown, onPick = submit, onForget = onForget, onEdit = onEdit)
+            else if (submitted == null && typed.isEmpty()) Placeholder(stringResource(R.string.search_empty), icon = Icons.Filled.Search)
         }
     }
 }
@@ -192,7 +200,7 @@ private data class Suggestion(val text: String, val remembered: Boolean)
 private fun Suggestions(suggestions: List<Suggestion>, onPick: (String) -> Unit, onForget: (String) -> Unit, onEdit: (String) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         LazyColumn {
-            items(suggestions) { s ->
+            items(suggestions, key = { "${it.remembered}:${it.text}" }, contentType = { "suggestion" }) { s ->
                 ListItem(
                     headlineContent = { Text(s.text, maxLines = 2) },
                     leadingContent = { Icon(if (s.remembered) Icons.Filled.History else Icons.Filled.Search, contentDescription = null) },

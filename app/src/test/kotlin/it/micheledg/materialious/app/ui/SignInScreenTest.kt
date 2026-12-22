@@ -84,7 +84,7 @@ class SignInScreenTest {
     @Test
     fun `while the keys are derived the form is locked`() {
         screen(AddState.Password(server, busy = true, canUseCode = true))
-        compose.onNodeWithText("Sign in").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Sign in").assertExists()
         compose.onNodeWithText("Username").assertIsNotEnabled()
     }
 

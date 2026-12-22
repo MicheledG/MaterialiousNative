@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -304,13 +306,14 @@ fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Mo
 fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: () -> Unit) {
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(bottom = 16.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(
                 model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
             actions.onSaveToWatchLater?.let { save ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); save(model.ref) },
                     leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.save_to_watch_later)) },
@@ -318,11 +321,13 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             }
             actions.queueing?.let { q ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); q.playNext(model.ref) },
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.play_next)) },
                 )
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); q.add(model.ref) },
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_to_queue)) },
@@ -330,6 +335,7 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             }
             actions.onAddToPlaylist?.let { add ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); add(model.ref) },
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_to_playlist)) },
@@ -337,6 +343,7 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             }
             actions.onPlayOnTv?.let { play ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); play(model.ref) },
                     leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.play_on_tv)) },
@@ -344,18 +351,21 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             }
             actions.onAddToTvQueue?.let { queue ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); queue(model.ref) },
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.add_to_tv_queue)) },
                 )
             }
             ListItem(
+                    colors = sheetItemColors(),
                 modifier = Modifier.clickable { onDismiss(); (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
                 leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.share)) },
             )
             actions.extras.forEach { entry ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); entry.onClick(model.ref) },
                     leadingContent = { Icon(entry.icon ?: Icons.Filled.Delete, contentDescription = null) },
                     headlineContent = { Text(entry.label) },
@@ -363,6 +373,7 @@ fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: (
             }
             if (model.channelId.isNotBlank()) {
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.clickable { onDismiss(); actions.onOpenChannel(model.channelId) },
                     leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.go_to_channel)) },

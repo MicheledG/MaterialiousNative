@@ -3,7 +3,6 @@ package it.micheledg.materialious.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -37,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -197,14 +196,12 @@ private fun PasswordForm(state: AddState.Password, onSignIn: (String, CharArray)
                     )
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { submit() }),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
-        // Its place is kept, so the button does not move when the derivation starts.
-        Box(Modifier.fillMaxWidth().height(4.dp)) { if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
         Button(onClick = ::submit, enabled = !state.busy && username.isNotBlank() && password.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.sign_in))
+            SubmitLabel(state.busy, R.string.sign_in)
         }
     }
 }
@@ -223,16 +220,21 @@ private fun TwoFactorForm(state: AddState.Password, onTwoFactor: (String) -> Uni
             isError = problem != null,
             supportingText = problem?.let { { Text(stringResource(it.message())) } },
             textStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Go),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { if (token.length == 6) onTwoFactor(token) }),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (token.length == 6) onTwoFactor(token) }),
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.SmsOtpCode },
         )
-        // Its place is kept, so the button does not move when the derivation starts.
-        Box(Modifier.fillMaxWidth().height(4.dp)) { if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
         Button(onClick = { onTwoFactor(token); token = "" }, enabled = !state.busy && token.length == 6, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.verify))
+            SubmitLabel(state.busy, R.string.verify)
         }
     }
+}
+
+/** The button's words, or its progress while the derivation and the request run. */
+@Composable
+private fun SubmitLabel(busy: Boolean, label: Int) {
+    val name = stringResource(label)
+    if (busy) CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = name }, strokeWidth = 2.dp) else Text(name)
 }
 
 private fun PasswordProblem.message(): Int = when (this) {

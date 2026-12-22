@@ -11,6 +11,7 @@ import android.view.OrientationEventListener
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -179,7 +180,15 @@ fun PlayerScreen(
         sync()
     }
     // Back on the open page shrinks it to the bar.
-    BackHandler(enabled = expanded && !fullscreen && !inPip) { scope.launch { sheet.minimize() } }
+    PredictiveBackHandler(enabled = expanded && !fullscreen && !inPip) { events ->
+        try {
+            events.collect { sheet.peekBack(it.progress) }
+            scope.launch { sheet.minimize() }
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            scope.launch { sheet.expand() }
+            throw e
+        }
+    }
     OrientationFollows(request, activity)
     SensorToPolicy(policy, ::sync)
     LaunchedEffect(landscape) {

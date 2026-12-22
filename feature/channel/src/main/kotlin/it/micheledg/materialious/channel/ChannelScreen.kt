@@ -42,7 +42,7 @@ import it.micheledg.materialious.data.PlaylistItem
 import it.micheledg.materialious.data.Thumbs
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.ui.Avatar
-import it.micheledg.materialious.ui.Loading
+import it.micheledg.materialious.ui.ChannelSkeleton
 import it.micheledg.materialious.ui.PagedGrid
 import it.micheledg.materialious.ui.PlaylistListItem
 import it.micheledg.materialious.ui.PlaylistRowModel
@@ -113,7 +113,7 @@ fun ChannelContent(
     modifier: Modifier = Modifier,
 ) {
     when (header) {
-        ChannelHeader.Loading -> Loading(modifier)
+        ChannelHeader.Loading -> ChannelSkeleton(modifier)
         is ChannelHeader.Failed -> Problem(problemOf(header.error), onRetry, modifier)
         is ChannelHeader.Loaded -> {
             val top: @Composable () -> Unit = { ChannelTop(header, tab, instance, onTab, onToggleSubscribe) }
@@ -123,11 +123,11 @@ fun ChannelContent(
                     item { About(header.details) }
                 }
                 ChannelTab.Playlists -> PagedGrid(
-                    items = playlists, modifier = modifier, fullSpan = { true },
+                    items = playlists, modifier = modifier, fullSpan = { true }, id = { it.playlistId },
                     header = { item(span = { GridItemSpan(maxLineSpan) }) { top() } },
                 ) { p, _ -> PlaylistListItem(PlaylistRowModel.from(p, instance), onClick = { actions.onOpenPlaylist(p.playlistId) }) }
                 else -> PagedGrid(
-                    items = videos, modifier = modifier,
+                    items = videos, modifier = modifier, id = { it.videoId },
                     header = {
                         item(span = { GridItemSpan(maxLineSpan) }) { top() }
                         val play = actions.onPlayUploads
@@ -197,7 +197,7 @@ private fun PlayRow(onPlay: (shuffle: Boolean) -> Unit) {
 @Composable
 private fun SortRow(sort: ChannelSort, onSort: (ChannelSort) -> Unit) {
     LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        items(ChannelSort.entries.size) { i ->
+        items(ChannelSort.entries.size, key = { it }) { i ->
             val s = ChannelSort.entries[i]
             FilterChip(selected = s == sort, onClick = { onSort(s) }, label = { Text(stringResource(sortLabel(s))) })
         }

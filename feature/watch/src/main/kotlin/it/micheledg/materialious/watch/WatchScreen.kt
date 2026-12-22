@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import it.micheledg.materialious.ui.WatchSkeleton
+import it.micheledg.materialious.ui.sheetItemColors
+import it.micheledg.materialious.ui.stableKeys
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
@@ -150,7 +154,7 @@ fun WatchContent(
     onSeek: ((Long) -> Unit)? = null,
 ) {
     when (state) {
-        WatchState.Loading -> Loading(modifier)
+        WatchState.Loading -> WatchSkeleton(modifier)
         is WatchState.Failed -> Problem(problemOf(state.error), onRetry, modifier)
         is WatchState.Loaded -> {
             var sheet by rememberSaveable { mutableStateOf(commentsOpen) }
@@ -167,11 +171,12 @@ fun WatchContent(
                 if (!chapters.isEmpty) item { ChaptersTeaser(chapters, onClick = { description = true }) }
                 if (pane == null) item { CommentsTeaser(commentCount, comments, onClick = { sheet = true }) }
             }
+            val relatedKeys = related.stableKeys { it.videoId }
             if (pane == null) {
                 Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                         details()
-                        relatedItems(related, instance, actions)
+                        relatedItems(related, relatedKeys, instance, actions)
                     }
                 }
             } else {
@@ -235,7 +240,7 @@ private fun ChannelRow(state: WatchState.Loaded, instance: String, onOpen: () ->
         }
     }
     val channel: @Composable (Modifier) -> Unit = { modifier ->
-        Row(modifier.clickable(onClick = onOpen), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.clickable(onClick = onOpen).heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Thumbs.avatar(d.authorThumbnails, instance), 40.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -358,8 +363,9 @@ private fun DescriptionSheet(d: VideoDetails, chapters: Chapters, onSeek: ((Long
             }
             if (!chapters.isEmpty) {
                 item { Text(stringResource(R.string.chapters_title, chapters.list.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 4.dp)) }
-                items(chapters.list) { c ->
+                items(chapters.list, contentType = { "chapter" }) { c ->
                     ListItem(
+                        colors = sheetItemColors(),
                         modifier = if (onSeek != null) Modifier.clickable { onSeek(c.startMs) } else Modifier,
                         overlineContent = { Text(clock(c.startMs)) },
                         headlineContent = { Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -393,11 +399,11 @@ private fun CommentsTeaser(count: Long?, comments: LazyPagingItems<Comment>, onC
     HorizontalDivider()
 }
 
-private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, instance: String, actions: VideoActions, title: Boolean = true) {
+private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, keys: (Int) -> Any, instance: String, actions: VideoActions, title: Boolean = true) {
     if (title && related.itemCount > 0) item {
         Text(stringResource(R.string.related_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
     }
-    items(count = related.itemCount) { i ->
+    items(count = related.itemCount, key = keys, contentType = { "related" }) { i ->
         related[i]?.let { VideoListItem(VideoCardModel.from(it, instance), actions) }
     }
     when (val append = related.loadState.append) {
@@ -425,13 +431,14 @@ private fun SideColumn(
     commentsFirst: Boolean = false,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(if (commentsFirst) 1 else 0) }
+    val relatedKeys = related.stableKeys { it.videoId }
     Column(modifier.padding(top = top)) {
         PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.related_title), maxLines = 1) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.comments_title), maxLines = 1) })
         }
         if (tab == 0) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { relatedItems(related, instance, actions, title = false) }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { relatedItems(related, relatedKeys, instance, actions, title = false) }
         } else {
             CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek, title = false, fill = true, bottom = bottom)
         }
@@ -488,8 +495,9 @@ fun CommentsPanel(
 
 @Composable
 fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null, bottom: Dp = 0.dp) {
+    val keys = comments.stableKeys { it.commentId }
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp + bottom)) {
-        items(count = comments.itemCount) { i -> comments[i]?.let { CommentRow(it, onReplies, onSeek) } }
+        items(count = comments.itemCount, key = keys, contentType = { "comment" }) { i -> comments[i]?.let { CommentRow(it, onReplies, onSeek) } }
         val refresh = comments.loadState.refresh
         when {
             refresh is LoadState.Loading && comments.itemCount == 0 -> item { Loading(Modifier.fillMaxWidth().padding(32.dp)) }
@@ -509,6 +517,7 @@ fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifie
 @Composable
 private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?, onSeek: ((Long) -> Unit)? = null) {
     ListItem(
+        colors = sheetItemColors(),
         modifier = if (onReplies != null && (c.replies?.replyCount ?: 0) > 0) Modifier.clickable { onReplies(c) } else Modifier,
         leadingContent = { Avatar(c.authorThumbnail.takeIf { it.isNotBlank() }, 40.dp) },
         overlineContent = {

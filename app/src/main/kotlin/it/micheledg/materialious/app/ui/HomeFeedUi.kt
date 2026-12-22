@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -92,17 +96,26 @@ fun WhySheet(title: String, reason: String, titleOf: (String) -> String?, onDism
     }
 }
 
-/** The overflow of a channel row: how often it shows on Home, and the groups it belongs to. */
+/**
+ * The bell of a channel row, as in the YouTube app: its icon says how often the channel shows on Home, its menu changes
+ * that, puts the channel in a group and unsubscribes.
+ */
 @Composable
-fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean = false) {
-    if (home.onSetPriority == null && home.onSaveGroup == null) return
+fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean = false, onUnsubscribe: (() -> Unit)? = null) {
+    if (home.onSetPriority == null && home.onSaveGroup == null && onUnsubscribe == null) return
     var open by rememberSaveable(channel.authorId) { mutableStateOf(initiallyOpen) }
     var grouping by rememberSaveable(channel.authorId) { mutableStateOf(false) }
     var creating by rememberSaveable(channel.authorId) { mutableStateOf(false) }
     val current = Profiles.priorityOf(home.profile, channel.authorId)
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("channel-menu-${channel.authorId}")) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.channel_more_options, channel.author))
+        val icon = when (current) {
+            Priority.More -> Icons.Filled.NotificationsActive
+            Priority.Normal -> Icons.Filled.Notifications
+            Priority.Less, Priority.Never -> Icons.Filled.NotificationsOff
+        }
+        val state = stringResource(priorityLabel(current))
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("channel-menu-${channel.authorId}").semantics { stateDescription = state }) {
+            Icon(icon, contentDescription = stringResource(R.string.channel_more_options, channel.author))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             home.onSetPriority?.let { set ->
@@ -122,6 +135,14 @@ fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean
                     text = { Text(stringResource(R.string.channel_add_to_group)) },
                     onClick = { open = false; grouping = true },
                     modifier = Modifier.testTag("add-to-group"),
+                )
+            }
+            onUnsubscribe?.let { leave ->
+                if (home.onSetPriority != null || home.onSaveGroup != null) HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(it.micheledg.materialious.ui.R.string.unsubscribe)) },
+                    onClick = { open = false; leave() },
+                    modifier = Modifier.testTag("unsubscribe-${channel.authorId}"),
                 )
             }
         }

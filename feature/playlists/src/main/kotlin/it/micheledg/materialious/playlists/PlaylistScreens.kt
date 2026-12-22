@@ -1,6 +1,10 @@
 package it.micheledg.materialious.playlists
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import it.micheledg.materialious.ui.RowsSkeleton
+import it.micheledg.materialious.ui.sheetItemColors
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +70,6 @@ import it.micheledg.materialious.data.PlaylistSummary
 import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.data.Thumbs
 import it.micheledg.materialious.data.VideoRef
-import it.micheledg.materialious.ui.Loading
 import it.micheledg.materialious.ui.PagedGrid
 import it.micheledg.materialious.ui.Placeholder
 import it.micheledg.materialious.ui.PlaylistListItem
@@ -111,10 +114,10 @@ fun PlaylistsContent(
     var dialog by rememberSaveable { mutableStateOf(creating) }
     Box(modifier.fillMaxSize()) {
         when (state) {
-            Load.Loading -> Loading()
+            Load.Loading -> RowsSkeleton()
             is Load.Failed -> Problem(problemOf(state.error), onRetry)
             is Load.Loaded -> if (state.value.isEmpty()) Placeholder(stringResource(R.string.no_playlists), icon = Icons.AutoMirrored.Filled.PlaylistPlay) else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
-                items(state.value, key = { it.playlistId }) { p ->
+                items(state.value, key = { it.playlistId }, contentType = { "playlist" }) { p ->
                     PlaylistListItem(PlaylistRowModel(p.playlistId, playlistTitle(p.title), "", p.videoCount, p.thumbnail.takeIf { it.isNotBlank() }?.let { Thumbs.absolute(it, instance) }), onClick = { onOpen(p.playlistId) })
                 }
             }
@@ -222,6 +225,7 @@ fun PlaylistContent(
     val removeLabel = stringResource(R.string.remove_from_playlist)
     PagedGrid(
         items = videos, modifier = modifier,
+        id = { it.indexId.ifEmpty { it.videoId } },
         header = {
             item(span = { GridItemSpan(maxLineSpan) }) { PlaylistHeader(head, onRename, onDelete, actions.onPlay) }
         },
@@ -248,7 +252,7 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     when (head) {
-        Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Load.Loading -> Unit
         is Load.Failed -> Unit
         is Load.Loaded -> {
             val d = head.value.details
@@ -336,13 +340,14 @@ fun SaveToContent(
     creating: Boolean = false,
 ) {
     var dialog by rememberSaveable { mutableStateOf(creating) }
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.add_to_playlist_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         when (state) {
             Load.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             is Load.Failed -> Problem(problemOf(state.error), onRetry)
             is Load.Loaded -> state.value.forEach { row ->
                 ListItem(
+                    colors = sheetItemColors(),
                     modifier = Modifier.selectable(selected = row.contains, role = Role.Checkbox, enabled = !row.busy) { onToggle(row) },
                     leadingContent = when {
                         row.playlist.isWatchLater -> ({ Icon(Icons.Filled.WatchLater, contentDescription = null) })
@@ -359,6 +364,7 @@ fun SaveToContent(
         }
         if (providers.isNotEmpty()) {
             ListItem(
+                colors = sheetItemColors(),
                 modifier = Modifier.clickable { dialog = true },
                 leadingContent = { Icon(Icons.Filled.PlaylistAdd, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.new_playlist)) },

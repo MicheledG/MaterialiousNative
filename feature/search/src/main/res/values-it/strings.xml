@@ -30,4 +30,5 @@
     <string name="search_voice">Cerca con la voce</string>
     <string name="search_forget">Rimuovi %1$s dalle ricerche recenti</string>
     <string name="search_edit">Modifica %1$s</string>
+    <string name="search_empty">Nessuna ricerca recente</string>
 </resources>

@@ -568,7 +568,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             )
         }
         saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
-        if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null })
+        if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null }, instance = services.instance)
         val seenUploads = remember(scope) { SeenUploadsStore(scope.localPrefs.seenUploads, scope.localPrefs::markUploadsSeen) }
         LaunchedEffect(scope) { scope.localPrefs.ensureSeenBaseline(System.currentTimeMillis() / 1000) }
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
@@ -594,6 +594,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             it.micheledg.materialious.ui.LocalChannelBell provides channelBell,
             it.micheledg.materialious.ui.LocalSignInAgain provides controller::startAdd,
             it.micheledg.materialious.ui.LocalPlaybackPosition provides playbackPosition,
+            it.micheledg.materialious.ui.LocalRankingDispatcher provides kotlinx.coroutines.Dispatchers.Default,
         ) {
         Box(Modifier.fillMaxSize()) {
         TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {

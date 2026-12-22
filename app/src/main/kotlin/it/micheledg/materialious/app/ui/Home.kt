@@ -204,10 +204,12 @@ fun HomeTab(
         feed.videos.forEach { byId[it.videoId] = it.toItem(settings.displayThumbnailAvatars) }
         byId
     }
-    val built = remember(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels) {
-        homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId })
+    // Ranking runs off the screen's thread; until the first answer the feed shows its skeleton.
+    val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels) {
+        chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId })
     }
-    val shown = remember(chip) { Shown() }
+    val built = ranked?.second ?: remember { HomeFeed(emptyList(), emptyMap()) }
+    val shown = remember(ranked?.first) { Shown() }
     val sections = remember(built) {
         // Read without subscribing: the scroll position decides how much of the old order stays, it must not re-run this.
         val keep = Snapshot.withoutReadObservation {
@@ -292,6 +294,7 @@ fun HomeTab(
                 onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
         },
         body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, edge) },
+        preparing = ranked == null,
     )
 
     whyId?.let { id ->
@@ -353,12 +356,12 @@ private fun LazyGridScope.homeBody(
     sections: List<Section>, shorts: List<VideoCardModel>, model: (String, Float) -> VideoCardModel?,
     home: HomeSignals, actions: VideoActions, edge: Boolean,
 ) {
-    val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(span = { GridItemSpan(maxLineSpan) }, key = key) { content() } }
+    val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(span = { GridItemSpan(maxLineSpan) }, key = key, contentType = "shelf") { content() } }
     Home.layout(sections, shorts = shorts.isNotEmpty()).forEachIndexed { at, block ->
         when (block) {
             is HomeBlock.Grid -> {
                 val cards = block.items.mapNotNull { model(it.videoId, 0f) }
-                items(cards, key = { it.videoId }) { VideoCard(it, actions, edgeToEdge = edge) }
+                items(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, edgeToEdge = edge) }
             }
             HomeBlock.Shorts -> full("shelf-shorts") { Shelf(stringResource(R.string.filter_shorts), shorts, actions, edge) }
             is HomeBlock.Shelf -> {
@@ -385,7 +388,7 @@ private fun Shelf(title: String, cards: List<VideoCardModel>, actions: VideoActi
     Column(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(start = side, end = side, bottom = 8.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            rowItems(cards, key = { it.videoId }) { VideoCard(it, actions, modifier = Modifier.width(280.dp)) }
+            rowItems(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, modifier = Modifier.width(280.dp)) }
         }
     }
 }
