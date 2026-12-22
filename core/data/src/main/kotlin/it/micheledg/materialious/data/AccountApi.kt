@@ -2,11 +2,12 @@ package it.micheledg.materialious.data
 
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.BackendException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -66,6 +67,7 @@ class HttpAccountApi(
     private val cipher: FieldCipher,
     private val http: OkHttpClient = BackendClient.defaultHttpClient(),
     private val json: Json = Json { ignoreUnknownKeys = true },
+    private val crypto: CoroutineDispatcher = Dispatchers.Default,
 ) : AccountApi {
     private val base = baseUrl.trimEnd('/')
 
@@ -107,13 +109,17 @@ class HttpAccountApi(
         )
     }
 
-    override suspend fun history(page: Int): List<HistoryEntry> =
-        json.parseToJsonElement(ok("/api/user/history?page=$page")).jsonArray.mapNotNull { (it as? JsonObject)?.let(::entry) }
+    /** Every row is sealed: parsing and opening them runs off the caller's thread, which is the screen's. */
+    private suspend fun <T> opened(body: String, read: (JsonElement) -> T): T = withContext(crypto) { read(json.parseToJsonElement(body)) }
+
+    private fun entries(rows: JsonElement) = rows.jsonArray.mapNotNull { (it as? JsonObject)?.let(::entry) }
+
+    override suspend fun history(page: Int): List<HistoryEntry> = opened(ok("/api/user/history?page=$page"), ::entries)
 
     override suspend fun historyOf(videoIds: List<String>): List<HistoryEntry> {
         if (videoIds.isEmpty()) return emptyList()
-        val hashes = videoIds.joinToString(",") { cipher.rowKey(it) }
-        return json.parseToJsonElement(ok("/api/user/history?videoHashes=${enc(hashes)}")).jsonArray.mapNotNull { (it as? JsonObject)?.let(::entry) }
+        val hashes = withContext(crypto) { videoIds.joinToString(",") { cipher.rowKey(it) } }
+        return opened(ok("/api/user/history?videoHashes=${enc(hashes)}"), ::entries)
     }
 
     override suspend fun saveHistory(video: VideoRef, progressSeconds: Int) {
@@ -186,10 +192,10 @@ class HttpAccountApi(
     }
 
     override suspend fun playlists(): List<PlaylistDetails> =
-        json.parseToJsonElement(ok("/api/user/playlists")).jsonArray.mapNotNull { (it as? JsonObject)?.let(::playlistOf) }
+        opened(ok("/api/user/playlists")) { rows -> rows.jsonArray.mapNotNull { (it as? JsonObject)?.let(::playlistOf) } }
 
     override suspend fun playlist(playlistId: String, page: Int): PlaylistDetails {
-        val all = playlistOf(json.parseToJsonElement(ok("/api/user/playlists/${idOf(playlistId)}")).jsonObject)
+        val all = opened(ok("/api/user/playlists/${idOf(playlistId)}")) { playlistOf(it.jsonObject) }
         // The backend returns the whole list; the page is cut here like the web client does (100 per page).
         return all.copy(videos = all.videos.drop((page - 1) * PLAYLIST_PAGE).take(PLAYLIST_PAGE))
     }
@@ -231,11 +237,12 @@ class HttpAccountApi(
     // ---- subscriptions ----
 
     override suspend fun subscriptions(): List<Subscription> {
-        val rows = json.parseToJsonElement(ok("/api/user/subscriptions")).jsonObject["subscriptions"]?.jsonArray.orEmpty()
-        return rows.mapNotNull { el ->
-            val o = el as? JsonObject ?: return@mapNotNull null
-            val id = field(o, "channelId") ?: return@mapNotNull null
-            Subscription(field(o, "channelName").orEmpty(), id)
+        return opened(ok("/api/user/subscriptions")) { body ->
+            body.jsonObject["subscriptions"]?.jsonArray.orEmpty().mapNotNull { el ->
+                val o = el as? JsonObject ?: return@mapNotNull null
+                val id = field(o, "channelId") ?: return@mapNotNull null
+                Subscription(field(o, "channelName").orEmpty(), id)
+            }
         }
     }
 

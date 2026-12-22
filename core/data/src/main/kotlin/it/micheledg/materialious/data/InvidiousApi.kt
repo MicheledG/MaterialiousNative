@@ -113,7 +113,13 @@ class HttpInvidiousApi(
         }
     }
 
-    private suspend fun element(req: Request): JsonElement = json.parseToJsonElement(text(req))
+    /** Parsing runs off the caller's thread, which is the screen's. */
+    private suspend fun element(req: Request): JsonElement = text(req).let { withContext(Dispatchers.Default) { json.parseToJsonElement(it) } }
+
+    private suspend fun <T> parsed(req: Request, parse: (JsonElement) -> T): T {
+        val body = text(req)
+        return withContext(Dispatchers.Default) { parse(json.parseToJsonElement(body)) }
+    }
 
     override suspend fun search(query: String, filters: SearchFilters, page: Int): List<SearchItem> {
         val params = buildList {
@@ -124,7 +130,7 @@ class HttpInvidiousApi(
             if (filters.duration != SearchDuration.Any) add("duration" to filters.duration.query)
             if (filters.sort != SearchSort.Relevance) add("sort_by" to filters.sort.query)
         }
-        return parseSearch(element(request("search", params)).jsonArray)
+        return parsed(request("search", params)) { parseSearch(it.jsonArray) }
     }
 
     override suspend fun suggestions(query: String): List<String> =
@@ -134,7 +140,7 @@ class HttpInvidiousApi(
         Storyboard.parse(element(request("storyboards/$videoId")))
 
     override suspend fun channel(channelId: String): ChannelDetails =
-        json.decodeFromJsonElement(ChannelDetails.serializer(), element(request("channels/$channelId")))
+        parsed(request("channels/$channelId")) { json.decodeFromJsonElement(ChannelDetails.serializer(), it) }
 
     override suspend fun resolveChannel(path: String): String? =
         runCatching { element(request("resolveurl", listOf("url" to "https://www.youtube.com/$path"))).jsonObject["ucid"]?.jsonPrimitive?.content }.getOrNull()
@@ -146,8 +152,10 @@ class HttpInvidiousApi(
             // Shorts and live streams take the same sort parameter the web client sends.
             if (sort != ChannelSort.Newest) add("sort_by" to sort.query)
         }
-        val o = element(request("channels/$channelId/$route", params)).jsonObject
-        return Paged(parseVideos(o["videos"]), o["continuation"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() })
+        return parsed(request("channels/$channelId/$route", params)) {
+            val o = it.jsonObject
+            Paged(parseVideos(o["videos"]), o["continuation"]?.jsonPrimitive?.contentOrNull?.takeIf { c -> c.isNotEmpty() })
+        }
     }
 
     override suspend fun channelPlaylists(channelId: String, continuation: String?): Paged<PlaylistItem> {
@@ -158,22 +166,27 @@ class HttpInvidiousApi(
     }
 
     override suspend fun video(videoId: String): VideoDetails {
-        val o = element(request("videos/$videoId", listOf("local" to "false"))).jsonObject
-        // One unreadable related item must not take the whole page down: read them one by one, like every list.
-        val details = json.decodeFromJsonElement(VideoDetails.serializer(), JsonObject(o - "recommendedVideos"))
-        return details.copy(recommendedVideos = parseVideos(o["recommendedVideos"]))
+        return parsed(request("videos/$videoId", listOf("local" to "false"))) {
+            val o = it.jsonObject
+            // One unreadable related item must not take the whole page down: read them one by one, like every list.
+            val details = json.decodeFromJsonElement(VideoDetails.serializer(), JsonObject(o - "recommendedVideos"))
+            details.copy(recommendedVideos = parseVideos(o["recommendedVideos"]))
+        }
     }
 
-    override suspend fun popular(): List<VideoItem> = parseVideos(element(request("popular")))
+    override suspend fun popular(): List<VideoItem> = parsed(request("popular")) { parseVideos(it) }
 
-    override suspend fun trending(): List<VideoItem> = parseVideos(element(request("trending")))
+    override suspend fun trending(): List<VideoItem> = parsed(request("trending")) { parseVideos(it) }
 
     override suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): CommentsPage {
         val params = buildList {
             add("sort_by" to sort.query)
             continuation?.let { add("continuation" to it) }
         }
-        val o = element(request("comments/$videoId", params)).jsonObject
+        return parsed(request("comments/$videoId", params)) { commentsPage(it.jsonObject) }
+    }
+
+    private fun commentsPage(o: JsonObject): CommentsPage {
         return CommentsPage(
             commentCount = o["commentCount"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0,
             comments = o["comments"]?.jsonArray.orEmpty().mapNotNull { runCatching { json.decodeFromJsonElement(Comment.serializer(), it) }.getOrNull() },
@@ -184,11 +197,11 @@ class HttpInvidiousApi(
     override suspend fun playlist(playlistId: String, page: Int): PlaylistDetails {
         val authed = config.link != null
         val route = if (authed) "auth/playlists/$playlistId" else "playlists/$playlistId"
-        return json.decodeFromJsonElement(PlaylistDetails.serializer(), element(request(route, listOf("page" to page.toString()), authed = authed)))
+        return parsed(request(route, listOf("page" to page.toString()), authed = authed)) { json.decodeFromJsonElement(PlaylistDetails.serializer(), it) }
     }
 
     override suspend fun personalPlaylists(): List<PlaylistDetails> =
-        json.decodeFromJsonElement(ListSerializer(PlaylistDetails.serializer()), element(request("auth/playlists", authed = true)))
+        parsed(request("auth/playlists", authed = true)) { json.decodeFromJsonElement(ListSerializer(PlaylistDetails.serializer()), it) }
 
     override suspend fun createPlaylist(title: String, privacy: PlaylistPrivacy): String {
         val o = element(request("auth/playlists", authed = true, method = "POST", body = buildJsonObject { put("title", title); put("privacy", privacy.query) })).jsonObject
@@ -216,7 +229,7 @@ class HttpInvidiousApi(
     }
 
     override suspend fun subscriptions(): List<Subscription> =
-        json.decodeFromJsonElement(ListSerializer(Subscription.serializer()), element(request("auth/subscriptions", authed = true)))
+        parsed(request("auth/subscriptions", authed = true)) { json.decodeFromJsonElement(ListSerializer(Subscription.serializer()), it) }
 
     override suspend fun subscribe(channelId: String) {
         text(request("auth/subscriptions/$channelId", authed = true, method = "POST"))

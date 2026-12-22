@@ -47,6 +47,20 @@ class AccountApiTest {
         assertEquals(java.time.Instant.parse("2026-12-01T10:00:00Z").toEpochMilli(), e.watched)
     }
 
+    @Test fun sealedRowsAreOpenedOffTheCallersThread() = runTest {
+        val caller = Thread.currentThread()
+        var openedOn: Thread? = null
+        val spy = object : FieldCipher by cipher {
+            override fun open(cipher: String, nonce: String): String? {
+                openedOn = Thread.currentThread()
+                return this@AccountApiTest.cipher.open(cipher, nonce)
+            }
+        }
+        server.enqueue(MockResponse().setBody("[{${sealed("videoId", "v1")}}]"))
+        HttpAccountApi(server.url("/").toString(), "tok", spy).history(0)
+        assertTrue(openedOn != null && openedOn != caller)
+    }
+
     @Test fun historyRowThatDoesNotDecryptIsSkipped() = runTest {
         server.enqueue(MockResponse().setBody("[{\"id\":\"x\",\"videoIdCipher\":\"bad\",\"videoIdNonce\":\"n\"}]"))
         assertTrue(api().history(0).isEmpty())
