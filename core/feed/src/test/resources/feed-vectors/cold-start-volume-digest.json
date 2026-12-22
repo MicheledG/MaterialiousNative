@@ -1,231 +1,231 @@
 {
- "name": "cold-start-volume-digest",
- "description": "Empty profile, no impressions: a channel with 6+ uploads in 7 days is digested by volume alone, the others lead.",
- "case": {
-  "kind": "feed",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "flood0",
-     "title": "Daily upload number 1",
-     "channelId": "chFlood",
-     "publishedMs": 1796889600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood1",
-     "title": "Daily upload number 2",
-     "channelId": "chFlood",
-     "publishedMs": 1796846400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood2",
-     "title": "Daily upload number 3",
-     "channelId": "chFlood",
-     "publishedMs": 1796803200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood3",
-     "title": "Daily upload number 4",
-     "channelId": "chFlood",
-     "publishedMs": 1796760000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood4",
-     "title": "Daily upload number 5",
-     "channelId": "chFlood",
-     "publishedMs": 1796716800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood5",
-     "title": "Daily upload number 6",
-     "channelId": "chFlood",
-     "publishedMs": 1796673600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood6",
-     "title": "Daily upload number 7",
-     "channelId": "chFlood",
-     "publishedMs": 1796630400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "flood7",
-     "title": "Daily upload number 8",
-     "channelId": "chFlood",
-     "publishedMs": 1796587200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "calm0",
-     "title": "Slow cooking basics",
-     "channelId": "chCalm",
-     "publishedMs": 1796796000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "calm1",
-     "title": "Mountain bike trail guide",
-     "channelId": "chOther",
-     "publishedMs": 1796760000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "calm2",
-     "title": "Home espresso setup",
-     "channelId": "chThird",
-     "publishedMs": 1796724000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    }
-   ],
-   "ctx": {
-    "now": 1796904000000,
-    "limit": 20
-   }
-  }
- },
- "expected": {
-  "sections": [
-   {
-    "kind": "forYou",
-    "items": [
-     {
-      "videoId": "calm0",
-      "channelId": "chCalm",
-      "reason": "subscribed",
-      "score": 0.112373
-     },
-     {
-      "videoId": "calm1",
-      "channelId": "chOther",
-      "reason": "subscribed",
-      "score": 0.102059
-     },
-     {
-      "videoId": "calm2",
-      "channelId": "chThird",
-      "reason": "subscribed",
-      "score": 0.092692
-     }
-    ]
-   },
-   {
-    "kind": "digest",
-    "channelId": "chFlood",
-    "items": [
-     {
-      "videoId": "flood0",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.144334
-     },
-     {
-      "videoId": "flood1",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.128587
-     },
-     {
-      "videoId": "flood2",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.114558
-     },
-     {
-      "videoId": "flood3",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.102059
-     },
-     {
-      "videoId": "flood4",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.090924
-     },
-     {
-      "videoId": "flood5",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.081004
-     },
-     {
-      "videoId": "flood6",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.072167
-     },
-     {
-      "videoId": "flood7",
-      "channelId": "chFlood",
-      "reason": "subscribed",
-      "score": 0.064293
-     }
-    ]
-   }
-  ]
- }
+	"name": "cold-start-volume-digest",
+	"description": "Empty profile, no impressions: a channel with 6+ uploads in 7 days is digested by volume alone, the others lead.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "flood0",
+					"title": "Daily upload number 1",
+					"channelId": "chFlood",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood1",
+					"title": "Daily upload number 2",
+					"channelId": "chFlood",
+					"publishedMs": 1796846400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood2",
+					"title": "Daily upload number 3",
+					"channelId": "chFlood",
+					"publishedMs": 1796803200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood3",
+					"title": "Daily upload number 4",
+					"channelId": "chFlood",
+					"publishedMs": 1796760000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood4",
+					"title": "Daily upload number 5",
+					"channelId": "chFlood",
+					"publishedMs": 1796716800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood5",
+					"title": "Daily upload number 6",
+					"channelId": "chFlood",
+					"publishedMs": 1796673600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood6",
+					"title": "Daily upload number 7",
+					"channelId": "chFlood",
+					"publishedMs": 1796630400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "flood7",
+					"title": "Daily upload number 8",
+					"channelId": "chFlood",
+					"publishedMs": 1796587200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "calm0",
+					"title": "Slow cooking basics",
+					"channelId": "chCalm",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "calm1",
+					"title": "Mountain bike trail guide",
+					"channelId": "chOther",
+					"publishedMs": 1796760000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "calm2",
+					"title": "Home espresso setup",
+					"channelId": "chThird",
+					"publishedMs": 1796724000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"limit": 20
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "forYou",
+				"items": [
+					{
+						"videoId": "calm0",
+						"channelId": "chCalm",
+						"reason": "subscribed",
+						"score": 0.112373
+					},
+					{
+						"videoId": "calm1",
+						"channelId": "chOther",
+						"reason": "subscribed",
+						"score": 0.102059
+					},
+					{
+						"videoId": "calm2",
+						"channelId": "chThird",
+						"reason": "subscribed",
+						"score": 0.092692
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chFlood",
+				"items": [
+					{
+						"videoId": "flood0",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.144334
+					},
+					{
+						"videoId": "flood1",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.128587
+					},
+					{
+						"videoId": "flood2",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.114558
+					},
+					{
+						"videoId": "flood3",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.102059
+					},
+					{
+						"videoId": "flood4",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.090924
+					},
+					{
+						"videoId": "flood5",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.081004
+					},
+					{
+						"videoId": "flood6",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.072167
+					},
+					{
+						"videoId": "flood7",
+						"channelId": "chFlood",
+						"reason": "subscribed",
+						"score": 0.064293
+					}
+				]
+			}
+		]
+	}
 }

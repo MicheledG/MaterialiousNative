@@ -1,685 +1,539 @@
 {
- "name": "dazn-flood-rank",
- "description": "A prolific low-CTR channel is capped at 2 in the first 20 and sinks below every normal channel.",
- "case": {
-  "kind": "rank",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "chCooking": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chTech": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chTravel": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chMusic": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chSci": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chGarden": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20794,
-       29938320,
-       20,
-       8
-      ]
-     },
-     "chDAZN": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20794,
-       29941200,
-       200,
-       2
-      ]
-     }
-    },
-    "topics": {
-     "pasta": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       3869806326
-      ]
-     },
-     "carbonara": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       3869806326
-      ]
-     },
-     "recipe": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       3869806326
-      ]
-     },
-     "rust": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1121914106
-      ]
-     },
-     "compiler": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1121914106
-      ]
-     },
-     "internals": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1121914106
-      ]
-     },
-     "viaggio": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       3281864578
-      ]
-     },
-     "giappone": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       3281864578
-      ]
-     },
-     "jazz": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1009084373
-      ]
-     },
-     "piano": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1009084373
-      ]
-     },
-     "session": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       1009084373
-      ]
-     },
-     "quantum": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       2630438527
-      ]
-     },
-     "physics": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       2630438527
-      ]
-     },
-     "explained": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       2630438527
-      ]
-     },
-     "orto": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       995331779
-      ]
-     },
-     "balcone": {
-      "d1": [
-       4.5,
-       29938320,
-       5,
-       995331779
-      ]
-     },
-     "serie": {
-      "d1": [
-       2.7,
-       29941200,
-       3,
-       1068312513
-      ]
-     },
-     "highlights": {
-      "d1": [
-       2.7,
-       29941200,
-       3,
-       1068312513
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "dazn00",
-     "title": "Serie A highlights giornata 1",
-     "channelId": "chDAZN",
-     "publishedMs": 1796896800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn01",
-     "title": "Serie A highlights giornata 2",
-     "channelId": "chDAZN",
-     "publishedMs": 1796882400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn02",
-     "title": "Serie A highlights giornata 3",
-     "channelId": "chDAZN",
-     "publishedMs": 1796868000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn03",
-     "title": "Serie A highlights giornata 4",
-     "channelId": "chDAZN",
-     "publishedMs": 1796853600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn04",
-     "title": "Serie A highlights giornata 5",
-     "channelId": "chDAZN",
-     "publishedMs": 1796839200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn05",
-     "title": "Serie A highlights giornata 6",
-     "channelId": "chDAZN",
-     "publishedMs": 1796824800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn06",
-     "title": "Serie A highlights giornata 7",
-     "channelId": "chDAZN",
-     "publishedMs": 1796810400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn07",
-     "title": "Serie A highlights giornata 8",
-     "channelId": "chDAZN",
-     "publishedMs": 1796796000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn08",
-     "title": "Serie A highlights giornata 9",
-     "channelId": "chDAZN",
-     "publishedMs": 1796781600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn09",
-     "title": "Serie A highlights giornata 10",
-     "channelId": "chDAZN",
-     "publishedMs": 1796767200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn10",
-     "title": "Serie A highlights giornata 11",
-     "channelId": "chDAZN",
-     "publishedMs": 1796752800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "dazn11",
-     "title": "Serie A highlights giornata 12",
-     "channelId": "chDAZN",
-     "publishedMs": 1796738400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "cooking0",
-     "title": "pasta al forno recipe 1",
-     "channelId": "chCooking",
-     "publishedMs": 1796882400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "cooking1",
-     "title": "pasta al forno recipe 2",
-     "channelId": "chCooking",
-     "publishedMs": 1796810400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "cooking2",
-     "title": "pasta al forno recipe 3",
-     "channelId": "chCooking",
-     "publishedMs": 1796738400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "tech0",
-     "title": "rust async runtime 1",
-     "channelId": "chTech",
-     "publishedMs": 1796871600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "tech1",
-     "title": "rust async runtime 2",
-     "channelId": "chTech",
-     "publishedMs": 1796799600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "tech2",
-     "title": "rust async runtime 3",
-     "channelId": "chTech",
-     "publishedMs": 1796727600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "travel0",
-     "title": "viaggio in islanda 1",
-     "channelId": "chTravel",
-     "publishedMs": 1796860800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "travel1",
-     "title": "viaggio in islanda 2",
-     "channelId": "chTravel",
-     "publishedMs": 1796788800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "travel2",
-     "title": "viaggio in islanda 3",
-     "channelId": "chTravel",
-     "publishedMs": 1796716800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "music0",
-     "title": "jazz trio live session 1",
-     "channelId": "chMusic",
-     "publishedMs": 1796850000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "music1",
-     "title": "jazz trio live session 2",
-     "channelId": "chMusic",
-     "publishedMs": 1796778000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "music2",
-     "title": "jazz trio live session 3",
-     "channelId": "chMusic",
-     "publishedMs": 1796706000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "sci0",
-     "title": "black holes physics explained 1",
-     "channelId": "chSci",
-     "publishedMs": 1796839200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "sci1",
-     "title": "black holes physics explained 2",
-     "channelId": "chSci",
-     "publishedMs": 1796767200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "sci2",
-     "title": "black holes physics explained 3",
-     "channelId": "chSci",
-     "publishedMs": 1796695200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "garden0",
-     "title": "orto in vaso consigli 1",
-     "channelId": "chGarden",
-     "publishedMs": 1796828400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "garden1",
-     "title": "orto in vaso consigli 2",
-     "channelId": "chGarden",
-     "publishedMs": 1796756400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "garden2",
-     "title": "orto in vaso consigli 3",
-     "channelId": "chGarden",
-     "publishedMs": 1796684400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    }
-   ],
-   "options": {
-    "now": 1796904000000,
-    "limit": 30,
-    "discovery": 0
-   }
-  }
- },
- "expected": {
-  "items": [
-   {
-    "videoId": "cooking0",
-    "channelId": "chCooking",
-    "score": 0.994772,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "music0",
-    "channelId": "chMusic",
-    "score": 0.91221,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "tech0",
-    "channelId": "chTech",
-    "score": 0.9018,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "sci0",
-    "channelId": "chSci",
-    "score": 0.886241,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "travel0",
-    "channelId": "chTravel",
-    "score": 0.876128,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "garden0",
-    "channelId": "chGarden",
-    "score": 0.803413,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "cooking1",
-    "channelId": "chCooking",
-    "score": 0.820548,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "music1",
-    "channelId": "chMusic",
-    "score": 0.752446,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "tech1",
-    "channelId": "chTech",
-    "score": 0.743859,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "sci1",
-    "channelId": "chSci",
-    "score": 0.731025,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "travel1",
-    "channelId": "chTravel",
-    "score": 0.722683,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "garden1",
-    "channelId": "chGarden",
-    "score": 0.662703,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "dazn00",
-    "channelId": "chDAZN",
-    "score": 0.125317,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "dazn01",
-    "channelId": "chDAZN",
-    "score": 0.120583,
-    "reason": "subscribed",
-    "pool": "main"
-   }
-  ]
- }
+	"name": "dazn-flood-rank",
+	"description": "A prolific low-CTR channel is capped at 2 in the first 20 and sinks below every normal channel.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chCooking": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chTech": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chTravel": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chMusic": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chSci": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chGarden": {
+						"d1": [5, 4.5, 0, 20794, 29938320, 20, 8]
+					},
+					"chDAZN": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 200, 2]
+					}
+				},
+				"topics": {
+					"pasta": {
+						"d1": [4.5, 29938320, 5, 3869806326]
+					},
+					"carbonara": {
+						"d1": [4.5, 29938320, 5, 3869806326]
+					},
+					"recipe": {
+						"d1": [4.5, 29938320, 5, 3869806326]
+					},
+					"rust": {
+						"d1": [4.5, 29938320, 5, 1121914106]
+					},
+					"compiler": {
+						"d1": [4.5, 29938320, 5, 1121914106]
+					},
+					"internals": {
+						"d1": [4.5, 29938320, 5, 1121914106]
+					},
+					"viaggio": {
+						"d1": [4.5, 29938320, 5, 3281864578]
+					},
+					"giappone": {
+						"d1": [4.5, 29938320, 5, 3281864578]
+					},
+					"jazz": {
+						"d1": [4.5, 29938320, 5, 1009084373]
+					},
+					"piano": {
+						"d1": [4.5, 29938320, 5, 1009084373]
+					},
+					"session": {
+						"d1": [4.5, 29938320, 5, 1009084373]
+					},
+					"quantum": {
+						"d1": [4.5, 29938320, 5, 2630438527]
+					},
+					"physics": {
+						"d1": [4.5, 29938320, 5, 2630438527]
+					},
+					"explained": {
+						"d1": [4.5, 29938320, 5, 2630438527]
+					},
+					"orto": {
+						"d1": [4.5, 29938320, 5, 995331779]
+					},
+					"balcone": {
+						"d1": [4.5, 29938320, 5, 995331779]
+					},
+					"serie": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					},
+					"highlights": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "dazn00",
+					"title": "Serie A highlights giornata 1",
+					"channelId": "chDAZN",
+					"publishedMs": 1796896800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn01",
+					"title": "Serie A highlights giornata 2",
+					"channelId": "chDAZN",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn02",
+					"title": "Serie A highlights giornata 3",
+					"channelId": "chDAZN",
+					"publishedMs": 1796868000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn03",
+					"title": "Serie A highlights giornata 4",
+					"channelId": "chDAZN",
+					"publishedMs": 1796853600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn04",
+					"title": "Serie A highlights giornata 5",
+					"channelId": "chDAZN",
+					"publishedMs": 1796839200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn05",
+					"title": "Serie A highlights giornata 6",
+					"channelId": "chDAZN",
+					"publishedMs": 1796824800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn06",
+					"title": "Serie A highlights giornata 7",
+					"channelId": "chDAZN",
+					"publishedMs": 1796810400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn07",
+					"title": "Serie A highlights giornata 8",
+					"channelId": "chDAZN",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn08",
+					"title": "Serie A highlights giornata 9",
+					"channelId": "chDAZN",
+					"publishedMs": 1796781600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn09",
+					"title": "Serie A highlights giornata 10",
+					"channelId": "chDAZN",
+					"publishedMs": 1796767200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn10",
+					"title": "Serie A highlights giornata 11",
+					"channelId": "chDAZN",
+					"publishedMs": 1796752800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "dazn11",
+					"title": "Serie A highlights giornata 12",
+					"channelId": "chDAZN",
+					"publishedMs": 1796738400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "cooking0",
+					"title": "pasta al forno recipe 1",
+					"channelId": "chCooking",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "cooking1",
+					"title": "pasta al forno recipe 2",
+					"channelId": "chCooking",
+					"publishedMs": 1796810400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "cooking2",
+					"title": "pasta al forno recipe 3",
+					"channelId": "chCooking",
+					"publishedMs": 1796738400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "tech0",
+					"title": "rust async runtime 1",
+					"channelId": "chTech",
+					"publishedMs": 1796871600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "tech1",
+					"title": "rust async runtime 2",
+					"channelId": "chTech",
+					"publishedMs": 1796799600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "tech2",
+					"title": "rust async runtime 3",
+					"channelId": "chTech",
+					"publishedMs": 1796727600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "travel0",
+					"title": "viaggio in islanda 1",
+					"channelId": "chTravel",
+					"publishedMs": 1796860800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "travel1",
+					"title": "viaggio in islanda 2",
+					"channelId": "chTravel",
+					"publishedMs": 1796788800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "travel2",
+					"title": "viaggio in islanda 3",
+					"channelId": "chTravel",
+					"publishedMs": 1796716800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "music0",
+					"title": "jazz trio live session 1",
+					"channelId": "chMusic",
+					"publishedMs": 1796850000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "music1",
+					"title": "jazz trio live session 2",
+					"channelId": "chMusic",
+					"publishedMs": 1796778000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "music2",
+					"title": "jazz trio live session 3",
+					"channelId": "chMusic",
+					"publishedMs": 1796706000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "sci0",
+					"title": "black holes physics explained 1",
+					"channelId": "chSci",
+					"publishedMs": 1796839200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "sci1",
+					"title": "black holes physics explained 2",
+					"channelId": "chSci",
+					"publishedMs": 1796767200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "sci2",
+					"title": "black holes physics explained 3",
+					"channelId": "chSci",
+					"publishedMs": 1796695200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "garden0",
+					"title": "orto in vaso consigli 1",
+					"channelId": "chGarden",
+					"publishedMs": 1796828400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "garden1",
+					"title": "orto in vaso consigli 2",
+					"channelId": "chGarden",
+					"publishedMs": 1796756400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "garden2",
+					"title": "orto in vaso consigli 3",
+					"channelId": "chGarden",
+					"publishedMs": 1796684400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"limit": 30,
+				"discovery": 0
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "cooking0",
+				"channelId": "chCooking",
+				"score": 0.68731,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "music0",
+				"channelId": "chMusic",
+				"score": 0.630266,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "tech0",
+				"channelId": "chTech",
+				"score": 0.623074,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "travel0",
+				"channelId": "chTravel",
+				"score": 0.605336,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "sci0",
+				"channelId": "chSci",
+				"score": 0.571361,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "garden0",
+				"channelId": "chGarden",
+				"score": 0.555095,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "cooking1",
+				"channelId": "chCooking",
+				"score": 0.566935,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "music1",
+				"channelId": "chMusic",
+				"score": 0.519881,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "tech1",
+				"channelId": "chTech",
+				"score": 0.513949,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "travel1",
+				"channelId": "chTravel",
+				"score": 0.499318,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "sci1",
+				"channelId": "chSci",
+				"score": 0.471293,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "garden1",
+				"channelId": "chGarden",
+				"score": 0.457876,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "dazn00",
+				"channelId": "chDAZN",
+				"score": 0.079695,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "dazn01",
+				"channelId": "chDAZN",
+				"score": 0.076684,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
 }

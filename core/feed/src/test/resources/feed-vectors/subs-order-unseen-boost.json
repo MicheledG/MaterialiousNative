@@ -1,107 +1,76 @@
 {
- "name": "subs-order-unseen-boost",
- "description": "A fresh unseen upload lifts a channel past slightly more engaged ones but not past a favourite; an old unseen upload barely counts (freshness floor).",
- "case": {
-  "kind": "channelOrder",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "fav": {
-      "d1": [
-       8,
-       7.2,
-       0,
-       20795,
-       29935440,
-       0,
-       0
-      ]
-     },
-     "mid": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20795,
-       29945520,
-       0,
-       0
-      ]
-     },
-     "low": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20737,
-       29862000,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "channels": [
-    {
-     "id": "fav",
-     "name": "Favourite",
-     "latestMs": 1795824000000,
-     "unseen": false
-    },
-    {
-     "id": "mid",
-     "name": "Middle",
-     "latestMs": 1795824000000,
-     "unseen": false
-    },
-    {
-     "id": "low",
-     "name": "Low",
-     "latestMs": 1796896800000,
-     "unseen": true
-    },
-    {
-     "id": "zero-fresh",
-     "name": "Zero fresh",
-     "latestMs": 1796900400000,
-     "unseen": true
-    },
-    {
-     "id": "zero-old",
-     "name": "Zero old",
-     "latestMs": 1789704000000,
-     "unseen": true
-    },
-    {
-     "id": "zero-seen",
-     "name": "Zero seen",
-     "latestMs": 1796900400000,
-     "unseen": false
-    }
-   ],
-   "now": 1796904000000,
-   "mode": "relevant"
-  }
- },
- "expected": {
-  "ids": [
-   "fav",
-   "low",
-   "mid",
-   "zero-fresh",
-   "zero-old",
-   "zero-seen"
-  ]
- }
+	"name": "subs-order-unseen-boost",
+	"description": "A fresh unseen upload lifts a channel past slightly more engaged ones but not past a favourite; an old unseen upload barely counts (freshness floor).",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"fav": {
+						"d1": [8, 7.2, 0, 20795, 29935440, 0, 0]
+					},
+					"mid": {
+						"d1": [1, 0.9, 0, 20795, 29945520, 0, 0]
+					},
+					"low": {
+						"d1": [1, 0.9, 0, 20737, 29862000, 0, 0]
+					}
+				},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "fav",
+					"name": "Favourite",
+					"latestMs": 1795824000000,
+					"unseen": false
+				},
+				{
+					"id": "mid",
+					"name": "Middle",
+					"latestMs": 1795824000000,
+					"unseen": false
+				},
+				{
+					"id": "low",
+					"name": "Low",
+					"latestMs": 1796896800000,
+					"unseen": true
+				},
+				{
+					"id": "zero-fresh",
+					"name": "Zero fresh",
+					"latestMs": 1796900400000,
+					"unseen": true
+				},
+				{
+					"id": "zero-old",
+					"name": "Zero old",
+					"latestMs": 1789704000000,
+					"unseen": true
+				},
+				{
+					"id": "zero-seen",
+					"name": "Zero seen",
+					"latestMs": 1796900400000,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "relevant"
+		}
+	},
+	"expected": {
+		"ids": ["fav", "low", "zero-fresh", "mid", "zero-old", "zero-seen"]
+	}
 }

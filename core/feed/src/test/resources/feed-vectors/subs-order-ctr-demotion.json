@@ -1,68 +1,49 @@
 {
- "name": "subs-order-ctr-demotion",
- "description": "Same watches, but a channel shown 200 times and clicked twice drops under one that is clicked when shown.",
- "case": {
-  "kind": "channelOrder",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "hot": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20795,
-       29942640,
-       10,
-       5
-      ]
-     },
-     "flood": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20795,
-       29942640,
-       200,
-       2
-      ]
-     }
-    },
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "channels": [
-    {
-     "id": "flood",
-     "name": "Flood",
-     "latestMs": 1796900400000,
-     "unseen": true
-    },
-    {
-     "id": "hot",
-     "name": "Hot",
-     "latestMs": 1796544000000,
-     "unseen": false
-    }
-   ],
-   "now": 1796904000000,
-   "mode": "relevant"
-  }
- },
- "expected": {
-  "ids": [
-   "hot",
-   "flood"
-  ]
- }
+	"name": "subs-order-ctr-demotion",
+	"description": "Same watches, but a channel shown 200 times and clicked twice drops under one that is clicked when shown.",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"hot": {
+						"d1": [3, 2.7, 0, 20795, 29942640, 10, 5]
+					},
+					"flood": {
+						"d1": [3, 2.7, 0, 20795, 29942640, 200, 2]
+					}
+				},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "flood",
+					"name": "Flood",
+					"latestMs": 1796900400000,
+					"unseen": true
+				},
+				{
+					"id": "hot",
+					"name": "Hot",
+					"latestMs": 1796544000000,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "relevant"
+		}
+	},
+	"expected": {
+		"ids": ["hot", "flood"]
+	}
 }

@@ -1,0 +1,384 @@
+{
+	"name": "home-ages-in-words",
+	"description": "An item without a timestamp takes its age from the words of the list, in English or Italian; words that are no age leave it unknown.",
+	"case": {
+		"kind": "home",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chB": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chC": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chD": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chDAZN": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 200, 2]
+					}
+				},
+				"topics": {
+					"rust": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"programming": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"tutorial": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"cooking": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"pasta": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"recipe": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"jazz": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"piano": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"lesson": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"travel": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"vlog": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"japan": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"serie": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					},
+					"highlights": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": [100, 1796817600000],
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"feed": [],
+			"recommendations": [
+				{
+					"item": {
+						"videoId": "x1",
+						"title": "Upload x1",
+						"authorId": "ch-x1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "3h ago"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x2",
+						"title": "Upload x2",
+						"authorId": "ch-x2",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "2 weeks ago"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x3",
+						"title": "Upload x3",
+						"authorId": "ch-x3",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "Streamed 1 day ago"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x4",
+						"title": "Upload x4",
+						"authorId": "ch-x4",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "5 mesi fa"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x5",
+						"title": "Upload x5",
+						"authorId": "ch-x5",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "un'ora fa"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x6",
+						"title": "Upload x6",
+						"authorId": "ch-x6",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "11y ago"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x7",
+						"title": "Upload x7",
+						"authorId": "ch-x7",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000,
+						"publishedText": "Premieres soon"
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				},
+				{
+					"item": {
+						"videoId": "x8",
+						"title": "Upload x8",
+						"authorId": "ch-x8",
+						"type": "video",
+						"lengthSeconds": 600,
+						"viewCount": 50000
+					},
+					"source": "relatedRecent",
+					"seedVideoId": "w1"
+				}
+			],
+			"history": [
+				{
+					"videoId": "w1",
+					"title": "Rust programming tutorial",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 570,
+					"watchedMs": 1796896800000
+				},
+				{
+					"videoId": "w2",
+					"title": "Cooking pasta recipe",
+					"authorId": "chB",
+					"lengthSeconds": 600,
+					"progressSeconds": 500,
+					"watchedMs": 1796889600000
+				},
+				{
+					"videoId": "w3",
+					"title": "Half way video",
+					"authorId": "chA",
+					"lengthSeconds": 1000,
+					"progressSeconds": 400,
+					"watchedMs": 1796900400000
+				},
+				{
+					"videoId": "w4",
+					"title": "Skipped quickly",
+					"authorId": "chC",
+					"lengthSeconds": 600,
+					"progressSeconds": 60,
+					"watchedMs": 1796893200000
+				},
+				{
+					"videoId": "w5",
+					"title": "No channel known",
+					"lengthSeconds": 100,
+					"progressSeconds": 100,
+					"watchedMs": 1796886000000
+				},
+				{
+					"videoId": "w6",
+					"title": "Length unknown",
+					"authorId": "chB",
+					"lengthSeconds": 0,
+					"progressSeconds": 0,
+					"watchedMs": 1796882400000
+				},
+				{
+					"videoId": "w7",
+					"title": "Jazz piano lesson",
+					"authorId": "chC",
+					"lengthSeconds": 900,
+					"progressSeconds": 880,
+					"watchedMs": 1796878800000
+				},
+				{
+					"videoId": "w8",
+					"title": "Travel vlog japan",
+					"authorId": "chD",
+					"lengthSeconds": 900,
+					"progressSeconds": 460,
+					"watchedMs": 1796875200000
+				}
+			],
+			"seen": {
+				"x1": 5
+			},
+			"shorts": false
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "continue",
+				"items": [
+					{
+						"videoId": "w3",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "w4",
+						"channelId": "chC",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "w2",
+						"channelId": "chB",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "w8",
+						"channelId": "chD",
+						"reason": "continue",
+						"score": 0
+					}
+				]
+			},
+			{
+				"kind": "forYou",
+				"items": []
+			},
+			{
+				"kind": "because",
+				"seed": {
+					"videoId": "w1",
+					"title": "Rust programming tutorial"
+				},
+				"items": [
+					{
+						"videoId": "x5",
+						"channelId": "ch-x5",
+						"reason": "because:w1",
+						"score": 0.049952
+					},
+					{
+						"videoId": "x3",
+						"channelId": "ch-x3",
+						"reason": "because:w1",
+						"score": 0.048858
+					},
+					{
+						"videoId": "x2",
+						"channelId": "ch-x2",
+						"reason": "because:w1",
+						"score": 0.036182
+					},
+					{
+						"videoId": "x7",
+						"channelId": "ch-x7",
+						"reason": "because:w1",
+						"score": 0.0175
+					},
+					{
+						"videoId": "x8",
+						"channelId": "ch-x8",
+						"reason": "because:w1",
+						"score": 0.0175
+					},
+					{
+						"videoId": "x1",
+						"channelId": "ch-x1",
+						"reason": "because:w1",
+						"score": 0.010769
+					},
+					{
+						"videoId": "x4",
+						"channelId": "ch-x4",
+						"reason": "because:w1",
+						"score": 0.01
+					},
+					{
+						"videoId": "x6",
+						"channelId": "ch-x6",
+						"reason": "because:w1",
+						"score": 0.01
+					}
+				]
+			}
+		],
+		"titles": {
+			"w1": "Rust programming tutorial",
+			"w2": "Cooking pasta recipe",
+			"w3": "Half way video",
+			"w4": "Skipped quickly",
+			"w5": "No channel known",
+			"w7": "Jazz piano lesson",
+			"w8": "Travel vlog japan"
+		},
+		"blocks": [
+			{
+				"kind": "shelf",
+				"section": "continue",
+				"ids": ["w3", "w4", "w2", "w8"]
+			},
+			{
+				"kind": "shelf",
+				"section": "because",
+				"ids": ["x5", "x3", "x2", "x7", "x8", "x1", "x4", "x6"]
+			}
+		],
+		"rows": [
+			{
+				"kind": "continue",
+				"ids": ["w3", "w4", "w2", "w8"]
+			},
+			{
+				"kind": "because",
+				"ids": ["x5", "x3", "x2", "x7", "x8", "x1", "x4", "x6"],
+				"seed": "w1"
+			}
+		]
+	}
+}

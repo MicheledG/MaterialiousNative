@@ -21,9 +21,17 @@ data class HomeItem(
     val viewCount: Long? = null,
     /** The platform's Short rule applied to a feed item; read for the subscription and Takeout channel sources only. */
     val short: Boolean = false,
+    /** The age in words ("2 days ago"), read when [published] is missing. */
+    val publishedText: String = "",
 )
 
-data class HomeRecommendation(val item: HomeItem, val source: Source, val seedVideoId: String? = null)
+data class HomeRecommendation(
+    val item: HomeItem,
+    val source: Source,
+    val seedVideoId: String? = null,
+    /** How many of the watched videos' lists hold it. */
+    val seedCount: Int = 1,
+)
 
 data class HomeHistoryEntry(
     val videoId: String,
@@ -62,39 +70,66 @@ object Home {
     const val SHORTS_CHANNELS = 5
     const val TV_ROW_LIMIT = 40
     const val RELATED_SEEDS = 5
-    const val RELATED_PER_SEED = 10
+    const val RELATED_PER_SEED = 15
     const val TAKEOUT_CHANNELS = 6
-    const val TAKEOUT_PER_CHANNEL = 5
+    const val TAKEOUT_PER_CHANNEL = 3
     const val SEED_MIN_PROGRESS = 0.5
 
     /** A video as an engine candidate; null without an id and a channel. */
-    fun toCandidate(item: HomeItem, source: Source, seedVideoId: String? = null): Candidate? {
+    fun toCandidate(item: HomeItem, source: Source, seedVideoId: String? = null, now: Long? = null, seedCount: Int = 1): Candidate? {
         if (item.videoId.isEmpty() || item.authorId.isEmpty()) return null
         val feedItem = source == Source.Subscription || source == Source.TakeoutChannel
+        val published = item.published.takeIf { it > 0 }?.times(1000)
+        val age = if (published != null || now == null) null else Age.ofText(item.publishedText)
         return Candidate(
             videoId = item.videoId, title = item.title, channelId = item.authorId,
-            publishedMs = item.published.takeIf { it > 0 }?.times(1000),
+            publishedMs = published ?: age?.let { now!! - it },
             lengthSeconds = item.lengthSeconds,
             isLive = item.liveNow || item.isUpcoming || item.type == "stream",
             viewCount = item.viewCount?.takeIf { it >= 0 },
             // A related item does not say it is a Short; a video of a minute or less is taken for one.
             isShort = if (feedItem) item.short else item.type == "shortVideo" || item.lengthSeconds in 1..RELATED_SHORT_MAX_SECONDS,
-            source = source, seedVideoId = seedVideoId?.takeIf { it.isNotEmpty() },
+            source = source, seedVideoId = seedVideoId?.takeIf { it.isNotEmpty() }, seedCount = maxOf(1, seedCount),
         )
     }
 
-    /** The watched videos asked for related lists, newest first: those watched to half or more. */
-    fun relatedSeeds(history: List<HomeHistoryEntry>, count: Int = RELATED_SEEDS, skip: Int = 0): List<HomeHistoryEntry> =
-        history.filter { it.lengthSeconds > 0 && it.progressSeconds / it.lengthSeconds >= SEED_MIN_PROGRESS }.drop(skip).take(count)
+    /**
+     * The watched videos asked for related lists, the most telling first: watched to half or more, recent, and from a
+     * channel the viewer comes back to. One per channel, so an evening of highlights is one seed; no Shorts. Ties go
+     * to the later watch, then the id. The other videos of a channel follow once every channel had its turn.
+     */
+    fun relatedSeeds(history: List<HomeHistoryEntry>, profile: Profile, now: Long, count: Int = RELATED_SEEDS, skip: Int = 0): List<HomeHistoryEntry> {
+        val scored = history
+            .filter { it.lengthSeconds > RELATED_SHORT_MAX_SECONDS && it.progressSeconds / it.lengthSeconds >= SEED_MIN_PROGRESS }
+            .map { h ->
+                h to Maths.round6(
+                    minOf(1.0, h.progressSeconds / h.lengthSeconds) * Maths.decay(now - h.watchedMs, FeedConstants.SEED_HALF_LIFE_DAYS) *
+                        (0.3 + 0.7 * Profiles.affinityNorm(Profiles.channelView(profile, h.authorId.orEmpty(), now))),
+                )
+            }
+            .sortedWith(compareByDescending<Pair<HomeHistoryEntry, Double>> { it.second }.thenByDescending { it.first.watchedMs }.thenBy { it.first.videoId })
+        val turns = ArrayList<ArrayList<HomeHistoryEntry>>()
+        val taken = HashMap<String, Int>()
+        for ((h, _) in scored) {
+            val channel = h.authorId?.takeIf { it.isNotEmpty() } ?: h.videoId
+            val turn = taken[channel] ?: 0
+            taken[channel] = turn + 1
+            if (turn == turns.size) turns.add(ArrayList())
+            turns[turn].add(h)
+        }
+        return turns.flatten().drop(skip).take(count)
+    }
 
     /** One item from each seed's list in turn, so no single seed owns the front; repeats and unusable items dropped. */
     fun interleaveRelated(lists: List<Pair<String, List<HomeItem>>>, perSeed: Int = RELATED_PER_SEED): List<HomeRecommendation> {
         val out = ArrayList<HomeRecommendation>()
         val seen = HashSet<String>()
+        val counts = HashMap<String, Int>()
+        for ((_, items) in lists) for (id in items.take(perSeed).mapTo(HashSet()) { it.videoId }) if (id.isNotEmpty()) counts[id] = (counts[id] ?: 0) + 1
         for (i in 0 until perSeed) for ((seed, items) in lists) {
             val item = items.getOrNull(i) ?: continue
             if (toCandidate(item, Source.RelatedRecent, seed) == null || !seen.add(item.videoId)) continue
-            out += HomeRecommendation(item, Source.RelatedRecent, seed)
+            out += HomeRecommendation(item, Source.RelatedRecent, seed, counts[item.videoId] ?: 1)
         }
         return out
     }
@@ -126,11 +161,13 @@ object Home {
         feed: List<HomeItem>, recommendations: List<HomeRecommendation>, history: List<HomeHistoryEntry>, profile: Profile, now: Long,
         extra: List<HomeRecommendation> = emptyList(), groupId: String? = null, topic: String? = null,
         subscribed: Set<String> = emptySet(),
+        /** videoId to times its card was shown on this device without being opened. */
+        seen: Map<String, Int> = emptyMap(),
     ): HomeResult {
         val candidates = ArrayList<Candidate>()
-        for (item in feed) toCandidate(item, Source.Subscription)?.let(candidates::add)
+        for (item in feed) toCandidate(item, Source.Subscription, now = now)?.let(candidates::add)
         val more = if (topic != null) extra else emptyList()
-        for (r in recommendations + more) toCandidate(r.item, r.source, r.seedVideoId)?.let(candidates::add)
+        for (r in recommendations + more) toCandidate(r.item, r.source, r.seedVideoId, now, r.seedCount)?.let(candidates::add)
         val progress = LinkedHashMap<String, Double>()
         val partial = ArrayList<PartialWatch>()
         val recent = ArrayList<RecentWatch>()
@@ -144,7 +181,7 @@ object Home {
             partial += PartialWatch(h.videoId, h.title, h.authorId, ratio, h.watchedMs)
             recent += RecentWatch(h.videoId, h.title, h.authorId, h.watchedMs, ratio)
         }
-        val sections = Shelves.build(candidates, profile, FeedContext(now = now, groupId = groupId, topic = topic, progress = progress, partial = partial, recentWatches = recent, subscribed = subscribed))
+        val sections = Shelves.build(candidates, profile, FeedContext(now = now, groupId = groupId, topic = topic, progress = progress, partial = partial, recentWatches = recent, subscribed = subscribed, seen = seen, titles = titles))
         return HomeResult(sections, titles)
     }
 

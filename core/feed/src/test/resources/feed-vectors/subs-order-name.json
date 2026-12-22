@@ -1,108 +1,96 @@
 {
- "name": "subs-order-name",
- "description": "A-Z compares folded names by UTF-16 code unit (accents and case ignored), then the raw name, then the id.",
- "case": {
-  "kind": "channelOrder",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "channels": [
-    {
-     "id": "n1",
-     "name": "zeta",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n2",
-     "name": "Éden",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n3",
-     "name": "eden",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n4",
-     "name": "Álamo",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n5",
-     "name": "alamo",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n6",
-     "name": "Zeta",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n7",
-     "name": "Zeta",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n8",
-     "name": "Ünder",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n9",
-     "name": "10 Things",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "n0",
-     "name": "_hidden",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "na",
-     "name": "Ωmega",
-     "latestMs": null,
-     "unseen": false
-    }
-   ],
-   "now": 1796904000000,
-   "mode": "name"
-  }
- },
- "expected": {
-  "ids": [
-   "n9",
-   "n0",
-   "n5",
-   "n4",
-   "n3",
-   "n2",
-   "n8",
-   "n6",
-   "n7",
-   "n1",
-   "na"
-  ]
- }
+	"name": "subs-order-name",
+	"description": "A-Z compares folded names by UTF-16 code unit (accents and case ignored), then the raw name, then the id.",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "n1",
+					"name": "zeta",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n2",
+					"name": "Éden",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n3",
+					"name": "eden",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n4",
+					"name": "Álamo",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n5",
+					"name": "alamo",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n6",
+					"name": "Zeta",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n7",
+					"name": "Zeta",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n8",
+					"name": "Ünder",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n9",
+					"name": "10 Things",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "n0",
+					"name": "_hidden",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "na",
+					"name": "Ωmega",
+					"latestMs": null,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "name"
+		}
+	},
+	"expected": {
+		"ids": ["n9", "n0", "n5", "n4", "n3", "n2", "n8", "n6", "n7", "n1", "na"]
+	}
 }

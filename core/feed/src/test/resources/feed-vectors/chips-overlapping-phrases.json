@@ -61,7 +61,7 @@
 		}
 	},
 	"expected": {
-		"chips": ["fisica quantistica", "lievito madre", "spiegata"],
-		"labels": ["Fisica Quantistica", "Lievito Madre", "Spiegata"]
+		"chips": ["fisica quantistica", "lievito madre"],
+		"labels": ["Fisica Quantistica", "Lievito Madre"]
 	}
 }

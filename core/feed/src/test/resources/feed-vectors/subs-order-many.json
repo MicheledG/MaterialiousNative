@@ -1,825 +1,554 @@
 {
- "name": "subs-order-many",
- "description": "Sixty channels with mixed engagement, priorities, unseen uploads, unknown uploads and repeated names.",
- "case": {
-  "kind": "channelOrder",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "m02": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20656,
-       29739600,
-       0,
-       0
-      ]
-     },
-     "m03": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20759,
-       29889360,
-       51,
-       0
-      ]
-     },
-     "m06": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20623,
-       29692080,
-       38,
-       1
-      ]
-     },
-     "m07": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20722,
-       29838960,
-       0,
-       0
-      ]
-     },
-     "m08": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20752,
-       29879280,
-       39,
-       3
-      ]
-     },
-     "m09": {
-      "d1": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       72,
-       2
-      ]
-     },
-     "m10": {
-      "d1": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       12,
-       2
-      ]
-     },
-     "m11": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20717,
-       29831760,
-       0,
-       0
-      ]
-     },
-     "m12": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20747,
-       29876400,
-       15,
-       2
-      ]
-     },
-     "m13": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20714,
-       29827440,
-       0,
-       0
-      ]
-     },
-     "m14": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20628,
-       29702160,
-       54,
-       2
-      ]
-     },
-     "m15": {
-      "d1": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       40,
-       2
-      ]
-     },
-     "m16": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20757,
-       29885040,
-       46,
-       3
-      ]
-     },
-     "m20": {
-      "d1": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       58,
-       3
-      ]
-     },
-     "m21": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20780,
-       29918160,
-       0,
-       0
-      ]
-     },
-     "m23": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20716,
-       29826000,
-       0,
-       0
-      ]
-     },
-     "m26": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20747,
-       29876400,
-       47,
-       2
-      ]
-     },
-     "m27": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20614,
-       29680560,
-       59,
-       0
-      ]
-     },
-     "m30": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20774,
-       29913840,
-       0,
-       0
-      ]
-     },
-     "m33": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20620,
-       29693520,
-       32,
-       0
-      ]
-     },
-     "m34": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20773,
-       29913840,
-       0,
-       0
-      ]
-     },
-     "m36": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20703,
-       29811600,
-       78,
-       1
-      ]
-     },
-     "m38": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20681,
-       29779920,
-       0,
-       0
-      ]
-     },
-     "m40": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20652,
-       29736720,
-       0,
-       0
-      ]
-     },
-     "m43": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20705,
-       29813040,
-       0,
-       0
-      ]
-     },
-     "m45": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20679,
-       29775600,
-       30,
-       3
-      ]
-     },
-     "m46": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20743,
-       29864880,
-       8,
-       1
-      ]
-     },
-     "m48": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20763,
-       29898000,
-       76,
-       1
-      ]
-     },
-     "m52": {
-      "d1": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       11,
-       3
-      ]
-     },
-     "m53": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20652,
-       29733840,
-       0,
-       0
-      ]
-     },
-     "m55": {
-      "d1": [
-       5,
-       4.5,
-       0,
-       20638,
-       29713680,
-       0,
-       0
-      ]
-     },
-     "m59": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20749,
-       29879280,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {},
-    "prefs": {
-     "priority": {
-      "m01": [
-       "more",
-       1796817600000
-      ],
-      "m19": [
-       "more",
-       1796817600000
-      ],
-      "m25": [
-       "more",
-       1796817600000
-      ],
-      "m47": [
-       "more",
-       1796817600000
-      ],
-      "m49": [
-       "more",
-       1796817600000
-      ]
-     },
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "channels": [
-    {
-     "id": "m00",
-     "name": "Channel 0",
-     "latestMs": 1795996800000,
-     "unseen": false
-    },
-    {
-     "id": "m01",
-     "name": "Channel 1",
-     "latestMs": 1795935600000,
-     "unseen": false
-    },
-    {
-     "id": "m02",
-     "name": "Channel 2",
-     "latestMs": 1795842000000,
-     "unseen": false
-    },
-    {
-     "id": "m03",
-     "name": "Channel 3",
-     "latestMs": 1795770000000,
-     "unseen": false
-    },
-    {
-     "id": "m04",
-     "name": "Channel 4",
-     "latestMs": 1796745600000,
-     "unseen": true
-    },
-    {
-     "id": "m05",
-     "name": "Channel 5",
-     "latestMs": 1796504400000,
-     "unseen": false
-    },
-    {
-     "id": "m06",
-     "name": "Channel 6",
-     "latestMs": 1796655600000,
-     "unseen": false
-    },
-    {
-     "id": "m07",
-     "name": "Channel 7",
-     "latestMs": 1795503600000,
-     "unseen": false
-    },
-    {
-     "id": "m08",
-     "name": "Channel 8",
-     "latestMs": 1796461200000,
-     "unseen": false
-    },
-    {
-     "id": "m09",
-     "name": "Channel 9",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m10",
-     "name": "Channel 10",
-     "latestMs": 1795899600000,
-     "unseen": false
-    },
-    {
-     "id": "m11",
-     "name": "Channel 11",
-     "latestMs": 1795546800000,
-     "unseen": false
-    },
-    {
-     "id": "m12",
-     "name": "Channel 12",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m13",
-     "name": "Channel 13",
-     "latestMs": 1795748400000,
-     "unseen": false
-    },
-    {
-     "id": "m14",
-     "name": "Channel 14",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m15",
-     "name": "Channel 15",
-     "latestMs": 1796486400000,
-     "unseen": false
-    },
-    {
-     "id": "m16",
-     "name": "Channel 16",
-     "latestMs": 1796886000000,
-     "unseen": false
-    },
-    {
-     "id": "m17",
-     "name": "Channel 0",
-     "latestMs": 1795748400000,
-     "unseen": false
-    },
-    {
-     "id": "m18",
-     "name": "Channel 1",
-     "latestMs": 1795762800000,
-     "unseen": false
-    },
-    {
-     "id": "m19",
-     "name": "Channel 2",
-     "latestMs": 1796630400000,
-     "unseen": false
-    },
-    {
-     "id": "m20",
-     "name": "Channel 3",
-     "latestMs": 1795906800000,
-     "unseen": false
-    },
-    {
-     "id": "m21",
-     "name": "Channel 4",
-     "latestMs": 1796252400000,
-     "unseen": false
-    },
-    {
-     "id": "m22",
-     "name": "Channel 5",
-     "latestMs": 1795665600000,
-     "unseen": false
-    },
-    {
-     "id": "m23",
-     "name": "Channel 6",
-     "latestMs": 1796893200000,
-     "unseen": true
-    },
-    {
-     "id": "m24",
-     "name": "Channel 7",
-     "latestMs": 1795762800000,
-     "unseen": false
-    },
-    {
-     "id": "m25",
-     "name": "Channel 8",
-     "latestMs": 1795669200000,
-     "unseen": false
-    },
-    {
-     "id": "m26",
-     "name": "Channel 9",
-     "latestMs": 1795939200000,
-     "unseen": false
-    },
-    {
-     "id": "m27",
-     "name": "Channel 10",
-     "latestMs": 1796598000000,
-     "unseen": false
-    },
-    {
-     "id": "m28",
-     "name": "Channel 11",
-     "latestMs": 1796443200000,
-     "unseen": false
-    },
-    {
-     "id": "m29",
-     "name": "Channel 12",
-     "latestMs": 1796364000000,
-     "unseen": false
-    },
-    {
-     "id": "m30",
-     "name": "Channel 13",
-     "latestMs": 1795510800000,
-     "unseen": false
-    },
-    {
-     "id": "m31",
-     "name": "Channel 14",
-     "latestMs": 1795716000000,
-     "unseen": false
-    },
-    {
-     "id": "m32",
-     "name": "Channel 15",
-     "latestMs": 1796216400000,
-     "unseen": false
-    },
-    {
-     "id": "m33",
-     "name": "Channel 16",
-     "latestMs": 1796342400000,
-     "unseen": false
-    },
-    {
-     "id": "m34",
-     "name": "Channel 0",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m35",
-     "name": "Channel 1",
-     "latestMs": 1795892400000,
-     "unseen": false
-    },
-    {
-     "id": "m36",
-     "name": "Channel 2",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m37",
-     "name": "Channel 3",
-     "latestMs": 1795489200000,
-     "unseen": false
-    },
-    {
-     "id": "m38",
-     "name": "Channel 4",
-     "latestMs": 1796540400000,
-     "unseen": false
-    },
-    {
-     "id": "m39",
-     "name": "Channel 5",
-     "latestMs": 1795726800000,
-     "unseen": false
-    },
-    {
-     "id": "m40",
-     "name": "Channel 6",
-     "latestMs": 1795903200000,
-     "unseen": false
-    },
-    {
-     "id": "m41",
-     "name": "Channel 7",
-     "latestMs": 1796709600000,
-     "unseen": false
-    },
-    {
-     "id": "m42",
-     "name": "Channel 8",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m43",
-     "name": "Channel 9",
-     "latestMs": 1795899600000,
-     "unseen": false
-    },
-    {
-     "id": "m44",
-     "name": "Channel 10",
-     "latestMs": 1796407200000,
-     "unseen": false
-    },
-    {
-     "id": "m45",
-     "name": "Channel 11",
-     "latestMs": 1796022000000,
-     "unseen": false
-    },
-    {
-     "id": "m46",
-     "name": "Channel 12",
-     "latestMs": 1795557600000,
-     "unseen": false
-    },
-    {
-     "id": "m47",
-     "name": "Channel 13",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "m48",
-     "name": "Channel 14",
-     "latestMs": 1795870800000,
-     "unseen": false
-    },
-    {
-     "id": "m49",
-     "name": "Channel 15",
-     "latestMs": 1796234400000,
-     "unseen": false
-    },
-    {
-     "id": "m50",
-     "name": "Channel 16",
-     "latestMs": 1796464800000,
-     "unseen": false
-    },
-    {
-     "id": "m51",
-     "name": "Channel 0",
-     "latestMs": 1796004000000,
-     "unseen": false
-    },
-    {
-     "id": "m52",
-     "name": "Channel 1",
-     "latestMs": 1796868000000,
-     "unseen": false
-    },
-    {
-     "id": "m53",
-     "name": "Channel 2",
-     "latestMs": 1796148000000,
-     "unseen": false
-    },
-    {
-     "id": "m54",
-     "name": "Channel 3",
-     "latestMs": 1796727600000,
-     "unseen": false
-    },
-    {
-     "id": "m55",
-     "name": "Channel 4",
-     "latestMs": 1796439600000,
-     "unseen": false
-    },
-    {
-     "id": "m56",
-     "name": "Channel 5",
-     "latestMs": 1795903200000,
-     "unseen": false
-    },
-    {
-     "id": "m57",
-     "name": "Channel 6",
-     "latestMs": 1795712400000,
-     "unseen": false
-    },
-    {
-     "id": "m58",
-     "name": "Channel 7",
-     "latestMs": 1796580000000,
-     "unseen": false
-    },
-    {
-     "id": "m59",
-     "name": "Channel 8",
-     "latestMs": 1796216400000,
-     "unseen": false
-    }
-   ],
-   "now": 1796904000000,
-   "mode": "relevant"
-  }
- },
- "expected": {
-  "ids": [
-   "m19",
-   "m49",
-   "m01",
-   "m25",
-   "m47",
-   "m23",
-   "m21",
-   "m16",
-   "m46",
-   "m08",
-   "m30",
-   "m02",
-   "m53",
-   "m43",
-   "m55",
-   "m45",
-   "m07",
-   "m06",
-   "m11",
-   "m13",
-   "m40",
-   "m34",
-   "m38",
-   "m14",
-   "m59",
-   "m26",
-   "m12",
-   "m03",
-   "m48",
-   "m36",
-   "m04",
-   "m27",
-   "m33",
-   "m52",
-   "m54",
-   "m41",
-   "m58",
-   "m05",
-   "m15",
-   "m50",
-   "m28",
-   "m44",
-   "m29",
-   "m32",
-   "m51",
-   "m00",
-   "m20",
-   "m56",
-   "m10",
-   "m35",
-   "m18",
-   "m24",
-   "m17",
-   "m39",
-   "m31",
-   "m57",
-   "m22",
-   "m37",
-   "m42",
-   "m09"
-  ]
- }
+	"name": "subs-order-many",
+	"description": "Sixty channels with mixed engagement, priorities, unseen uploads, unknown uploads and repeated names.",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"m02": {
+						"d1": [5, 4.5, 0, 20656, 29739600, 0, 0]
+					},
+					"m03": {
+						"d1": [4, 3.6, 0, 20759, 29889360, 51, 0]
+					},
+					"m06": {
+						"d1": [5, 4.5, 0, 20623, 29692080, 38, 1]
+					},
+					"m07": {
+						"d1": [2, 1.8, 0, 20722, 29838960, 0, 0]
+					},
+					"m08": {
+						"d1": [4, 3.6, 0, 20752, 29879280, 39, 3]
+					},
+					"m09": {
+						"d1": [0, 0, 0, 0, 29948340, 72, 2]
+					},
+					"m10": {
+						"d1": [0, 0, 0, 0, 29948340, 12, 2]
+					},
+					"m11": {
+						"d1": [2, 1.8, 0, 20717, 29831760, 0, 0]
+					},
+					"m12": {
+						"d1": [1, 0.9, 0, 20747, 29876400, 15, 2]
+					},
+					"m13": {
+						"d1": [2, 1.8, 0, 20714, 29827440, 0, 0]
+					},
+					"m14": {
+						"d1": [3, 2.7, 0, 20628, 29702160, 54, 2]
+					},
+					"m15": {
+						"d1": [0, 0, 0, 0, 29948340, 40, 2]
+					},
+					"m16": {
+						"d1": [5, 4.5, 0, 20757, 29885040, 46, 3]
+					},
+					"m20": {
+						"d1": [0, 0, 0, 0, 29948340, 58, 3]
+					},
+					"m21": {
+						"d1": [5, 4.5, 0, 20780, 29918160, 0, 0]
+					},
+					"m23": {
+						"d1": [5, 4.5, 0, 20716, 29826000, 0, 0]
+					},
+					"m26": {
+						"d1": [1, 0.9, 0, 20747, 29876400, 47, 2]
+					},
+					"m27": {
+						"d1": [4, 3.6, 0, 20614, 29680560, 59, 0]
+					},
+					"m30": {
+						"d1": [2, 1.8, 0, 20774, 29913840, 0, 0]
+					},
+					"m33": {
+						"d1": [1, 0.9, 0, 20620, 29693520, 32, 0]
+					},
+					"m34": {
+						"d1": [1, 0.9, 0, 20773, 29913840, 0, 0]
+					},
+					"m36": {
+						"d1": [2, 1.8, 0, 20703, 29811600, 78, 1]
+					},
+					"m38": {
+						"d1": [2, 1.8, 0, 20681, 29779920, 0, 0]
+					},
+					"m40": {
+						"d1": [3, 2.7, 0, 20652, 29736720, 0, 0]
+					},
+					"m43": {
+						"d1": [3, 2.7, 0, 20705, 29813040, 0, 0]
+					},
+					"m45": {
+						"d1": [3, 2.7, 0, 20679, 29775600, 30, 3]
+					},
+					"m46": {
+						"d1": [5, 4.5, 0, 20743, 29864880, 8, 1]
+					},
+					"m48": {
+						"d1": [2, 1.8, 0, 20763, 29898000, 76, 1]
+					},
+					"m52": {
+						"d1": [0, 0, 0, 0, 29948340, 11, 3]
+					},
+					"m53": {
+						"d1": [5, 4.5, 0, 20652, 29733840, 0, 0]
+					},
+					"m55": {
+						"d1": [5, 4.5, 0, 20638, 29713680, 0, 0]
+					},
+					"m59": {
+						"d1": [1, 0.9, 0, 20749, 29879280, 0, 0]
+					}
+				},
+				"topics": {},
+				"prefs": {
+					"priority": {
+						"m01": ["more", 1796817600000],
+						"m19": ["more", 1796817600000],
+						"m25": ["more", 1796817600000],
+						"m47": ["more", 1796817600000],
+						"m49": ["more", 1796817600000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "m00",
+					"name": "Channel 0",
+					"latestMs": 1795996800000,
+					"unseen": false
+				},
+				{
+					"id": "m01",
+					"name": "Channel 1",
+					"latestMs": 1795935600000,
+					"unseen": false
+				},
+				{
+					"id": "m02",
+					"name": "Channel 2",
+					"latestMs": 1795842000000,
+					"unseen": false
+				},
+				{
+					"id": "m03",
+					"name": "Channel 3",
+					"latestMs": 1795770000000,
+					"unseen": false
+				},
+				{
+					"id": "m04",
+					"name": "Channel 4",
+					"latestMs": 1796745600000,
+					"unseen": true
+				},
+				{
+					"id": "m05",
+					"name": "Channel 5",
+					"latestMs": 1796504400000,
+					"unseen": false
+				},
+				{
+					"id": "m06",
+					"name": "Channel 6",
+					"latestMs": 1796655600000,
+					"unseen": false
+				},
+				{
+					"id": "m07",
+					"name": "Channel 7",
+					"latestMs": 1795503600000,
+					"unseen": false
+				},
+				{
+					"id": "m08",
+					"name": "Channel 8",
+					"latestMs": 1796461200000,
+					"unseen": false
+				},
+				{
+					"id": "m09",
+					"name": "Channel 9",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m10",
+					"name": "Channel 10",
+					"latestMs": 1795899600000,
+					"unseen": false
+				},
+				{
+					"id": "m11",
+					"name": "Channel 11",
+					"latestMs": 1795546800000,
+					"unseen": false
+				},
+				{
+					"id": "m12",
+					"name": "Channel 12",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m13",
+					"name": "Channel 13",
+					"latestMs": 1795748400000,
+					"unseen": false
+				},
+				{
+					"id": "m14",
+					"name": "Channel 14",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m15",
+					"name": "Channel 15",
+					"latestMs": 1796486400000,
+					"unseen": false
+				},
+				{
+					"id": "m16",
+					"name": "Channel 16",
+					"latestMs": 1796886000000,
+					"unseen": false
+				},
+				{
+					"id": "m17",
+					"name": "Channel 0",
+					"latestMs": 1795748400000,
+					"unseen": false
+				},
+				{
+					"id": "m18",
+					"name": "Channel 1",
+					"latestMs": 1795762800000,
+					"unseen": false
+				},
+				{
+					"id": "m19",
+					"name": "Channel 2",
+					"latestMs": 1796630400000,
+					"unseen": false
+				},
+				{
+					"id": "m20",
+					"name": "Channel 3",
+					"latestMs": 1795906800000,
+					"unseen": false
+				},
+				{
+					"id": "m21",
+					"name": "Channel 4",
+					"latestMs": 1796252400000,
+					"unseen": false
+				},
+				{
+					"id": "m22",
+					"name": "Channel 5",
+					"latestMs": 1795665600000,
+					"unseen": false
+				},
+				{
+					"id": "m23",
+					"name": "Channel 6",
+					"latestMs": 1796893200000,
+					"unseen": true
+				},
+				{
+					"id": "m24",
+					"name": "Channel 7",
+					"latestMs": 1795762800000,
+					"unseen": false
+				},
+				{
+					"id": "m25",
+					"name": "Channel 8",
+					"latestMs": 1795669200000,
+					"unseen": false
+				},
+				{
+					"id": "m26",
+					"name": "Channel 9",
+					"latestMs": 1795939200000,
+					"unseen": false
+				},
+				{
+					"id": "m27",
+					"name": "Channel 10",
+					"latestMs": 1796598000000,
+					"unseen": false
+				},
+				{
+					"id": "m28",
+					"name": "Channel 11",
+					"latestMs": 1796443200000,
+					"unseen": false
+				},
+				{
+					"id": "m29",
+					"name": "Channel 12",
+					"latestMs": 1796364000000,
+					"unseen": false
+				},
+				{
+					"id": "m30",
+					"name": "Channel 13",
+					"latestMs": 1795510800000,
+					"unseen": false
+				},
+				{
+					"id": "m31",
+					"name": "Channel 14",
+					"latestMs": 1795716000000,
+					"unseen": false
+				},
+				{
+					"id": "m32",
+					"name": "Channel 15",
+					"latestMs": 1796216400000,
+					"unseen": false
+				},
+				{
+					"id": "m33",
+					"name": "Channel 16",
+					"latestMs": 1796342400000,
+					"unseen": false
+				},
+				{
+					"id": "m34",
+					"name": "Channel 0",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m35",
+					"name": "Channel 1",
+					"latestMs": 1795892400000,
+					"unseen": false
+				},
+				{
+					"id": "m36",
+					"name": "Channel 2",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m37",
+					"name": "Channel 3",
+					"latestMs": 1795489200000,
+					"unseen": false
+				},
+				{
+					"id": "m38",
+					"name": "Channel 4",
+					"latestMs": 1796540400000,
+					"unseen": false
+				},
+				{
+					"id": "m39",
+					"name": "Channel 5",
+					"latestMs": 1795726800000,
+					"unseen": false
+				},
+				{
+					"id": "m40",
+					"name": "Channel 6",
+					"latestMs": 1795903200000,
+					"unseen": false
+				},
+				{
+					"id": "m41",
+					"name": "Channel 7",
+					"latestMs": 1796709600000,
+					"unseen": false
+				},
+				{
+					"id": "m42",
+					"name": "Channel 8",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m43",
+					"name": "Channel 9",
+					"latestMs": 1795899600000,
+					"unseen": false
+				},
+				{
+					"id": "m44",
+					"name": "Channel 10",
+					"latestMs": 1796407200000,
+					"unseen": false
+				},
+				{
+					"id": "m45",
+					"name": "Channel 11",
+					"latestMs": 1796022000000,
+					"unseen": false
+				},
+				{
+					"id": "m46",
+					"name": "Channel 12",
+					"latestMs": 1795557600000,
+					"unseen": false
+				},
+				{
+					"id": "m47",
+					"name": "Channel 13",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "m48",
+					"name": "Channel 14",
+					"latestMs": 1795870800000,
+					"unseen": false
+				},
+				{
+					"id": "m49",
+					"name": "Channel 15",
+					"latestMs": 1796234400000,
+					"unseen": false
+				},
+				{
+					"id": "m50",
+					"name": "Channel 16",
+					"latestMs": 1796464800000,
+					"unseen": false
+				},
+				{
+					"id": "m51",
+					"name": "Channel 0",
+					"latestMs": 1796004000000,
+					"unseen": false
+				},
+				{
+					"id": "m52",
+					"name": "Channel 1",
+					"latestMs": 1796868000000,
+					"unseen": false
+				},
+				{
+					"id": "m53",
+					"name": "Channel 2",
+					"latestMs": 1796148000000,
+					"unseen": false
+				},
+				{
+					"id": "m54",
+					"name": "Channel 3",
+					"latestMs": 1796727600000,
+					"unseen": false
+				},
+				{
+					"id": "m55",
+					"name": "Channel 4",
+					"latestMs": 1796439600000,
+					"unseen": false
+				},
+				{
+					"id": "m56",
+					"name": "Channel 5",
+					"latestMs": 1795903200000,
+					"unseen": false
+				},
+				{
+					"id": "m57",
+					"name": "Channel 6",
+					"latestMs": 1795712400000,
+					"unseen": false
+				},
+				{
+					"id": "m58",
+					"name": "Channel 7",
+					"latestMs": 1796580000000,
+					"unseen": false
+				},
+				{
+					"id": "m59",
+					"name": "Channel 8",
+					"latestMs": 1796216400000,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "relevant"
+		}
+	},
+	"expected": {
+		"ids": [
+			"m19",
+			"m49",
+			"m01",
+			"m25",
+			"m47",
+			"m23",
+			"m21",
+			"m16",
+			"m46",
+			"m08",
+			"m30",
+			"m02",
+			"m53",
+			"m43",
+			"m55",
+			"m45",
+			"m06",
+			"m07",
+			"m11",
+			"m13",
+			"m04",
+			"m40",
+			"m34",
+			"m03",
+			"m38",
+			"m14",
+			"m59",
+			"m26",
+			"m12",
+			"m48",
+			"m36",
+			"m27",
+			"m33",
+			"m52",
+			"m54",
+			"m41",
+			"m58",
+			"m05",
+			"m15",
+			"m50",
+			"m28",
+			"m44",
+			"m29",
+			"m32",
+			"m51",
+			"m00",
+			"m20",
+			"m56",
+			"m10",
+			"m35",
+			"m18",
+			"m24",
+			"m17",
+			"m39",
+			"m31",
+			"m57",
+			"m22",
+			"m37",
+			"m42",
+			"m09"
+		]
+	}
 }

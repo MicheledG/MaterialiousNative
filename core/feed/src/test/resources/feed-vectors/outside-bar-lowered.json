@@ -1,0 +1,335 @@
+{
+	"name": "outside-bar-lowered",
+	"description": "With discovery at 70 the bar is lower: a video from outside the subscriptions needs a watched channel, a topic, a title in common with its seed, two seeds or More often; views alone are none. A Takeout upload over 30 days old is out, and an outside channel has two videos at most.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chB": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chTk": {
+						"tk": [12, 8.4, 0, 20000, 29948400, 0, 0]
+					},
+					"chTk2": {
+						"tk": [12, 8.4, 0, 20000, 29948400, 0, 0]
+					}
+				},
+				"topics": {
+					"rust": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"programming": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"tutorial": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"cooking": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"pasta": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"recipe": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					}
+				},
+				"prefs": {
+					"priority": {
+						"chMore": ["more", 1796817600000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "m1",
+					"title": "Rust programming tutorial part 1",
+					"channelId": "chA",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "m2",
+					"title": "Cooking pasta recipe part 1",
+					"channelId": "chB",
+					"publishedMs": 1796871600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "none",
+					"title": "Ten million people saw this",
+					"channelId": "chO1",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 10000000,
+					"seedVideoId": "w1"
+				},
+				{
+					"videoId": "trend",
+					"title": "Everyone talks about it",
+					"channelId": "chO2",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending",
+					"viewCount": 10000000
+				},
+				{
+					"videoId": "two",
+					"title": "Rust tutorial from a stranger",
+					"channelId": "chO3",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w1"
+				},
+				{
+					"videoId": "one",
+					"title": "Barbero on empires",
+					"channelId": "chO4",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w2"
+				},
+				{
+					"videoId": "both",
+					"title": "Barbero and Ukraine",
+					"channelId": "chO5",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w2"
+				},
+				{
+					"videoId": "weak",
+					"title": "The story of a day",
+					"channelId": "chO6",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w3"
+				},
+				{
+					"videoId": "seeds",
+					"title": "Suggested twice",
+					"channelId": "chO7",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w1",
+					"seedCount": 2
+				},
+				{
+					"videoId": "topic",
+					"title": "Cooking pasta for a crowd",
+					"channelId": "chO8",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "asked",
+					"title": "Nothing in common",
+					"channelId": "chMore",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w1"
+				},
+				{
+					"videoId": "news",
+					"title": "Takeout channel this week",
+					"channelId": "chTk",
+					"publishedMs": 1796731200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "news2",
+					"title": "Takeout channel last week",
+					"channelId": "chTk",
+					"publishedMs": 1796126400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "news3",
+					"title": "Takeout channel again",
+					"channelId": "chTk",
+					"publishedMs": 1796040000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "stale",
+					"title": "Takeout channel last year",
+					"channelId": "chTk2",
+					"publishedMs": 1770984000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "takeoutChannel",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "follow",
+					"title": "Followed, through a related list",
+					"channelId": "chSub",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "w1"
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"discovery": 70,
+				"subscribed": ["chSub"],
+				"titles": {
+					"w1": "Something else entirely",
+					"w2": "Barbero explains Ukraine",
+					"w3": "The story of a day at home"
+				}
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "m1",
+				"channelId": "chA",
+				"score": 0.481529,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "m2",
+				"channelId": "chB",
+				"score": 0.467821,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "both",
+				"channelId": "chO5",
+				"score": 0.181185,
+				"reason": "because:w2",
+				"pool": "explore"
+			},
+			{
+				"videoId": "follow",
+				"channelId": "chSub",
+				"score": 0.055202,
+				"reason": "because:w1",
+				"pool": "main"
+			},
+			{
+				"videoId": "seeds",
+				"channelId": "chO7",
+				"score": 0.166305,
+				"reason": "because:w1",
+				"pool": "explore"
+			},
+			{
+				"videoId": "news",
+				"channelId": "chTk",
+				"score": 0.134543,
+				"reason": "takeoutChannel",
+				"pool": "explore"
+			},
+			{
+				"videoId": "two",
+				"channelId": "chO3",
+				"score": 0.152063,
+				"reason": "because:w1",
+				"pool": "explore"
+			},
+			{
+				"videoId": "one",
+				"channelId": "chO4",
+				"score": 0.121666,
+				"reason": "because:w2",
+				"pool": "explore"
+			},
+			{
+				"videoId": "topic",
+				"channelId": "chO8",
+				"score": 0.095039,
+				"reason": "topic:cooking",
+				"pool": "explore"
+			},
+			{
+				"videoId": "asked",
+				"channelId": "chMore",
+				"score": 0.028009,
+				"reason": "because:w1",
+				"pool": "explore"
+			},
+			{
+				"videoId": "news2",
+				"channelId": "chTk",
+				"score": 0.114451,
+				"reason": "takeoutChannel",
+				"pool": "explore"
+			}
+		]
+	}
+}

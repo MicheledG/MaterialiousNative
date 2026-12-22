@@ -1,68 +1,45 @@
 {
- "name": "chips-legacy-profile",
- "description": "A profile stored before support was tracked (entries of weight and time only): ceil(weight) videos, channels waived, so strong topics keep their chips and a weight of at most 1 does not.",
- "case": {
-  "kind": "chips",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {
-     "formula": {
-      "d1": [
-       6.3,
-       29931120
-      ]
-     },
-     "pasta": {
-      "d1": [
-       4.5,
-       29929680
-      ]
-     },
-     "vasseur": {
-      "d1": [
-       0.9,
-       29939760
-      ]
-     },
-     "sta": {
-      "d1": [
-       1,
-       29939760
-      ]
-     },
-     "recap": {
-      "d1": [
-       2.1,
-       29939760
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "now": 1796904000000,
-   "max": 8
-  }
- },
- "expected": {
-  "chips": [
-   "formula",
-   "pasta",
-   "recap"
-  ],
-  "labels": [
-   "Formula",
-   "Pasta",
-   "Recap"
-  ]
- }
+	"name": "chips-legacy-profile",
+	"description": "A profile stored before support was tracked (entries of weight and time only): ceil(weight) videos, channels waived, so strong topics keep their chips and a weight of at most 1 does not.",
+	"case": {
+		"kind": "chips",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {
+					"formula": {
+						"d1": [6.3, 29931120]
+					},
+					"pasta": {
+						"d1": [4.5, 29929680]
+					},
+					"vasseur": {
+						"d1": [0.9, 29939760]
+					},
+					"sta": {
+						"d1": [1, 29939760]
+					},
+					"recap": {
+						"d1": [2.1, 29939760]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"max": 8
+		}
+	},
+	"expected": {
+		"chips": ["formula", "pasta", "recap"],
+		"labels": ["Formula", "Pasta", "Recap"]
+	}
 }

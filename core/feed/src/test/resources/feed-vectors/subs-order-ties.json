@@ -1,73 +1,66 @@
 {
- "name": "subs-order-ties",
- "description": "Equal scores fall back to newest upload, then folded name, then id; unknown upload last.",
- "case": {
-  "kind": "channelOrder",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "channels": [
-    {
-     "id": "t1",
-     "name": "Same",
-     "latestMs": 1796731200000,
-     "unseen": false
-    },
-    {
-     "id": "t2",
-     "name": "Same",
-     "latestMs": 1796731200000,
-     "unseen": false
-    },
-    {
-     "id": "t3",
-     "name": "Aardvark",
-     "latestMs": 1796731200000,
-     "unseen": false
-    },
-    {
-     "id": "t4",
-     "name": "Newer",
-     "latestMs": 1796817600000,
-     "unseen": false
-    },
-    {
-     "id": "t5",
-     "name": "Nodate",
-     "latestMs": null,
-     "unseen": false
-    },
-    {
-     "id": "t0",
-     "name": "Aaa",
-     "latestMs": null,
-     "unseen": false
-    }
-   ],
-   "now": 1796904000000,
-   "mode": "relevant"
-  }
- },
- "expected": {
-  "ids": [
-   "t4",
-   "t3",
-   "t1",
-   "t2",
-   "t0",
-   "t5"
-  ]
- }
+	"name": "subs-order-ties",
+	"description": "Equal scores fall back to newest upload, then folded name, then id; unknown upload last.",
+	"case": {
+		"kind": "channelOrder",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"channels": [
+				{
+					"id": "t1",
+					"name": "Same",
+					"latestMs": 1796731200000,
+					"unseen": false
+				},
+				{
+					"id": "t2",
+					"name": "Same",
+					"latestMs": 1796731200000,
+					"unseen": false
+				},
+				{
+					"id": "t3",
+					"name": "Aardvark",
+					"latestMs": 1796731200000,
+					"unseen": false
+				},
+				{
+					"id": "t4",
+					"name": "Newer",
+					"latestMs": 1796817600000,
+					"unseen": false
+				},
+				{
+					"id": "t5",
+					"name": "Nodate",
+					"latestMs": null,
+					"unseen": false
+				},
+				{
+					"id": "t0",
+					"name": "Aaa",
+					"latestMs": null,
+					"unseen": false
+				}
+			],
+			"now": 1796904000000,
+			"mode": "relevant"
+		}
+	},
+	"expected": {
+		"ids": ["t4", "t3", "t1", "t2", "t0", "t5"]
+	}
 }

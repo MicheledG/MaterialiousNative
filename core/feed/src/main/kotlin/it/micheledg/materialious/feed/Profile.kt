@@ -439,6 +439,13 @@ object ProfileJson {
         return Group(name, o["channelIds"].arr().orEmpty().mapNotNull { (it as? JsonPrimitive)?.content })
     }
 
+    private fun JsonElement.finite(): Double? = (this as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+    private fun isCounter(e: JsonElement) = e.finite()?.let { it >= 0 && it == floor(it) } == true
+
+    /** A channel entry as this engine writes it; a damaged copy may hold numbers glued from two entries. */
+    private fun isChannelEntry(a: JsonArray) = a.size == 7 && a.take(3).all { e -> e.finite()?.let { it >= 0 } == true } && a.drop(3).all(::isCounter)
+    private fun isTopicEntry(a: JsonArray) = a.size >= 2 && a[0].finite() != null && a.drop(1).all(::isCounter)
+
     /** Lenient reader: anything that is not a version 1 profile reads as empty. */
     fun parseProfile(root: JsonElement): Profile {
         val o = root as? JsonObject ?: return Profile.EMPTY
@@ -448,21 +455,21 @@ object ProfileJson {
             val m = LinkedHashMap<String, ChannelEntry>()
             for ((dev, e) in devs.obj()) {
                 val a = e.arr() ?: continue
-                if (a.size < 7) continue
+                if (!isChannelEntry(a)) continue
                 m[dev] = ChannelEntry(a[0].d(), a[1].d(), a[2].d(), a[3].l(), a[4].l(), a[5].l(), a[6].l())
             }
-            channels[id] = m
+            if (m.isNotEmpty()) channels[id] = m
         }
         val topics = LinkedHashMap<String, Map<String, TopicEntry>>()
         for ((t, devs) in o["topics"]?.obj().orEmpty()) {
             val m = LinkedHashMap<String, TopicEntry>()
             for ((dev, e) in devs.obj()) {
                 val a = e.arr() ?: continue
-                if (a.size < 2) continue
+                if (!isTopicEntry(a)) continue
                 m[dev] = if (a.size < 3) TopicEntry(a[0].d(), a[1].l())
                 else TopicEntry(a[0].d(), a[1].l(), a[2].l(), a.drop(3).map { it.l() })
             }
-            topics[t] = m
+            if (m.isNotEmpty()) topics[t] = m
         }
         val pr = o["prefs"]?.obj() ?: JsonObject(emptyMap())
         val bool: (JsonElement) -> Boolean? = { (it as? JsonPrimitive)?.booleanOrNull }

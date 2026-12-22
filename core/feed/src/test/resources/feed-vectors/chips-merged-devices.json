@@ -1,195 +1,103 @@
 {
- "name": "chips-merged-devices",
- "description": "Support merges per device like the weight: two devices each saw a topic in 2 videos from a different channel, so together it has 4 videos from 2 channels.",
- "case": {
-  "kind": "merge",
-  "input": {
-   "a": {
-    "v": 1,
-    "channels": {
-     "chA": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20794,
-       29942640,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "gravel": {
-      "d1": [
-       1.8,
-       29942640,
-       2,
-       3716506781
-      ]
-     },
-     "bikes": {
-      "d1": [
-       1.8,
-       29942640,
-       2,
-       3716506781
-      ]
-     },
-     "review": {
-      "d1": [
-       1.8,
-       29942640,
-       2,
-       3716506781
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "b": {
-    "v": 1,
-    "channels": {
-     "chB": {
-      "d2": [
-       2,
-       1.8,
-       0,
-       20793,
-       29941200,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "gravel": {
-      "d2": [
-       1.8,
-       29941200,
-       2,
-       3666173924
-      ]
-     },
-     "bikes": {
-      "d2": [
-       1.8,
-       29941200,
-       2,
-       3666173924
-      ]
-     },
-     "test": {
-      "d2": [
-       1.8,
-       29941200,
-       2,
-       3666173924
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   }
-  }
- },
- "expected": {
-  "merged": {
-   "channels": {
-    "chA": {
-     "d1": [
-      2,
-      1.8,
-      0,
-      20794,
-      29942640,
-      0,
-      0
-     ]
-    },
-    "chB": {
-     "d2": [
-      2,
-      1.8,
-      0,
-      20793,
-      29941200,
-      0,
-      0
-     ]
-    }
-   },
-   "prefs": {
-    "block": {},
-    "discovery": null,
-    "follow": {},
-    "groups": {},
-    "hiddenChannels": {},
-    "hiddenVideos": {},
-    "priority": {}
-   },
-   "topics": {
-    "bikes": {
-     "d1": [
-      1.8,
-      29942640,
-      2,
-      3716506781
-     ],
-     "d2": [
-      1.8,
-      29941200,
-      2,
-      3666173924
-     ]
-    },
-    "gravel": {
-     "d1": [
-      1.8,
-      29942640,
-      2,
-      3716506781
-     ],
-     "d2": [
-      1.8,
-      29941200,
-      2,
-      3666173924
-     ]
-    },
-    "review": {
-     "d1": [
-      1.8,
-      29942640,
-      2,
-      3716506781
-     ]
-    },
-    "test": {
-     "d2": [
-      1.8,
-      29941200,
-      2,
-      3666173924
-     ]
-    }
-   },
-   "v": 1
-  }
- }
+	"name": "chips-merged-devices",
+	"description": "Support merges per device like the weight: two devices each saw a topic in 2 videos from a different channel, so together it has 4 videos from 2 channels.",
+	"case": {
+		"kind": "merge",
+		"input": {
+			"a": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
+					}
+				},
+				"topics": {
+					"gravel": {
+						"d1": [1.8, 29942640, 2, 3716506781]
+					},
+					"bikes": {
+						"d1": [1.8, 29942640, 2, 3716506781]
+					},
+					"review": {
+						"d1": [1.8, 29942640, 2, 3716506781]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"b": {
+				"v": 1,
+				"channels": {
+					"chB": {
+						"d2": [2, 1.8, 0, 20793, 29941200, 0, 0]
+					}
+				},
+				"topics": {
+					"gravel": {
+						"d2": [1.8, 29941200, 2, 3666173924]
+					},
+					"bikes": {
+						"d2": [1.8, 29941200, 2, 3666173924]
+					},
+					"test": {
+						"d2": [1.8, 29941200, 2, 3666173924]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			}
+		}
+	},
+	"expected": {
+		"merged": {
+			"channels": {
+				"chA": {
+					"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
+				},
+				"chB": {
+					"d2": [2, 1.8, 0, 20793, 29941200, 0, 0]
+				}
+			},
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {}
+			},
+			"topics": {
+				"bikes": {
+					"d1": [1.8, 29942640, 2, 3716506781],
+					"d2": [1.8, 29941200, 2, 3666173924]
+				},
+				"gravel": {
+					"d1": [1.8, 29942640, 2, 3716506781],
+					"d2": [1.8, 29941200, 2, 3666173924]
+				},
+				"review": {
+					"d1": [1.8, 29942640, 2, 3716506781]
+				},
+				"test": {
+					"d2": [1.8, 29941200, 2, 3666173924]
+				}
+			},
+			"v": 1
+		}
+	}
 }

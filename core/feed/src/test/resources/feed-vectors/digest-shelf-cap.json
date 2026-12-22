@@ -1,551 +1,551 @@
 {
- "name": "digest-shelf-cap",
- "description": "Four channels qualify for a digest: only the two busiest (volume, then channel id) get a shelf; the others stay in the ranking.",
- "case": {
-  "kind": "feed",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "chDelta-0",
-     "title": "chDelta upload 1",
-     "channelId": "chDelta",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chDelta-1",
-     "title": "chDelta upload 2",
-     "channelId": "chDelta",
-     "publishedMs": 1796842800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chDelta-2",
-     "title": "chDelta upload 3",
-     "channelId": "chDelta",
-     "publishedMs": 1796792400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chDelta-3",
-     "title": "chDelta upload 4",
-     "channelId": "chDelta",
-     "publishedMs": 1796742000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chDelta-4",
-     "title": "chDelta upload 5",
-     "channelId": "chDelta",
-     "publishedMs": 1796691600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chDelta-5",
-     "title": "chDelta upload 6",
-     "channelId": "chDelta",
-     "publishedMs": 1796641200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-0",
-     "title": "chAlpha upload 1",
-     "channelId": "chAlpha",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-1",
-     "title": "chAlpha upload 2",
-     "channelId": "chAlpha",
-     "publishedMs": 1796842800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-2",
-     "title": "chAlpha upload 3",
-     "channelId": "chAlpha",
-     "publishedMs": 1796792400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-3",
-     "title": "chAlpha upload 4",
-     "channelId": "chAlpha",
-     "publishedMs": 1796742000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-4",
-     "title": "chAlpha upload 5",
-     "channelId": "chAlpha",
-     "publishedMs": 1796691600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-5",
-     "title": "chAlpha upload 6",
-     "channelId": "chAlpha",
-     "publishedMs": 1796641200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-6",
-     "title": "chAlpha upload 7",
-     "channelId": "chAlpha",
-     "publishedMs": 1796590800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-7",
-     "title": "chAlpha upload 8",
-     "channelId": "chAlpha",
-     "publishedMs": 1796540400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-8",
-     "title": "chAlpha upload 9",
-     "channelId": "chAlpha",
-     "publishedMs": 1796490000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chAlpha-9",
-     "title": "chAlpha upload 10",
-     "channelId": "chAlpha",
-     "publishedMs": 1796439600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-0",
-     "title": "chCharlie upload 1",
-     "channelId": "chCharlie",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-1",
-     "title": "chCharlie upload 2",
-     "channelId": "chCharlie",
-     "publishedMs": 1796842800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-2",
-     "title": "chCharlie upload 3",
-     "channelId": "chCharlie",
-     "publishedMs": 1796792400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-3",
-     "title": "chCharlie upload 4",
-     "channelId": "chCharlie",
-     "publishedMs": 1796742000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-4",
-     "title": "chCharlie upload 5",
-     "channelId": "chCharlie",
-     "publishedMs": 1796691600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-5",
-     "title": "chCharlie upload 6",
-     "channelId": "chCharlie",
-     "publishedMs": 1796641200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-6",
-     "title": "chCharlie upload 7",
-     "channelId": "chCharlie",
-     "publishedMs": 1796590800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chCharlie-7",
-     "title": "chCharlie upload 8",
-     "channelId": "chCharlie",
-     "publishedMs": 1796540400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-0",
-     "title": "chBravo upload 1",
-     "channelId": "chBravo",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-1",
-     "title": "chBravo upload 2",
-     "channelId": "chBravo",
-     "publishedMs": 1796842800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-2",
-     "title": "chBravo upload 3",
-     "channelId": "chBravo",
-     "publishedMs": 1796792400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-3",
-     "title": "chBravo upload 4",
-     "channelId": "chBravo",
-     "publishedMs": 1796742000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-4",
-     "title": "chBravo upload 5",
-     "channelId": "chBravo",
-     "publishedMs": 1796691600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-5",
-     "title": "chBravo upload 6",
-     "channelId": "chBravo",
-     "publishedMs": 1796641200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-6",
-     "title": "chBravo upload 7",
-     "channelId": "chBravo",
-     "publishedMs": 1796590800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "chBravo-7",
-     "title": "chBravo upload 8",
-     "channelId": "chBravo",
-     "publishedMs": 1796540400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "calm0",
-     "title": "Slow cooking basics",
-     "channelId": "chCalm",
-     "publishedMs": 1796796000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    }
-   ],
-   "ctx": {
-    "now": 1796904000000,
-    "limit": 20
-   }
-  }
- },
- "expected": {
-  "sections": [
-   {
-    "kind": "forYou",
-    "items": [
-     {
-      "videoId": "chCharlie-0",
-      "channelId": "chCharlie",
-      "reason": "subscribed",
-      "score": 0.14573
-     },
-     {
-      "videoId": "chDelta-0",
-      "channelId": "chDelta",
-      "reason": "subscribed",
-      "score": 0.14573
-     },
-     {
-      "videoId": "calm0",
-      "channelId": "chCalm",
-      "reason": "subscribed",
-      "score": 0.112373
-     },
-     {
-      "videoId": "chCharlie-1",
-      "channelId": "chCharlie",
-      "reason": "subscribed",
-      "score": 0.127355
-     },
-     {
-      "videoId": "chDelta-1",
-      "channelId": "chDelta",
-      "reason": "subscribed",
-      "score": 0.127355
-     }
-    ]
-   },
-   {
-    "kind": "digest",
-    "channelId": "chAlpha",
-    "items": [
-     {
-      "videoId": "chAlpha-0",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.14573
-     },
-     {
-      "videoId": "chAlpha-1",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.127355
-     },
-     {
-      "videoId": "chAlpha-2",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.111296
-     },
-     {
-      "videoId": "chAlpha-3",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.097263
-     },
-     {
-      "videoId": "chAlpha-4",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.084999
-     },
-     {
-      "videoId": "chAlpha-5",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.074281
-     },
-     {
-      "videoId": "chAlpha-6",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.064915
-     },
-     {
-      "videoId": "chAlpha-7",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.05673
-     },
-     {
-      "videoId": "chAlpha-8",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.049577
-     },
-     {
-      "videoId": "chAlpha-9",
-      "channelId": "chAlpha",
-      "reason": "subscribed",
-      "score": 0.043326
-     }
-    ]
-   },
-   {
-    "kind": "digest",
-    "channelId": "chBravo",
-    "items": [
-     {
-      "videoId": "chBravo-0",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.14573
-     },
-     {
-      "videoId": "chBravo-1",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.127355
-     },
-     {
-      "videoId": "chBravo-2",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.111296
-     },
-     {
-      "videoId": "chBravo-3",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.097263
-     },
-     {
-      "videoId": "chBravo-4",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.084999
-     },
-     {
-      "videoId": "chBravo-5",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.074281
-     },
-     {
-      "videoId": "chBravo-6",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.064915
-     },
-     {
-      "videoId": "chBravo-7",
-      "channelId": "chBravo",
-      "reason": "subscribed",
-      "score": 0.05673
-     }
-    ]
-   }
-  ]
- }
+	"name": "digest-shelf-cap",
+	"description": "Four channels qualify for a digest: only the two busiest (volume, then channel id) get a shelf; the others stay in the ranking.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "chDelta-0",
+					"title": "chDelta upload 1",
+					"channelId": "chDelta",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chDelta-1",
+					"title": "chDelta upload 2",
+					"channelId": "chDelta",
+					"publishedMs": 1796842800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chDelta-2",
+					"title": "chDelta upload 3",
+					"channelId": "chDelta",
+					"publishedMs": 1796792400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chDelta-3",
+					"title": "chDelta upload 4",
+					"channelId": "chDelta",
+					"publishedMs": 1796742000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chDelta-4",
+					"title": "chDelta upload 5",
+					"channelId": "chDelta",
+					"publishedMs": 1796691600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chDelta-5",
+					"title": "chDelta upload 6",
+					"channelId": "chDelta",
+					"publishedMs": 1796641200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-0",
+					"title": "chAlpha upload 1",
+					"channelId": "chAlpha",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-1",
+					"title": "chAlpha upload 2",
+					"channelId": "chAlpha",
+					"publishedMs": 1796842800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-2",
+					"title": "chAlpha upload 3",
+					"channelId": "chAlpha",
+					"publishedMs": 1796792400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-3",
+					"title": "chAlpha upload 4",
+					"channelId": "chAlpha",
+					"publishedMs": 1796742000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-4",
+					"title": "chAlpha upload 5",
+					"channelId": "chAlpha",
+					"publishedMs": 1796691600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-5",
+					"title": "chAlpha upload 6",
+					"channelId": "chAlpha",
+					"publishedMs": 1796641200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-6",
+					"title": "chAlpha upload 7",
+					"channelId": "chAlpha",
+					"publishedMs": 1796590800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-7",
+					"title": "chAlpha upload 8",
+					"channelId": "chAlpha",
+					"publishedMs": 1796540400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-8",
+					"title": "chAlpha upload 9",
+					"channelId": "chAlpha",
+					"publishedMs": 1796490000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chAlpha-9",
+					"title": "chAlpha upload 10",
+					"channelId": "chAlpha",
+					"publishedMs": 1796439600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-0",
+					"title": "chCharlie upload 1",
+					"channelId": "chCharlie",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-1",
+					"title": "chCharlie upload 2",
+					"channelId": "chCharlie",
+					"publishedMs": 1796842800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-2",
+					"title": "chCharlie upload 3",
+					"channelId": "chCharlie",
+					"publishedMs": 1796792400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-3",
+					"title": "chCharlie upload 4",
+					"channelId": "chCharlie",
+					"publishedMs": 1796742000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-4",
+					"title": "chCharlie upload 5",
+					"channelId": "chCharlie",
+					"publishedMs": 1796691600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-5",
+					"title": "chCharlie upload 6",
+					"channelId": "chCharlie",
+					"publishedMs": 1796641200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-6",
+					"title": "chCharlie upload 7",
+					"channelId": "chCharlie",
+					"publishedMs": 1796590800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chCharlie-7",
+					"title": "chCharlie upload 8",
+					"channelId": "chCharlie",
+					"publishedMs": 1796540400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-0",
+					"title": "chBravo upload 1",
+					"channelId": "chBravo",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-1",
+					"title": "chBravo upload 2",
+					"channelId": "chBravo",
+					"publishedMs": 1796842800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-2",
+					"title": "chBravo upload 3",
+					"channelId": "chBravo",
+					"publishedMs": 1796792400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-3",
+					"title": "chBravo upload 4",
+					"channelId": "chBravo",
+					"publishedMs": 1796742000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-4",
+					"title": "chBravo upload 5",
+					"channelId": "chBravo",
+					"publishedMs": 1796691600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-5",
+					"title": "chBravo upload 6",
+					"channelId": "chBravo",
+					"publishedMs": 1796641200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-6",
+					"title": "chBravo upload 7",
+					"channelId": "chBravo",
+					"publishedMs": 1796590800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "chBravo-7",
+					"title": "chBravo upload 8",
+					"channelId": "chBravo",
+					"publishedMs": 1796540400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "calm0",
+					"title": "Slow cooking basics",
+					"channelId": "chCalm",
+					"publishedMs": 1796796000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"limit": 20
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "forYou",
+				"items": [
+					{
+						"videoId": "chCharlie-0",
+						"channelId": "chCharlie",
+						"reason": "subscribed",
+						"score": 0.14573
+					},
+					{
+						"videoId": "chDelta-0",
+						"channelId": "chDelta",
+						"reason": "subscribed",
+						"score": 0.14573
+					},
+					{
+						"videoId": "calm0",
+						"channelId": "chCalm",
+						"reason": "subscribed",
+						"score": 0.112373
+					},
+					{
+						"videoId": "chCharlie-1",
+						"channelId": "chCharlie",
+						"reason": "subscribed",
+						"score": 0.127355
+					},
+					{
+						"videoId": "chDelta-1",
+						"channelId": "chDelta",
+						"reason": "subscribed",
+						"score": 0.127355
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chAlpha",
+				"items": [
+					{
+						"videoId": "chAlpha-0",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.14573
+					},
+					{
+						"videoId": "chAlpha-1",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.127355
+					},
+					{
+						"videoId": "chAlpha-2",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.111296
+					},
+					{
+						"videoId": "chAlpha-3",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.097263
+					},
+					{
+						"videoId": "chAlpha-4",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.084999
+					},
+					{
+						"videoId": "chAlpha-5",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.074281
+					},
+					{
+						"videoId": "chAlpha-6",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.064915
+					},
+					{
+						"videoId": "chAlpha-7",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.05673
+					},
+					{
+						"videoId": "chAlpha-8",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.049577
+					},
+					{
+						"videoId": "chAlpha-9",
+						"channelId": "chAlpha",
+						"reason": "subscribed",
+						"score": 0.043326
+					}
+				]
+			},
+			{
+				"kind": "digest",
+				"channelId": "chBravo",
+				"items": [
+					{
+						"videoId": "chBravo-0",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.14573
+					},
+					{
+						"videoId": "chBravo-1",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.127355
+					},
+					{
+						"videoId": "chBravo-2",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.111296
+					},
+					{
+						"videoId": "chBravo-3",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.097263
+					},
+					{
+						"videoId": "chBravo-4",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.084999
+					},
+					{
+						"videoId": "chBravo-5",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.074281
+					},
+					{
+						"videoId": "chBravo-6",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.064915
+					},
+					{
+						"videoId": "chBravo-7",
+						"channelId": "chBravo",
+						"reason": "subscribed",
+						"score": 0.05673
+					}
+				]
+			}
+		]
+	}
 }

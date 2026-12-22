@@ -1,161 +1,93 @@
 {
- "name": "reset-epoch-equal-merges",
- "description": "Equal epochs merge as before.",
- "case": {
-  "kind": "merge",
-  "input": {
-   "a": {
-    "v": 1,
-    "channels": {
-     "chC": {
-      "d1": [
-       1,
-       1,
-       0,
-       20797,
-       29948340,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "baking": {
-      "d1": [
-       1,
-       29948340,
-       1,
-       3682951543
-      ]
-     },
-     "sourdough": {
-      "d1": [
-       1,
-       29948340,
-       1,
-       3682951543
-      ]
-     },
-     "bread": {
-      "d1": [
-       1,
-       29948340,
-       1,
-       3682951543
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {
-      "chA": [
-       "more",
-       1796644800000
-      ]
-     },
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    },
-    "epoch": 1796817600000
-   },
-   "b": {
-    "v": 1,
-    "channels": {
-     "chC": {
-      "d2": [
-       0,
-       0,
-       0,
-       0,
-       29948340,
-       0,
-       1
-      ]
-     }
-    },
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    },
-    "epoch": 1796817600000
-   }
-  }
- },
- "expected": {
-  "merged": {
-   "channels": {
-    "chC": {
-     "d1": [
-      1,
-      1,
-      0,
-      20797,
-      29948340,
-      0,
-      0
-     ],
-     "d2": [
-      0,
-      0,
-      0,
-      0,
-      29948340,
-      0,
-      1
-     ]
-    }
-   },
-   "epoch": 1796817600000,
-   "prefs": {
-    "block": {},
-    "discovery": null,
-    "follow": {},
-    "groups": {},
-    "hiddenChannels": {},
-    "hiddenVideos": {},
-    "priority": {
-     "chA": [
-      "more",
-      1796644800000
-     ]
-    }
-   },
-   "topics": {
-    "baking": {
-     "d1": [
-      1,
-      29948340,
-      1,
-      3682951543
-     ]
-    },
-    "bread": {
-     "d1": [
-      1,
-      29948340,
-      1,
-      3682951543
-     ]
-    },
-    "sourdough": {
-     "d1": [
-      1,
-      29948340,
-      1,
-      3682951543
-     ]
-    }
-   },
-   "v": 1
-  }
- }
+	"name": "reset-epoch-equal-merges",
+	"description": "Equal epochs merge as before.",
+	"case": {
+		"kind": "merge",
+		"input": {
+			"a": {
+				"v": 1,
+				"channels": {
+					"chC": {
+						"d1": [1, 1, 0, 20797, 29948340, 0, 0]
+					}
+				},
+				"topics": {
+					"baking": {
+						"d1": [1, 29948340, 1, 3682951543]
+					},
+					"sourdough": {
+						"d1": [1, 29948340, 1, 3682951543]
+					},
+					"bread": {
+						"d1": [1, 29948340, 1, 3682951543]
+					}
+				},
+				"prefs": {
+					"priority": {
+						"chA": ["more", 1796644800000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				},
+				"epoch": 1796817600000
+			},
+			"b": {
+				"v": 1,
+				"channels": {
+					"chC": {
+						"d2": [0, 0, 0, 0, 29948340, 0, 1]
+					}
+				},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				},
+				"epoch": 1796817600000
+			}
+		}
+	},
+	"expected": {
+		"merged": {
+			"channels": {
+				"chC": {
+					"d1": [1, 1, 0, 20797, 29948340, 0, 0],
+					"d2": [0, 0, 0, 0, 29948340, 0, 1]
+				}
+			},
+			"epoch": 1796817600000,
+			"prefs": {
+				"block": {},
+				"discovery": null,
+				"follow": {},
+				"groups": {},
+				"hiddenChannels": {},
+				"hiddenVideos": {},
+				"priority": {
+					"chA": ["more", 1796644800000]
+				}
+			},
+			"topics": {
+				"baking": {
+					"d1": [1, 29948340, 1, 3682951543]
+				},
+				"bread": {
+					"d1": [1, 29948340, 1, 3682951543]
+				},
+				"sourdough": {
+					"d1": [1, 29948340, 1, 3682951543]
+				}
+			},
+			"v": 1
+		}
+	}
 }

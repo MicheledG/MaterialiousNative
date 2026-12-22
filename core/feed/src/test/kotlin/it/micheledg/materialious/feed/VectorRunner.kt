@@ -25,7 +25,7 @@ object VectorRunner {
             videoId = o.getValue("videoId").s(), title = o.getValue("title").s(), channelId = o.getValue("channelId").s(),
             publishedMs = o["publishedMs"].lOrNull(), lengthSeconds = o["lengthSeconds"]?.l()?.toInt() ?: 0,
             isLive = (o["isLive"] as? JsonPrimitive)?.booleanOrNull ?: false, isShort = (o["isShort"] as? JsonPrimitive)?.booleanOrNull ?: false,
-            source = Source.of(o.getValue("source").s()), seedVideoId = o["seedVideoId"].sOrNull(),
+            source = Source.of(o.getValue("source").s()), seedVideoId = o["seedVideoId"].sOrNull(), seedCount = o["seedCount"].lOrNull()?.toInt() ?: 1,
             keywords = o["keywords"]?.a()?.map { it.s() }.orEmpty(), viewCount = o["viewCount"].lOrNull(),
         )
     }
@@ -34,9 +34,14 @@ object VectorRunner {
 
     private fun progress(el: JsonElement?): Map<String, Double> = el?.o()?.mapValues { it.value.d() }.orEmpty()
 
+    private fun seen(el: JsonElement?): Map<String, Int> = el?.o()?.mapValues { it.value.l().toInt() }.orEmpty()
+
+    private fun titles(el: JsonElement?): Map<String, String> = el?.o()?.mapValues { it.value.s() }.orEmpty()
+
     fun options(o: JsonObject) = RankOptions(
         now = o.getValue("now").l(), limit = o["limit"]?.l()?.toInt() ?: FeedConstants.DEFAULT_LIMIT, groupId = o["groupId"].sOrNull(),
         progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(), subscribed = subscribed(o),
+        seen = seen(o["seen"]), titles = titles(o["titles"]), asked = (o["asked"] as? JsonPrimitive)?.booleanOrNull ?: false,
     )
 
     private fun item(i: RankedItem) = JsonObject(mapOf(
@@ -71,7 +76,7 @@ object VectorRunner {
         progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(),
         partial = o["partial"]?.a()?.map { p -> p.o().let { PartialWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("progress").d(), it.getValue("at").l()) } }.orEmpty(),
         recentWatches = o["recentWatches"]?.a()?.map { p -> p.o().let { RecentWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("at").l(), it.getValue("completion").d()) } }.orEmpty(),
-        subscribed = subscribed(o),
+        subscribed = subscribed(o), seen = seen(o["seen"]), titles = titles(o["titles"]),
     )
 
     private fun homeItem(e: JsonElement): HomeItem {
@@ -81,12 +86,13 @@ object VectorRunner {
             type = o["type"].sOrNull() ?: "video", lengthSeconds = o["lengthSeconds"].lOrNull()?.toInt() ?: 0, published = o["published"].lOrNull() ?: 0,
             liveNow = (o["liveNow"] as? JsonPrimitive)?.booleanOrNull ?: false, isUpcoming = (o["isUpcoming"] as? JsonPrimitive)?.booleanOrNull ?: false,
             short = (o["short"] as? JsonPrimitive)?.booleanOrNull ?: false, viewCount = o["viewCount"].lOrNull(),
+            publishedText = o["publishedText"].sOrNull().orEmpty(),
         )
     }
 
     private fun recommendation(e: JsonElement): HomeRecommendation {
         val o = e.o()
-        return HomeRecommendation(homeItem(o.getValue("item")), Source.of(o.getValue("source").s()), o["seedVideoId"].sOrNull())
+        return HomeRecommendation(homeItem(o.getValue("item")), Source.of(o.getValue("source").s()), o["seedVideoId"].sOrNull(), o["seedCount"].lOrNull()?.toInt() ?: 1)
     }
 
     private fun historyEntry(e: JsonElement): HomeHistoryEntry {
@@ -147,7 +153,7 @@ object VectorRunner {
                     feed = input.getValue("feed").a().map(::homeItem), recommendations = input.getValue("recommendations").a().map(::recommendation),
                     history = input.getValue("history").a().map(::historyEntry), profile = profileOf(input["profile"]), now = input.getValue("now").l(),
                     extra = input["extra"]?.a()?.map(::recommendation).orEmpty(), groupId = input["groupId"].sOrNull(), topic = input["topic"].sOrNull(),
-                    subscribed = subscribed(input),
+                    subscribed = subscribed(input), seen = seen(input["seen"]),
                 )
                 JsonObject(mapOf(
                     "sections" to JsonArray(result.sections.map(::section)),
@@ -162,8 +168,8 @@ object VectorRunner {
                 val now = input.getValue("now").l()
                 val relatedBy = input.getValue("related").o().mapValues { e -> e.value.a().map(::homeItem) }
                 val channelVideos = input.getValue("channelVideos").o().mapValues { e -> e.value.a().map(::homeItem) }
-                val seeds = Home.relatedSeeds(history)
-                val more = Home.relatedSeeds(history, 5, 5)
+                val seeds = Home.relatedSeeds(history, profile, now)
+                val more = Home.relatedSeeds(history, profile, now, 5, 5)
                 val related = Home.interleaveRelated(seeds.map { it.videoId to relatedBy[it.videoId].orEmpty() })
                 val picks = Home.pickTakeoutChannels(profile, input.getValue("subscribed").a().map { it.s() }.toSet(), now)
                 val merged = Home.withTakeoutChannels(related, picks.map { channelVideos[it].orEmpty() }, input.getValue("trending").a().map(::homeItem))

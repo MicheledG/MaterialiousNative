@@ -1,151 +1,148 @@
 {
- "name": "hard-rules",
- "description": "Shorts, watched >= 90 %, hidden items and second lives are dropped; duplicates keep the subscription copy.",
- "case": {
-  "kind": "rank",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {
-      "chZ": [
-       "normal",
-       1796904000000
-      ]
-     },
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "h1",
-     "title": "regular video one",
-     "channelId": "chA",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h2",
-     "title": "a short clip",
-     "channelId": "chB",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": true,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h3",
-     "title": "already watched video",
-     "channelId": "chC",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h4",
-     "title": "live stream one",
-     "channelId": "chD",
-     "publishedMs": 1796900400000,
-     "lengthSeconds": 600,
-     "isLive": true,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h5",
-     "title": "live stream two",
-     "channelId": "chE",
-     "publishedMs": 1796900400000,
-     "lengthSeconds": 600,
-     "isLive": true,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h1",
-     "title": "regular video one",
-     "channelId": "chA",
-     "publishedMs": 1796893200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "trending",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "h6",
-     "title": "duplicate via related",
-     "channelId": "chF",
-     "publishedMs": 1796889600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "relatedRecent",
-     "viewCount": 50000,
-     "seedVideoId": "h1"
-    },
-    {
-     "videoId": "h6",
-     "title": "duplicate via related",
-     "channelId": "chF",
-     "publishedMs": 1796889600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    }
-   ],
-   "options": {
-    "now": 1796904000000,
-    "progress": {
-     "h3": 0.95
-    },
-    "discovery": 50
-   }
-  }
- },
- "expected": {
-  "items": [
-   {
-    "videoId": "h4",
-    "channelId": "chD",
-    "score": 0.148563,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "h1",
-    "channelId": "chA",
-    "score": 0.14573,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "h6",
-    "channelId": "chF",
-    "score": 0.144334,
-    "reason": "subscribed",
-    "pool": "main"
-   }
-  ]
- }
+	"name": "hard-rules",
+	"description": "Shorts, watched >= 90 %, hidden items and second lives are dropped; duplicates keep the subscription copy.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {
+						"chZ": ["normal", 1796904000000]
+					},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "h1",
+					"title": "regular video one",
+					"channelId": "chA",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h2",
+					"title": "a short clip",
+					"channelId": "chB",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": true,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h3",
+					"title": "already watched video",
+					"channelId": "chC",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h4",
+					"title": "live stream one",
+					"channelId": "chD",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h5",
+					"title": "live stream two",
+					"channelId": "chE",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h1",
+					"title": "regular video one",
+					"channelId": "chA",
+					"publishedMs": 1796893200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "h6",
+					"title": "duplicate via related",
+					"channelId": "chF",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 50000,
+					"seedVideoId": "h1"
+				},
+				{
+					"videoId": "h6",
+					"title": "duplicate via related",
+					"channelId": "chF",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"progress": {
+					"h3": 0.95
+				},
+				"discovery": 50
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "h4",
+				"channelId": "chD",
+				"score": 0.148563,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "h1",
+				"channelId": "chA",
+				"score": 0.14573,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "h6",
+				"channelId": "chF",
+				"score": 0.144334,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
 }

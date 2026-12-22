@@ -5,6 +5,7 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /** Where a candidate came from. The enum order is the duplicate precedence. */
 enum class Source(val wire: String) {
@@ -30,6 +31,8 @@ data class Candidate(
     val source: Source,
     /** The watched or liked video a related candidate came from. */
     val seedVideoId: String? = null,
+    /** How many watched videos lead to it. */
+    val seedCount: Int = 1,
     val keywords: List<String> = emptyList(),
     /** Views (viewers, for a live); null when the list does not say. */
     val viewCount: Long? = null,
@@ -44,6 +47,12 @@ data class RankOptions(
     val groupId: String? = null,
     /** videoId to fraction watched in [0, 1]. */
     val progress: Map<String, Double> = emptyMap(),
+    /** videoId to times its card was shown without being opened. */
+    val seen: Map<String, Int> = emptyMap(),
+    /** videoId to title of the watched videos, to compare a related video with the one it came from. */
+    val titles: Map<String, String> = emptyMap(),
+    /** The viewer picked this list (a topic, a group): its videos need no further reason to be in it. */
+    val asked: Boolean = false,
     /** Overrides the profile's discovery value. */
     val discovery: Int? = null,
 )
@@ -140,7 +149,13 @@ object Ranker {
         return max(FeedConstants.FRESHNESS_FLOOR, 0.5.pow(ageDays / FeedConstants.FRESHNESS_HALF_LIFE_DAYS))
     }
 
-    private fun freshness(c: Candidate, now: Long): Double = freshnessOf(c.publishedMs, now)
+    /** A followed channel's upload is news and fades in days; a suggestion fades in months. */
+    private fun freshness(c: Candidate, now: Long, outside: Boolean): Double {
+        val published = c.publishedMs
+        if (!outside || published == null) return freshnessOf(published, now)
+        val ageDays = max(0L, now - published).toDouble() / DAY_MS
+        return max(FeedConstants.DISCOVER_FRESHNESS_FLOOR, 0.5.pow(ageDays / FeedConstants.DISCOVER_HALF_LIFE_DAYS))
+    }
 
     /** Click-through factor of a channel against the profile mean, clamped. */
     private fun ctrFactorOf(view: ChannelView, mean: Double): Double {
@@ -174,20 +189,39 @@ object Ranker {
         return scored.sortedWith(compareBy<Ranked> { it.tier }.thenByDescending { it.score }.thenComparator { a, b -> byLatest.compare(a.c, b.c) }).map { it.c.id }
     }
 
-    internal fun score(candidates: List<Candidate>, profile: Profile, now: Long): List<Scored> {
+    /** The evidence a video from outside the subscriptions needs at a discovery setting. */
+    fun evidenceBar(discovery: Int): Double =
+        Maths.round6(FeedConstants.EVIDENCE_MIN * min(1.0, (100 - discovery).toDouble() / (100 - FeedConstants.DISCOVERY_DEFAULT)))
+
+    /** How much a related video's title has to do with the watched one's: telling words in common. */
+    private fun seedEvidence(tokens: List<String>, seedTokens: Set<String>): Double =
+        when (tokens.count { ' ' !in it && it in seedTokens && !Topics.isWeakTopic(it) }) {
+            0 -> 0.0
+            1 -> FeedConstants.EVIDENCE_SEED_ONE
+            else -> FeedConstants.EVIDENCE_SEED_TWO
+        }
+
+    /**
+     * Relevance of every candidate that survived the filters. A video from outside the subscriptions needs a reason of
+     * its own (a channel the viewer watches, their topics, the watched video it is related to); without one it is left out.
+     */
+    internal fun score(candidates: List<Candidate>, profile: Profile, opts: RankOptions): List<Scored> {
+        val now = opts.now
+        val bar = evidenceBar(opts.discovery ?: Profiles.discoveryOf(profile))
         val bigrams = Signals.knownBigrams(profile)
         val weights = Profiles.topicWeights(profile, now)
         var wmax = 0.0
-        for (w in weights.values) wmax = max(wmax, w)
+        for ((t, w) in weights) if (!Topics.isWeakTopic(t)) wmax = max(wmax, w)
         val follow = Profiles.activePhrases(profile, PhraseKind.Follow)
         val mean = Profiles.meanCtr(profile, now)
         val tokenLists = candidates.map { Topics.tokenize(textOf(it), bigrams) }
         val idf = Topics.idfTable(tokenLists)
+        val seedTokens = HashMap<String, Set<String>>()
 
-        return candidates.mapIndexed { i, c ->
+        return candidates.mapIndexedNotNull { i, c ->
             val tokens = tokenLists[i]
             val view = Profiles.channelView(profile, c.channelId, now)
-            val affinity = FeedConstants.affinityBase(c.source) + FeedConstants.AFFINITY_SCALE * Profiles.affinityNorm(view)
+            val outside = c.source != Source.Subscription && c.channelId !in opts.subscribed
             val ctrFactor = ctrFactorOf(view, mean)
 
             var s = 0.0
@@ -196,8 +230,8 @@ object Ranker {
             if (wmax > 0) {
                 for (t in tokens.sorted()) {
                     val w = weights[t] ?: continue
-                    if (w == 0.0) continue
-                    val v = (w / wmax) * idf(t)
+                    if (w == 0.0 || Topics.isWeakTopic(t)) continue
+                    val v = sqrt(w / wmax) * idf(t)
                     s += v
                     if (v > topVal) { topVal = v; topToken = t }
                 }
@@ -207,11 +241,23 @@ object Ranker {
 
             val text = Topics.words(textOf(c)).joinToString(" ")
             val followed = follow.firstOrNull { Topics.containsPhrase(text, it) }
+            var interest = Profiles.affinityNorm(view)
+            if (outside) {
+                val published = c.publishedMs
+                if (c.source == Source.TakeoutChannel && published != null && now - published > FeedConstants.TAKEOUT_MAX_AGE_DAYS * DAY_MS) return@mapIndexedNotNull null
+                val seed = c.seedVideoId
+                val shared = if (seed == null) 0.0 else seedEvidence(tokens, seedTokens.getOrPut(seed) { Topics.tokenize(opts.titles[seed].orEmpty()).toSet() })
+                interest = maxOf(interest, FeedConstants.EVIDENCE_TOPIC * topicSim, shared, if (c.seedCount > 1) FeedConstants.EVIDENCE_SEEDS else 0.0)
+                val asked = opts.asked || followed != null || Profiles.priorityOf(profile, c.channelId) == Priority.More
+                if (interest < bar && !asked) return@mapIndexedNotNull null
+            }
+            val affinity = FeedConstants.affinityBase(if (outside) c.source else Source.Subscription) + FeedConstants.AFFINITY_SCALE * interest
+            val shownTimes = max(0, (opts.seen[c.videoId] ?: 0) - FeedConstants.SEEN_FREE)
             val rel = Maths.round6(
-                affinity * ctrFactor * topicBoost * freshness(c, now) *
+                affinity * ctrFactor * topicBoost * freshness(c, now, outside) * FeedConstants.SEEN_FACTOR.pow(shownTimes) *
                     FeedConstants.priorityFactor(Profiles.priorityOf(profile, c.channelId)) *
                     (if (followed != null) FeedConstants.FOLLOW_TOPIC_FACTOR else 1.0) *
-                    FeedConstants.sourceBoost(c.source),
+                    FeedConstants.sourceBoost(if (outside) c.source else Source.Subscription),
             )
 
             val reason = when {
@@ -223,7 +269,7 @@ object Ranker {
                 c.source == Source.Popular -> "explore"
                 else -> if (c.seedVideoId != null) "because:${c.seedVideoId}" else "explore"
             }
-            Scored(c, rel, 0.0, tokens, reason, if (c.source.isDiscover) Pool.Explore else Pool.Main)
+            Scored(c, rel, 0.0, tokens, reason, if (outside) Pool.Explore else Pool.Main)
         }
     }
 
@@ -251,7 +297,7 @@ object Ranker {
         val limit = opts.limit
         val lambda = mmrLambda(discovery)
 
-        val all = score(filter(candidates, profile, opts.progress, opts.groupId, now, opts.subscribed), profile, now)
+        val all = score(filter(candidates, profile, opts.progress, opts.groupId, now, opts.subscribed), profile, opts.copy(discovery = discovery))
             .sortedWith(::byRel).take(FeedConstants.CANDIDATE_CAP)
         var main = all.filter { it.pool == Pool.Main }.toMutableList()
         val explore = (if (discovery == 0) emptyList() else all.filter { it.pool == Pool.Explore }).toMutableList()
@@ -265,6 +311,7 @@ object Ranker {
 
         fun eligible(s: Scored, relax: Int, i: Int): Boolean {
             if (s.c.isLive && live >= FeedConstants.MAX_LIVE) return false
+            if (s.pool == Pool.Explore && (perChannel[s.c.channelId] ?: 0) >= FeedConstants.OUTSIDE_CHANNEL_MAX) return false
             if (relax < 1 && selected.isNotEmpty() && selected.last().c.channelId == s.c.channelId) return false
             if (relax < 2 && i < FeedConstants.CHANNEL_CAP_WINDOW && (perChannel[s.c.channelId] ?: 0) >= FeedConstants.CHANNEL_CAP) return false
             return true

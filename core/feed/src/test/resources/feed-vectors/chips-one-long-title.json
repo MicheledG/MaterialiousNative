@@ -1,114 +1,61 @@
 {
- "name": "chips-one-long-title",
- "description": "One recently watched video with a long title floods the topic weights but backs no chip: no topic reaches 3 videos from 2 channels, so there are no chips.",
- "case": {
-  "kind": "chips",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "chF1": {
-      "d1": [
-       1,
-       0.9,
-       0,
-       20796,
-       29946960,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "vasseur": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "ferrari": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "hamilton": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "leclerc": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "monza": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "silverstone": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "podio": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "strategia": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     },
-     "gomme": {
-      "d1": [
-       0.9,
-       29946960,
-       1,
-       1558979851
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "now": 1796904000000,
-   "max": 8
-  }
- },
- "expected": {
-  "chips": [],
-  "labels": []
- }
+	"name": "chips-one-long-title",
+	"description": "One recently watched video with a long title floods the topic weights but backs no chip: no topic reaches 3 videos from 2 channels, so there are no chips.",
+	"case": {
+		"kind": "chips",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chF1": {
+						"d1": [1, 0.9, 0, 20796, 29946960, 0, 0]
+					}
+				},
+				"topics": {
+					"vasseur": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"ferrari": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"hamilton": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"leclerc": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"monza": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"silverstone": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"podio": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"strategia": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					},
+					"gomme": {
+						"d1": [0.9, 29946960, 1, 1558979851]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"max": 8
+		}
+	},
+	"expected": {
+		"chips": [],
+		"labels": []
+	}
 }

@@ -17,6 +17,10 @@ data class FeedContext(
     val recentWatches: List<RecentWatch> = emptyList(),
     /** Ids of the subscribed channels: their videos are exempt from the discovery floor. */
     val subscribed: Set<String> = emptySet(),
+    /** videoId to times its card was shown on this device without being opened. */
+    val seen: Map<String, Int> = emptyMap(),
+    /** videoId to title of the watched videos. */
+    val titles: Map<String, String> = emptyMap(),
 )
 
 data class ShelfItem(val videoId: String, val channelId: String, val reason: String, val score: Double)
@@ -36,7 +40,10 @@ object Shelves {
     private fun toItem(r: RankedItem) = ShelfItem(r.videoId, r.channelId, r.reason, r.score)
 
     private fun options(ctx: FeedContext, discovery: Int) =
-        RankOptions(ctx.now, ctx.subscribed, ctx.limit, ctx.groupId, ctx.progress, discovery)
+        RankOptions(
+            now = ctx.now, subscribed = ctx.subscribed, limit = ctx.limit, groupId = ctx.groupId, progress = ctx.progress,
+            seen = ctx.seen, titles = ctx.titles, discovery = discovery,
+        )
 
     fun build(candidates: List<Candidate>, profile: Profile, ctx: FeedContext): List<Section> {
         val now = ctx.now
@@ -59,12 +66,12 @@ object Shelves {
 
         if (ctx.topic != null) {
             val topical = pool.filter { Chips.matches(it, ctx.topic, profile) }
-            sections.add(Section.Group("topic:${ctx.topic}", Ranker.rank(topical, profile, options(ctx, discovery)).map(::toItem)))
+            sections.add(Section.Group("topic:${ctx.topic}", Ranker.rank(topical, profile, options(ctx, discovery).copy(asked = true)).map(::toItem)))
             return sections
         }
 
         if (group != null && ctx.groupId != null) {
-            sections.add(Section.Group(ctx.groupId, Ranker.rank(pool, profile, options(ctx, discovery)).map(::toItem)))
+            sections.add(Section.Group(ctx.groupId, Ranker.rank(pool, profile, options(ctx, discovery).copy(asked = true)).map(::toItem)))
             return sections
         }
 
@@ -73,6 +80,8 @@ object Shelves {
         val mean = Profiles.meanCtr(profile, now)
         val recent = LinkedHashMap<String, MutableList<Candidate>>()
         for (c in kept) {
+            // A shelf of its own is for a channel the viewer follows.
+            if (c.source != Source.Subscription && c.channelId !in ctx.subscribed) continue
             val p = c.publishedMs ?: continue
             if (p > now || now - p > FeedConstants.DIGEST_WINDOW_DAYS * DAY_MS) continue
             recent.getOrPut(c.channelId) { ArrayList() }.add(c)
@@ -96,7 +105,7 @@ object Shelves {
         val digests = ArrayList<Section>()
         val digestIds = HashSet<String>()
         for ((channelId, list) in qualified.take(FeedConstants.DIGEST_MAX_SHELVES).map { it.channelId to it.list }) {
-            val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
+            val scored = Ranker.score(list, profile, options(ctx, discovery)).associateBy { it.c.videoId }
             val items = list
                 .sortedWith { a, b ->
                     val pa = a.publishedMs ?: 0L
@@ -119,12 +128,13 @@ object Shelves {
             val inList = ranked.map { it.videoId }.toSet()
             val overflow = java.util.TreeMap<String, MutableList<Candidate>>()
             for (c in Ranker.filter(pool, profile, ctx.progress, ctx.groupId, ctx.now, ctx.subscribed)) {
+                if (c.source != Source.Subscription && c.channelId !in ctx.subscribed) continue
                 if (c.videoId in inList || (taken[c.channelId] ?: 0) < FeedConstants.CHANNEL_CAP) continue
                 overflow.getOrPut(c.channelId) { ArrayList() }.add(c)
             }
             val published = candidates.associate { it.videoId to (it.publishedMs ?: 0L) }
             for ((channelId, list) in overflow) {
-                val scored = Ranker.score(list, profile, now).associateBy { it.c.videoId }
+                val scored = Ranker.score(list, profile, options(ctx, discovery)).associateBy { it.c.videoId }
                 val existing = digests.firstOrNull { it is Section.Digest && it.channelId == channelId } as Section.Digest?
                 // One stray item is not a shelf; it waits for a later page.
                 if (existing == null && list.size < 2) continue

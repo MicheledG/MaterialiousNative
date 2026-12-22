@@ -1,1815 +1,1565 @@
 {
- "name": "home-sources",
- "description": "Which watched videos are asked for related lists, how those lists interleave, which Takeout channels are asked for their uploads, how the lists merge, and the Shorts shelf.",
- "case": {
-  "kind": "homeSources",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "chA": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     },
-     "chB": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     },
-     "chC": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     },
-     "chD": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     },
-     "chDAZN": {
-      "d1": [
-       3,
-       2.7,
-       0,
-       20794,
-       29941200,
-       200,
-       2
-      ]
-     },
-     "UCT1aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       7.669,
-       5.369,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT2aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       6.736,
-       4.715,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT3aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       5.796,
-       4.057,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT4aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       4.849,
-       3.394,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT5aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       3.894,
-       2.726,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT6aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       2.932,
-       2.052,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT7aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       1.962,
-       1.373,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     },
-     "UCT8aaaaaaaaaaaaaaaaaaaa": {
-      "tk": [
-       0.985,
-       0.689,
-       0,
-       20795,
-       29948400,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "rust": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "programming": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "tutorial": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "cooking": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     },
-     "pasta": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     },
-     "recipe": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     },
-     "jazz": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3682951543
-      ]
-     },
-     "piano": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3682951543
-      ]
-     },
-     "lesson": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3682951543
-      ]
-     },
-     "travel": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3632618686
-      ]
-     },
-     "vlog": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3632618686
-      ]
-     },
-     "japan": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3632618686
-      ]
-     },
-     "serie": {
-      "d1": [
-       2.7,
-       29941200,
-       3,
-       1068312513
-      ]
-     },
-     "highlights": {
-      "d1": [
-       2.7,
-       29941200,
-       3,
-       1068312513
-      ]
-     },
-     "upload": {
-      "tk": [
-       24.376,
-       29948400,
-       36,
-       1990705614,
-       1667327731
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": [
-      30,
-      1796817600000
-     ],
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "now": 1796904000000,
-   "history": [
-    {
-     "videoId": "w1",
-     "title": "Rust programming tutorial",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 570,
-     "watchedMs": 1796896800000
-    },
-    {
-     "videoId": "w2",
-     "title": "Cooking pasta recipe",
-     "authorId": "chB",
-     "lengthSeconds": 600,
-     "progressSeconds": 500,
-     "watchedMs": 1796889600000
-    },
-    {
-     "videoId": "w3",
-     "title": "Half way video",
-     "authorId": "chA",
-     "lengthSeconds": 1000,
-     "progressSeconds": 400,
-     "watchedMs": 1796900400000
-    },
-    {
-     "videoId": "w4",
-     "title": "Skipped quickly",
-     "authorId": "chC",
-     "lengthSeconds": 600,
-     "progressSeconds": 60,
-     "watchedMs": 1796893200000
-    },
-    {
-     "videoId": "w5",
-     "title": "No channel known",
-     "lengthSeconds": 100,
-     "progressSeconds": 100,
-     "watchedMs": 1796886000000
-    },
-    {
-     "videoId": "w6",
-     "title": "Length unknown",
-     "authorId": "chB",
-     "lengthSeconds": 0,
-     "progressSeconds": 0,
-     "watchedMs": 1796882400000
-    },
-    {
-     "videoId": "w7",
-     "title": "Jazz piano lesson",
-     "authorId": "chC",
-     "lengthSeconds": 900,
-     "progressSeconds": 880,
-     "watchedMs": 1796878800000
-    },
-    {
-     "videoId": "w8",
-     "title": "Travel vlog japan",
-     "authorId": "chD",
-     "lengthSeconds": 900,
-     "progressSeconds": 460,
-     "watchedMs": 1796875200000
-    },
-    {
-     "videoId": "old0",
-     "title": "Older watch 0",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 590,
-     "watchedMs": 1796868000000
-    },
-    {
-     "videoId": "old1",
-     "title": "Older watch 1",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 589,
-     "watchedMs": 1796864400000
-    },
-    {
-     "videoId": "old2",
-     "title": "Older watch 2",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 588,
-     "watchedMs": 1796860800000
-    },
-    {
-     "videoId": "old3",
-     "title": "Older watch 3",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 587,
-     "watchedMs": 1796857200000
-    },
-    {
-     "videoId": "old4",
-     "title": "Older watch 4",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 586,
-     "watchedMs": 1796853600000
-    },
-    {
-     "videoId": "old5",
-     "title": "Older watch 5",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 585,
-     "watchedMs": 1796850000000
-    },
-    {
-     "videoId": "old6",
-     "title": "Older watch 6",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 584,
-     "watchedMs": 1796846400000
-    },
-    {
-     "videoId": "old7",
-     "title": "Older watch 7",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 583,
-     "watchedMs": 1796842800000
-    },
-    {
-     "videoId": "old8",
-     "title": "Older watch 8",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 582,
-     "watchedMs": 1796839200000
-    },
-    {
-     "videoId": "old9",
-     "title": "Older watch 9",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 581,
-     "watchedMs": 1796835600000
-    },
-    {
-     "videoId": "old10",
-     "title": "Older watch 10",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 580,
-     "watchedMs": 1796832000000
-    },
-    {
-     "videoId": "old11",
-     "title": "Older watch 11",
-     "authorId": "chA",
-     "lengthSeconds": 600,
-     "progressSeconds": 579,
-     "watchedMs": 1796828400000
-    }
-   ],
-   "related": {
-    "w1": [
-     {
-      "videoId": "a1",
-      "title": "Related to w1 1",
-      "authorId": "chR1",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "a2",
-      "title": "Related to w1 2",
-      "authorId": "chR2",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "a3",
-      "title": "Related to w1 3",
-      "authorId": "chR3",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "w2": [
-     {
-      "videoId": "b1",
-      "title": "Related to w2 1",
-      "authorId": "chS1",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "b2",
-      "title": "Related to w2 2",
-      "authorId": "chS2",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "a1",
-      "title": "Duplicate of a1",
-      "authorId": "chR1",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "w7": [
-     {
-      "videoId": "x",
-      "title": "No channel"
-     },
-     {
-      "videoId": "c1",
-      "title": "Related to w7",
-      "authorId": "chQ1",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "old0": [
-     {
-      "videoId": "d1",
-      "title": "Related to old0",
-      "authorId": "chP1",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ]
-   },
-   "subscribed": [
-    "UCT1aaaaaaaaaaaaaaaaaaaa"
-   ],
-   "channelVideos": {
-    "UCT1aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T1-0",
-      "title": "Upload 0 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-1",
-      "title": "Upload 1 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-2",
-      "title": "Upload 2 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-3",
-      "title": "Upload 3 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-4",
-      "title": "Upload 4 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-5",
-      "title": "Upload 5 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T1-6",
-      "title": "Upload 6 of T1",
-      "authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT2aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T2-0",
-      "title": "Upload 0 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-1",
-      "title": "Upload 1 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-2",
-      "title": "Upload 2 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-3",
-      "title": "Upload 3 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-4",
-      "title": "Upload 4 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-5",
-      "title": "Upload 5 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T2-6",
-      "title": "Upload 6 of T2",
-      "authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT3aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T3-0",
-      "title": "Upload 0 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-1",
-      "title": "Upload 1 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-2",
-      "title": "Upload 2 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-3",
-      "title": "Upload 3 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-4",
-      "title": "Upload 4 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-5",
-      "title": "Upload 5 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T3-6",
-      "title": "Upload 6 of T3",
-      "authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT4aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T4-0",
-      "title": "Upload 0 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-1",
-      "title": "Upload 1 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-2",
-      "title": "Upload 2 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-3",
-      "title": "Upload 3 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-4",
-      "title": "Upload 4 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-5",
-      "title": "Upload 5 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T4-6",
-      "title": "Upload 6 of T4",
-      "authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT5aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T5-0",
-      "title": "Upload 0 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-1",
-      "title": "Upload 1 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-2",
-      "title": "Upload 2 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-3",
-      "title": "Upload 3 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-4",
-      "title": "Upload 4 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-5",
-      "title": "Upload 5 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T5-6",
-      "title": "Upload 6 of T5",
-      "authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT6aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T6-0",
-      "title": "Upload 0 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-1",
-      "title": "Upload 1 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-2",
-      "title": "Upload 2 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-3",
-      "title": "Upload 3 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-4",
-      "title": "Upload 4 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-5",
-      "title": "Upload 5 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T6-6",
-      "title": "Upload 6 of T6",
-      "authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT7aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T7-0",
-      "title": "Upload 0 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-1",
-      "title": "Upload 1 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-2",
-      "title": "Upload 2 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-3",
-      "title": "Upload 3 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-4",
-      "title": "Upload 4 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-5",
-      "title": "Upload 5 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T7-6",
-      "title": "Upload 6 of T7",
-      "authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    "UCT8aaaaaaaaaaaaaaaaaaaa": [
-     {
-      "videoId": "T8-0",
-      "title": "Upload 0 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796868000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-1",
-      "title": "Upload 1 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796781600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-2",
-      "title": "Upload 2 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796695200,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-3",
-      "title": "Upload 3 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796608800,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-4",
-      "title": "Upload 4 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796522400,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-5",
-      "title": "Upload 5 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796436000,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "T8-6",
-      "title": "Upload 6 of T8",
-      "authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
-      "type": "video",
-      "lengthSeconds": 600,
-      "published": 1796349600,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ]
-   },
-   "trending": [
-    {
-     "videoId": "t1",
-     "title": "Trending one",
-     "authorId": "chX1",
-     "type": "video",
-     "lengthSeconds": 600,
-     "published": 0,
-     "liveNow": false,
-     "isUpcoming": false,
-     "short": false,
-     "viewCount": 50000
-    },
-    {
-     "videoId": "a2",
-     "title": "Seen in related",
-     "authorId": "chR2",
-     "type": "video",
-     "lengthSeconds": 600,
-     "published": 0,
-     "liveNow": false,
-     "isUpcoming": false,
-     "short": false,
-     "viewCount": 50000
-    }
-   ],
-   "shortsLists": [
-    [
-     {
-      "videoId": "s1",
-      "title": "Clip 1",
-      "authorId": "chA",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "s2",
-      "title": "Clip 2",
-      "authorId": "chA",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    [
-     {
-      "videoId": "s3",
-      "title": "Clip 3",
-      "authorId": "chB",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "s1",
-      "title": "Clip 1 again",
-      "authorId": "chB",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "s4",
-      "title": "Clip 4",
-      "authorId": "chB",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ],
-    [],
-    [
-     {
-      "videoId": "z0",
-      "title": "Clip z0",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z1",
-      "title": "Clip z1",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z2",
-      "title": "Clip z2",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z3",
-      "title": "Clip z3",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z4",
-      "title": "Clip z4",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z5",
-      "title": "Clip z5",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z6",
-      "title": "Clip z6",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z7",
-      "title": "Clip z7",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z8",
-      "title": "Clip z8",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z9",
-      "title": "Clip z9",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z10",
-      "title": "Clip z10",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z11",
-      "title": "Clip z11",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z12",
-      "title": "Clip z12",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z13",
-      "title": "Clip z13",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z14",
-      "title": "Clip z14",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z15",
-      "title": "Clip z15",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z16",
-      "title": "Clip z16",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z17",
-      "title": "Clip z17",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z18",
-      "title": "Clip z18",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     },
-     {
-      "videoId": "z19",
-      "title": "Clip z19",
-      "authorId": "chD",
-      "type": "video",
-      "lengthSeconds": 0,
-      "published": 0,
-      "liveNow": false,
-      "isUpcoming": false,
-      "short": false,
-      "viewCount": 50000
-     }
-    ]
-   ]
-  }
- },
- "expected": {
-  "seeds": [
-   "w1",
-   "w2",
-   "w5",
-   "w7",
-   "w8"
-  ],
-  "moreSeeds": [
-   "old0",
-   "old1",
-   "old2",
-   "old3",
-   "old4"
-  ],
-  "related": [
-   {
-    "videoId": "a1",
-    "seed": "w1"
-   },
-   {
-    "videoId": "b1",
-    "seed": "w2"
-   },
-   {
-    "videoId": "a2",
-    "seed": "w1"
-   },
-   {
-    "videoId": "b2",
-    "seed": "w2"
-   },
-   {
-    "videoId": "c1",
-    "seed": "w7"
-   },
-   {
-    "videoId": "a3",
-    "seed": "w1"
-   }
-  ],
-  "picks": [
-   "UCT2aaaaaaaaaaaaaaaaaaaa",
-   "UCT3aaaaaaaaaaaaaaaaaaaa",
-   "UCT4aaaaaaaaaaaaaaaaaaaa",
-   "UCT5aaaaaaaaaaaaaaaaaaaa",
-   "UCT6aaaaaaaaaaaaaaaaaaaa",
-   "UCT7aaaaaaaaaaaaaaaaaaaa"
-  ],
-  "merged": [
-   {
-    "videoId": "a1",
-    "source": "relatedRecent",
-    "seed": "w1"
-   },
-   {
-    "videoId": "b1",
-    "source": "relatedRecent",
-    "seed": "w2"
-   },
-   {
-    "videoId": "a2",
-    "source": "relatedRecent",
-    "seed": "w1"
-   },
-   {
-    "videoId": "b2",
-    "source": "relatedRecent",
-    "seed": "w2"
-   },
-   {
-    "videoId": "c1",
-    "source": "relatedRecent",
-    "seed": "w7"
-   },
-   {
-    "videoId": "a3",
-    "source": "relatedRecent",
-    "seed": "w1"
-   },
-   {
-    "videoId": "T2-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T2-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T2-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T2-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T2-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T3-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T3-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T3-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T3-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T3-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T4-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T4-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T4-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T4-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T4-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T5-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T5-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T5-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T5-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T5-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T6-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T6-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T6-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T6-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T6-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T7-0",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T7-1",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T7-2",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T7-3",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "T7-4",
-    "source": "takeoutChannel"
-   },
-   {
-    "videoId": "t1",
-    "source": "trending"
-   }
-  ],
-  "shorts": [
-   "s1",
-   "s3",
-   "z0",
-   "s2",
-   "z1",
-   "s4",
-   "z2",
-   "z3",
-   "z4",
-   "z5",
-   "z6",
-   "z7",
-   "z8",
-   "z9",
-   "z10"
-  ]
- }
+	"name": "home-sources",
+	"description": "Which watched videos are asked for related lists, how those lists interleave, which Takeout channels are asked for their uploads, how the lists merge, and the Shorts shelf.",
+	"case": {
+		"kind": "homeSources",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chB": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chC": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chD": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chDAZN": {
+						"d1": [3, 2.7, 0, 20794, 29941200, 200, 2]
+					},
+					"UCT1aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [7.669, 5.369, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT2aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [6.736, 4.715, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT3aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [5.796, 4.057, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT4aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [4.849, 3.394, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT5aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [3.894, 2.726, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT6aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [2.932, 2.052, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT7aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [1.962, 1.373, 0, 20795, 29948400, 0, 0]
+					},
+					"UCT8aaaaaaaaaaaaaaaaaaaa": {
+						"tk": [0.985, 0.689, 0, 20795, 29948400, 0, 0]
+					}
+				},
+				"topics": {
+					"rust": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"programming": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"tutorial": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"cooking": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"pasta": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"recipe": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"jazz": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"piano": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"lesson": {
+						"d1": [3.6, 29939760, 4, 3682951543]
+					},
+					"travel": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"vlog": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"japan": {
+						"d1": [3.6, 29939760, 4, 3632618686]
+					},
+					"serie": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					},
+					"highlights": {
+						"d1": [2.7, 29941200, 3, 1068312513]
+					},
+					"upload": {
+						"tk": [24.376, 29948400, 36, 1990705614, 1667327731]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": [30, 1796817600000],
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"history": [
+				{
+					"videoId": "w1",
+					"title": "Rust programming tutorial",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 570,
+					"watchedMs": 1796896800000
+				},
+				{
+					"videoId": "w2",
+					"title": "Cooking pasta recipe",
+					"authorId": "chB",
+					"lengthSeconds": 600,
+					"progressSeconds": 500,
+					"watchedMs": 1796889600000
+				},
+				{
+					"videoId": "w3",
+					"title": "Half way video",
+					"authorId": "chA",
+					"lengthSeconds": 1000,
+					"progressSeconds": 400,
+					"watchedMs": 1796900400000
+				},
+				{
+					"videoId": "w4",
+					"title": "Skipped quickly",
+					"authorId": "chC",
+					"lengthSeconds": 600,
+					"progressSeconds": 60,
+					"watchedMs": 1796893200000
+				},
+				{
+					"videoId": "w5",
+					"title": "No channel known",
+					"lengthSeconds": 100,
+					"progressSeconds": 100,
+					"watchedMs": 1796886000000
+				},
+				{
+					"videoId": "w6",
+					"title": "Length unknown",
+					"authorId": "chB",
+					"lengthSeconds": 0,
+					"progressSeconds": 0,
+					"watchedMs": 1796882400000
+				},
+				{
+					"videoId": "w7",
+					"title": "Jazz piano lesson",
+					"authorId": "chC",
+					"lengthSeconds": 900,
+					"progressSeconds": 880,
+					"watchedMs": 1796878800000
+				},
+				{
+					"videoId": "w8",
+					"title": "Travel vlog japan",
+					"authorId": "chD",
+					"lengthSeconds": 900,
+					"progressSeconds": 460,
+					"watchedMs": 1796875200000
+				},
+				{
+					"videoId": "old0",
+					"title": "Older watch 0",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 590,
+					"watchedMs": 1796868000000
+				},
+				{
+					"videoId": "old1",
+					"title": "Older watch 1",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 589,
+					"watchedMs": 1796864400000
+				},
+				{
+					"videoId": "old2",
+					"title": "Older watch 2",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 588,
+					"watchedMs": 1796860800000
+				},
+				{
+					"videoId": "old3",
+					"title": "Older watch 3",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 587,
+					"watchedMs": 1796857200000
+				},
+				{
+					"videoId": "old4",
+					"title": "Older watch 4",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 586,
+					"watchedMs": 1796853600000
+				},
+				{
+					"videoId": "old5",
+					"title": "Older watch 5",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 585,
+					"watchedMs": 1796850000000
+				},
+				{
+					"videoId": "old6",
+					"title": "Older watch 6",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 584,
+					"watchedMs": 1796846400000
+				},
+				{
+					"videoId": "old7",
+					"title": "Older watch 7",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 583,
+					"watchedMs": 1796842800000
+				},
+				{
+					"videoId": "old8",
+					"title": "Older watch 8",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 582,
+					"watchedMs": 1796839200000
+				},
+				{
+					"videoId": "old9",
+					"title": "Older watch 9",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 581,
+					"watchedMs": 1796835600000
+				},
+				{
+					"videoId": "old10",
+					"title": "Older watch 10",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 580,
+					"watchedMs": 1796832000000
+				},
+				{
+					"videoId": "old11",
+					"title": "Older watch 11",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 579,
+					"watchedMs": 1796828400000
+				}
+			],
+			"related": {
+				"w1": [
+					{
+						"videoId": "a1",
+						"title": "Related to w1 1",
+						"authorId": "chR1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "a2",
+						"title": "Related to w1 2",
+						"authorId": "chR2",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "a3",
+						"title": "Related to w1 3",
+						"authorId": "chR3",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"w2": [
+					{
+						"videoId": "b1",
+						"title": "Related to w2 1",
+						"authorId": "chS1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "b2",
+						"title": "Related to w2 2",
+						"authorId": "chS2",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "a1",
+						"title": "Duplicate of a1",
+						"authorId": "chR1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"w7": [
+					{
+						"videoId": "x",
+						"title": "No channel"
+					},
+					{
+						"videoId": "c1",
+						"title": "Related to w7",
+						"authorId": "chQ1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"old0": [
+					{
+						"videoId": "d1",
+						"title": "Related to old0",
+						"authorId": "chP1",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				]
+			},
+			"subscribed": ["UCT1aaaaaaaaaaaaaaaaaaaa"],
+			"channelVideos": {
+				"UCT1aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T1-0",
+						"title": "Upload 0 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-1",
+						"title": "Upload 1 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-2",
+						"title": "Upload 2 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-3",
+						"title": "Upload 3 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-4",
+						"title": "Upload 4 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-5",
+						"title": "Upload 5 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T1-6",
+						"title": "Upload 6 of T1",
+						"authorId": "UCT1aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT2aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T2-0",
+						"title": "Upload 0 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-1",
+						"title": "Upload 1 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-2",
+						"title": "Upload 2 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-3",
+						"title": "Upload 3 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-4",
+						"title": "Upload 4 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-5",
+						"title": "Upload 5 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T2-6",
+						"title": "Upload 6 of T2",
+						"authorId": "UCT2aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT3aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T3-0",
+						"title": "Upload 0 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-1",
+						"title": "Upload 1 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-2",
+						"title": "Upload 2 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-3",
+						"title": "Upload 3 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-4",
+						"title": "Upload 4 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-5",
+						"title": "Upload 5 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T3-6",
+						"title": "Upload 6 of T3",
+						"authorId": "UCT3aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT4aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T4-0",
+						"title": "Upload 0 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-1",
+						"title": "Upload 1 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-2",
+						"title": "Upload 2 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-3",
+						"title": "Upload 3 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-4",
+						"title": "Upload 4 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-5",
+						"title": "Upload 5 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T4-6",
+						"title": "Upload 6 of T4",
+						"authorId": "UCT4aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT5aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T5-0",
+						"title": "Upload 0 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-1",
+						"title": "Upload 1 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-2",
+						"title": "Upload 2 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-3",
+						"title": "Upload 3 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-4",
+						"title": "Upload 4 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-5",
+						"title": "Upload 5 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T5-6",
+						"title": "Upload 6 of T5",
+						"authorId": "UCT5aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT6aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T6-0",
+						"title": "Upload 0 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-1",
+						"title": "Upload 1 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-2",
+						"title": "Upload 2 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-3",
+						"title": "Upload 3 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-4",
+						"title": "Upload 4 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-5",
+						"title": "Upload 5 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T6-6",
+						"title": "Upload 6 of T6",
+						"authorId": "UCT6aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT7aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T7-0",
+						"title": "Upload 0 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-1",
+						"title": "Upload 1 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-2",
+						"title": "Upload 2 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-3",
+						"title": "Upload 3 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-4",
+						"title": "Upload 4 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-5",
+						"title": "Upload 5 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T7-6",
+						"title": "Upload 6 of T7",
+						"authorId": "UCT7aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				"UCT8aaaaaaaaaaaaaaaaaaaa": [
+					{
+						"videoId": "T8-0",
+						"title": "Upload 0 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796868000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-1",
+						"title": "Upload 1 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796781600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-2",
+						"title": "Upload 2 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796695200,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-3",
+						"title": "Upload 3 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796608800,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-4",
+						"title": "Upload 4 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796522400,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-5",
+						"title": "Upload 5 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796436000,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "T8-6",
+						"title": "Upload 6 of T8",
+						"authorId": "UCT8aaaaaaaaaaaaaaaaaaaa",
+						"type": "video",
+						"lengthSeconds": 600,
+						"published": 1796349600,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				]
+			},
+			"trending": [
+				{
+					"videoId": "t1",
+					"title": "Trending one",
+					"authorId": "chX1",
+					"type": "video",
+					"lengthSeconds": 600,
+					"published": 0,
+					"liveNow": false,
+					"isUpcoming": false,
+					"short": false,
+					"viewCount": 50000
+				},
+				{
+					"videoId": "a2",
+					"title": "Seen in related",
+					"authorId": "chR2",
+					"type": "video",
+					"lengthSeconds": 600,
+					"published": 0,
+					"liveNow": false,
+					"isUpcoming": false,
+					"short": false,
+					"viewCount": 50000
+				}
+			],
+			"shortsLists": [
+				[
+					{
+						"videoId": "s1",
+						"title": "Clip 1",
+						"authorId": "chA",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "s2",
+						"title": "Clip 2",
+						"authorId": "chA",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				[
+					{
+						"videoId": "s3",
+						"title": "Clip 3",
+						"authorId": "chB",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "s1",
+						"title": "Clip 1 again",
+						"authorId": "chB",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "s4",
+						"title": "Clip 4",
+						"authorId": "chB",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				],
+				[],
+				[
+					{
+						"videoId": "z0",
+						"title": "Clip z0",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z1",
+						"title": "Clip z1",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z2",
+						"title": "Clip z2",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z3",
+						"title": "Clip z3",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z4",
+						"title": "Clip z4",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z5",
+						"title": "Clip z5",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z6",
+						"title": "Clip z6",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z7",
+						"title": "Clip z7",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z8",
+						"title": "Clip z8",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z9",
+						"title": "Clip z9",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z10",
+						"title": "Clip z10",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z11",
+						"title": "Clip z11",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z12",
+						"title": "Clip z12",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z13",
+						"title": "Clip z13",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z14",
+						"title": "Clip z14",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z15",
+						"title": "Clip z15",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z16",
+						"title": "Clip z16",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z17",
+						"title": "Clip z17",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z18",
+						"title": "Clip z18",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					},
+					{
+						"videoId": "z19",
+						"title": "Clip z19",
+						"authorId": "chD",
+						"type": "video",
+						"lengthSeconds": 0,
+						"published": 0,
+						"liveNow": false,
+						"isUpcoming": false,
+						"short": false,
+						"viewCount": 50000
+					}
+				]
+			]
+		}
+	},
+	"expected": {
+		"seeds": ["w7", "old0", "w2", "w5", "w8"],
+		"moreSeeds": ["w1", "old1", "old2", "old3", "old4"],
+		"related": [
+			{
+				"videoId": "d1",
+				"seed": "old0"
+			},
+			{
+				"videoId": "b1",
+				"seed": "w2"
+			},
+			{
+				"videoId": "c1",
+				"seed": "w7"
+			},
+			{
+				"videoId": "b2",
+				"seed": "w2"
+			},
+			{
+				"videoId": "a1",
+				"seed": "w2"
+			}
+		],
+		"picks": [
+			"UCT2aaaaaaaaaaaaaaaaaaaa",
+			"UCT3aaaaaaaaaaaaaaaaaaaa",
+			"UCT4aaaaaaaaaaaaaaaaaaaa",
+			"UCT5aaaaaaaaaaaaaaaaaaaa",
+			"UCT6aaaaaaaaaaaaaaaaaaaa",
+			"UCT7aaaaaaaaaaaaaaaaaaaa"
+		],
+		"merged": [
+			{
+				"videoId": "d1",
+				"source": "relatedRecent",
+				"seed": "old0"
+			},
+			{
+				"videoId": "b1",
+				"source": "relatedRecent",
+				"seed": "w2"
+			},
+			{
+				"videoId": "c1",
+				"source": "relatedRecent",
+				"seed": "w7"
+			},
+			{
+				"videoId": "b2",
+				"source": "relatedRecent",
+				"seed": "w2"
+			},
+			{
+				"videoId": "a1",
+				"source": "relatedRecent",
+				"seed": "w2"
+			},
+			{
+				"videoId": "T2-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T2-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T2-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T3-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T3-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T3-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T4-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T4-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T4-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T5-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T5-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T5-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T6-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T6-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T6-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T7-0",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T7-1",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "T7-2",
+				"source": "takeoutChannel"
+			},
+			{
+				"videoId": "t1",
+				"source": "trending"
+			},
+			{
+				"videoId": "a2",
+				"source": "trending"
+			}
+		],
+		"shorts": [
+			"s1",
+			"s3",
+			"z0",
+			"s2",
+			"z1",
+			"s4",
+			"z2",
+			"z3",
+			"z4",
+			"z5",
+			"z6",
+			"z7",
+			"z8",
+			"z9",
+			"z10"
+		]
+	}
 }

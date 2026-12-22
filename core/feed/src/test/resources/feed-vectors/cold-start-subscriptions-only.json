@@ -1,123 +1,111 @@
 {
- "name": "cold-start-subscriptions-only",
- "description": "Fresh install, no Takeout and no history: subscriptions, then trending; nothing is learned yet.",
- "case": {
-  "kind": "feed",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {},
-    "topics": {},
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "s1",
-     "title": "Formula 1 season preview",
-     "channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
-     "publishedMs": 1796860800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "s2",
-     "title": "Pasta cacio e pepe",
-     "channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
-     "publishedMs": 1796832000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "s3",
-     "title": "Gadget unboxing",
-     "channelId": "UCcccccccccccccccccccccc",
-     "publishedMs": 1796886000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "n1",
-     "title": "Unrelated gadget review",
-     "channelId": "chNew1",
-     "publishedMs": 1796875200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "trending",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "n2",
-     "title": "Pasta fresca ripiena",
-     "channelId": "chNew2",
-     "publishedMs": 1796846400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "trending",
-     "viewCount": 50000
-    }
-   ],
-   "ctx": {
-    "now": 1796904000000,
-    "limit": 20
-   }
-  }
- },
- "expected": {
-  "sections": [
-   {
-    "kind": "forYou",
-    "items": [
-     {
-      "videoId": "s3",
-      "channelId": "UCcccccccccccccccccccccc",
-      "reason": "subscribed",
-      "score": 0.142951
-     },
-     {
-      "videoId": "s1",
-      "channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
-      "reason": "subscribed",
-      "score": 0.133635
-     },
-     {
-      "videoId": "s2",
-      "channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
-      "reason": "subscribed",
-      "score": 0.123729
-     },
-     {
-      "videoId": "n1",
-      "channelId": "chNew1",
-      "reason": "trending",
-      "score": 0.138881
-     },
-     {
-      "videoId": "n2",
-      "channelId": "chNew2",
-      "reason": "trending",
-      "score": 0.128587
-     }
-    ]
-   }
-  ]
- }
+	"name": "cold-start-subscriptions-only",
+	"description": "Fresh install, no Takeout and no history: subscriptions, then trending; nothing is learned yet.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "s1",
+					"title": "Formula 1 season preview",
+					"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+					"publishedMs": 1796860800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "s2",
+					"title": "Pasta cacio e pepe",
+					"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+					"publishedMs": 1796832000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "s3",
+					"title": "Gadget unboxing",
+					"channelId": "UCcccccccccccccccccccccc",
+					"publishedMs": 1796886000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "n1",
+					"title": "Unrelated gadget review",
+					"channelId": "chNew1",
+					"publishedMs": 1796875200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "n2",
+					"title": "Pasta fresca ripiena",
+					"channelId": "chNew2",
+					"publishedMs": 1796846400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "trending",
+					"viewCount": 50000
+				}
+			],
+			"ctx": {
+				"now": 1796904000000,
+				"limit": 20
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "forYou",
+				"items": [
+					{
+						"videoId": "s3",
+						"channelId": "UCcccccccccccccccccccccc",
+						"reason": "subscribed",
+						"score": 0.142951
+					},
+					{
+						"videoId": "s1",
+						"channelId": "UCaaaaaaaaaaaaaaaaaaaaaa",
+						"reason": "subscribed",
+						"score": 0.133635
+					},
+					{
+						"videoId": "s2",
+						"channelId": "UCbbbbbbbbbbbbbbbbbbbbbb",
+						"reason": "subscribed",
+						"score": 0.123729
+					}
+				]
+			}
+		]
+	}
 }

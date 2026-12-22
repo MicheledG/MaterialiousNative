@@ -91,7 +91,8 @@ object Signals {
     /**
      * "Not interested" in a video: the video is hidden, the channel is pushed down a step (anything above Less often becomes
      * Less often; a second one on a channel already there makes it Never on Home), and every topic of the title the profile
-     * already knows loses NOT_INTERESTED_TOPIC_PENALTY of weight on this device. A topic the profile has never seen is left alone.
+     * already knows loses NOT_INTERESTED_TOPIC_SHARE of its weight, and at least NOT_INTERESTED_TOPIC_PENALTY, on this
+     * device. A topic the profile has never seen is left alone.
      */
     fun recordNotInterested(p: Profile, dev: String, now: Long, videoId: String, channelId: String, title: String, keywords: List<String> = emptyList()): Profile {
         var out = Profiles.setHidden(p, HiddenKind.Videos, videoId, true, now)
@@ -99,7 +100,9 @@ object Signals {
             val before = Profiles.priorityOf(out, channelId)
             out = Profiles.setPriority(out, channelId, if (before == Priority.Normal || before == Priority.More) Priority.Less else Priority.Never, now)
         }
-        return withTopicWeight(out, dev, now, title, keywords, -FeedConstants.NOT_INTERESTED_TOPIC_PENALTY)
+        return withTopicWeight(out, dev, now, title, keywords) {
+            -max(FeedConstants.NOT_INTERESTED_TOPIC_PENALTY, FeedConstants.NOT_INTERESTED_TOPIC_SHARE * it)
+        }
     }
 
     /** "Don't recommend channel": Never on Home at once, and listed among the hidden channels so a reset brings it back. */
@@ -112,13 +115,16 @@ object Signals {
     fun undoNotInterested(p: Profile, dev: String, now: Long, videoId: String, channelId: String, title: String, before: Priority, keywords: List<String> = emptyList()): Profile {
         var out = Profiles.setHidden(p, HiddenKind.Videos, videoId, false, now)
         if (channelId.isNotEmpty()) out = Profiles.setPriority(out, channelId, before, now)
-        return withTopicWeight(out, dev, now, title, keywords, FeedConstants.NOT_INTERESTED_TOPIC_PENALTY)
+        // The share was taken from the weight before: what is left is (1 - share) of it.
+        val back = FeedConstants.NOT_INTERESTED_TOPIC_SHARE / (1 - FeedConstants.NOT_INTERESTED_TOPIC_SHARE)
+        return withTopicWeight(out, dev, now, title, keywords) { max(FeedConstants.NOT_INTERESTED_TOPIC_PENALTY, back * it) }
     }
 
-    /** Adds [weight] to every token of the title that the profile already holds. */
-    private fun withTopicWeight(p: Profile, dev: String, now: Long, title: String, keywords: List<String>, weight: Double): Profile {
+    /** Adds [change] of its present weight to every token of the title that the profile already holds. */
+    private fun withTopicWeight(p: Profile, dev: String, now: Long, title: String, keywords: List<String>, change: (Double) -> Double): Profile {
         val topics = mutableTopics(p)
-        for (t in Topics.tokenize((listOf(title) + keywords).joinToString(" "), knownBigrams(p))) if (t in topics) addTopic(topics, dev, t, weight, now)
+        val weights = Profiles.topicWeights(p, now)
+        for (t in Topics.tokenize((listOf(title) + keywords).joinToString(" "), knownBigrams(p))) if (t in topics) addTopic(topics, dev, t, change(weights[t] ?: 0.0), now)
         return p.copy(topics = topics)
     }
 

@@ -1,0 +1,127 @@
+{
+	"name": "seen-cards-sink",
+	"description": "A card shown more than twice without being opened loses score with each showing more; two showings cost nothing.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "s0",
+					"title": "Alpha",
+					"channelId": "chA",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "s2",
+					"title": "Bravo",
+					"channelId": "chB",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "s3",
+					"title": "Charlie",
+					"channelId": "chC",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "s9",
+					"title": "Delta",
+					"channelId": "chD",
+					"publishedMs": 1796889600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "old",
+					"title": "Echo",
+					"channelId": "chE",
+					"publishedMs": 1796688000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"seen": {
+					"s2": 2,
+					"s3": 3,
+					"s9": 9
+				}
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "s0",
+				"channelId": "chA",
+				"score": 0.144334,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "s2",
+				"channelId": "chB",
+				"score": 0.144334,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "s3",
+				"channelId": "chC",
+				"score": 0.0866,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "old",
+				"channelId": "chE",
+				"score": 0.084185,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "s9",
+				"channelId": "chD",
+				"score": 0.00404,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
+}

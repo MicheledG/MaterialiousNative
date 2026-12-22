@@ -1,189 +1,147 @@
 {
- "name": "blocked-topic",
- "description": "A blocked phrase removes the video; a two-word phrase matches as whole words.",
- "case": {
-  "kind": "rank",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "chA": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20794,
-       29942640,
-       0,
-       0
-      ]
-     },
-     "chB": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20794,
-       29942640,
-       0,
-       0
-      ]
-     },
-     "chC": {
-      "d1": [
-       2,
-       1.8,
-       0,
-       20794,
-       29942640,
-       0,
-       0
-      ]
-     }
-    },
-    "topics": {
-     "general": {
-      "d1": [
-       5.358,
-       29942640,
-       6,
-       3716506781,
-       3666173924
-      ]
-     },
-     "show": {
-      "d1": [
-       5.358,
-       29942640,
-       6,
-       3716506781,
-       3666173924
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {
-      "elezioni": [
-       true,
-       1796817600000
-      ],
-      "formula 1": [
-       true,
-       1796817600000
-      ]
-     },
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "t1",
-     "title": "Formula 1 qualifying recap",
-     "channelId": "chA",
-     "publishedMs": 1796886000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "t2",
-     "title": "Quantum computing for beginners",
-     "channelId": "chB",
-     "publishedMs": 1796882400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "t3",
-     "title": "Spoiler free movie review",
-     "channelId": "chA",
-     "publishedMs": 1796878800000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "t4",
-     "title": "Elezioni sondaggi ultima ora",
-     "channelId": "chC",
-     "publishedMs": 1796875200000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "t5",
-     "title": "Pasta recipe in ten minutes",
-     "channelId": "chC",
-     "publishedMs": 1796871600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "t6",
-     "title": "Homelab nas upgrade with synology",
-     "channelId": "chB",
-     "publishedMs": 1796868000000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    }
-   ],
-   "options": {
-    "now": 1796904000000,
-    "discovery": 0
-   }
-  }
- },
- "expected": {
-  "items": [
-   {
-    "videoId": "t2",
-    "channelId": "chB",
-    "score": 0.446828,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "t3",
-    "channelId": "chA",
-    "score": 0.442547,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "t5",
-    "channelId": "chC",
-    "score": 0.434107,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "t6",
-    "channelId": "chB",
-    "score": 0.429948,
-    "reason": "subscribed",
-    "pool": "main"
-   }
-  ]
- }
+	"name": "blocked-topic",
+	"description": "A blocked phrase removes the video; a two-word phrase matches as whole words.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
+					},
+					"chB": {
+						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
+					},
+					"chC": {
+						"d1": [2, 1.8, 0, 20794, 29942640, 0, 0]
+					}
+				},
+				"topics": {
+					"general": {
+						"d1": [5.358, 29942640, 6, 3716506781, 3666173924]
+					},
+					"show": {
+						"d1": [5.358, 29942640, 6, 3716506781, 3666173924]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {
+						"elezioni": [true, 1796817600000],
+						"formula 1": [true, 1796817600000]
+					},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "t1",
+					"title": "Formula 1 qualifying recap",
+					"channelId": "chA",
+					"publishedMs": 1796886000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "t2",
+					"title": "Quantum computing for beginners",
+					"channelId": "chB",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "t3",
+					"title": "Spoiler free movie review",
+					"channelId": "chA",
+					"publishedMs": 1796878800000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "t4",
+					"title": "Elezioni sondaggi ultima ora",
+					"channelId": "chC",
+					"publishedMs": 1796875200000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "t5",
+					"title": "Pasta recipe in ten minutes",
+					"channelId": "chC",
+					"publishedMs": 1796871600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "t6",
+					"title": "Homelab nas upgrade with synology",
+					"channelId": "chB",
+					"publishedMs": 1796868000000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"discovery": 0
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "t2",
+				"channelId": "chB",
+				"score": 0.29176,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "t3",
+				"channelId": "chA",
+				"score": 0.288965,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "t5",
+				"channelId": "chC",
+				"score": 0.283454,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "t6",
+				"channelId": "chB",
+				"score": 0.280738,
+				"reason": "subscribed",
+				"pool": "main"
+			}
+		]
+	}
 }

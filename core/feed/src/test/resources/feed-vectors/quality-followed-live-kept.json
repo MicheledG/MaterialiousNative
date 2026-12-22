@@ -1,175 +1,129 @@
 {
- "name": "quality-followed-live-kept",
- "description": "A live of a subscribed channel stays, even when it came through a related list and has few viewers; at most one live in the list.",
- "case": {
-  "kind": "rank",
-  "input": {
-   "profile": {
-    "v": 1,
-    "channels": {
-     "chA": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     },
-     "chB": {
-      "d1": [
-       4,
-       3.6,
-       0,
-       20794,
-       29939760,
-       12,
-       6
-      ]
-     }
-    },
-    "topics": {
-     "rust": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "programming": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "tutorial": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3716506781
-      ]
-     },
-     "cooking": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     },
-     "pasta": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     },
-     "recipe": {
-      "d1": [
-       3.6,
-       29939760,
-       4,
-       3666173924
-      ]
-     }
-    },
-    "prefs": {
-     "priority": {},
-     "groups": {},
-     "discovery": null,
-     "follow": {},
-     "block": {},
-     "hiddenVideos": {},
-     "hiddenChannels": {}
-    }
-   },
-   "candidates": [
-    {
-     "videoId": "m1",
-     "title": "Rust programming tutorial part 1",
-     "channelId": "chA",
-     "publishedMs": 1796882400000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "m2",
-     "title": "Cooking pasta recipe part 1",
-     "channelId": "chB",
-     "publishedMs": 1796871600000,
-     "lengthSeconds": 600,
-     "isLive": false,
-     "isShort": false,
-     "source": "subscription",
-     "viewCount": 50000
-    },
-    {
-     "videoId": "live1",
-     "title": "Followed channel streaming",
-     "channelId": "chFollowed",
-     "publishedMs": 1796900400000,
-     "lengthSeconds": 600,
-     "isLive": true,
-     "isShort": false,
-     "source": "relatedRecent",
-     "viewCount": 12,
-     "seedVideoId": "w1"
-    },
-    {
-     "videoId": "live1",
-     "title": "Guess the face live",
-     "channelId": "chStranger",
-     "publishedMs": 1796900400000,
-     "lengthSeconds": 600,
-     "isLive": true,
-     "isShort": false,
-     "source": "relatedRecent",
-     "viewCount": 57,
-     "seedVideoId": "w1"
-    }
-   ],
-   "options": {
-    "now": 1796904000000,
-    "discovery": 50,
-    "subscribed": [
-     "chFollowed"
-    ]
-   }
-  }
- },
- "expected": {
-  "items": [
-   {
-    "videoId": "m1",
-    "channelId": "chA",
-    "score": 0.710765,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "m2",
-    "channelId": "chB",
-    "score": 0.690531,
-    "reason": "subscribed",
-    "pool": "main"
-   },
-   {
-    "videoId": "live1",
-    "channelId": "chFollowed",
-    "score": 0.106051,
-    "reason": "because:w1",
-    "pool": "explore"
-   }
-  ]
- }
+	"name": "quality-followed-live-kept",
+	"description": "A live of a subscribed channel stays, even when it came through a related list and has few viewers; at most one live in the list.",
+	"case": {
+		"kind": "rank",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {
+					"chA": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					},
+					"chB": {
+						"d1": [4, 3.6, 0, 20794, 29939760, 12, 6]
+					}
+				},
+				"topics": {
+					"rust": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"programming": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"tutorial": {
+						"d1": [3.6, 29939760, 4, 3716506781]
+					},
+					"cooking": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"pasta": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					},
+					"recipe": {
+						"d1": [3.6, 29939760, 4, 3666173924]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"candidates": [
+				{
+					"videoId": "m1",
+					"title": "Rust programming tutorial part 1",
+					"channelId": "chA",
+					"publishedMs": 1796882400000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "m2",
+					"title": "Cooking pasta recipe part 1",
+					"channelId": "chB",
+					"publishedMs": 1796871600000,
+					"lengthSeconds": 600,
+					"isLive": false,
+					"isShort": false,
+					"source": "subscription",
+					"viewCount": 50000
+				},
+				{
+					"videoId": "live1",
+					"title": "Followed channel streaming",
+					"channelId": "chFollowed",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 12,
+					"seedVideoId": "w1",
+					"seedCount": 2
+				},
+				{
+					"videoId": "live1",
+					"title": "Guess the face live",
+					"channelId": "chStranger",
+					"publishedMs": 1796900400000,
+					"lengthSeconds": 600,
+					"isLive": true,
+					"isShort": false,
+					"source": "relatedRecent",
+					"viewCount": 57,
+					"seedVideoId": "w1",
+					"seedCount": 2
+				}
+			],
+			"options": {
+				"now": 1796904000000,
+				"discovery": 50,
+				"subscribed": ["chFollowed"]
+			}
+		}
+	},
+	"expected": {
+		"items": [
+			{
+				"videoId": "m1",
+				"channelId": "chA",
+				"score": 0.479654,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "m2",
+				"channelId": "chB",
+				"score": 0.466,
+				"reason": "subscribed",
+				"pool": "main"
+			},
+			{
+				"videoId": "live1",
+				"channelId": "chFollowed",
+				"score": 0.066282,
+				"reason": "because:w1",
+				"pool": "main"
+			}
+		]
+	}
 }

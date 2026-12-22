@@ -20,7 +20,7 @@ object FeedConstants {
     const val IMPRESSION_MIN_RATIO = 0.5
     const val IMPRESSION_MIN_MS = 1000L
 
-    const val AFFINITY_K = 3.0
+    const val AFFINITY_K = 8.0
     const val LIKE_AFFINITY = 2.0
     const val LIKE_TOPIC_WEIGHT = 1.0
 
@@ -41,7 +41,32 @@ object FeedConstants {
     const val MMR_LAMBDA_MAX = 0.85
     const val MMR_LAMBDA_PER_POINT = 0.003
 
-    const val CANDIDATE_CAP = 300
+    const val CANDIDATE_CAP = 600
+    /** A suggestion ages slower than a followed channel's upload: a good explainer is still good next month. */
+    const val DISCOVER_HALF_LIFE_DAYS = 30.0
+    const val DISCOVER_FRESHNESS_FLOOR = 0.2
+    /**
+     * Evidence of interest in a video from outside the subscriptions, in [0, 1): the best of the channel's affinity
+     * and of these weights. Below EVIDENCE_MIN the video is not shown at all: popularity is not a reason. A viewer who
+     * raises the discovery setting above its default lowers the bar, down to none at 100.
+     */
+    const val EVIDENCE_MIN = 0.3
+    /** Times topicSim: one strong topic is not enough, two are. */
+    const val EVIDENCE_TOPIC = 0.6
+    /** The title shares one, or two or more, telling words with the watched video it is related to. */
+    const val EVIDENCE_SEED_ONE = 0.35
+    const val EVIDENCE_SEED_TWO = 0.55
+    /** Two or more watched videos lead to it. */
+    const val EVIDENCE_SEEDS = 0.5
+    /** A Takeout channel's upload older than this is not news from it. */
+    const val TAKEOUT_MAX_AGE_DAYS = 30
+    /** Videos of one channel outside the subscriptions in the whole list. */
+    const val OUTSIDE_CHANNEL_MAX = 2
+    /** A card shown this often without being opened starts to lose score, by SEEN_FACTOR for each time more. */
+    const val SEEN_FREE = 2
+    const val SEEN_FACTOR = 0.6
+    /** Half-life of a watched video as a seed for related lists, in days. */
+    const val SEED_HALF_LIFE_DAYS = 7.0
     const val DEFAULT_LIMIT = 100
     const val CHANNEL_CAP_WINDOW = 20
     const val CHANNEL_CAP = 2
@@ -57,6 +82,8 @@ object FeedConstants {
     const val SPAM_HASHTAG_SHARE = 0.4
     /** Weight taken from each known topic of a video the viewer is not interested in. */
     const val NOT_INTERESTED_TOPIC_PENALTY = 0.5
+    /** ...or this share of what the topic weighs, when that is more. */
+    const val NOT_INTERESTED_TOPIC_SHARE = 0.25
     const val WATCHED_DROP = 0.9
 
     const val CONTINUE_MIN = 0.05
@@ -89,13 +116,12 @@ object FeedConstants {
 
     fun affinityBase(s: Source): Double = when (s) {
         Source.Subscription -> 0.15
-        Source.TakeoutChannel -> 0.10
-        else -> 0.30
+        else -> 0.05
     }
 
     fun sourceBoost(s: Source): Double = when (s) {
         Source.Subscription -> 1.0
-        Source.TakeoutChannel -> 0.9
+        Source.TakeoutChannel -> 0.6
         Source.RelatedRecent, Source.RelatedLiked -> 0.8
         Source.Trending -> 0.5
         Source.Popular -> 0.4
