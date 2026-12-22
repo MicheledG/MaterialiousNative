@@ -264,6 +264,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     coroutineScope { services.subscriptions.list().take(Home.SHORTS_CHANNELS).map { c -> async { runCatching { homeSources.channelShorts(c.authorId) }.getOrDefault(emptyList()) } }.awaitAll() }
                 },
                 search = homeSources::search,
+                profile = { feedEngine.profile.value },
             )
         }
         var homeReload by remember(recommender) { mutableStateOf(0) }
@@ -489,7 +490,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onShowLess = { ref -> steer(ref, Priority.Less) },
             home = HomeActions(
                 profile = feedProfile, epoch = feedEpoch, channels = followed,
-                onImpression = { _, channelId -> feedEngine.recordImpression(channelId) },
+                onImpression = { videoId, channelId -> feedEngine.recordImpression(channelId, videoId) },
+                seen = { feedEngine.seenCounts() },
                 onCardOpened = feedEngine::recordClick,
                 onSetPriority = feedEngine::setPriority,
                 onSaveGroup = { id, name, ids -> feedEngine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), it.micheledg.materialious.feed.Group(name, ids)) },

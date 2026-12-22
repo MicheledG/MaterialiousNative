@@ -293,7 +293,7 @@ private fun SubscriptionsVideos(
     val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && (!it.needsProgress || watch?.available == true) }
     FeedContent(
         feed, cards, actions.onRefresh,
-        { if (filter == FeedFilter.All || feed.videos.size < 150) actions.onLoadMore() },
+        { if (filter == FeedFilter.All || feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore() },
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
         header = state.channels?.takeIf { it.isNotEmpty() }?.let { channels ->

@@ -90,6 +90,11 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
 
     suspend fun writeFeedProfile(text: String) { store.edit { p -> p[FEED_PROFILE] = text } }
 
+    /** How often each Home card was shown (see [SeenCards]); null when none was. */
+    val feedSeen: Flow<String?> = store.data.map { p -> p[FEED_SEEN] }
+
+    suspend fun writeFeedSeen(text: String) { store.edit { p -> if (text.isEmpty()) p.remove(FEED_SEEN) else p[FEED_SEEN] = text } }
+
     /** This install's id in the feed profile, made once: a device writes only its own counters. */
     suspend fun feedDeviceId(): String {
         store.data.first()[FEED_DEVICE]?.let { return it }
@@ -148,6 +153,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
         private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")
         private val FEED_PROFILE = stringPreferencesKey("feedProfile")
+        private val FEED_SEEN = stringPreferencesKey("feedSeen")
         private val USER_QUEUE = stringPreferencesKey("userQueue")
         private val FEED_DEVICE = stringPreferencesKey("feedDevice")
         private val SEEN_BASELINE = androidx.datastore.preferences.core.longPreferencesKey("seenUploadsBaseline")

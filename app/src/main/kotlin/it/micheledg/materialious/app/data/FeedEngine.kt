@@ -10,6 +10,7 @@ import it.micheledg.materialious.feed.Signals
 import it.micheledg.materialious.feed.Takeout
 import it.micheledg.materialious.feed.TakeoutSeed
 import it.micheledg.materialious.feed.WatchSignal
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,6 +59,10 @@ class FeedEngine(
     /** True once the account's copy has been read and merged at least once since the engine started. */
     val synced: StateFlow<Boolean> = _synced.asStateFlow()
 
+    private val seen = MutableStateFlow(emptyMap<String, Shown>())
+    /** Cards counted since the app started: once each, like the web. */
+    private val shownNow = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private val lock = Mutex()
     private var device = "local"
     private var saveJob: Job? = null
@@ -76,6 +81,7 @@ class FeedEngine(
             prefs.clearHomeHidden()
         }
         _profile.value = p
+        seen.value = SeenCards.decode(prefs.feedSeen.first())
         _epoch.update { it + 1 }
         // The account's copy is read before Home asks for candidates, but a slow network does not hold Home back.
         val first = scope.async { syncNow() }
@@ -109,6 +115,7 @@ class FeedEngine(
     private suspend fun saveNow() {
         val text = Profiles.serialize(_profile.value, clock())
         prefs.writeFeedProfile(text)
+        prefs.writeFeedSeen(SeenCards.encode(seen.value))
     }
 
     /** Writes the device copy at once, for when the app is about to go. */
@@ -120,27 +127,41 @@ class FeedEngine(
     /**
      * Merges the account's copy into this one and writes the result back; true when the account was read.
      * A failed or unreadable read keeps the local profile and writes nothing: pushing then would put this device's
-     * copy over the account's.
+     * copy over the account's. A damaged copy (see [FeedProfileSync.settled]) is replaced by this device's own.
      */
     suspend fun syncNow(): Boolean {
         val s = sync ?: return false
         return withContext(Dispatchers.IO) {
             lock.withLock {
-                val now = clock()
-                val read = runCatching { s.read() }.getOrNull()
+                val read = try {
+                    s.settled()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
                 if (read == null || read is FeedProfileSync.Remote.Unreadable) return@withLock false
-                val remote = (read as? FeedProfileSync.Remote.Found)?.profile
+                // A device that has learned nothing leaves the repair to one that has. The account was read, so it may
+                // still learn from its own history.
+                if (read is FeedProfileSync.Remote.Damaged && _profile.value.channels.isEmpty()) {
+                    _synced.value = true
+                    return@withLock false
+                }
+                val now = clock()
+                val found = read as? FeedProfileSync.Remote.Found
+                val remote = found?.profile
                 val before = _profile.value
-                val merged = if (remote == null) before else Profiles.merge(before, remote)
-                // Edits made while the account was being read stay: merge again with what is current.
-                _profile.update { Profiles.merge(it, merged) }
+                // Edits made while the account was being read stay: merge with what is current.
+                if (remote != null) _profile.update { Profiles.merge(it, remote) }
                 if (remote != null && _profile.value != before) _epoch.update { it + 1 }
                 val text = Profiles.serialize(_profile.value, now)
                 prefs.writeFeedProfile(text)
-                // A merge never has fewer channels than either side unless a reset epoch won; anything else is a bug.
-                val shrinks = remote != null && _profile.value.channels.size < remote.channels.size && _profile.value.epoch <= remote.epoch
+                // The size budget may trim a tenth of the channels at a time; a bigger loss without a newer reset is a bug.
+                val next = Profiles.parse(text)
+                val shrinks = remote != null && next.channels.size < remote.channels.size * MIN_KEPT && next.epoch <= remote.epoch
                 if (!shrinks && (remote == null || dirtyForSync || Profiles.serialize(remote, now) != text)) {
-                    if (runCatching { s.push(text) }.isSuccess) dirtyForSync = false
+                    val stored = found?.chunks ?: (read as? FeedProfileSync.Remote.Damaged)?.chunks ?: 0
+                    if (runCatching { s.push(text, stored) }.isSuccess) dirtyForSync = false
                 }
                 _synced.value = true
                 true
@@ -174,7 +195,16 @@ class FeedEngine(
 
     fun recordLike(channelId: String, title: String) = update { p, now -> Signals.recordLike(p, device, now, channelId, title) }
     fun recordClick(channelId: String) { if (channelId.isNotEmpty()) update { p, now -> Signals.recordClick(p, device, now, channelId) } }
-    fun recordImpression(channelId: String) { if (channelId.isNotEmpty()) update { p, now -> Signals.recordImpressions(p, device, now, listOf(channelId)) } }
+    fun recordImpression(channelId: String, videoId: String = "") {
+        if (videoId.isNotEmpty() && shownNow.add(videoId)) {
+            seen.update { SeenCards.add(it, listOf(videoId), clock()) }
+            scheduleSave()
+        }
+        if (channelId.isNotEmpty()) update { p, now -> Signals.recordImpressions(p, device, now, listOf(channelId)) }
+    }
+
+    /** videoId to times its card was shown on this device. */
+    fun seenCounts(now: Long = clock()): Map<String, Int> = SeenCards.counts(seen.value, now)
 
     // ---- preferences ----
 
@@ -235,7 +265,10 @@ class FeedEngine(
         lock.withLock {
             saveJob?.cancel()
             _profile.update { Profiles.resetLearning(it, clock()) }
+            seen.value = emptyMap()
+            shownNow.clear()
             dirtyForSync = true
+            prefs.writeFeedSeen("")
             prefs.writeFeedProfile(Profiles.serialize(_profile.value, clock()))
         }
         bump()
@@ -244,6 +277,9 @@ class FeedEngine(
 
     fun deviceId(): String = device
 }
+
+/** A write that would leave less than this share of the account's channels is refused. */
+private const val MIN_KEPT = 0.8
 
 /** How long Home waits for the account's copy of the profile at start; the sync goes on in the background after that. */
 private const val FIRST_SYNC_WAIT_MS = 8_000L

@@ -42,6 +42,27 @@ class FeedControllerTest {
     }
 
     @Test
+    fun `a first page is followed by pages two and three, and the scroll goes on from there`() = runTest(dispatcher) {
+        val asked = mutableListOf<Int>()
+        var failing = 0
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> asked += n; if (n == failing) throw java.io.IOException("down"); listOf(video("p$n")) } }, dispatcher, pagesAhead = 3)
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("p1", "p2", "p3"), c.state.value.videos.map { it.videoId })
+        assertFalse(c.state.value.loading)
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf(1, 2, 3, 4), asked)
+        // A later page that fails says nothing and is asked for again by the scroll.
+        failing = 2; asked.clear()
+        c.refresh(); advanceUntilIdle()
+        assertEquals(listOf("p1"), c.state.value.videos.map { it.videoId })
+        assertEquals(null, c.state.value.error)
+        assertFalse(c.state.value.loading)
+        failing = 0
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf(1, 2, 2), asked)
+    }
+
+    @Test
     fun `refresh starts again from page one`() = runTest(dispatcher) {
         var round = 0
         val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> listOf(video("r$round-p$n")) } }, dispatcher)

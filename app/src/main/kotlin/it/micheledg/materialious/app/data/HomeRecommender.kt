@@ -6,6 +6,7 @@ import it.micheledg.materialious.feed.Home
 import it.micheledg.materialious.feed.HomeHistoryEntry
 import it.micheledg.materialious.feed.HomeItem
 import it.micheledg.materialious.feed.HomeRecommendation
+import it.micheledg.materialious.feed.Profile
 import it.micheledg.materialious.feed.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -15,7 +16,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** A video suggested for Home and where the suggestion came from; [seedVideoId] is the watched video it is related to. */
-data class Recommendation(val item: VideoItem, val source: Source, val seedVideoId: String? = null)
+data class Recommendation(
+    val item: VideoItem,
+    val source: Source,
+    val seedVideoId: String? = null,
+    /** How many of the watched videos' lists hold it. */
+    val seedCount: Int = 1,
+)
 
 /** What the Home feed learns from the history besides the subscriptions: videos to suggest, what was watched, the Shorts. */
 data class HomeSignals(
@@ -39,7 +46,7 @@ data class HomeSignals(
 /** A list item as the engine reads it; [short] is the app's Short rule, which the engine reads for feed items. */
 fun VideoItem.toHomeItem(short: Boolean = hiddenByHideShorts) = HomeItem(
     videoId = videoId, title = title, authorId = authorId, type = type, lengthSeconds = lengthSeconds, published = published,
-    liveNow = liveNow, isUpcoming = isUpcoming, viewCount = viewCount, short = short,
+    liveNow = liveNow, isUpcoming = isUpcoming, viewCount = viewCount, short = short, publishedText = publishedText,
 )
 
 /**
@@ -60,6 +67,8 @@ class HomeRecommender(
     private val shortLists: suspend () -> List<List<VideoItem>> = { emptyList() },
     /** The videos the search finds for a topic chip. */
     private val search: suspend (query: String) -> List<VideoItem> = { emptyList() },
+    /** What the feed profile holds now: it picks the videos that seed. */
+    private val profile: () -> Profile = { Profile.EMPTY },
     private val clock: () -> Long = System::currentTimeMillis,
     private val ttlMillis: Long = 30 * 60 * 1000L,
 ) {
@@ -104,7 +113,7 @@ class HomeRecommender(
      * [Home.TAKEOUT_CHANNELS] Takeout channels, [round] steps down the lists, as the engine merges them.
      */
     private suspend fun batch(past: List<HomeHistoryEntry>, takeoutAll: List<String>, round: Int): List<Recommendation> {
-        val seeds = Home.relatedSeeds(past, Home.RELATED_SEEDS, round * Home.RELATED_SEEDS)
+        val seeds = Home.relatedSeeds(past, profile(), clock(), Home.RELATED_SEEDS, round * Home.RELATED_SEEDS)
         val byId = HashMap<String, VideoItem>()
         val lists = coroutineScope {
             seeds.map { seed -> async { seed.videoId to fromCache("seed:${seed.videoId}", "related") { related(seed.videoId) }.take(Home.RELATED_PER_SEED) } }.awaitAll()
@@ -117,7 +126,7 @@ class HomeRecommender(
         val related = Home.interleaveRelated(lists.map { (seed, items) -> seed to items.map { it.toHomeItem() } })
         val merged = Home.withTakeoutChannels(related, takeoutLists.map { l -> l.map { it.toHomeItem() } })
         HomeLog.d("round $round: related seeds=${seeds.size} items=${lists.sumOf { it.second.size }} empty=${lists.count { it.second.isEmpty() }}; takeout channels=${takeout.size} items=${takeoutLists.sumOf { it.size }} empty=${takeoutLists.count { it.isEmpty() }}; merged=${merged.size}")
-        return merged.mapNotNull { r: HomeRecommendation -> byId[r.item.videoId]?.let { Recommendation(it, r.source, r.seedVideoId) } }
+        return merged.mapNotNull { r: HomeRecommendation -> byId[r.item.videoId]?.let { Recommendation(it, r.source, r.seedVideoId, r.seedCount) } }
     }
 
     private val moreLock = Mutex()

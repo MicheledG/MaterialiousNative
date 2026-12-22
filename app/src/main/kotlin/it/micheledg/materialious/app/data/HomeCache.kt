@@ -14,7 +14,7 @@ import java.io.File
 class CachedHome(val feed: List<FeedVideo>, val signals: HomeSignals)
 
 @Serializable
-private data class CachedRecommendation(val item: VideoItem, val source: String, val seed: String? = null)
+private data class CachedRecommendation(val item: VideoItem, val source: String, val seed: String? = null, val seedCount: Int = 1)
 
 @Serializable
 private data class CachedHistory(
@@ -45,7 +45,7 @@ class HomeCache(private val file: File, private val json: Json = Json { ignoreUn
             CachedHome(
                 c.feed,
                 HomeSignals(
-                    recommendations = c.recommendations.mapNotNull { r -> runCatching { Recommendation(r.item, Source.of(r.source), r.seed) }.getOrNull() },
+                    recommendations = c.recommendations.mapNotNull { r -> runCatching { Recommendation(r.item, Source.of(r.source), r.seed, r.seedCount) }.getOrNull() },
                     history = c.history.map { HomeHistoryEntry(it.videoId, it.title, it.authorId, it.lengthSeconds, it.progressSeconds, it.watchedMs) },
                     historyItems = c.historyItems, shorts = c.shorts,
                 ),
@@ -57,7 +57,7 @@ class HomeCache(private val file: File, private val json: Json = Json { ignoreUn
         runCatching {
             val data = CachedFile(
                 feed = feed.take(MAX_FEED),
-                recommendations = s.recommendations.take(MAX_RECOMMENDATIONS).map { CachedRecommendation(it.item, it.source.wire, it.seedVideoId) },
+                recommendations = s.recommendations.take(MAX_RECOMMENDATIONS).map { CachedRecommendation(it.item, it.source.wire, it.seedVideoId, it.seedCount) },
                 history = s.history.map { CachedHistory(it.videoId, it.title, it.authorId, it.lengthSeconds, it.progressSeconds, it.watchedMs) },
                 historyItems = s.historyItems, shorts = s.shorts,
             )

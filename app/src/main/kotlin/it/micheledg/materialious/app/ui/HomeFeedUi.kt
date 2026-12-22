@@ -60,6 +60,8 @@ class HomeActions(
     val channels: List<Subscription> = emptyList(),
     /** A card was on screen long enough to count; null leaves impressions uncounted. */
     val onImpression: ((videoId: String, channelId: String) -> Unit)? = null,
+    /** videoId to times its card was shown on this device; read when Home is ranked. */
+    val seen: () -> Map<String, Int> = { emptyMap() },
     /** A card was opened from Home. */
     val onCardOpened: (channelId: String) -> Unit = {},
     /** Null hides the priority choices. */

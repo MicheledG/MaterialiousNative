@@ -3,6 +3,8 @@ package it.micheledg.materialious.network
 import java.net.URLEncoder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -308,6 +310,21 @@ class AccountClient(
         val body = buildJsonObject { put("valueCipher", value.cipher); put("valueNonce", value.nonce) }.toString()
         val (code, _) = call("/api/user/keyValue/${enc(key)}", "POST", body)
         if (code !in 200..299) fail("POST keyValue/$key", code)
+    }
+
+    /**
+     * `POST /api/user/keyValue`: stores [rows] and deletes [remove] in one transaction. False when the server has no
+     * such route (older backends), and nothing was written.
+     */
+    fun replaceKeyValues(rows: Map<String, EncryptedValue>, remove: List<String>): Boolean {
+        val body = buildJsonObject {
+            put("rows", JsonArray(rows.map { (key, v) -> buildJsonObject { put("key", key); put("valueCipher", v.cipher); put("valueNonce", v.nonce) } }))
+            put("remove", JsonArray(remove.map(::JsonPrimitive)))
+        }.toString()
+        val (code, _) = call("/api/user/keyValue", "POST", body)
+        if (code == 404 || code == 405) return false
+        if (code !in 200..299) fail("POST keyValue", code)
+        return true
     }
 
     fun deleteKeyValue(key: String) {

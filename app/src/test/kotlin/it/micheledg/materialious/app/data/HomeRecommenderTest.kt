@@ -106,9 +106,9 @@ class HomeRecommenderTest {
             clock = { 0L },
         )
         val out = rec.load().recommendations
-        // The related list leads and each Takeout channel follows with its first five uploads, as on the TV.
+        // The related list leads and each Takeout channel follows with its first three uploads, as on the TV.
         assertEquals(listOf("rel-1", "UCa-1", "UCa-2"), out.take(3).map { it.item.videoId })
-        assertEquals(1 + 5 + 5, out.size)
+        assertEquals(1 + 3 + 3, out.size)
         assertEquals(it.micheledg.materialious.feed.Source.RelatedRecent, out.first().source)
         assertEquals(it.micheledg.materialious.feed.Source.TakeoutChannel, out[1].source)
     }

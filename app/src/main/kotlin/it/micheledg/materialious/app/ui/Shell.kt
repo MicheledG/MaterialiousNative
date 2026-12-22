@@ -288,9 +288,9 @@ private fun ShortsTab(
     val shorts = remember(feed.videos, instance, settings.displayThumbnailAvatars) {
         feed.videos.filter { it.isShort }.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
     }
-    // The feed pages until it has a Short to show, and stops at the same 150 videos the chips do.
+    // The feed pages until it has a Short to show, and stops where the chips do.
     LaunchedEffect(shorts.isEmpty(), feed.videos.size, feed.loading, feed.endReached) {
-        if (shorts.isEmpty() && !feed.loading && !feed.endReached && feed.videos.size < 150) actions.onLoadMore()
+        if (shorts.isEmpty() && !feed.loading && !feed.endReached && feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore()
     }
     Box(Modifier.fillMaxSize()) {
         var muted by rememberSaveable { mutableStateOf(false) }

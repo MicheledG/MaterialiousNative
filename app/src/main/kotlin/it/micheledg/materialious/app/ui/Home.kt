@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
+import it.micheledg.materialious.app.data.FEED_NARROW_MAX
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.data.Recommendation
@@ -109,6 +110,8 @@ fun homeFeed(
     topicVideos: List<VideoItem> = emptyList(),
     /** The channels the viewer follows; the authors of the subscription feed count too. */
     followed: Set<String> = emptySet(),
+    /** videoId to times its card was shown on this device. */
+    seen: Map<String, Int> = emptyMap(),
 ): HomeFeed {
     val filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All
     val groupId = (chip as? HomeChip.Group)?.id
@@ -121,13 +124,13 @@ fun homeFeed(
         else -> i
     }
     val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
-        neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.viewCount, it.isShort))
+        neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.viewCount, it.isShort, it.publishedText))
     }
-    val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId) }
+    val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId, it.seedCount) }
     val extra = if (topic == null) emptyList() else topicVideos.map { HomeRecommendation(neutral(it.toHomeItem()), Source.Trending) }
     val result = Home.assemble(
         feed = subs, recommendations = recs, history = home.history,
-        profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic, subscribed = subscribed,
+        profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic, subscribed = subscribed, seen = seen,
     )
     logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home, subscribed)
     // The Shorts shelf: the latest clips of the first subscriptions' channels; the engine itself never lists a Short.
@@ -167,7 +170,7 @@ fun keepingPrefix(previous: List<String>, keep: Int, ranked: List<String>): List
 
 /** Home fetches more of the subscriptions until For you holds this many items, up to [FILL_PAGES_MAX] extra pages. */
 private const val FILL_TARGET = 40
-private const val FILL_PAGES_MAX = 8
+private const val FILL_PAGES_MAX = 3
 
 /**
  * Home, the engine's feed: Continue watching, then the For you list with the shelves laid between its rows (what you
@@ -206,7 +209,7 @@ fun HomeTab(
     }
     // Ranking runs off the screen's thread; until the first answer the feed shows its skeleton.
     val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels) {
-        chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId })
+        chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId }, engine.seen())
     }
     val built = ranked?.second ?: remember { HomeFeed(emptyList(), emptyMap()) }
     val shown = remember(ranked?.first) { Shown() }
@@ -270,8 +273,8 @@ fun HomeTab(
     val choices = remember(engine.channels) { engine.channels.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() } }
     val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && !it.needsProgress }
 
-    // A narrow chip would page through the whole feed to fill the screen; it stops at 150 loaded videos.
-    val loadMore = { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < 150) actions.onLoadMore(); actions.onLoadMoreHome() }
+    // A narrow chip would page through the whole feed to fill the screen; it stops at [FEED_NARROW_MAX] loaded videos.
+    val loadMore = { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < FEED_NARROW_MAX) actions.onLoadMore(); actions.onLoadMoreHome() }
     // A page of the feed can be one channel's uploads, which the engine folds into one shelf: the list is then no
     // longer than before and the scroll never reaches its end to ask for more. Home asks by itself until it is full.
     var filled by remember(chip, feed.refreshing) { mutableStateOf(0) }

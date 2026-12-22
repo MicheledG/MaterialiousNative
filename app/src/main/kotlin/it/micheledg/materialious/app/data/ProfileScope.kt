@@ -146,7 +146,7 @@ class ProfileScope(
     private val _refreshing = MutableStateFlow(false)
     val settingsRefreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
-    val feed = FeedController(coroutines, ::currentSettings, invidious)
+    val feed = FeedController(coroutines, ::currentSettings, invidious, pagesAhead = FEED_PAGES_AHEAD)
 
     private suspend fun currentSettings(): SyncedSettings {
         // The first launch has no rows yet: read the account before the first feed request.
@@ -187,7 +187,7 @@ class ProfileScope(
         fun invidiousFor(profile: Profile, credentials: Credentials, http: OkHttpClient, s: SyncedSettings): FeedSource? {
             val instance = s.feedInstance ?: profile.serverUrl
             val client = InvidiousClient(instance, profile.serverUrl, credentials.token, s.invidiousLink, http)
-            return if (s.invidiousLink == null) null else FeedSource { page -> client.feed(page) }
+            return if (s.invidiousLink == null) null else FeedSource { page -> client.feed(page, FEED_PAGE_SIZE) }
         }
     }
 }

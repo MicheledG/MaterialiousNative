@@ -98,6 +98,24 @@ class AccountTest {
     }
 
     @Test
+    fun `several rows are written in one request, and an older server says it has no such route`() {
+        server.enqueue(MockResponse())
+        server.enqueue(MockResponse().setResponseCode(405))
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setResponseCode(500))
+        val client = AccountClient(url(), "session-token")
+        val rows = mapOf("feedProfile.0" to EncryptedValue("c", "n"))
+        assertTrue(client.replaceKeyValues(rows, listOf("feedProfile.1")))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/user/keyValue", request.path)
+        assertEquals("""{"rows":[{"key":"feedProfile.0","valueCipher":"c","valueNonce":"n"}],"remove":["feedProfile.1"]}""", request.body.readUtf8())
+        assertFalse(client.replaceKeyValues(rows, emptyList()))
+        assertFalse(client.replaceKeyValues(rows, emptyList()))
+        assertTrue(runCatching { client.replaceKeyValues(rows, emptyList()) }.exceptionOrNull() is BackendException)
+    }
+
+    @Test
     fun `feed with a SID sends only the SID, never the Materialious bearer`() {
         server.enqueue(
             MockResponse().setBody(
