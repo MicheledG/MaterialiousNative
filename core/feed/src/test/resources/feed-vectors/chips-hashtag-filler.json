@@ -1,0 +1,47 @@
+{
+	"name": "chips-hashtag-filler",
+	"description": "Hashtags of Shorts make no chip: not alone, not in a pair, and neither does a pair of one word in two spellings. \"max verstappen\" stays.",
+	"case": {
+		"kind": "chips",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {
+					"gym viral": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					},
+					"gymrat gym": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					},
+					"viral": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					},
+					"max verstappen": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					},
+					"max": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					},
+					"telescope": {
+						"d1": [4, 29948400, 4, 3716506781, 3666173924]
+					}
+				},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000
+		}
+	},
+	"expected": {
+		"chips": ["max verstappen", "telescope"],
+		"labels": ["Max Verstappen", "Telescope"]
+	}
+}

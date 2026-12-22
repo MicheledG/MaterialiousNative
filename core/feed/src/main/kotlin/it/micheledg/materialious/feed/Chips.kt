@@ -10,7 +10,7 @@ object Chips {
 
     fun topicChips(profile: Profile, now: Long, max: Int = MAX): List<String> {
         val weights = Profiles.topicWeights(profile, now).entries.filter {
-            if (Topics.isWeakTopic(it.key)) return@filter false
+            if (Topics.isWeakTopic(it.key) || Topics.isFillerPair(it.key)) return@filter false
             val s = Profiles.topicSupport(profile, it.key)
             s.videos >= FeedConstants.CHIP_MIN_VIDEOS && s.channels >= FeedConstants.CHIP_MIN_CHANNELS
         }
@@ -24,8 +24,6 @@ object Chips {
             if (out.size >= max) return out
             val words = b.key.split(' ')
             if (words.any { it in used }) continue
-            // Two spellings of one word ("gymhumor gym") are not a subject.
-            if (words.size == 2 && (words[1] in words[0] || words[0] in words[1])) continue
             out.add(b.key)
             used.addAll(words)
         }

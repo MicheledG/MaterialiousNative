@@ -24,6 +24,17 @@ object Topics {
 
     private val WEAK_WORDS: Set<String> = WEAK.map(::fold).toSet()
 
+    // The hashtags of Shorts among them: a pair that holds one ("gym viral") is two hashtags, not a subject.
+    private val HASHTAG_FILLER = "shorts short viral fyp foryou foryoupage pov funny humor humour meme memes relatable trending reel reels tiktok challenge gymhumor gymcomedy gymtok".split(' ').toSet()
+
+    /** A pair of words that Home would not offer as a topic of its own. */
+    fun isFillerPair(token: String): Boolean {
+        val words = token.split(' ')
+        if (words.size < 2) return false
+        val (a, b) = words
+        return a in HASHTAG_FILLER || b in HASHTAG_FILLER || b in a || a in b
+    }
+
     /** A topic made only of words that say nothing about a subject. */
     fun isWeakTopic(token: String): Boolean = token.split(' ').all { it in WEAK_WORDS || it in STOPWORDS }
 
