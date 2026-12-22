@@ -63,6 +63,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -78,6 +79,12 @@ private const val TAG = "MatPlayer"
 
 /** The web seeks one second past a segment's end; so does this. */
 private const val SKIP_PAD_MS = 1_000L
+
+/** What stays behind the playhead for a seek back without a fetch. */
+internal const val LOAD_BACK_BUFFER_MS = 20_000
+
+/** The most the buffer may hold in bytes, back buffer included: about 70 s of 1440p60, and never more than a third of the heap. */
+internal fun targetBufferBytes(maxHeapBytes: Long): Int = minOf(128L shl 20, maxHeapBytes / 3).toInt()
 
 private const val LOAD_MIN_BUFFER_MS = 60_000
 private const val LOAD_MAX_BUFFER_MS = 120_000
@@ -154,6 +161,7 @@ class PlaybackController private constructor(private val app: Application) {
     private val plainBlocked = HashSet<String>()
     private var plainStartRetries = 0
     private var metadataJob: Job? = null
+    private var captionsJob: Job? = null
 
     private var skipper: SponsorSkipper? = null
     private var skipJob: Job? = null
@@ -277,10 +285,12 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     private fun loadControl() = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-        // Buffer a minute ahead and up to two: a stutter is a buffer that ran dry, and memory is cheap by comparison.
+        // Buffer a minute ahead and up to two: a stutter is a buffer that ran dry. The bytes win over the seconds, so a high
+        // bitrate cannot fill the heap.
         .setBufferDurationsMs(LOAD_MIN_BUFFER_MS, LOAD_MAX_BUFFER_MS, LOAD_BUFFER_FOR_PLAYBACK_MS, LOAD_BUFFER_AFTER_REBUFFER_MS)
-        .setPrioritizeTimeOverSizeThresholds(true)
-        .setBackBuffer(30_000, true)
+        .setTargetBufferBytes(targetBufferBytes(Runtime.getRuntime().maxMemory()))
+        .setPrioritizeTimeOverSizeThresholds(false)
+        .setBackBuffer(LOAD_BACK_BUFFER_MS, true)
         .build()
 
     private fun log(message: String) {
@@ -406,6 +416,8 @@ class PlaybackController private constructor(private val app: Application) {
                         }
                     }
                 } catch (t: Throwable) {
+                    // Another video was opened or the player closed: nothing of this load applies any more.
+                    if (t is kotlinx.coroutines.CancellationException) throw t
                     // The tries ran out: final for the video unless a fallback stream exists.
                     val failure = PlayerFailure.from(t)
                     val fallback = withContext(Dispatchers.IO) { environment.fallback?.resolve(videoId) }
@@ -417,6 +429,8 @@ class PlaybackController private constructor(private val app: Application) {
                     }
                 }
             }
+            // A cancelled load ends here: a newer one owns the state now.
+            ensureActive()
             result.onSuccess { video -> attach(video, startPositionMs, environment) }
                 .onFailure { t ->
                     val failure = PlayerFailure.from(t)
@@ -717,7 +731,8 @@ class PlaybackController private constructor(private val app: Application) {
         val environment = env ?: return
         val video = loaded ?: return
         _state.update { it.copy(captionsOn = true, activeCaption = track) }
-        scope.launch {
+        captionsJob?.cancel()
+        captionsJob = scope.launch {
             val timeline = withContext(Dispatchers.IO) {
                 runCatching { fetchCaptions(environment, video.videoId, track) }
                     .onFailure { log("captions failed: ${it.javaClass.simpleName}: ${it.message}") }
@@ -811,6 +826,10 @@ class PlaybackController private constructor(private val app: Application) {
     private fun release() {
         loading?.cancel()
         metadataJob?.cancel()
+        captionsJob?.cancel()
+        // Work waiting for the old video's first frame goes with it, or it would run after the player closed.
+        main.removeCallbacks(deferCap)
+        deferred.clear()
         if (loaded != null) log(metrics.summary())
         skipJob?.cancel()
         skipper = null
