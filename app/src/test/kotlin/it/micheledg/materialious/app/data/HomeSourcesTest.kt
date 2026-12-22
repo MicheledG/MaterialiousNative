@@ -47,12 +47,18 @@ class HomeSourcesTest {
         assertTrue(invidious.calls.isEmpty())
     }
 
+    @Test fun `a related list that fails is never asked of the instance, which would resolve the video's streams`() = runTest {
+        val invidious = FakeInvidiousApi()
+        assertTrue(runCatching { sources(youtube(code = 429), invidious).related("dQw4w9WgXcQ") }.isFailure)
+        assertTrue(sources(youtube(body = "{}"), invidious).related("dQw4w9WgXcQ").isEmpty())
+        assertTrue(invidious.calls.toString(), invidious.calls.isEmpty())
+    }
+
     @Test fun `when YouTube fails the instance answers, and the log says so`() = runTest {
         val invidious = FakeInvidiousApi()
-        val list = sources(youtube(code = 429), invidious).related("dQw4w9WgXcQ")
-        assertEquals(Fixtures.video.recommendedVideos.map { it.videoId }, list.map { it.videoId })
-        assertEquals(listOf("video dQw4w9WgXcQ"), invidious.calls)
-        assertTrue(log.toString(), log.any { it.startsWith("youtube related failed: YouTubeException") })
+        val list = sources(youtube(code = 429), invidious).channelShorts("UCx")
+        assertEquals(Fixtures.channelShorts.map { it.videoId }, list.map { it.videoId })
+        assertTrue(log.toString(), log.any { it.startsWith("youtube shorts failed: YouTubeException") })
     }
 
     @Test fun `when YouTube answers nothing the instance is asked too`() = runTest {

@@ -18,14 +18,16 @@ import kotlinx.coroutines.withContext
  * The lists Home is made from. They come from YouTube's own answers ([InnertubeLists]), the way the TV's YouTube.js
  * gets them; Invidious answers instead only when YouTube's call fails or comes back empty, because its scraper often
  * has no related list for a video. A line under the `HomeFeed` log tag says which one answered.
+ *
+ * The related list of a seed is the exception: it comes from the watch page's `/next` alone. The instance's answer for a
+ * video resolves its streams (a `/player` call), which Home must never spend on each seed.
  */
 class HomeSources(
     private val youtube: InnertubeLists,
     private val invidious: InvidiousApi,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    suspend fun related(videoId: String): List<VideoItem> =
-        firstFilled("related", { youtube.related(videoId) }) { invidious.video(videoId).recommendedVideos }
+    suspend fun related(videoId: String): List<VideoItem> = withContext(io) { youtube.related(videoId) }
 
     suspend fun search(query: String): List<VideoItem> =
         firstFilled("search", { youtube.search(query) }) {
