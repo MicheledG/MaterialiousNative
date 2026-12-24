@@ -5,7 +5,6 @@ import it.micheledg.materialious.network.SponsorBlockCategories
 import it.micheledg.materialious.network.SponsorChoice
 import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.settings.CaptionBackground
-import it.micheledg.materialious.settings.CaptionSize
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.ThemeMode
 import it.micheledg.materialious.settings.speedText
@@ -35,7 +34,7 @@ object SettingsMapping {
             backgroundPlay = l.backgroundPlay,
             pictureInPicture = l.pictureInPicture,
             captionRules = CaptionRulesDocument.fromJson(s.captionRules).rules,
-            captionSize = CaptionSize.nearest(subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0),
+            captionSize = l.captionSize,
             captionBackground = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.75),
             hideShorts = s.hideShorts,
             sponsorBlock = s.sponsorBlock,
@@ -53,6 +52,7 @@ object SettingsMapping {
         startTab = new.startTab,
         backgroundPlay = new.backgroundPlay,
         pictureInPicture = new.pictureInPicture,
+        captionSize = new.captionSize,
     )
 
     /** The keyValue rows [new] changes against [old], as the text the web stores. */
@@ -63,8 +63,8 @@ object SettingsMapping {
         if (new.speed != old.speed) put("defaultPlaybackSpeed", speedText(new.speed))
         if (new.resume != old.resume) put("savePlaybackPosition", new.resume.toString())
         if (new.captionRules != old.captionRules) put(CaptionRulesDocument.KEY, CaptionRulesDocument(new.captionRules).toJson())
-        if (new.captionSize != old.captionSize || new.captionBackground != old.captionBackground) {
-            put("subtitleSettings", subtitleJson(current.subtitleSettings, new.captionSize, new.captionBackground))
+        if (new.captionBackground != old.captionBackground) {
+            put("subtitleSettings", subtitleJson(current.subtitleSettings, new.captionBackground))
         }
         if (new.hideShorts != old.hideShorts) put("hideShorts", new.hideShorts.toString())
         if (new.sponsorBlock != old.sponsorBlock) put("sponsorBlock", new.sponsorBlock.toString())
@@ -81,8 +81,8 @@ object SettingsMapping {
     private fun subtitleObject(text: String?): JsonObject? =
         text?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
 
-    /** The web's `subtitleSettings` object with the size and background changed and every other field kept. */
-    fun subtitleJson(existing: String?, size: CaptionSize, background: CaptionBackground): String {
+    /** The web's `subtitleSettings` object with the background changed and every other field kept. */
+    fun subtitleJson(existing: String?, background: CaptionBackground): String {
         val o = subtitleObject(existing)
         val base = linkedMapOf<String, kotlinx.serialization.json.JsonElement>(
             "fontSize" to JsonPrimitive(3), "color" to JsonPrimitive("#ffffff"), "backgroundColor" to JsonPrimitive("rgba(0, 0, 0, 0.8)"),
@@ -90,7 +90,6 @@ object SettingsMapping {
             "alignment" to JsonPrimitive("center"), "backgroundOpacity" to JsonPrimitive(0.8),
         )
         o?.forEach { (k, v) -> base[k] = v }
-        base["fontSize"] = JsonPrimitive(size.fontSize.let { if (it == it.toInt().toDouble()) it.toInt() as Number else it })
         base["backgroundOpacity"] = JsonPrimitive(background.opacity)
         val color = base["backgroundColor"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val rgba = Regex("""^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)""").find(color)

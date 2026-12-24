@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import it.micheledg.materialious.settings.CaptionSize
 import it.micheledg.materialious.settings.StartTab
 import it.micheledg.materialious.settings.ThemeMode
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,11 @@ data class LocalValues(
     val startTab: StartTab = StartTab.Home,
     val backgroundPlay: Boolean = true,
     val pictureInPicture: Boolean = true,
+    /**
+     * The account's `subtitleSettings.fontSize` is chosen for a television or a computer; the same step is far too
+     * large on a phone, so this device has its own.
+     */
+    val captionSize: CaptionSize = CaptionSize.Medium,
 )
 
 /** What the viewer chose to keep off Home: single videos, newest last, and whole channels (Subscriptions still lists them). */
@@ -41,6 +47,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
             startTab = p[START_TAB]?.let { name -> StartTab.entries.firstOrNull { it.name == name } } ?: StartTab.Home,
             backgroundPlay = p[BACKGROUND] ?: true,
             pictureInPicture = p[PIP] ?: true,
+            captionSize = p[CAPTION_SIZE]?.let { name -> CaptionSize.entries.firstOrNull { it.name == name } } ?: CaptionSize.Medium,
         )
     }
 
@@ -140,6 +147,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
             p[START_TAB] = v.startTab.name
             p[BACKGROUND] = v.backgroundPlay
             p[PIP] = v.pictureInPicture
+            p[CAPTION_SIZE] = v.captionSize.name
         }
     }
 
@@ -149,6 +157,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val START_TAB = stringPreferencesKey("startTab")
         private val BACKGROUND = booleanPreferencesKey("backgroundPlay")
         private val PIP = booleanPreferencesKey("pictureInPicture")
+        private val CAPTION_SIZE = stringPreferencesKey("captionSize")
         private val SEARCHES = stringPreferencesKey("searchHistory")
         private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
         private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")

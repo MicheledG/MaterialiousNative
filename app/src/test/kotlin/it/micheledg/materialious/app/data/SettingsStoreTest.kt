@@ -149,11 +149,13 @@ class SettingsStoreTest {
     fun `device-only values stay out of the account and out of other profiles`() = runBlocking {
         val a = scope("a"); val b = scope("b")
         val old = a.settingsState.first()
-        a.saveSettings(old, old.copy(dynamicColor = false, startTab = StartTab.Channels, backgroundPlay = false, pictureInPicture = false))
+        a.saveSettings(old, old.copy(dynamicColor = false, startTab = StartTab.Channels, backgroundPlay = false, pictureInPicture = false, captionSize = CaptionSize.Small))
         val got = a.settingsState.first()
         assertEquals(false, got.dynamicColor)
         assertEquals(StartTab.Channels, got.startTab)
         assertEquals(false, got.backgroundPlay)
+        assertEquals(CaptionSize.Small, got.captionSize)
+        assertEquals(CaptionSize.Medium, b.settingsState.first().captionSize)
         assertTrue(b.settingsState.first().dynamicColor)
         assertEquals(StartTab.Home, b.settingsState.first().startTab)
         assertTrue(account.rows.isEmpty())
@@ -179,7 +181,8 @@ class SettingsStoreTest {
         val st = s.settingsState.first()
         assertEquals(1.5f, st.speed)
         assertEquals(listOf(CaptionRuleSpec("*", CaptionAction.Auto, "fr")), st.captionRules)
-        assertEquals(CaptionSize.ExtraLarge, st.captionSize)
+        // Chosen for another screen: this device keeps its own size.
+        assertEquals(CaptionSize.Medium, st.captionSize)
         assertEquals(CaptionBackground.None, st.captionBackground)
     }
 
@@ -195,8 +198,8 @@ class SettingsStoreTest {
     @Test
     fun `caption style changes keep the other subtitle fields the web wrote`() {
         val json = SettingsMapping.subtitleJson(
-            """{"fontSize":3,"color":"#ffff00","backgroundColor":"rgba(10, 20, 30, 0.8)","textShadow":"none","offset":2,"fontFamily":"serif","alignment":"start","backgroundOpacity":0.8}""",
-            CaptionSize.Large, CaptionBackground.Solid,
+            """{"fontSize":4.5,"color":"#ffff00","backgroundColor":"rgba(10, 20, 30, 0.8)","textShadow":"none","offset":2,"fontFamily":"serif","alignment":"start","backgroundOpacity":0.8}""",
+            CaptionBackground.Solid,
         )
         val o = Json.parseToJsonElement(json).jsonObject
         assertEquals("4.5", o["fontSize"]!!.jsonPrimitive.content)
@@ -206,7 +209,7 @@ class SettingsStoreTest {
         assertEquals("serif", o["fontFamily"]!!.jsonPrimitive.content)
         assertEquals("start", o["alignment"]!!.jsonPrimitive.content)
         // With nothing stored the web's own defaults fill the rest.
-        val fresh = Json.parseToJsonElement(SettingsMapping.subtitleJson(null, CaptionSize.Medium, CaptionBackground.Medium)).jsonObject
+        val fresh = Json.parseToJsonElement(SettingsMapping.subtitleJson(null, CaptionBackground.Medium)).jsonObject
         assertEquals("3", fresh["fontSize"]!!.jsonPrimitive.content)
         assertEquals("#ffffff", fresh["color"]!!.jsonPrimitive.content)
     }
