@@ -40,4 +40,7 @@ object Chips {
 
     fun matches(c: Candidate, topic: String, profile: Profile): Boolean =
         topic in Topics.tokenize((listOf(c.title) + c.keywords).joinToString(" "), Signals.knownBigrams(profile))
+
+    /** [next] with the chips already on screen in the order they had: a chip never moves under a finger. */
+    fun steady(shown: List<String>, next: List<String>): List<String> = shown.filter { it in next } + next.filter { it !in shown }
 }

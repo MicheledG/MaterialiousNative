@@ -52,7 +52,8 @@ object Shelves {
         val group = ctx.groupId?.let { id -> Profiles.activeGroups(profile).firstOrNull { it.id == id } }
         val groupSet = group?.channelIds?.toSet()
 
-        val continueItems = ctx.partial
+        // A topic chip asks for that topic alone.
+        val continueItems = (if (ctx.topic != null) emptyList() else ctx.partial)
             .filter {
                 it.progress >= FeedConstants.CONTINUE_MIN && it.progress < FeedConstants.CONTINUE_MAX &&
                     Profiles.priorityOf(profile, it.channelId) != Priority.Never &&

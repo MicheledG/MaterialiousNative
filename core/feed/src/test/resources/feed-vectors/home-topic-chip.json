@@ -746,35 +746,6 @@
 	"expected": {
 		"sections": [
 			{
-				"kind": "continue",
-				"items": [
-					{
-						"videoId": "w3",
-						"channelId": "chA",
-						"reason": "continue",
-						"score": 0
-					},
-					{
-						"videoId": "w4",
-						"channelId": "chC",
-						"reason": "continue",
-						"score": 0
-					},
-					{
-						"videoId": "w2",
-						"channelId": "chB",
-						"reason": "continue",
-						"score": 0
-					},
-					{
-						"videoId": "w8",
-						"channelId": "chD",
-						"reason": "continue",
-						"score": 0
-					}
-				]
-			},
-			{
 				"kind": "group",
 				"groupId": "topic:rust",
 				"items": [
@@ -840,11 +811,6 @@
 		},
 		"blocks": [
 			{
-				"kind": "shelf",
-				"section": "continue",
-				"ids": ["w3", "w4", "w2", "w8"]
-			},
-			{
 				"kind": "grid",
 				"ids": ["fa1", "r1-1", "fa2", "r1-2", "r1-3", "r1-4", "s1", "s2"]
 			},
@@ -853,10 +819,6 @@
 			}
 		],
 		"rows": [
-			{
-				"kind": "continue",
-				"ids": ["w3", "w4", "w2", "w8"]
-			},
 			{
 				"kind": "topic",
 				"ids": ["fa1", "r1-1", "fa2", "r1-2", "r1-3", "r1-4", "s1", "s2"]

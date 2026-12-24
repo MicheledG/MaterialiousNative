@@ -237,7 +237,7 @@ object Home {
                 is Section.Explore -> shelves += TvRow.Explore(s.items)
             }
         }
-        if (topic) return listOfNotNull(continuing) + shelves
+        if (topic) return shelves
         return listOfNotNull(forYou) + (if (shorts) listOf(TvRow.Shorts) else emptyList()) + listOfNotNull(continuing) + shelves
     }
 }

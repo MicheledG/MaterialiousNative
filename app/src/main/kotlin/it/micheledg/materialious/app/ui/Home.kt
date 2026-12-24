@@ -49,6 +49,7 @@ import it.micheledg.materialious.app.data.Recommendation
 import it.micheledg.materialious.app.data.toHomeItem
 import it.micheledg.materialious.data.VideoItem
 import it.micheledg.materialious.app.data.HomeLog
+import it.micheledg.materialious.feed.Chips
 import it.micheledg.materialious.feed.Home
 import it.micheledg.materialious.feed.HomeBlock
 import it.micheledg.materialious.feed.HomeItem
@@ -192,7 +193,10 @@ fun HomeTab(
     val engine = actions.home
     var chipKey by rememberSaveable { mutableStateOf(HomeChip.Filter(FeedFilter.All).key) }
     val groups = remember(engine.profile.prefs.groups) { Profiles.activeGroups(engine.profile) }
-    val topics = remember(engine.profile.topics, engine.epoch, nowSeconds) { HomeTopics.top(engine.profile, nowSeconds?.times(1000) ?: System.currentTimeMillis()) }
+    val shownTopics = remember { arrayOf(emptyList<String>()) }
+    val topics = remember(engine.profile.topics, engine.epoch, nowSeconds) {
+        Chips.steady(shownTopics[0], HomeTopics.top(engine.profile, nowSeconds?.times(1000) ?: System.currentTimeMillis())).also { shownTopics[0] = it }
+    }
     val chip = HomeChip.of(chipKey).let { c ->
         if ((c is HomeChip.Group && groups.none { it.id == c.id }) || (c is HomeChip.Topic && c.token !in topics)) HomeChip.Filter(FeedFilter.All) else c
     }

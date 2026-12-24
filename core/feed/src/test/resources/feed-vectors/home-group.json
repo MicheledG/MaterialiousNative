@@ -773,10 +773,6 @@
 		],
 		"rows": [
 			{
-				"kind": "continue",
-				"ids": ["w3"]
-			},
-			{
 				"kind": "topic",
 				"ids": ["fa1", "r1-1", "fa2", "r1-2"]
 			}
