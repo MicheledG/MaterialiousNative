@@ -55,7 +55,9 @@ object Shelves {
         val continueItems = ctx.partial
             .filter {
                 it.progress >= FeedConstants.CONTINUE_MIN && it.progress < FeedConstants.CONTINUE_MAX &&
-                    Profiles.priorityOf(profile, it.channelId) != Priority.Never && (groupSet == null || it.channelId in groupSet)
+                    Profiles.priorityOf(profile, it.channelId) != Priority.Never &&
+                    !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) &&
+                    !Profiles.isHidden(profile, HiddenKind.Channels, it.channelId) && (groupSet == null || it.channelId in groupSet)
             }
             .sortedWith { a, b -> if (a.at != b.at) b.at.compareTo(a.at) else a.videoId.compareTo(b.videoId) }
             .take(FeedConstants.CONTINUE_LIMIT)
