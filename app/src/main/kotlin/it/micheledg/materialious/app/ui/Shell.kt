@@ -296,7 +296,7 @@ private fun ShortsTab(
         var muted by rememberSaveable { mutableStateOf(false) }
         ShortsSession(muted)
         ShortsScreen(
-            shorts, actions.video, actions.onLoadMore, player, muted = muted, onMuted = { muted = !muted },
+            shorts, actions.video, actions.onLoadMore, player, muted = muted, onMuted = { muted = !muted }, likes = actions.likes,
             comments = services?.let { s -> { id, dismiss -> VideoCommentsSheet(s, id, dismiss) } },
         )
     }

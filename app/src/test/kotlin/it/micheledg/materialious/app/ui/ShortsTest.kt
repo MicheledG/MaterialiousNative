@@ -38,10 +38,11 @@ class ShortsTest {
     private fun show(
         actions: VideoActions = VideoActions({}, {}), onLoadMore: () -> Unit = {}, list: List<VideoCardModel> = shorts,
         muted: Boolean = false, onMuted: () -> Unit = {}, comments: (@androidx.compose.runtime.Composable (String, () -> Unit) -> Unit)? = null,
+        likes: it.micheledg.materialious.ui.VideoLikes? = null,
     ) {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                ShortsScreen(list, actions, onLoadMore, player = { id, m -> Box(m.testTag("player-$id")) }, muted = muted, onMuted = onMuted, comments = comments)
+                ShortsScreen(list, actions, onLoadMore, player = { id, m -> Box(m.testTag("player-$id")) }, muted = muted, onMuted = onMuted, comments = comments, likes = likes)
             }
         }
     }
@@ -53,6 +54,14 @@ class ShortsTest {
         compose.onNodeWithContentDescription("Mute").performClick()
         compose.onNodeWithContentDescription("Unmute").assertDoesNotExist()
         assertEquals(1, taps)
+    }
+
+    @Test
+    fun `Like marks the short in view`() {
+        val liked = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+        show(likes = it.micheledg.materialious.ui.VideoLikes(liked) { ref -> liked.value = setOf(ref.videoId) })
+        compose.onNodeWithContentDescription("Like").performClick()
+        assertEquals(setOf(shorts[0].videoId), liked.value)
     }
 
     @Test

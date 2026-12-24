@@ -1,6 +1,11 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.Brush
+import it.micheledg.materialious.ui.VideoLikes
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.ui.ChannelAvatar
@@ -65,6 +72,8 @@ fun ShortsScreen(
     /** The sound is off; [onMuted] flips it. */
     muted: Boolean = false,
     onMuted: () -> Unit = {},
+    /** Null leaves the Like button out. */
+    likes: VideoLikes? = null,
     /** The comments of a Short, drawn as a sheet over the page; null leaves the comments button out. */
     comments: (@Composable (videoId: String, onDismiss: () -> Unit) -> Unit)? = null,
     /** Opens with the comments of the first page shown (a preview). */
@@ -86,6 +95,13 @@ fun ShortsScreen(
             val buttonColors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.45f), contentColor = Color.White)
             val buttons: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    likes?.let { l ->
+                        val liked by l.liked.collectAsState()
+                        val on = short.videoId in liked
+                        IconButton(onClick = { l.onToggle(short.ref) }, colors = buttonColors, modifier = Modifier.semantics { selected = on }) {
+                            Icon(if (on) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, contentDescription = stringResource(it.micheledg.materialious.watch.R.string.like))
+                        }
+                    }
                     IconButton(onClick = share, colors = buttonColors) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(it.micheledg.materialious.ui.R.string.share))
                     }
@@ -104,10 +120,10 @@ fun ShortsScreen(
             Box(if (column) Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(SHORT_ASPECT) else Modifier.fillMaxSize()) {
                 if (page == pager.settledPage) player(short.videoId, Modifier.fillMaxSize())
                 else Thumbnail(short.thumbnailUrl, Modifier.fillMaxSize())
-                // Over the picture: the same dark veil the player's controls use, so white text reads on any video.
+                // Over the picture: a veil that darkens towards the foot, so white text reads on any video.
                 Column(
                     // Clear of the progress line along the foot of the picture.
-                    Modifier.align(Alignment.BottomStart).padding(bottom = SHORT_LINE_CLEARANCE).fillMaxWidth(if (column) 1f else 0.8f).background(Color.Black.copy(alpha = 0.45f)).padding(12.dp),
+                    Modifier.align(Alignment.BottomStart).padding(bottom = SHORT_LINE_CLEARANCE).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))).padding(start = 12.dp, top = 40.dp, end = if (column) 12.dp else 64.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(Modifier.clickable { actions.onOpenChannel(short.channelId) }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

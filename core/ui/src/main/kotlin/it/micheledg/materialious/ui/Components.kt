@@ -430,7 +430,10 @@ private fun spokenCard(model: VideoCardModel): String {
     return (listOf(stringResource(R.string.open_video, model.title)) + listOfNotNull(model.channel.takeIf { it.isNotBlank() }, metaLine(model).replace('\u00A0', ' ').takeIf { it.isNotBlank() }, duration)).joinToString(", ")
 }
 
-/** The row: the stock list item with the thumbnail leading and the menu trailing. */
+/**
+ * The row: the thumbnail, the words, the menu. Not the stock list item: its margins around the leading and trailing
+ * slots left the words so narrow on a phone that the views and the date never fitted one line.
+ */
 @Composable
 fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier) {
     val branding = rememberBranding(model.videoId)
@@ -438,27 +441,27 @@ fun VideoListItem(model: VideoCardModel, actions: VideoActions, modifier: Modifi
     val open = spokenCard(model)
     var menu by rememberSaveable { mutableStateOf(false) }
     if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
-    ListItem(
-        modifier = modifier
+    Row(
+        modifier = modifier.fillMaxWidth()
             .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options))
-            .semantics { contentDescription = open },
-        leadingContent = {
-            Box(Modifier.width(144.dp)) {
-                Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
-                DurationBadge(model, Modifier.align(Alignment.BottomEnd))
-                WatchedBar(model, Modifier.align(Alignment.BottomCenter))
-            }
-        },
-        headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            Column {
-                if (model.channel.isNotBlank()) Text(model.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val meta = metaLine(model)
-                if (meta.isNotEmpty()) Text(meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        trailingContent = { VideoOverflowMenu(model, actions) },
-    )
+            .semantics { contentDescription = open }
+            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Box(Modifier.width(144.dp)) {
+            Thumbnail(branding?.thumbnailUrl ?: model.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small))
+            DurationBadge(model, Modifier.align(Alignment.BottomEnd))
+            WatchedBar(model, Modifier.align(Alignment.BottomCenter))
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val small = MaterialTheme.typography.bodySmall
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            if (model.channel.isNotBlank()) Text(model.channel, style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val meta = metaLine(model)
+            if (meta.isNotEmpty()) Text(meta, style = small, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        VideoOverflowMenu(model, actions)
+    }
 }
 
 /** A channel search result: picture, name, subscriber count. */
