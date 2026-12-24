@@ -38,7 +38,7 @@ val QUALITY_CHOICES: List<Int?> = listOf(null, 144, 240, 360, 480, 720, 1080, 14
 
 /**
  * Everything the settings screens show and change for the profile in use. Values the web also keeps
- * (quality, autoplay, speed, resume, caption rules and style, SponsorBlock, DeArrow, dark mode) sync
+ * (quality, autoplay, speed, resume, caption rules and background, SponsorBlock, DeArrow, dark mode) sync
  * through the account; the rest stays on this device.
  */
 data class SettingsState(
@@ -57,6 +57,7 @@ data class SettingsState(
     val pictureInPicture: Boolean = true,
     // Captions
     val captionRules: List<CaptionRuleSpec> = CaptionRulesDocument.DEFAULT.rules,
+    /** This device only: a size that suits a television is far too large on a phone. */
     val captionSize: CaptionSize = CaptionSize.Medium,
     val captionBackground: CaptionBackground = CaptionBackground.Medium,
     // Content

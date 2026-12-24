@@ -3,6 +3,7 @@ package it.micheledg.materialious.app
 import it.micheledg.materialious.app.data.LocalValues
 import it.micheledg.materialious.app.ui.playerPrefs
 import it.micheledg.materialious.network.SyncedSettings
+import it.micheledg.materialious.settings.CaptionSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,12 +17,12 @@ class PlayerPrefsTest {
                 "sponsorBlockCategoriesv2" to """{"intro":"manual"}""", "sponsorBlockDisplayToast" to "true", "sponsorBlockUrl" to "https://sb.example/",
             ),
         )
-        val p = playerPrefs(s, LocalValues(backgroundPlay = false, pictureInPicture = false))
+        val p = playerPrefs(s, LocalValues(backgroundPlay = false, pictureInPicture = false, captionSize = CaptionSize.Small))
         assertEquals(1.5f, p.speed)
         assertEquals(true, p.autoplayNext)
         assertFalse(p.backgroundPlay)
         assertFalse(p.pictureInPicture)
-        assertEquals(4.5, p.captionStyle.size, 0.0)
+        assertEquals(2.0, p.captionStyle.size, 0.0)
         assertEquals(0.4, p.captionStyle.background, 0.0)
         assertEquals("https://sb.example", p.sponsorBlock!!.url)
         assertEquals(setOf("intro"), p.sponsorBlock!!.categories.keys)
@@ -29,9 +30,10 @@ class PlayerPrefsTest {
     }
 
     @Test fun `sponsorblock off gives none and defaults hold`() {
-        val p = playerPrefs(SyncedSettings.fromRaw(mapOf("sponsorBlock" to "false")), LocalValues())
+        val p = playerPrefs(SyncedSettings.fromRaw(mapOf("sponsorBlock" to "false", "subtitleSettings" to """{"fontSize":4.5}""")), LocalValues())
         assertNull(p.sponsorBlock)
         assertEquals(1f, p.speed)
+        // The size picked for the television stays there.
         assertEquals(3.0, p.captionStyle.size, 0.0)
     }
 }

@@ -83,7 +83,7 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
         backgroundPlay = local.backgroundPlay,
         pictureInPicture = local.pictureInPicture,
         captionStyle = CaptionStyle(
-            size = subtitle?.get("fontSize")?.jsonPrimitive?.doubleOrNull ?: 3.0,
+            size = local.captionSize.fontSize,
             // The web's default of 0.8 lands on the app's own 0.75 (the YouTube app's box); only a deliberate step shows otherwise.
             background = CaptionBackground.nearest(subtitle?.get("backgroundOpacity")?.jsonPrimitive?.doubleOrNull ?: 0.75).opacity,
         ),
