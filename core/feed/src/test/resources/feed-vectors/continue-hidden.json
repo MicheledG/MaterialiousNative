@@ -1,0 +1,73 @@
+{
+	"name": "continue-hidden",
+	"description": "Continue leaves out a video marked Not interested and a channel hidden from Home.",
+	"case": {
+		"kind": "feed",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {
+						"p1": [true, 1796900400000]
+					},
+					"hiddenChannels": {
+						"chB": [true, 1796900400000]
+					}
+				}
+			},
+			"candidates": [],
+			"ctx": {
+				"now": 1796904000000,
+				"partial": [
+					{
+						"videoId": "p1",
+						"title": "hidden",
+						"channelId": "chA",
+						"progress": 0.4,
+						"at": 1796900400000
+					},
+					{
+						"videoId": "p2",
+						"title": "kept",
+						"channelId": "chA",
+						"progress": 0.5,
+						"at": 1796896800000
+					},
+					{
+						"videoId": "p3",
+						"title": "gone",
+						"channelId": "chB",
+						"progress": 0.6,
+						"at": 1796893200000
+					}
+				]
+			}
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "continue",
+				"items": [
+					{
+						"videoId": "p2",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					}
+				]
+			},
+			{
+				"kind": "forYou",
+				"items": []
+			}
+		]
+	}
+}
