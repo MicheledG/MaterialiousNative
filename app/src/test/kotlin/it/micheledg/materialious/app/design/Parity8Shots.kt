@@ -1,5 +1,7 @@
 package it.micheledg.materialious.app.design
 
+import it.micheledg.materialious.ui.VideoLikes
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -122,19 +124,19 @@ abstract class Parity8Suite(private val device: String) {
 
     @Test fun shorts() = shot("shorts") {
         TabSuite(Tab.Shorts, onSelect = {}) {
-            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, comments = { _, d -> FixtureComments(d) })
+            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, likes = VideoLikes(MutableStateFlow(emptySet())) {}, comments = { _, d -> FixtureComments(d) })
         }
     }
 
     @Test fun shortsMuted() = shot("shorts-muted") {
         TabSuite(Tab.Shorts, onSelect = {}) {
-            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, muted = true, comments = { _, d -> FixtureComments(d) })
+            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, muted = true, likes = VideoLikes(MutableStateFlow(setOf(shorts.first().videoId))) {}, comments = { _, d -> FixtureComments(d) })
         }
     }
 
     @Test fun shortsComments() = shot("shorts-comments", screen = true) {
         TabSuite(Tab.Shorts, onSelect = {}) {
-            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, comments = { _, d -> FixtureComments(d) }, commentsOpen = true)
+            ShortsScreen(shorts, VideoActions({}, {}, onAddToPlaylist = {}), {}, picture, likes = VideoLikes(MutableStateFlow(emptySet())) {}, comments = { _, d -> FixtureComments(d) }, commentsOpen = true)
         }
     }
 }

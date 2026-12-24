@@ -59,7 +59,7 @@ private fun CardBones(edgeToEdge: Boolean) {
 
 @Composable
 private fun RowBones() {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Bone(Modifier.width(144.dp).aspectRatio(16f / 9f))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bone(Modifier.fillMaxWidth().height(14.dp))
