@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import it.micheledg.materialious.player.playback.Sleep
 import org.junit.Test
+import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -95,6 +96,31 @@ class PlaybackControllerTest {
         controller.autoplayNow()
         controller.autoplayNow()
         assertEquals(listOf("next"), opened)
+    }
+
+    @Test
+    fun `with no page to count down on, what comes next starts at once`() {
+        val opened = mutableListOf<String>()
+        val controller = controller(autoplayNext = true, opened = opened)
+        controller.countdownShown = { false }
+        try {
+            controller.endedForTest()
+        } finally {
+            controller.countdownShown = { true }
+        }
+        assertEquals(listOf("next"), opened)
+        assertFalse(controller.upNext.value)
+    }
+
+    @Test
+    fun `captions that could not be read are off again and it is said`() = kotlinx.coroutines.test.runTest(kotlinx.coroutines.test.UnconfinedTestDispatcher()) {
+        val controller = controller(autoplayNext = false, opened = mutableListOf())
+        var said = 0
+        val collect = launch { controller.captionsFailed.collect { said++ } }
+        controller.captionsFetched(null)
+        assertEquals(1, said)
+        assertFalse(controller.state.value.captionsOn)
+        collect.cancel()
     }
 
     private fun PlaybackController.endedForTest() {

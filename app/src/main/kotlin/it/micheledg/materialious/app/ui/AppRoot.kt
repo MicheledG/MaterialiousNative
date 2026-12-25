@@ -22,6 +22,8 @@ import androidx.compose.runtime.produceState
 import it.micheledg.materialious.ui.notice
 import it.micheledg.materialious.ui.VideoActions
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import it.micheledg.materialious.player.QueueEntry
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -135,23 +137,36 @@ fun AppRoot(container: AppContainer, controller: AppController) {
     val look by (scope?.settingsState ?: kotlinx.coroutines.flow.flowOf(SettingsState())).collectAsState(SettingsState())
     val registry by container.registry.state.collectAsState()
     MaterialiousTheme(dark = when (look.themeMode) { ThemeMode.System -> null; ThemeMode.Light -> false; ThemeMode.Dark -> true }, dynamic = look.dynamicColor) {
+        // A PIN prompt or Add profile opened from a running session lies over it: cancelling shows the same page and video.
+        val covered = (screen is Screen.Pin || screen is Screen.Add) && controller.covering && scope != null
+        if (covered) {
+            val context = LocalContext.current
+            val session = scope
+            DisposableEffect(session) {
+                val playback = it.micheledg.materialious.player.PlaybackController.get(context)
+                playback.cover(true)
+                onDispose { playback.cover(false, resume = container.scope.value === session) }
+            }
+        }
+        if (screen == Screen.Main || covered) scope?.let { Covered(covered) { MainHost(it, container, controller, covered) } }
         when (val s = screen) {
             Screen.Picker -> ProfilePickerScreen(registry.profiles, onPick = { controller.choose(it.id) }, onAdd = controller::startAdd)
             is Screen.Pin -> {
                 val profile = registry.profiles.firstOrNull { it.id == s.profileId }
                 if (profile == null) controller.cancel() else {
                     var message by remember(s) { mutableStateOf<String?>(null) }
+                    BackHandler(enabled = controller.covering, onBack = controller::cancelPin)
                     PinHost(profile = profile, onSubmit = { pin ->
                         when (val r = controller.submitPin(profile.id, pin)) {
                             PinResult.Ok -> Unit
                             is PinResult.Wrong -> message = "wrong:${r.attemptsLeftBeforeWait}"
                             is PinResult.Locked -> message = "locked:${((r.untilMillis - System.currentTimeMillis()) / 1000).coerceAtLeast(1)}"
                         }
-                    }, rawMessage = message, onCancel = controller::picker)
+                    }, rawMessage = message, onCancel = controller::cancelPin)
                 }
             }
             is Screen.Add -> AddProfileHost(container, controller, first = s.first)
-            Screen.Main -> scope?.let { MainHost(it, container, controller) }
+            Screen.Main -> Unit
         }
     }
 }
@@ -213,7 +228,7 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
 }
 
 @Composable
-private fun MainHost(scope: ProfileScope, container: AppContainer, controller: AppController) {
+private fun MainHost(scope: ProfileScope, container: AppContainer, controller: AppController, covered: Boolean) {
     key(scope.profile.id) {
         // The tab the profile opens on is read once, before the first screen is built; the small file is read
         // right here so no empty frame shows before the first tab.
@@ -224,12 +239,12 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
                 StartTab.You -> Tab.You
             }
         }
-        MainContent(scope, container, controller, startTab)
+        MainContent(scope, container, controller, startTab, covered)
     }
 }
 
 @Composable
-private fun MainContent(scope: ProfileScope, container: AppContainer, controller: AppController, start: Tab) {
+private fun MainContent(scope: ProfileScope, container: AppContainer, controller: AppController, start: Tab, covered: Boolean) {
     run {
         val registry by container.registry.state.collectAsState()
         val settings by scope.settings.collectAsState(SyncedSettings())
@@ -389,40 +404,68 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
         DisposableEffect(cast) { onDispose { cast.close() } }
         // A video for a TV goes at once to the one in use (the app's own or a Cast device); with none, the picker opens holding it.
+        val phone = remember(appContext) { it.micheledg.materialious.player.PlaybackController.get(appContext) }
+        fun fill(offered: RemoteOffer) = fromPhone(offered, phone.state.value, phone.player.currentPosition, phone.player.playbackState == androidx.media3.common.Player.STATE_ENDED)
+        fun pausePhone() = phone.player.pause()
         fun toTv(item: RemoteQueueItem, queueOnly: Boolean, startSeconds: Double? = null) {
             val relay = scope.remote.ui.value
             val casting = cast.ui.value.connected != null
+            val wanted = RemoteOffer(item, queueOnly, startSeconds)
+            val now = fill(wanted)
             when {
-                casting -> cast.play(item, startSeconds, queueOnly)
+                casting -> cast.play(now.item, now.startSeconds, queueOnly)
                 relay.selected != null && relay.link == RemoteLink.Live ->
-                    scope.remote.send(if (queueOnly) RemoteCommand.QueueAdd(item) else RemoteCommand.Load(item.videoId, startSeconds))
-                else -> offer = RemoteOffer(item, queueOnly)
+                    if (queueOnly) scope.remote.send(RemoteCommand.QueueAdd(now.item))
+                    else scope.remote.send(RemoteCommand.Load(now.item.videoId, now.startSeconds), ::pausePhone)
+                // Filled again when it is sent: the phone goes on playing while the TV is picked.
+                else -> offer = wanted
             }
             remoteOpen = true
         }
         fun itemOf(ref: VideoRef) = RemoteQueueItem(ref.videoId, ref.title, ref.author, ref.lengthSeconds.toDouble())
-        // The video of the player, expanded or as the bar above the navigation; null when there is none. The player is not a
-        // destination of the back stack: it is one surface over all of them, so it can follow a finger between page and bar.
-        var watching by remember(scope) { mutableStateOf<WatchTarget?>(null) }
-        // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
-        val sheet = rememberPlayerSheetState(reset = watching == null)
-        val coroutines = rememberCoroutineScope()
-        fun minimizePlayer() { if (watching != null) coroutines.launch { sheet.minimize() } }
-        // The playlist the open video came from, so its neighbours are one tap away and it plays on.
-        var queue by remember(scope) { mutableStateOf<PlayQueue?>(null) }
-        val queued by produceState<QueueData?>(null, queue?.playlistId, services) {
-            value = queue?.let { loadQueueOf(services, it.playlistId) }
+        // What plays, outside the composition. The player is not a destination of the back stack: it is one surface over all
+        // of them, so it can follow a finger between page and bar.
+        val playbackPosition = remember(scope) { it.micheledg.materialious.ui.PlaybackPosition() }
+        val latestServices by rememberUpdatedState(services)
+        val latestSettings by rememberUpdatedState(settings)
+        val playing = remember(scope) {
+            NowPlaying(
+                ControllerPort(it.micheledg.materialious.player.PlaybackController.get(appContext)),
+                scope.userQueue,
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate),
+                readQueue = { loadQueueOf(latestServices, it) },
+                related = { id -> latestServices.invidious.video(id).recommendedVideos.firstOrNull { it.videoId != id }?.let { QueueEntry(it.videoId, it.title, it.author) } },
+                savedPosition = { id ->
+                    val ms = latestServices.history.of(listOf(id)).firstOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) } ?: 0L
+                    it.micheledg.materialious.player.PlaybackController.get(appContext).startup.mark("history-ready")
+                    ms
+                },
+                details = { id ->
+                    val d = latestServices.invidious.video(id)
+                    VideoRef(d.videoId, d.title, d.author, d.authorId, it.micheledg.materialious.data.Thumbs.best(d.videoThumbnails, latestServices.instance).orEmpty(), d.lengthSeconds, d.viewCount)
+                },
+                keepsPositions = { latestSettings.savePlaybackPosition },
+                newRecorder = { _, gate ->
+                    ProgressRecorder(scope.coroutines, latestServices.history, saveProgress = latestSettings.savePlaybackPosition, position = playbackPosition, gate = gate) { ref, watched, duration ->
+                        scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
+                    }
+                },
+            )
         }
+        DisposableEffect(playing) { onDispose { playing.dispose() } }
+        // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
+        val sheet = rememberPlayerSheetState(reset = playing.target == null)
+        val coroutines = rememberCoroutineScope()
+        fun minimizePlayer() { if (playing.target != null) coroutines.launch { sheet.minimize() } }
+        // A video the viewer asked for; what follows by itself goes through [NowPlaying] and leaves the sheet where it is.
         fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
-            if (!keepQueue) queue = null
-            scope.userQueue.drop(id)
-            val up = watching != null
-            watching = WatchTarget(id, startSeconds)
+            val up = playing.target != null
+            playing.open(id, startSeconds, keepQueue)
             // Already up (as the bar, or another video): it opens to the page; from nothing it starts there.
             if (up) coroutines.launch { sheet.expand() }
         }
         // Shorts has its own player, so none of the page or the bar is up while it is; and it is gone when the setting hides it.
-        LaunchedEffect(currentTab) { if (currentTab == Tab.Shorts) { watching = null; queue = null } }
+        LaunchedEffect(currentTab) { if (currentTab == Tab.Shorts) playing.close() }
         LaunchedEffect(settings.hideShorts, currentTab) { if (settings.hideShorts && currentTab == Tab.Shorts) selectTab(Tab.Home) }
         val localValues by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
         val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, null, localValues) }
@@ -463,8 +506,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val playNextText = stringResource(R.string.added_play_next)
         val viewText = stringResource(R.string.view)
         val queueing = it.micheledg.materialious.ui.VideoQueueing(
-            playNext = { ref -> queueUp(ref, first = true, playNextText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
-            add = { ref -> queueUp(ref, first = false, queuedText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
+            playNext = { ref -> queueUp(ref, first = true, playNextText, viewText, userQueue, snackbar, coroutines, playing.target != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
+            add = { ref -> queueUp(ref, first = false, queuedText, viewText, userQueue, snackbar, coroutines, playing.target != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
         )
         val listFailedText = stringResource(R.string.list_failed)
         val saveFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
@@ -488,7 +531,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 }
                 val all = try { read() } finally { readingList = false; note.cancel() }
                 if (all == null) snackbar.notice(listFailedText)
-                else playAll(queueId, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
+                else playAll(queueId, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); playing.queue = start.queue }
             }
         }
         val actions = ShellActions(
@@ -558,18 +601,21 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         )
         // An address opened from outside the app (a link or another app's share): shown once this profile is open.
         val link by controller.link.collectAsState()
-        LaunchedEffect(link, services) {
-            val l = link ?: return@LaunchedEffect
-            controller.linkShown()
+        val noChannelText = stringResource(R.string.channel_not_found)
+        LaunchedEffect(link, services, covered) {
+            val l = link?.takeUnless { covered } ?: return@LaunchedEffect
+            // The lookup is waited for before the link is let go of: letting go restarts this effect.
             val channel = when (l) {
                 is YouTubeLink.Channel -> l.id
                 is YouTubeLink.ChannelPath -> services.invidious.resolveChannel(l.path)
                 else -> null
             }
+            controller.linkShown()
+            if (l is YouTubeLink.ChannelPath && channel == null) coroutines.launch { snackbar.notice(noChannelText) }
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
-                is YouTubeLink.Video -> { openVideo(l.id, l.startSeconds); l.playlistId?.let { queue = PlayQueue(it) } }
+                is YouTubeLink.Video -> { openVideo(l.id, l.startSeconds); l.playlistId?.let { playing.queue = PlayQueue(it) } }
                 is YouTubeLink.Playlist -> { minimizePlayer(); backStack.add(PlaylistKey(l.id)) }
                 is YouTubeLink.Search -> { minimizePlayer(); backStack.add(SearchKey(l.query)) }
                 else -> channel?.let { minimizePlayer(); backStack.add(ChannelKey(it)) }
@@ -584,8 +630,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             R.string.link_expired, R.string.link_already_signed_in, R.string.link_send_failed, R.string.link_other_server, R.string.link_sent,
             R.string.remote_code_invalid, R.string.remote_code_limited, R.string.remote_code_network,
         ).map { stringResource(it) }
-        LaunchedEffect(qr, scope) {
-            val received = qr ?: return@LaunchedEffect
+        LaunchedEffect(qr, scope, covered) {
+            // With Add profile on top the code is that screen's to take.
+            val received = qr?.takeUnless { covered } ?: return@LaunchedEffect
             // The check is waited for before the link is let go of: letting go restarts this effect.
             val ownServer = it.micheledg.materialious.network.QrLink.originOf(scope.profile.serverUrl) == received.origin
             val checked = if (ownServer) linkFlow.check(received.target) else null
@@ -598,7 +645,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 null -> coroutines.launch { snackbar.notice(linkTexts[3]) }
             }
         }
-        linkAsk?.let { target ->
+        linkAsk?.takeUnless { covered }?.let { target ->
             LinkConfirmDialog(
                 target.kind, target.code, busy = linkBusy, onDismiss = { linkAsk = null },
                 onConfirm = {
@@ -618,8 +665,11 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 },
             )
         }
-        saveTarget?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
-        if (remoteOpen) RemoteSheet(scope.remote, cast, offer ?: watching?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null }, instance = services.instance)
+        saveTarget?.takeUnless { covered }?.let { AddToPlaylistSheet(services, it, onDismiss = { saveTarget = null }) }
+        if (remoteOpen && !covered) RemoteSheet(
+            scope.remote, cast, offer ?: playing.target?.let { RemoteOffer(RemoteQueueItem(it.videoId)) }, onDismiss = { remoteOpen = false; offer = null },
+            instance = services.instance, fill = ::fill, onLoadedOnTv = ::pausePhone,
+        )
         val seenUploads = remember(scope) { SeenUploadsStore(scope.localPrefs.seenUploads, scope.localPrefs::markUploadsSeen) }
         LaunchedEffect(scope) { scope.localPrefs.ensureSeenBaseline(System.currentTimeMillis() / 1000) }
         val deArrow = remember(scope, settings.deArrowEnabled, settings.deArrowTitlesOnly, settings.deArrowInstance, settings.deArrowThumbnailInstance) { scope.deArrow(settings) }
@@ -627,7 +677,6 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         var dock by remember { mutableStateOf<SheetDock?>(null) }
         val navigationBar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
         // The subscription bell steers Home only (no notification backend): All shows the channel more often, None less.
-        val playbackPosition = remember(scope) { it.micheledg.materialious.ui.PlaybackPosition() }
         val channelBell = remember(feedProfile) {
             it.micheledg.materialious.ui.ChannelBell(
                 of = { id -> bellOf(Profiles.priorityOf(feedProfile, id)) },
@@ -709,7 +758,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             // A video opened from a playlist page plays that playlist.
                             val v = actions.video
                             val fromList = VideoActions(
-                                onOpen = { id -> openVideo(id); queue = PlayQueue(key.playlistId) },
+                                onOpen = { id -> openVideo(id); playing.queue = PlayQueue(key.playlistId) },
                                 onOpenChannel = v.onOpenChannel, onAddToPlaylist = v.onAddToPlaylist, onShare = v.onShare, onPlayOnTv = v.onPlayOnTv, onAddToTvQueue = v.onAddToTvQueue, extras = v.extras, onSaveToWatchLater = v.onSaveToWatchLater, likes = v.likes, queueing = v.queueing,
                             )
                             PlaylistRoute(
@@ -727,18 +776,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                 },
             )
-            it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), bottomInset = if (watching != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f))
+            it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), bottomInset = if (playing.target != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f))
             }
         }
-        val current = watching
         val placed = dock
-        if (current != null && placed != null) {
+        if (playing.target != null && placed != null) {
             WatchHost(
-                scope, settings, services, current, sheet, placed, actions.video, onClose = { watching = null; queue = null },
-                queue = queued, onQueueOpen = { id -> openVideo(id, keepQueue = true) },
-                play = queue,
-                onQueueShuffle = { queue?.let { q -> queued?.let { d -> queue = q.toggleShuffle(d.videos.map { v -> v.videoId }, current.videoId) } } },
-                onQueueRepeat = { queue = queue?.cycleRepeat() },
+                scope, settings, services, playing, sheet, placed, actions.video, onClose = playing::close,
+                onQueueOpen = { id -> openVideo(id, keepQueue = true) },
                 queueRequest = queueRequest,
                 onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )

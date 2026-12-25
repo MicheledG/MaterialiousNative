@@ -74,6 +74,29 @@ class PlayerControlsTest {
         rule.mainClock.advanceTimeBy(ms)
     }
 
+    @Test fun holdingTheVideoPlaysFasterAndLettingGoTogglesNothing() {
+        val player = TestPlayer()
+        show(player, visible = false, actions = PlayerActions(onBack = {}))
+        rule.onNodeWithContentDescription("Video player").performTouchInput { down(center) }
+        settle(600)
+        assertEquals(2f, player.playbackParameters.speed)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { up() }
+        settle(600)
+        assertEquals(1f, player.playbackParameters.speed)
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+    }
+
+    @Test fun aSwipeInFullScreenIsNeitherATapNorAHold() {
+        val player = TestPlayer()
+        show(player, visible = false, actions = PlayerActions(onBack = {}, onExitFullscreen = {}), fullscreen = true)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { down(center); moveTo(Offset(center.x + 200f, center.y)) }
+        settle(600)
+        assertEquals(1f, player.playbackParameters.speed)
+        rule.onNodeWithContentDescription("Video player").performTouchInput { up() }
+        settle(600)
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+    }
+
     private fun show(
         player: TestPlayer,
         state: PlayerUiState = ready(),
@@ -83,6 +106,7 @@ class PlayerControlsTest {
         frames: it.micheledg.materialious.player.playback.FrameSource? = null,
         queue: PlayerQueue? = null,
         autoplay: Boolean = false,
+        fullscreen: Boolean = false,
     ) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -94,6 +118,7 @@ class PlayerControlsTest {
                     frames = frames,
                     queue = queue,
                     autoplay = autoplay,
+                    fullscreen = fullscreen,
                 )
             }
         }

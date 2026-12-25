@@ -63,4 +63,5 @@
     <string name="loop_video">Loop video</string>
     <string name="caption_auto_generated">%1$s (auto-generated)</string>
     <string name="caption_translated">%1$s (translated)</string>
+    <string name="captions_failed">Couldn\'t load captions</string>
 </resources>

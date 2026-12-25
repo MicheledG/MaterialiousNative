@@ -155,7 +155,7 @@ fun QueueSheetContent(queue: PlayerQueue, onSelect: (Int) -> Unit) {
                 if (queue.hasList) item(key = "listDivider") { HorizontalDivider() }
             }
             if (queue.hasList) itemsIndexed(queue.entries, key = { i, e -> "$i:${e.videoId}" }) { i, e ->
-                val now = i == queue.index
+                val now = queue.current && i == queue.index
                 ListItem(
                     colors = sheetItemColors(),
                     modifier = Modifier.clickable { onSelect(i) },

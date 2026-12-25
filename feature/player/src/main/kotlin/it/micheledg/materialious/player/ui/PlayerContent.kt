@@ -187,6 +187,24 @@ private fun Modifier.swipeToFullscreen(fullscreen: Boolean, actions: PlayerActio
 }
 
 /**
+ * Keeps a pinch or a swipe from also being a tap or a hold: once a second finger is down, or in full screen the first one
+ * has travelled, the changes are taken from the tap detector. It goes after the pinch and swipe watchers, which read them
+ * first. Outside full screen a one-finger drag is the sheet's, and is left alone.
+ */
+private fun Modifier.tapOrHoldOnly(fullscreen: Boolean): Modifier = pointerInput(fullscreen) {
+    awaitEachGesture {
+        val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var other = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val travelled = fullscreen && event.changes.any { it.id == first.id && (it.position - first.position).getDistance() > viewConfiguration.touchSlop }
+            if (event.changes.size >= 2 || travelled) other = true
+            if (other) event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    }
+}
+
+/**
  * The video, YouTube-style controls over it, and the caption lines. Stateless apart from what the
  * gestures need: it reads the [player] and [state] it is given and asks [actions] for the rest.
  *
@@ -236,7 +254,7 @@ fun PlayerContent(
     var loop by remember(state.videoId) { mutableStateOf(false) }
     LaunchedEffect(loop, state.videoId) {
         if (loop) player.repeatMode = Player.REPEAT_MODE_ONE
-        else if (queue?.repeat != QueueRepeat.One) player.repeatMode = Player.REPEAT_MODE_OFF
+        else if (queue?.repeat != QueueRepeat.One || !queue.current) player.repeatMode = Player.REPEAT_MODE_OFF
     }
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
@@ -338,6 +356,7 @@ fun PlayerContent(
                                 }
                             }
                             .swipeToFullscreen(fullscreen, actions)
+                            .tapOrHoldOnly(fullscreen)
                             .pointerInput(player) {
                                 detectTapGestures(
                                     onTap = { at ->
@@ -351,6 +370,8 @@ fun PlayerContent(
                                             controlsVisible = !controlsVisible; touched()
                                         }
                                     },
+                                    // A hold is not a tap: letting go only ends the 2x.
+                                    onLongPress = {},
                                     onDoubleTap = { at ->
                                         val side = if (at.x < size.width / 2f) Side.BACK else Side.FORWARD
                                         val total = accumulator.add(side, clock())
@@ -474,7 +495,7 @@ fun PlayerContent(
             sleep = sleep,
             onSleep = actions.onSleep,
             loop = loop,
-            onLoop = if (queue?.repeat == QueueRepeat.One) null else { on -> loop = on },
+            onLoop = if (queue?.repeat == QueueRepeat.One && queue.current) null else { on -> loop = on },
             onDismiss = { showSettings = false },
         )
     }
