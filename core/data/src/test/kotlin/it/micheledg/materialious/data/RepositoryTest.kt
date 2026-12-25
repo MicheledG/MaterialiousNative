@@ -84,6 +84,18 @@ class RepositoryTest {
         assertEquals("v120", repo.recent(pages = 4).first().videoId)
     }
 
+    /** A screen that comes back starts from the last answer, without what was removed meanwhile. */
+    @Test fun theLastAnswerIsKeptWithoutRemovedVideos() = runTest {
+        val acc = FakeAccountApi(); val repo = HistoryRepository(acc, DataSettings())
+        assertEquals(null, repo.latest)
+        repeat(3) { acc.entries += HistoryEntry("v$it", "t$it", "a", "UC1", "", 60, 30, it.toLong()) }
+        repo.recent()
+        repo.delete("v2")
+        assertEquals(listOf("v1", "v0"), repo.latest?.map { it.videoId })
+        repo.clear()
+        assertEquals(null, repo.latest)
+    }
+
     @Test fun recordingSavesOnceThenUpdatesProgress() = runTest {
         val acc = FakeAccountApi(); val repo = HistoryRepository(acc, DataSettings())
         repo.record(ref, 3)

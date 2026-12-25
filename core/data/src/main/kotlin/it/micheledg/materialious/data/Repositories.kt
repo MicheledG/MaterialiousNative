@@ -250,7 +250,14 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
     suspend fun page(page: Int): List<HistoryEntry> = if (available) account!!.history(page) else emptyList()
 
     /** The newest [pages] pages in one list. Only the first page failing is an error; an empty page is the end. */
-    suspend fun recent(pages: Int = 1): List<HistoryEntry> {
+    suspend fun recent(pages: Int = 1): List<HistoryEntry> = read(pages).also { latest = it }
+
+    /** What [recent] last answered, without the videos removed since; null before the first answer. */
+    @Volatile
+    var latest: List<HistoryEntry>? = null
+        private set
+
+    private suspend fun read(pages: Int): List<HistoryEntry> {
         val all = page(0).toMutableList()
         for (n in 1 until pages) {
             if (all.isEmpty()) break
@@ -261,8 +268,8 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
         return all
     }
     suspend fun of(videoIds: List<String>): List<HistoryEntry> = if (available) account!!.historyOf(videoIds) else emptyList()
-    suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId); onProgress?.invoke(videoId, 0, 0) }
-    suspend fun clear() { account?.clearHistory(); onCleared?.invoke() }
+    suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId); latest = latest?.filter { it.videoId != videoId }; onProgress?.invoke(videoId, 0, 0) }
+    suspend fun clear() { account?.clearHistory(); latest = null; onCleared?.invoke() }
 
     /** Told after each recorded progress (id, seconds watched, length), so the bars on cards follow without a look-up. */
     var onProgress: ((String, Int, Int) -> Unit)? = null

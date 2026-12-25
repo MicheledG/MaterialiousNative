@@ -78,9 +78,10 @@ fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?
         }
     }
     var reload by remember { mutableIntStateOf(0) }
-    val recent by produceState<List<HistoryEntry>>(emptyList(), services, reload) {
-        val repo = services?.history?.takeIf { it.available } ?: return@produceState
-        value = try { repo.recent().take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    // Null while the first read runs; a later visit starts from what the last one read.
+    val recent by produceState(services?.history?.latest?.take(HISTORY_SHELF_SIZE), services, reload) {
+        val repo = services?.history?.takeIf { it.available } ?: run { value = emptyList(); return@produceState }
+        value = try { repo.recent().take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { value.orEmpty() }
     }
     val scope = rememberCoroutineScope()
     YouContent(profile, profiles, services, actions, playlists, recent) { id ->
@@ -102,7 +103,8 @@ const val HISTORY_SHELF_SIZE = 15
 fun YouContent(
     profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions,
     playlists: List<PlaylistSummary> = emptyList(),
-    history: List<HistoryEntry> = emptyList(),
+    /** Null while it is being read. */
+    history: List<HistoryEntry>? = emptyList(),
     accountsOpen: Boolean = false,
     onRemoveFromHistory: (String) -> Unit = {},
 ) {
@@ -124,7 +126,8 @@ fun YouContent(
                 )
             }
             item { SectionHeader(stringResource(R.string.tab_history), actions.onOpenHistory) }
-            if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, onRemoveFromHistory) }
+            if (history == null) item { it.micheledg.materialious.ui.ShelfSkeleton() }
+            else if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, onRemoveFromHistory) }
             item { SectionHeader(stringResource(R.string.tab_playlists), actions.onOpenPlaylists) }
             if (shelf.isNotEmpty()) item { PlaylistShelf(shelf, actions.onOpenPlaylist) }
             if (services != null && services.playlists.providers.isNotEmpty()) item {
