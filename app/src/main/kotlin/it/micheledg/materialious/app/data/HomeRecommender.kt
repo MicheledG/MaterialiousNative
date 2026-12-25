@@ -165,7 +165,10 @@ class HomeRecommender(
     )
 
     /** What the search finds for a topic chip, kept for [ttlMillis] like the other lists. */
-    suspend fun topic(token: String): List<VideoItem> = fromCache("topic:$token", "topicChip") { search(token) }
+    suspend fun topic(token: String, watchedTitles: Collection<String> = emptyList()): List<VideoItem> {
+        val query = it.micheledg.materialious.feed.Chips.query(token, watchedTitles)
+        return fromCache("topic:$query", "topicChip") { search(query) }
+    }
 
     private suspend fun fromCache(key: String, what: String, fetch: suspend () -> List<VideoItem>): List<VideoItem> {
         lock.withLock { cache[key]?.takeIf { clock() - it.at < ttlMillis }?.let { return it.items } }

@@ -35,6 +35,32 @@ object Chips {
         return out
     }
 
+    private val DIGIT = Regex("\\p{N}")
+    private val DIGITS_ONLY = Regex("\\p{N}+")
+
+    /**
+     * What to search for a topic: the topic and the word that goes with it most often in the titles the viewer watched, so
+     * that "grand prix" asks for "grand prix f1" and not for any prize. A short word counts when it holds a digit ("f1").
+     */
+    fun query(topic: String, titles: Collection<String>): String {
+        val own = topic.split(' ')
+        val counts = HashMap<String, Int>()
+        var held = 0
+        for (title in titles) {
+            val all = Topics.words(title)
+            if (!Topics.containsPhrase(all.joinToString(" "), topic)) continue
+            held++
+            for (w in all.toSet()) {
+                if (w in own || DIGITS_ONLY.matches(w) || Topics.isWeakTopic(w)) continue
+                if (w.length < 3 && !(w.length == 2 && DIGIT.containsMatchIn(w))) continue
+                counts.merge(w, 1, Int::plus)
+            }
+        }
+        val best = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).firstOrNull() ?: return topic
+        val telling = best.value >= FeedConstants.TOPIC_COMPANION_MIN_TITLES && best.value >= held * FeedConstants.TOPIC_COMPANION_MIN_SHARE
+        return if (telling) "$topic ${best.key}" else topic
+    }
+
     fun label(token: String): String =
         token.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 
