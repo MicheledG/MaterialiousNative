@@ -140,6 +140,8 @@ class PlayerActions(
     val onUpNext: () -> Unit = {},
     /** Cancel on the countdown. */
     val onUpNextCancel: () -> Unit = {},
+    /** A finger holds the video at 2x, or has let go: told before the speed goes up and after it is back. */
+    val onHold: (Boolean) -> Unit = {},
     val onPictureInPicture: (() -> Unit)? = null,
     val onRetry: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
@@ -243,7 +245,8 @@ fun PlayerContent(
     /** What fills the video when it ends and nothing plays on (autoplay off, no playlist): suggestions and Replay; null leaves the end as it was. */
     endSuggestions: EndSuggestions? = null,
 ) {
-    val snapshot by rememberPlayerSnapshot(player)
+    val playerSnapshot by rememberPlayerSnapshot(player)
+    val snapshot = playerSnapshot.during(state.phase)
     var controlsVisible by remember { mutableStateOf(controlsInitiallyVisible) }
     var interaction by remember { mutableIntStateOf(0) }
     var showChapters by remember { mutableStateOf(false) }
@@ -384,6 +387,7 @@ fun PlayerContent(
                                             val job = launch {
                                                 delay(viewConfig.longPressTimeoutMillis)
                                                 previous = player.playbackParameters.speed
+                                                actions.onHold(true)
                                                 player.setPlaybackSpeed(HOLD_SPEED)
                                                 holding = true
                                             }
@@ -392,6 +396,7 @@ fun PlayerContent(
                                             if (holding) {
                                                 holding = false
                                                 player.setPlaybackSpeed(previous)
+                                                actions.onHold(false)
                                             }
                                         }
                                     },

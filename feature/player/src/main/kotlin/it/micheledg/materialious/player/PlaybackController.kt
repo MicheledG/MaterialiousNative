@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -91,6 +92,8 @@ private const val LOAD_MAX_BUFFER_MS = 120_000
 private const val LOAD_BUFFER_FOR_PLAYBACK_MS = LoadTuning.START_MS
 private const val LOAD_BUFFER_AFTER_REBUFFER_MS = LoadTuning.AFTER_REBUFFER_MS
 private const val DEFER_CAP_MS = 15_000L
+/** The wake lock between two videos gives up after this long, whatever happened. */
+private const val AWAKE_CAP_MS = 60_000L
 private const val INITIAL_BITRATE_ESTIMATE = LoadTuning.INITIAL_BITRATE
 
 /** An automatic SponsorBlock skip the viewer is told about, with Undo. */
@@ -180,6 +183,15 @@ class PlaybackController private constructor(private val app: Application) {
 
     internal var env: PlayerEnvironment? = null
     private var loaded: LoadedVideo? = null
+    /**
+     * The player still holds the video being replaced, paused, until the new source takes its place: an empty player
+     * would take the media service out of the foreground, and Android does not let it back in from the background.
+     */
+    private var replacing = false
+    /** Awake from the end of a video, or the start of a load, until the player has the next one and holds its own lock. */
+    private val awake by lazy {
+        app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "materialious:next").apply { setReferenceCounted(false) }
+    }
     private var loading: Job? = null
     private var poll: Job? = null
     private var autoQuality: AutoQuality? = null
@@ -239,28 +251,36 @@ class PlaybackController private constructor(private val app: Application) {
     init {
         player.addAnalyticsListener(StartupProbe(player, startup))
         player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) = this@PlaybackController.onPlayerError(error)
+            override fun onPlayerError(error: PlaybackException) { if (!replacing) this@PlaybackController.onPlayerError(error) }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // Play pressed while the next video loads must not bring the old one back; the new one starts by itself.
+                if (playWhenReady && replacing) { player.pause(); return }
                 // Playing again after the session was let go (picture in picture dismissed): the notification comes back with it.
                 if (playWhenReady && loaded != null) ensureService()
             }
             override fun onRenderedFirstFrame() {
+                if (replacing) return
                 metrics.firstFrame()
                 startup.mark("first-frame")
                 deferGate.onFirstFrame()
                 log(metrics.summary())
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                if (replacing) return
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else viewerSeeked = true }
+            }
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                if (!holdingSpeed) chosenSpeed = playbackParameters.speed
             }
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 if (loaded?.playback is Playback.Plain && videoSize.height > 0) _state.update { it.copy(playingHeight = videoSize.height) }
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (replacing) return
                 val wasStalls = metrics.stalls
                 metrics.onBuffering(playbackState == Player.STATE_BUFFERING, player.playWhenReady)
                 if (metrics.stalls != wasStalls) log("stall ${metrics.stalls} at ${player.currentPosition} ms, buffered ahead ${(player.bufferedPosition - player.currentPosition).coerceAtLeast(0)} ms")
@@ -346,13 +366,17 @@ class PlaybackController private constructor(private val app: Application) {
         if (!_autoplay.value && !environment.playsOn()) return
         endedHandled = true
         val open = environment.onEnded ?: return
-        if (countdownShown()) _upNext.value = true else open()
+        if (countdownShown()) _upNext.value = true else {
+            stayAwake()
+            open()
+        }
     }
 
     /** The countdown ran out: opens what comes next. */
     fun autoplayNow() {
         if (!_upNext.value) return
         _upNext.value = false
+        stayAwake()
         env?.onEnded?.invoke()
     }
 
@@ -403,17 +427,33 @@ class PlaybackController private constructor(private val app: Application) {
     fun flushProgress() = reportProgress(force = true)
 
     /** What the viewer chose for a video, kept while it is loaded again (recovery, Try again). */
-    private class Choices(val videoId: String, val speed: Float, val height: Int?, val captionsOn: Boolean, val caption: CaptionTrackInfo?)
+    private class Choices(val videoId: String, val height: Int?, val captionsOn: Boolean, val caption: CaptionTrackInfo?)
 
     private var choices: Choices? = null
+
+    /** The speed set for the open video, during its loads too; null until one is set. A held 2x is not a choice. */
+    private var chosenSpeed: Float? = null
+    private var holdingSpeed = false
+
+    /** The screen says when a finger holds the video at 2x: from before the speed goes up until after it is back. */
+    fun holdSpeed(on: Boolean) { holdingSpeed = on }
+
+    /** The speed a load of the open video starts at. */
+    internal fun loadSpeed(default: Float): Float = chosenSpeed ?: default
+
+    private fun stayAwake() = awake.acquire(AWAKE_CAP_MS)
+
+    private fun letSleep() { if (awake.isHeld) awake.release() }
 
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         background.reset()
         val now = _state.value
-        choices = if (loaded?.videoId == videoId) Choices(videoId, player.playbackParameters.speed, now.selectedHeight, now.captionsOn, now.activeCaption)
+        choices = if (loaded?.videoId == videoId) Choices(videoId, now.selectedHeight, now.captionsOn, now.activeCaption)
         else choices?.takeIf { it.videoId == videoId }
-        release()
+        if (now.videoId != videoId) chosenSpeed = null
+        stayAwake()
+        release(keepItem = true)
         metrics.requested()
         startup.begin(videoId)
         viewerSeeked = false
@@ -433,9 +473,11 @@ class PlaybackController private constructor(private val app: Application) {
         afterFirstFrame { loadFrames(videoId, environment) }
         ensureService()
         environment.debugClip?.invoke(videoId)?.let { item ->
+            replacing = false
             player.setMediaItem(item, startPositionMs)
             player.prepare()
             startPlaying()
+            letSleep()
             _state.update { it.copy(phase = Phase.READY, title = item.mediaMetadata.title?.toString(), author = item.mediaMetadata.artist?.toString()) }
             return
         }
@@ -483,6 +525,9 @@ class PlaybackController private constructor(private val app: Application) {
                 .onFailure { t ->
                     val failure = PlayerFailure.from(t)
                     log("load failed: ${failure.kind} ${failure.message}")
+                    // Nothing takes the old video's place: it goes, so that Play does not bring it back.
+                    clearPlayer()
+                    letSleep()
                     _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
                 }
         }
@@ -527,6 +572,9 @@ class PlaybackController private constructor(private val app: Application) {
         val kept = choices?.takeIf { it.videoId == video.videoId }
         choices = null
         val choice = environment.captionRules.choose(video.spokenLanguage, video.captionTracks)
+        // Read before the new source: setting it is what ends the old video.
+        val speed = loadSpeed(environment.prefs.speed)
+        replacing = false
         when (val playback = video.playback) {
             is Playback.Sabr -> {
                 playback.session.start()
@@ -548,9 +596,10 @@ class PlaybackController private constructor(private val app: Application) {
                 player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
             }
         }
-        player.playbackParameters = PlaybackParameters(kept?.speed ?: environment.prefs.speed)
+        player.playbackParameters = PlaybackParameters(speed)
         player.prepare()
         startPlaying()
+        letSleep()
         startup.mark("player-prepare")
         afterFirstFrame { if (loaded === video) startSponsorBlock(video, environment) }
         val sabr = video.playback as? Playback.Sabr
@@ -886,7 +935,8 @@ class PlaybackController private constructor(private val app: Application) {
             .onFailure { log("could not start the playback service: ${it.message}") }
     }
 
-    private fun release() {
+    /** [keepItem] leaves the old video in the player, paused, for the next source to replace: see [replacing]. */
+    private fun release(keepItem: Boolean = false) {
         loading?.cancel()
         metadataJob?.cancel()
         captionsJob?.cancel()
@@ -901,6 +951,15 @@ class PlaybackController private constructor(private val app: Application) {
         (loaded?.playback as? Playback.Sabr)?.session?.close()
         loaded = null
         _skipOffer.value = null
+        if (!keepItem) clearPlayer()
+        else if (player.mediaItemCount > 0) {
+            replacing = true
+            player.pause()
+        }
+    }
+
+    private fun clearPlayer() {
+        replacing = false
         player.stop()
         player.clearMediaItems()
     }
@@ -946,7 +1005,9 @@ class PlaybackController private constructor(private val app: Application) {
         _captions.value = null
         _state.value = PlayerUiState()
         choices = null
+        chosenSpeed = null
         resumeOnUncover = false
+        letSleep()
         app.stopService(Intent(app, PlaybackService::class.java))
     }
 

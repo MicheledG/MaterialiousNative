@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import it.micheledg.materialious.player.Phase
 import kotlinx.coroutines.delay
 
 /** What the controls read from the player, as one immutable value. */
@@ -25,6 +26,10 @@ data class PlayerSnapshot(
     /** Width over height of the picture as shown, null until the first frame is sized. */
     val videoAspect: Float? = null,
 )
+
+/** While a video loads the player still holds the one before it: its position, length and end are not shown. */
+internal fun PlayerSnapshot.during(phase: Phase): PlayerSnapshot =
+    if (phase == Phase.LOADING) copy(positionMs = 0, bufferedMs = 0, durationMs = 0, ended = false) else this
 
 private fun Player.snapshot() = PlayerSnapshot(
     isPlaying = isPlaying,

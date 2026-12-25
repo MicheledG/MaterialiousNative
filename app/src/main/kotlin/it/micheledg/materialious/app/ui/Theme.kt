@@ -8,10 +8,12 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import it.micheledg.materialious.ui.LocalDarkTheme
 
 /**
  * Stock Material 3 with dynamic colour. [dark] null follows the system; the synced `darkMode`
@@ -26,7 +28,7 @@ fun MaterialiousTheme(dark: Boolean? = null, dynamic: Boolean = true, content: @
         if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (isDark) darkColorScheme() else lightColorScheme()
     SystemBarIcons(isDark)
-    MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalDarkTheme provides isDark) { MaterialTheme(colorScheme = scheme, content = content) }
 }
 
 /** The clock and the system's icons follow the app's theme, which can differ from the phone's. */

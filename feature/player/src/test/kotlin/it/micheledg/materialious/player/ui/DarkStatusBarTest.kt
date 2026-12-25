@@ -1,0 +1,43 @@
+package it.micheledg.materialious.player.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
+import it.micheledg.materialious.ui.LocalDarkTheme
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "notnight")
+class DarkStatusBarTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun darkIcons() = WindowCompat.getInsetsController(rule.activity.window, rule.activity.window.decorView).isAppearanceLightStatusBars
+
+    private fun leaving(appDark: Boolean) {
+        val active = mutableStateOf(true)
+        rule.setContent { CompositionLocalProvider(LocalDarkTheme provides appDark) { DarkStatusBar(rule.activity, active.value) } }
+        rule.waitForIdle()
+        assertFalse(darkIcons())
+        active.value = false
+        rule.waitForIdle()
+    }
+
+    @Test fun `leaving the player in a dark app on a light phone keeps the clock light`() {
+        leaving(appDark = true)
+        assertFalse(darkIcons())
+    }
+
+    @Test fun `leaving the player in a light app gives dark icons back`() {
+        leaving(appDark = false)
+        assertTrue(darkIcons())
+    }
+}

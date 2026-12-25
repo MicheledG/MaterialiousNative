@@ -738,4 +738,11 @@ class PlayerControlsTest {
         show(TestPlayer())
         rule.onNodeWithContentDescription("Autoplay").assertDoesNotExist()
     }
+
+    @Test
+    fun `while the next video loads the one still in the player shows no position, length or end`() {
+        val old = PlayerSnapshot(positionMs = 90_000, bufferedMs = 100_000, durationMs = 120_000, ended = true)
+        assertEquals(PlayerSnapshot(), old.during(it.micheledg.materialious.player.Phase.LOADING))
+        assertEquals(old, old.during(it.micheledg.materialious.player.Phase.READY))
+    }
 }
