@@ -103,6 +103,9 @@ object FeedConstants {
     const val CHIP_MIN_VIDEOS = 3
     const val CHIP_MIN_CHANNELS = 2
     const val CHIP_MIN_TOPICS = 2
+    /** A word joins a topic's search when it is in this many watched titles with the topic, and in this share of them. */
+    const val TOPIC_COMPANION_MIN_TITLES = 3
+    const val TOPIC_COMPANION_MIN_SHARE = 0.4
     const val TOPIC_CHANNEL_HASHES = 2
 
     const val MAX_CHANNELS = 500

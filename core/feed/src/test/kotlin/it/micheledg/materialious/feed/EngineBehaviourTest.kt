@@ -169,4 +169,12 @@ class EngineBehaviourTest {
         val parsed = Profiles.parse(Profiles.serialize(legacy, now))
         assertNull(parsed.topics.getValue("pasta").getValue("d1").videos)
     }
+
+    @Test fun `a topic is searched with the word that goes with it in the watched titles`() {
+        val races = listOf("Monaco Grand Prix 2026 | F1 Highlights", "Grand Prix d'Italia: la gara di F1", "F1: Grand Prix del Belgio 2026", "How to bake bread")
+        assertEquals("grand prix f1", Chips.query("grand prix", races))
+        assertEquals("two titles are a chance", "grand prix", Chips.query("grand prix", races.drop(1)))
+        assertEquals("a rare word does not stand for the topic", "grand prix", Chips.query("grand prix", races + List(6) { "Grand Prix number$it" }))
+        assertEquals("grand prix", Chips.query("grand prix", emptyList()))
+    }
 }

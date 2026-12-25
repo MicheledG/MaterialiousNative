@@ -544,7 +544,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 onSetPriority = feedEngine::setPriority,
                 onSaveGroup = { id, name, ids -> feedEngine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), it.micheledg.materialious.feed.Group(name, ids)) },
                 onDeleteGroup = feedEngine::deleteGroup,
-                onTopic = { token -> recommender.topic(token) },
+                onTopic = { token -> recommender.topic(token, homeSignals.titles.values) },
             ),
             onAddChannel = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey(channelsOnly = true)) },
             onUndoable = { message, action, onUndo -> coroutines.launch { undoable(message, action) { onUndo() } } },
