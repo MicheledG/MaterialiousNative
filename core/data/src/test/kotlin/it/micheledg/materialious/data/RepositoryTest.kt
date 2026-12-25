@@ -65,10 +65,23 @@ class RepositoryTest {
 
     @Test fun historyIsInertWithoutAnAccountOrWhenOff() = runTest {
         assertTrue(HistoryRepository(null, DataSettings()).page(0).isEmpty())
+        assertTrue(HistoryRepository(null, DataSettings()).recent(2).isEmpty())
         val acc = FakeAccountApi()
         val off = HistoryRepository(acc, DataSettings(watchHistoryEnabled = false))
         off.record(ref, 3)
         assertTrue(acc.calls.isEmpty())
+    }
+
+    /** The backend's pages start at 0: a history of one page is all in [HistoryRepository.recent]. */
+    @Test fun recentStartsFromTheNewestVideo() = runTest {
+        val acc = FakeAccountApi(); val repo = HistoryRepository(acc, DataSettings())
+        fun entry(n: Int) = HistoryEntry("v$n", "t$n", "a", "UC1", "", 60, 30, n.toLong())
+        repeat(81) { acc.entries += entry(it) }
+        assertEquals("v80", repo.recent().first().videoId)
+        assertEquals(81, repo.recent(pages = 2).size)
+        repeat(40) { acc.entries += entry(81 + it) }
+        assertEquals(121, repo.recent(pages = 4).size)
+        assertEquals("v120", repo.recent(pages = 4).first().videoId)
     }
 
     @Test fun recordingSavesOnceThenUpdatesProgress() = runTest {

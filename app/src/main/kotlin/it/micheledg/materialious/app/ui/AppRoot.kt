@@ -250,7 +250,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val recommender = remember(services, feedEngine, homeSources) {
             HomeRecommender(
                 // Two pages: the seeds go back further.
-                history = { services.history.page(1) + runCatching { services.history.page(2) }.getOrDefault(emptyList()) },
+                history = { services.history.recent(pages = 2) },
                 related = homeSources::related,
                 // The channels the Takeout import found that are not subscribed to, once the profile is loaded; every round's worth.
                 takeoutChannels = {
@@ -272,15 +272,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // A profile with nothing learned yet starts from the app's own watch history, once the account's copy is in.
         LaunchedEffect(feedEngine, services) {
             feedEngine.synced.first { it }
-            val entries = ArrayList<it.micheledg.materialious.feed.HistoryEntry>()
-            for (page in 1..4) {
-                val batch = runCatching { services.history.page(page) }.getOrDefault(emptyList())
-                if (batch.isEmpty()) break
-                batch.forEach { h ->
-                    val channel = h.authorId
-                    if (!channel.isNullOrEmpty() && h.videoId.isNotEmpty()) entries.add(it.micheledg.materialious.feed.HistoryEntry(h.videoId, h.title, channel, h.author, h.watched))
-                }
-                if (entries.size >= it.micheledg.materialious.feed.FeedConstants.HISTORY_SEED_MAX) break
+            val entries = runCatching { services.history.recent(pages = 4) }.getOrDefault(emptyList()).mapNotNull { h ->
+                val channel = h.authorId
+                if (channel.isNullOrEmpty() || h.videoId.isEmpty()) null
+                else it.micheledg.materialious.feed.HistoryEntry(h.videoId, h.title, channel, h.author, h.watched)
             }
             if (feedEngine.seedFromHistory(entries)) {
                 recommender.invalidate()
@@ -323,6 +318,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             scope.homeCache?.write(feed.videos, signals)
         }
         LaunchedEffect(feedEngine) { feedEngine.start() }
+        // Above the tabs, so a visit to another screen does not cost Home its list.
+        val homeRanking = remember(scope) { it.micheledg.materialious.ui.RankedSlot<Pair<HomeChip, HomeFeed>>() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()
         val followed by produceState(emptyList<it.micheledg.materialious.data.Subscription>(), services) {
@@ -489,6 +486,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onShowMore = { ref -> steer(ref, Priority.More) },
             onShowLess = { ref -> steer(ref, Priority.Less) },
             home = HomeActions(
+                ranking = homeRanking,
                 profile = feedProfile, epoch = feedEpoch, channels = followed,
                 onImpression = { videoId, channelId -> feedEngine.recordImpression(channelId, videoId) },
                 seen = { feedEngine.seenCounts() },

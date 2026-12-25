@@ -246,7 +246,20 @@ class PlaylistRepository(
 class HistoryRepository(private val account: AccountApi?, private val settings: DataSettings) {
     val available: Boolean get() = account != null && settings.watchHistoryEnabled
 
+    /** One page of the backend's list, newest first. The backend counts from 0; [recent] is for callers that want the newest. */
     suspend fun page(page: Int): List<HistoryEntry> = if (available) account!!.history(page) else emptyList()
+
+    /** The newest [pages] pages in one list. Only the first page failing is an error; an empty page is the end. */
+    suspend fun recent(pages: Int = 1): List<HistoryEntry> {
+        val all = page(0).toMutableList()
+        for (n in 1 until pages) {
+            if (all.isEmpty()) break
+            val next = try { page(n) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { break }
+            if (next.isEmpty()) break
+            all += next
+        }
+        return all
+    }
     suspend fun of(videoIds: List<String>): List<HistoryEntry> = if (available) account!!.historyOf(videoIds) else emptyList()
     suspend fun delete(videoId: String) { account?.deleteHistoryItem(videoId); onProgress?.invoke(videoId, 0, 0) }
     suspend fun clear() { account?.clearHistory(); onCleared?.invoke() }

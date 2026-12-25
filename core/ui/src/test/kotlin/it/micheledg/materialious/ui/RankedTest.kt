@@ -10,6 +10,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.Executors
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -26,6 +28,34 @@ class RankedTest {
         }
         compose.waitUntil(5_000) { seen != null }
         assertEquals(true, seen!!.startsWith("ranking"))
+        executor.shutdown()
+    }
+
+    @Test fun `a screen that comes back starts from the list it left`() {
+        val slot = RankedSlot<String>()
+        var runs = 0
+        val shown = ArrayList<String?>()
+        var visible by androidx.compose.runtime.mutableStateOf(true)
+        var key by androidx.compose.runtime.mutableStateOf("a")
+        val executor = Executors.newSingleThreadExecutor()
+        val dispatcher = executor.asCoroutineDispatcher()
+        compose.setContent {
+            CompositionLocalProvider(LocalRankingDispatcher provides dispatcher) {
+                if (visible) shown += rememberRanked(key, slot = slot) { runs++; "list $key" }
+            }
+        }
+        compose.waitUntil(5_000) { shown.lastOrNull() == "list a" }
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        shown.clear()
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        assertEquals("list a", shown.first())
+        assertEquals(1, runs)
+        compose.runOnIdle { key = "b" }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { shown.last() == "list b" }
+        assertEquals(false, null in shown)
         executor.shutdown()
     }
 

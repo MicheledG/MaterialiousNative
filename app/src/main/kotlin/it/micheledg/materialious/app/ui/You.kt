@@ -80,7 +80,7 @@ fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?
     var reload by remember { mutableIntStateOf(0) }
     val recent by produceState<List<HistoryEntry>>(emptyList(), services, reload) {
         val repo = services?.history?.takeIf { it.available } ?: return@produceState
-        value = try { repo.page(1).take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        value = try { repo.recent().take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
     }
     val scope = rememberCoroutineScope()
     YouContent(profile, profiles, services, actions, playlists, recent) { id ->
