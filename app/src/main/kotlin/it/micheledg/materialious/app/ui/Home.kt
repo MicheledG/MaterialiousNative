@@ -205,10 +205,13 @@ fun HomeTab(
     val chip = HomeChip.of(chipKey).let { c ->
         if ((c is HomeChip.Group && groups.none { it.id == c.id }) || (c is HomeChip.Topic && c.token !in topics)) HomeChip.Filter(FeedFilter.All) else c
     }
-    val topicVideos by produceState(emptyList<VideoItem>(), chip, engine.onTopic) {
+    // Null while the search for a topic runs.
+    val foundForTopic by produceState<List<VideoItem>?>(null, chip, engine.onTopic) {
+        value = null
         value = if (chip is HomeChip.Topic) engine.onTopic?.invoke(chip.token).orEmpty() else emptyList()
     }
-    val items = remember(feed.videos, home, settings.displayThumbnailAvatars, topicVideos) {
+    val topicVideos = foundForTopic.orEmpty()
+    val items = remember(feed.videos, home, settings.displayThumbnailAvatars, foundForTopic) {
         val byId = LinkedHashMap<String, VideoItem>()
         home.historyItems.forEach { (id, v) -> byId[id] = v }
         home.recommendations.forEach { byId[it.item.videoId] = it.item }
@@ -217,17 +220,21 @@ fun HomeTab(
         byId
     }
     // Ranking runs off the screen's thread; until the first answer the feed shows its skeleton.
-    val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels, slot = engine.ranking) {
+    val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, foundForTopic, engine.channels, slot = engine.ranking) {
         chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.orEmpty().mapTo(HashSet()) { it.authorId }, engine.seen())
     }
-    val built = ranked?.second ?: remember { HomeFeed(emptyList(), emptyMap()) }
-    val shown = remember(ranked?.first) { Shown() }
+    // The answer kept on screen may be another chip's: that one is not shown under this chip.
+    val matching = ranked?.takeIf { it.first == chip }?.second
+    val built = matching ?: remember { HomeFeed(emptyList(), emptyMap()) }
+    val ownOrder = remember { ShownOrder() }
+    val shown = (engine.order ?: ownOrder).also { if (it.chip != chip) { it.chip = chip; it.ids = emptyList() } }
     val sections = remember(built) {
         // Read without subscribing: the scroll position decides how much of the old order stays, it must not re-run this.
         val keep = Snapshot.withoutReadObservation {
             val info = grid.layoutInfo
             if (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0) 0
-            else (info.visibleItemsInfo.lastOrNull()?.index ?: 0) + 1
+            // Back from another screen, scrolled, and not laid out yet: all of the order it was left in stays.
+            else info.visibleItemsInfo.lastOrNull()?.let { it.index + 1 } ?: shown.ids.size
         }
         val lists = built.sections.filter { it is Section.ForYou || it is Section.Group }
         val head = lists.firstOrNull()
@@ -290,7 +297,7 @@ fun HomeTab(
     var filled by remember(chip, feed.refreshing) { mutableStateOf(0) }
     val latestLoadMore by rememberUpdatedState(loadMore)
     // A list still being ranked says nothing about how full Home is: asking then would fetch pages on every visit.
-    val current = ranked != null && ranked.first == chip && built.inputs == (feed.videos.size to home.recommendations.size)
+    val current = matching != null && built.inputs == (feed.videos.size to home.recommendations.size)
     LaunchedEffect(current, chip, feed.videos.size, feed.loading, feed.refreshing, feed.endReached, feed.error, forYou.size, home.recommendations.size) {
         if (!current) return@LaunchedEffect
         if (feed.videos.isEmpty() || feed.loading || feed.refreshing || feed.error != null || forYou.size >= FILL_TARGET) return@LaunchedEffect
@@ -310,7 +317,8 @@ fun HomeTab(
                 onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
         },
         body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, edge) },
-        preparing = ranked == null,
+        // An answer from before the videos arrived is not an empty Home yet.
+        preparing = !current || (chip is HomeChip.Topic && foundForTopic == null),
         filtered = chip != HomeChip.Filter(FeedFilter.All),
     )
 
@@ -436,5 +444,8 @@ private fun ImpressionEffect(grid: LazyGridState, built: HomeFeed, engine: HomeA
     }
 }
 
-/** The order on screen, kept between rankings. */
-private class Shown { var ids: List<String> = emptyList() }
+/** The order on screen for a chip, kept between rankings and, held above Home, while another screen covers it. */
+class ShownOrder {
+    internal var chip: HomeChip? = null
+    internal var ids: List<String> = emptyList()
+}

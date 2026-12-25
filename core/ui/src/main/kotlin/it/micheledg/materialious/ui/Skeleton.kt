@@ -81,6 +81,39 @@ fun RowsSkeleton(modifier: Modifier = Modifier, rows: Int = 6) {
     SkeletonBox(modifier.fillMaxWidth()) { Column { repeat(rows) { RowBones() } } }
 }
 
+/** The strip of followed channels on its way, as tall as the strip; [cell] is the width of one channel. */
+@Composable
+fun ChannelStripSkeleton(cell: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val name = with(androidx.compose.ui.platform.LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+    SkeletonBox(modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyRow(userScrollEnabled = false, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(8) {
+                Column(Modifier.width(cell).padding(vertical = 8.dp, horizontal = 4.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Bone(Modifier.size(56.dp), CircleShape)
+                    Box(Modifier.padding(top = 4.dp).height(name), contentAlignment = androidx.compose.ui.Alignment.Center) { Bone(Modifier.width(48.dp).height(8.dp)) }
+                }
+            }
+        }
+    }
+}
+
+/** A row of small video cards on its way. */
+@Composable
+fun ShelfSkeleton(modifier: Modifier = Modifier) {
+    SkeletonBox(modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyRow(userScrollEnabled = false, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            items(4) {
+                Column(Modifier.width(160.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Bone(Modifier.fillMaxWidth().aspectRatio(16f / 9f), MaterialTheme.shapes.medium)
+                    Bone(Modifier.fillMaxWidth().height(14.dp))
+                    Bone(Modifier.fillMaxWidth(0.6f).height(14.dp))
+                    Bone(Modifier.fillMaxWidth(0.45f).height(12.dp))
+                }
+            }
+        }
+    }
+}
+
 /** A list of channels (picture and name) on its way. */
 @Composable
 fun ChannelsSkeleton(modifier: Modifier = Modifier) {

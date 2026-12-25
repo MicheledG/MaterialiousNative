@@ -203,6 +203,10 @@ fun SubscriptionsScreen(
     }
 }
 
+/** The name grows with the text size, so the cell does too: at the largest sizes a fixed cell cut every name to three letters. */
+@Composable
+private fun stripCell() = 76.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+
 /** The channel strip over the feed, as in YouTube: a picture and a name each, a dot where there is something unseen, "All" at the end. */
 @Composable
 private fun ChannelStrip(
@@ -220,8 +224,7 @@ private fun ChannelStrip(
     val latest = remember(videos) { latestUploads(videos) }
     val avatars = remember(videos, instance) { videos.associate { v -> v.authorId to Thumbs.avatar(v.toItem(true).authorThumbnails, instance) } }
     val newVideos = stringResource(R.string.channel_new_videos)
-    // The name grows with the text size, so the cell does too: at the largest sizes a fixed cell cut every name to three letters.
-    val cell = 76.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val cell = stripCell()
     LazyRow(
         Modifier.testTag("channel-strip"),
         contentPadding = PaddingValues(horizontal = if (edge) 12.dp else 0.dp),
@@ -305,8 +308,11 @@ private fun SubscriptionsVideos(
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
         onRetry = actions.onRetryFeed,
-        header = state.channels?.let { channels ->
-            {
+        header = {
+            val channels = state.channels
+            // The strip keeps its place while the channels are read, so the videos do not jump down under a finger.
+            if (channels == null) it.micheledg.materialious.ui.ChannelStripSkeleton(stripCell())
+            else {
                 ChannelStrip(
                     channels, feed.videos, instance, seen, order, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true,
                     // Nothing followed yet: adding one is offered here. After a failed read, "All" leads to the retry.

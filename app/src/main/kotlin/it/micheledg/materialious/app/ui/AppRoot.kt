@@ -334,6 +334,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         LaunchedEffect(feedEngine) { feedEngine.start() }
         // Above the tabs, so a visit to another screen does not cost Home its list.
         val homeRanking = remember(scope) { it.micheledg.materialious.ui.RankedSlot<Pair<HomeChip, HomeFeed>>() }
+        val homeOrder = remember(scope) { ShownOrder() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()
         var followedFailed by remember(services) { mutableStateOf(false) }
@@ -535,7 +536,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onShowMore = { ref -> steer(ref, Priority.More) },
             onShowLess = { ref -> steer(ref, Priority.Less) },
             home = HomeActions(
-                ranking = homeRanking,
+                ranking = homeRanking, order = homeOrder,
                 profile = feedProfile, epoch = feedEpoch, channels = followed,
                 channelsFailed = followedFailed, onRetryChannels = { followedTry++ },
                 onImpression = { videoId, channelId -> feedEngine.recordImpression(channelId, videoId) },
