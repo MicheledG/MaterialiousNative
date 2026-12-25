@@ -22,5 +22,7 @@ class FromPhoneTest {
         assertNull(fromPhone(offer.copy(queueOnly = true), phone, 750_000, ended = false).startSeconds)
         assertNull(fromPhone(offer, phone.copy(isLive = true), 750_000, ended = false).startSeconds)
         assertNull(fromPhone(offer, phone, 750_000, ended = true).startSeconds)
+        // While it loads the player is still on the video before.
+        assertNull(fromPhone(offer, phone.copy(phase = it.micheledg.materialious.player.Phase.LOADING), 750_000, ended = false).startSeconds)
     }
 }

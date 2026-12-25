@@ -13,6 +13,7 @@ import it.micheledg.materialious.app.profiles.ProfileRegistry
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.Sodium
 import it.micheledg.materialious.network.SodiumBase64
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -174,5 +175,33 @@ class AppControllerTest {
         assertNull(c.qrLink.value)
         c.openQrLink("https://yt.miro.micheledg.it/link?c=K7M2Q9XA&k=p")
         assertEquals(it.micheledg.materialious.network.LinkKind.Remote, c.qrLink.value?.target?.kind)
+    }
+
+    @Test fun `letting go of a link leaves one that came after it`() {
+        val c = controller(container())
+        val first = it.micheledg.materialious.app.link.YouTubeLink.ChannelPath("@one")
+        val second = it.micheledg.materialious.app.link.YouTubeLink.ChannelPath("@two")
+        c.openLink(second)
+        c.linkShown(first)
+        assertEquals(second, c.link.value)
+        c.linkShown(second)
+        assertNull(c.link.value)
+    }
+
+    @Test fun `what was watched is learned and saved before the switch closes the profile`() {
+        val r = registry(); val a = add(r, "alice"); val b = add(r, "bob")
+        // The preferences outlive the scope here, so that they can be read after it closed.
+        val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val prefs = mutableMapOf<String, it.micheledg.materialious.app.data.LocalPrefs>()
+        val c = AppContainer(r, BackendClient.defaultHttpClient(), openPrefs = { id -> prefs.getOrPut(id) { it.micheledg.materialious.app.data.LocalPrefs.temporary(io) } }) {
+            Room.inMemoryDatabaseBuilder(context, ProfileDatabase::class.java).allowMainThreadQueries().build()
+        }
+        val ctl = controller(c)
+        ctl.choose(a.id)
+        val scope = c.scope.value!!
+        scope.onClosing { scope.feedEngine.recordWatch("UCx", "A title about sailing", 500.0, 600.0) }
+        ctl.choose(b.id)
+        val written = kotlinx.coroutines.runBlocking { prefs.getValue(a.id).feedProfile.first() }
+        assertTrue(written.orEmpty().contains("UCx"))
     }
 }

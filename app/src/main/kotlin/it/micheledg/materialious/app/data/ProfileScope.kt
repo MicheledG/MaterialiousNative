@@ -26,6 +26,7 @@ import it.micheledg.materialious.settings.SettingsState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,7 +64,8 @@ class ProfileScope(
 
     /** What this account's Home feed has learned on this device, kept in step with its other devices. */
     val userQueue: UserQueue by lazy { UserQueue(coroutines, this.localPrefs) }
-    val feedEngine: FeedEngine by lazy { FeedEngine(coroutines, this.localPrefs, FeedProfileSync(AccountKeyValueRows(account), masterKey)) }
+    private val feedEngineLazy = lazy { FeedEngine(coroutines, this.localPrefs, FeedProfileSync(AccountKeyValueRows(account), masterKey)) }
+    val feedEngine: FeedEngine by feedEngineLazy
 
     /** The phone as a remote for the TVs of this account. */
     val remote: RemoteController by lazy { RemoteController(RemoteClient(backend), coroutines, android.os.Build.MODEL) }
@@ -178,7 +180,18 @@ class ProfileScope(
         }
     }
 
+    private val closing = mutableListOf<() -> Unit>()
+
+    /** Runs [end] when the scope closes, while it still works; returns what takes it back. */
+    fun onClosing(end: () -> Unit): () -> Unit {
+        closing += end
+        return { closing -= end }
+    }
+
     fun close() {
+        closing.toList().forEach { it() }
+        // What was just learned would wait for a save that the cancel below never lets run.
+        if (feedEngineLazy.isInitialized()) runBlocking { runCatching { feedEngine.flushPending() } }
         coroutines.cancel()
         db.close()
     }

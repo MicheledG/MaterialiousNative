@@ -8,6 +8,7 @@ import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.player.MediaSkips
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.QueueEntry
+import it.micheledg.materialious.player.QueueRepeat
 import it.micheledg.materialious.player.playback.SaveGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,6 +28,8 @@ interface PlayerPort {
     /** Reports where the video is, before it is replaced or closed. */
     fun flushProgress()
     fun restart()
+    /** Whether the video plays again when it ends. */
+    fun repeatOne(on: Boolean)
     var skips: MediaSkips?
 }
 
@@ -79,6 +82,10 @@ class NowPlaying(
     var resumedAtMs by mutableStateOf(0L)
         private set
 
+    /** The open video's title and channel, once known. */
+    var openDetails: VideoRef? = null
+        private set
+
     /** What the next video is loaded with; the screen keeps it up to date. */
     var environment: PlayerEnvironment? = null
 
@@ -126,6 +133,8 @@ class NowPlaying(
             return
         }
         endSession()
+        // Set here, not by the screen: with it left, the last video's repeat would loop this one.
+        player.repeatOne(playlist?.repeat == QueueRepeat.One && list?.indexOf(videoId)?.let { it >= 0 } == true)
         player.begin(videoId)
         target = WatchTarget(videoId, startSeconds)
         begin(videoId, startSeconds)
@@ -137,6 +146,7 @@ class NowPlaying(
         val gate = SaveGate()
         val watch = newRecorder(videoId, gate)
         recorder = watch
+        openDetails = null
         resumedAtMs = 0
         val resume = startSeconds <= 0 && keepsPositions()
         if (!resume) gate.settle()
@@ -148,7 +158,7 @@ class NowPlaying(
             }
             // With nobody on the watch page (screen off, picture in picture) the history still needs a title.
             delay(DETAILS_AFTER_MS)
-            if (!watch.hasDetails) runCatching { details(videoId) }.getOrNull()?.let(watch::known)
+            if (!watch.hasDetails) runCatching { details(videoId) }.getOrNull()?.let(::known)
         }
     }
 
@@ -175,7 +185,11 @@ class NowPlaying(
     }
 
     /** The screen read the open video's details. */
-    fun known(ref: VideoRef) { if (ref.videoId == target?.videoId) recorder?.known(ref) }
+    fun known(ref: VideoRef) {
+        if (ref.videoId != target?.videoId) return
+        openDetails = ref
+        recorder?.known(ref)
+    }
 
     fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { recorder?.onProgress(videoId, positionMs, durationMs) }
 

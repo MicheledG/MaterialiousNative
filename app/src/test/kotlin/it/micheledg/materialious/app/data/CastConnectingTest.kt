@@ -35,4 +35,15 @@ class CastConnectingTest {
         cast.sessionFailed()
         assertNull(cast.ui.value.failure)
     }
+
+    @Test fun `disconnecting or closing the sheet forgets the failure`() {
+        cast.connecting("tv")
+        cast.sessionFailed()
+        cast.disconnect()
+        assertNull(cast.ui.value.failure)
+        cast.connecting("tv")
+        cast.sessionFailed()
+        cast.clearFailure()
+        assertNull(cast.ui.value.failure)
+    }
 }

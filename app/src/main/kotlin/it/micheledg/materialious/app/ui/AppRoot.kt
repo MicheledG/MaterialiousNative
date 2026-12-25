@@ -58,6 +58,7 @@ import it.micheledg.materialious.feed.Home
 import it.micheledg.materialious.network.ProxyFetcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.coroutineScope
 import it.micheledg.materialious.feed.Priority
 import it.micheledg.materialious.feed.Profiles
@@ -403,25 +404,6 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         val cast = remember(scope, services) { CastRemote(appContext, scope.coroutines, CastMedia(scope.backend)) { services.instance } }
         DisposableEffect(cast) { onDispose { cast.close() } }
-        // A video for a TV goes at once to the one in use (the app's own or a Cast device); with none, the picker opens holding it.
-        val phone = remember(appContext) { it.micheledg.materialious.player.PlaybackController.get(appContext) }
-        fun fill(offered: RemoteOffer) = fromPhone(offered, phone.state.value, phone.player.currentPosition, phone.player.playbackState == androidx.media3.common.Player.STATE_ENDED)
-        fun pausePhone() = phone.player.pause()
-        fun toTv(item: RemoteQueueItem, queueOnly: Boolean, startSeconds: Double? = null) {
-            val relay = scope.remote.ui.value
-            val casting = cast.ui.value.connected != null
-            val wanted = RemoteOffer(item, queueOnly, startSeconds)
-            val now = fill(wanted)
-            when {
-                casting -> cast.play(now.item, now.startSeconds, queueOnly)
-                relay.selected != null && relay.link == RemoteLink.Live ->
-                    if (queueOnly) scope.remote.send(RemoteCommand.QueueAdd(now.item))
-                    else scope.remote.send(RemoteCommand.Load(now.item.videoId, now.startSeconds), ::pausePhone)
-                // Filled again when it is sent: the phone goes on playing while the TV is picked.
-                else -> offer = wanted
-            }
-            remoteOpen = true
-        }
         fun itemOf(ref: VideoRef) = RemoteQueueItem(ref.videoId, ref.title, ref.author, ref.lengthSeconds.toDouble())
         // What plays, outside the composition. The player is not a destination of the back stack: it is one surface over all
         // of them, so it can follow a finger between page and bar.
@@ -452,7 +434,35 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 },
             )
         }
-        DisposableEffect(playing) { onDispose { playing.dispose() } }
+        // A switch of profile closes the scope before this screen goes: the watching ends first, so that it is saved.
+        DisposableEffect(playing) {
+            val remove = scope.onClosing(playing::dispose)
+            onDispose { remove(); playing.dispose() }
+        }
+        // A video for a TV goes at once to the one in use (the app's own or a Cast device); with none, the picker opens holding it.
+        val phone = remember(appContext) { it.micheledg.materialious.player.PlaybackController.get(appContext) }
+        fun fill(offered: RemoteOffer): RemoteOffer {
+            // The open video's words from its page, which has them before the player does.
+            val page = playing.openDetails?.takeIf { it.videoId == offered.item.videoId }
+            val words = offered.copy(item = offered.item.copy(title = offered.item.title ?: page?.title, author = offered.item.author ?: page?.author))
+            return fromPhone(words, phone.state.value, phone.player.currentPosition, phone.player.playbackState == androidx.media3.common.Player.STATE_ENDED)
+        }
+        fun pausePhone() = phone.player.pause()
+        fun toTv(item: RemoteQueueItem, queueOnly: Boolean, startSeconds: Double? = null) {
+            val relay = scope.remote.ui.value
+            val casting = cast.ui.value.connected != null
+            val wanted = RemoteOffer(item, queueOnly, startSeconds)
+            val now = fill(wanted)
+            when {
+                casting -> cast.play(now.item, now.startSeconds, queueOnly)
+                relay.selected != null && relay.link == RemoteLink.Live ->
+                    if (queueOnly) scope.remote.send(RemoteCommand.QueueAdd(now.item))
+                    else scope.remote.send(RemoteCommand.Load(now.item.videoId, now.startSeconds), ::pausePhone)
+                // Filled again when it is sent: the phone goes on playing while the TV is picked.
+                else -> offer = wanted
+            }
+            remoteOpen = true
+        }
         // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
         val sheet = rememberPlayerSheetState(reset = playing.target == null)
         val coroutines = rememberCoroutineScope()
@@ -610,7 +620,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 is YouTubeLink.ChannelPath -> services.invidious.resolveChannel(l.path)
                 else -> null
             }
-            controller.linkShown()
+            // A lookup that was given up (other services, a newer link) leaves everything to the one that replaced it.
+            ensureActive()
+            controller.linkShown(l)
             if (l is YouTubeLink.ChannelPath && channel == null) coroutines.launch { snackbar.notice(noChannelText) }
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)

@@ -178,6 +178,9 @@ class ControllerPort(private val controller: it.micheledg.materialious.player.Pl
     override fun resumeAt(videoId: String, positionMs: Long) = controller.resumeAt(videoId, positionMs)
     override fun flushProgress() = controller.flushProgress()
     override fun restart() = controller.player.seekTo(0)
+    override fun repeatOne(on: Boolean) {
+        controller.player.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
+    }
     override var skips by controller::skips
 }
 

@@ -69,6 +69,7 @@ import it.micheledg.materialious.app.data.RemoteLink
 import it.micheledg.materialious.network.RemoteCommand
 import it.micheledg.materialious.network.RemoteQueueItem
 import it.micheledg.materialious.network.RemoteState
+import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlayerUiState
 import kotlinx.coroutines.delay
 
@@ -90,7 +91,8 @@ data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false
 fun fromPhone(offer: RemoteOffer, phone: PlayerUiState, positionMs: Long, ended: Boolean): RemoteOffer {
     if (phone.videoId != offer.item.videoId) return offer
     val item = offer.item.copy(title = offer.item.title ?: phone.title, author = offer.item.author ?: phone.author)
-    val here = positionMs.takeIf { it > 0 && !offer.queueOnly && !phone.isLive && !ended }?.let { it / 1000.0 }
+    // While it loads the player is still on the video before: its position is not this one's.
+    val here = positionMs.takeIf { it > 0 && !offer.queueOnly && phone.phase != Phase.LOADING && !phone.isLive && !ended }?.let { it / 1000.0 }
     return offer.copy(item = item, startSeconds = here ?: offer.startSeconds)
 }
 
@@ -110,7 +112,8 @@ fun RemoteSheet(
     val ui by remote.ui.collectAsState()
     val castUi by cast.ui.collectAsState()
     LaunchedEffect(Unit) { remote.refresh(); cast.start(); cast.startDiscovery() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cast.stopDiscovery() } }
+    // A failure is said while the sheet is up; the next opening starts clean.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cast.stopDiscovery(); cast.clearFailure() } }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val selected = ui.selected

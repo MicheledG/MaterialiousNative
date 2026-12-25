@@ -1,6 +1,8 @@
 package it.micheledg.materialious.data
 
 import it.micheledg.materialious.network.BackendException
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import okhttp3.mockwebserver.MockResponse
@@ -218,5 +220,17 @@ class InvidiousApiTest {
         assertEquals("", Fixtures.playlist.videos.first().author)
         assertTrue(Fixtures.channelPlaylists.all { it.playlistId.startsWith("PL") })
         assertEquals(13, Fixtures.suggestions.size)
+    }
+
+    @Test fun aChannelLookupGivenUpIsNotOneThatFoundNothing() = kotlinx.coroutines.runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+        var answered = false
+        val origin = server.url("/").toString().trimEnd('/')
+        val impatient = okhttp3.OkHttpClient.Builder().readTimeout(java.time.Duration.ofSeconds(1)).retryOnConnectionFailure(false).build()
+        val api = HttpInvidiousApi(InvidiousConfig(origin, origin, "session", null, null, null), impatient)
+        val lookup = launch(kotlinx.coroutines.Dispatchers.Default) { api.resolveChannel("@someone"); answered = true }
+        server.takeRequest()
+        lookup.cancelAndJoin()
+        assertFalse(answered)
     }
 }
