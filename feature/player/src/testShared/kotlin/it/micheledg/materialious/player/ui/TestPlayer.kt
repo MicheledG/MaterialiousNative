@@ -28,6 +28,14 @@ class TestPlayer(
         invalidateState()
     }
 
+    private var firstFrame = false
+
+    /** The first picture of the video reaches the surface. */
+    fun renderFirstFrame() {
+        firstFrame = true
+        invalidateState()
+    }
+
     override fun getState(): State {
         val commands = Player.Commands.Builder()
             .addAll(
@@ -43,6 +51,7 @@ class TestPlayer(
             .setVideoSize(androidx.media3.common.VideoSize(videoWidth, videoHeight))
             .setPlaylist(listOf(MediaItemData.Builder("video").setMediaItem(MediaItem.fromUri("test://video")).setDurationUs(durationMs * 1000).setIsSeekable(true).build()))
             .setRepeatMode(repeat)
+            .setNewlyRenderedFirstFrame(firstFrame.also { firstFrame = false })
             .setContentPositionMs(positionMs)
             .setPlaybackParameters(PlaybackParameters(speed))
             .build()

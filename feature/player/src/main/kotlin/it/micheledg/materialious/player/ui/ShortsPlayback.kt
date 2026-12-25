@@ -1,5 +1,6 @@
 package it.micheledg.materialious.player.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -88,14 +90,21 @@ fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modif
     // Until the controller takes this video on, its state is still the last one's.
     val phase = if (state.videoId == videoId) state.phase else Phase.LOADING
     Box(
-        modifier.clickable(onClickLabel = null) { if (controller.player.playWhenReady) controller.player.pause() else controller.player.play() },
+        modifier.clickable(onClickLabel = null) { if (controller.player.playWhenReady) controller.pause() else controller.player.play() },
         contentAlignment = Alignment.Center,
     ) {
         PlayerSurface(player = controller.player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
+        SurfaceCover(phase == Phase.LOADING, Modifier.matchParentSize())
         ShortStatus(phase, state.failure, snapshot.isBuffering, controller::retry)
         if (phase == Phase.READY && !snapshot.playWhenReady) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(72.dp))
         if (phase == Phase.READY && snapshot.durationMs > 0) ShortProgressLine(snapshot.positionMs.toFloat() / snapshot.durationMs, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/** Black over the picture: the surface must not show what was there before. */
+@Composable
+internal fun SurfaceCover(covered: Boolean, modifier: Modifier = Modifier) {
+    if (covered) Box(modifier.background(Color.Black).testTag("surface-cover"))
 }
 
 /** A spinner while a Short loads or buffers, and the reason with "Try again" when it will not play. */

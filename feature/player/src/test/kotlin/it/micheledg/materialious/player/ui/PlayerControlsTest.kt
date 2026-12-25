@@ -745,4 +745,20 @@ class PlayerControlsTest {
         assertEquals(PlayerSnapshot(), old.during(it.micheledg.materialious.player.Phase.LOADING))
         assertEquals(old, old.during(it.micheledg.materialious.player.Phase.READY))
     }
+
+    @Test fun aLoadCoversThePictureOfTheVideoBefore() {
+        val player = TestPlayer()
+        show(player, visible = false, state = ready { copy(phase = Phase.LOADING) })
+        player.renderFirstFrame()
+        settle()
+        rule.onNodeWithTag("surface-cover").assertExists()
+    }
+
+    @Test fun thePictureShowsOnceTheVideoIsLoadedAndDrawn() {
+        val player = TestPlayer()
+        show(player, visible = false)
+        player.renderFirstFrame()
+        settle()
+        rule.onNodeWithTag("surface-cover").assertDoesNotExist()
+    }
 }

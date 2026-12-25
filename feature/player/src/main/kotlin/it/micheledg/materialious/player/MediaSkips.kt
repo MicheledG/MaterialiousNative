@@ -17,6 +17,10 @@ internal class SessionPlayer(
     player: Player,
     /** The chapter playing now, when the video has chapters: the notification and lock screen show it as the title. */
     private val chapter: () -> String? = { null },
+    /** The player still holds the video being replaced: its position means nothing and it takes no seek. */
+    private val replacing: () -> Boolean = { false },
+    /** Play or pause asked for through the session (notification, lock screen, headset), before the player hears it. */
+    private val onPlayPause: (play: Boolean) -> Unit = {},
     private val skips: () -> MediaSkips?,
 ) : ForwardingPlayer(player) {
     private val listeners = CopyOnWriteArrayList<Player.Listener>()
@@ -54,9 +58,20 @@ internal class SessionPlayer(
 
     override fun seekToPrevious() {
         val handler = skips()
-        if (handler == null || currentPosition > RESTART_AFTER_MS) seekTo(0) else handler.previous()
+        if (handler == null || (!replacing() && currentPosition > RESTART_AFTER_MS)) seekTo(0) else handler.previous()
     }
     override fun seekToPreviousMediaItem() = seekToPrevious()
+
+    override fun play() { onPlayPause(true); super.play() }
+    override fun pause() { onPlayPause(false); super.pause() }
+    override fun setPlayWhenReady(playWhenReady: Boolean) { onPlayPause(playWhenReady); super.setPlayWhenReady(playWhenReady) }
+
+    override fun seekTo(positionMs: Long) { if (!replacing()) super.seekTo(positionMs) }
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) { if (!replacing()) super.seekTo(mediaItemIndex, positionMs) }
+    override fun seekBack() { if (!replacing()) super.seekBack() }
+    override fun seekForward() { if (!replacing()) super.seekForward() }
+    override fun seekToDefaultPosition() { if (!replacing()) super.seekToDefaultPosition() }
+    override fun seekToDefaultPosition(mediaItemIndex: Int) { if (!replacing()) super.seekToDefaultPosition(mediaItemIndex) }
 
     private companion object { const val RESTART_AFTER_MS = 3_000L }
 }

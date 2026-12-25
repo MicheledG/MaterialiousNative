@@ -163,7 +163,7 @@ class PlaybackController private constructor(private val app: Application) {
     val upNext: StateFlow<Boolean> = _upNext.asStateFlow()
 
     /** Pauses at the set time or at the end of the video; see [setSleep]. */
-    private val sleepTimer = SleepTimer(scope) { player.pause() }
+    private val sleepTimer = SleepTimer(scope) { pause() }
     val sleep: StateFlow<Sleep> = sleepTimer.state
 
     fun setSleep(choice: Sleep) = sleepTimer.set(choice)
@@ -256,6 +256,8 @@ class PlaybackController private constructor(private val app: Application) {
                 if (isPlaying) recovery.onPlaying() else reportProgress(force = true)
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // An explicit Play takes back a pause asked for during the load.
+                if (playWhenReady) pausedWhileLoading = false
                 // Play pressed while the next video loads must not bring the old one back; the new one starts by itself.
                 if (playWhenReady && replacing) { player.pause(); return }
                 // Playing again after the session was let go (picture in picture dismissed): the notification comes back with it.
@@ -389,11 +391,28 @@ class PlaybackController private constructor(private val app: Application) {
 
     /** See [BackgroundHold]: while held, a load that finishes waits; ending the hold starts what was waiting. */
     fun holdPlayback(hold: Boolean) {
-        if (hold) background.hold(loading = _state.value.phase == Phase.LOADING)
+        if (hold) background.hold(loading = _state.value.phase == Phase.LOADING && !pausedWhileLoading)
         else if (background.release()) player.playWhenReady = true
     }
 
+    /** A load under way ends paused: the player is already paused then, so pausing it alone would be forgotten. */
+    private var pausedWhileLoading = false
+
+    /** The viewer (or the sleep timer, or a TV taking the video over) pauses: it holds for a load under way too. */
+    fun pause() {
+        notePause()
+        player.pause()
+    }
+
+    private fun notePause() {
+        if (_state.value.phase == Phase.LOADING) pausedWhileLoading = true
+        // Nothing that was waiting to start does so after a pause.
+        background.reset()
+        resumeOnUncover = false
+    }
+
     private fun startPlaying() {
+        if (pausedWhileLoading) return
         if (covered) { resumeOnUncover = true; return }
         if (background.requestPlay()) player.playWhenReady = true
     }
@@ -448,6 +467,7 @@ class PlaybackController private constructor(private val app: Application) {
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         background.reset()
+        pausedWhileLoading = false
         val now = _state.value
         choices = if (loaded?.videoId == videoId) Choices(videoId, now.selectedHeight, now.captionsOn, now.activeCaption)
         else choices?.takeIf { it.videoId == videoId }
@@ -970,7 +990,7 @@ class PlaybackController private constructor(private val app: Application) {
      * brings the session back.
      */
     fun pauseAndDropSession() {
-        player.pause()
+        pause()
         reportProgress(force = true)
         app.stopService(Intent(app, PlaybackService::class.java))
     }
@@ -985,7 +1005,12 @@ class PlaybackController private constructor(private val app: Application) {
     val sessionPlayer: Player get() = session
 
     @Volatile private var chapterTitle: String? = null
-    private val session: SessionPlayer by lazy { SessionPlayer(player, { chapterTitle }) { skips } }
+    private val session: SessionPlayer by lazy {
+        SessionPlayer(
+            player, { chapterTitle }, replacing = { replacing },
+            onPlayPause = { play -> if (play) pausedWhileLoading = false else notePause() },
+        ) { skips }
+    }
 
     /** Follows the chapter of the position: the session's title changes with it, and only then. */
     private fun followChapter(positionMs: Long) {

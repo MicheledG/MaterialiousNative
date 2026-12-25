@@ -315,8 +315,9 @@ fun PlayerContent(
                 VideoFrame(snapshot.videoAspect, if (filled) FrameMode.FILL else FrameMode.FIT, Modifier.fillMaxSize()) {
                     PlayerSurface(player = player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
                 }
-                // Black until the first frame, so the surface never shows what was there before.
-                if (presentation.coverSurface) Box(Modifier.matchParentSize().background(Color.Black))
+                // Black until the first frame, so the surface never shows what was there before. The video being replaced
+                // stays in the player while the next one loads, so the load is covered too.
+                SurfaceCover(presentation.coverSurface || state.phase == Phase.LOADING, Modifier.matchParentSize())
             }
 
             val viewConfig = LocalViewConfiguration.current
