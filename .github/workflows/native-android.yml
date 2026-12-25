@@ -34,6 +34,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      - name: Keep Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
       - name: Unit and Compose UI tests
         run: ./gradlew testDebugUnitTest --max-workers=2
 
