@@ -336,8 +336,13 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val homeRanking = remember(scope) { it.micheledg.materialious.ui.RankedSlot<Pair<HomeChip, HomeFeed>>() }
         val feedProfile by feedEngine.profile.collectAsState()
         val feedEpoch by feedEngine.epoch.collectAsState()
-        val followed by produceState(emptyList<it.micheledg.materialious.data.Subscription>(), services) {
-            value = runCatching { services.subscriptions.list() }.getOrDefault(emptyList())
+        var followedFailed by remember(services) { mutableStateOf(false) }
+        var followedTry by remember(services) { mutableStateOf(0) }
+        val followed by produceState<List<it.micheledg.materialious.data.Subscription>?>(null, services, followedTry) {
+            followedFailed = false
+            try { value = services.subscriptions.list() }
+            catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
+            catch (e: Exception) { followedFailed = true }
         }
         // The engine's copy goes to the device and the account when the app is left.
         val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -532,6 +537,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             home = HomeActions(
                 ranking = homeRanking,
                 profile = feedProfile, epoch = feedEpoch, channels = followed,
+                channelsFailed = followedFailed, onRetryChannels = { followedTry++ },
                 onImpression = { videoId, channelId -> feedEngine.recordImpression(channelId, videoId) },
                 seen = { feedEngine.seenCounts() },
                 onCardOpened = feedEngine::recordClick,

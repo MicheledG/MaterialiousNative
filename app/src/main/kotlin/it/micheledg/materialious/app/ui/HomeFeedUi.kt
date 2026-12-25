@@ -58,8 +58,11 @@ class HomeActions(
     val profile: Profile = Profile.EMPTY,
     /** Changes when Home must be ranked again for a reason the profile's preferences do not show (an import, a merge). */
     val epoch: Int = 0,
-    /** The channels followed, for the group editor. */
-    val channels: List<Subscription> = emptyList(),
+    /** The channels followed, for the group editor; null while they are being read. */
+    val channels: List<Subscription>? = emptyList(),
+    /** The channels could not be read; [onRetryChannels] reads them again. */
+    val channelsFailed: Boolean = false,
+    val onRetryChannels: () -> Unit = {},
     /** A card was on screen long enough to count; null leaves impressions uncounted. */
     val onImpression: ((videoId: String, channelId: String) -> Unit)? = null,
     /** videoId to times its card was shown on this device; read when Home is ranked. */
@@ -74,6 +77,9 @@ class HomeActions(
     /** The videos the search finds for a topic chip; null leaves the chip to what is already loaded. */
     val onTopic: (suspend (token: String) -> List<VideoItem>)? = null,
 )
+
+/** The channels as the group editor lists them; null while they are being read. */
+internal fun HomeActions.channelChoices(): List<ChannelChoice>? = channels?.map { ChannelChoice(it.authorId, it.author) }?.sortedBy { it.name.lowercase() }
 
 /** The words for a reason code of the engine, for the "Why this video" sheet. [titleOf] names a watched video. */
 @Composable
@@ -178,9 +184,9 @@ fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean
     }
     if (creating) {
         GroupEditor(
-            null, home.channels.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() },
+            null, home.channelChoices(),
             onDismiss = { creating = false }, onSave = { name, ids -> creating = false; home.onSaveGroup?.invoke(null, name, ids) }, onDelete = null,
-            preselected = listOf(channel.authorId),
+            preselected = listOf(channel.authorId), failed = home.channelsFailed, onRetry = home.onRetryChannels,
         )
     }
 }
