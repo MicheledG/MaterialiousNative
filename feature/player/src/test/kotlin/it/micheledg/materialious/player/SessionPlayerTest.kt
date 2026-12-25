@@ -52,4 +52,32 @@ class SessionPlayerTest {
         assertEquals("Intro", session.mediaMetadata.title.toString())
         assertEquals(listOf<String?>("Intro"), heard)
     }
+
+    @Test
+    fun `while the next video loads previous goes back a video and seeks leave the old one alone`() {
+        val calls = mutableListOf<String>()
+        var loading = false
+        player.setMediaItem(androidx.media3.common.MediaItem.fromUri("https://example.org/old.mp4"), 240_000)
+        val session = SessionPlayer(player, replacing = { loading }) { MediaSkips(previous = { calls += "previous" }, next = {}) }
+        session.seekToPrevious()
+        assertEquals("over the restart mark it restarts", emptyList<String>(), calls)
+        player.seekTo(240_000)
+        loading = true
+        session.seekTo(10_000)
+        session.seekForward()
+        session.seekToPrevious()
+        assertEquals(listOf("previous"), calls)
+        assertEquals(240_000L, player.currentPosition)
+        player.clearMediaItems()
+    }
+
+    @Test
+    fun `play and pause through the session are told before the player hears them`() {
+        val calls = mutableListOf<Boolean>()
+        val session = SessionPlayer(player, onPlayPause = { calls += it }) { null }
+        session.pause()
+        session.play()
+        session.playWhenReady = false
+        assertEquals(listOf(false, true, false), calls)
+    }
 }

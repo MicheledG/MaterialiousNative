@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import it.micheledg.materialious.player.playback.ManifestKind
 import androidx.test.core.app.ApplicationProvider
 import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.player.service.PlaybackService
@@ -11,6 +12,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -61,6 +63,50 @@ class PlayerLifecycleTest {
         assertEquals(Player.STATE_IDLE, player.playbackState)
         assertEquals(Phase.IDLE, controller.state.value.phase)
         assertEquals(PlaybackService::class.java.name, shadowOf(app).nextStoppedService?.component?.className)
+    }
+
+    /** Opens a video whose load ends, after its tries, on the fallback stream; [during] runs while it is loading. */
+    private fun loadWith(videoId: String, during: (PlaybackController) -> Unit): PlaybackController {
+        val controller = PlaybackController.get(app)
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = MockResponse().setResponseCode(500)
+        }
+        val environment = PlayerEnvironment(
+            backend = BackendClient(server.url("/").toString()),
+            fallback = { FallbackStream(server.url("/a.m3u8").toString(), ManifestKind.HLS) },
+        )
+        controller.play(environment, videoId)
+        idle()
+        during(controller)
+        var waited = 0
+        while (controller.state.value.phase == Phase.LOADING && waited++ < 400) {
+            Thread.sleep(10)
+            shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+        }
+        assertEquals(Phase.READY, controller.state.value.phase)
+        return controller
+    }
+
+    @Test
+    fun `a load left alone ends playing`() {
+        assertTrue(loadWith("plays000000") {}.player.playWhenReady)
+    }
+
+    @Test
+    fun `dismissing picture in picture during a load leaves it paused when it ends`() {
+        assertFalse(loadWith("dismissed00") { it.pauseAndDropSession() }.player.playWhenReady)
+    }
+
+    @Test
+    fun `a pause from the notification or the sleep timer holds for the load under way`() {
+        assertFalse(loadWith("session0000") { it.sessionPlayer.pause() }.player.playWhenReady)
+        PlaybackController.get(app).stop()
+        assertFalse(loadWith("viewer00000") { it.pause() }.player.playWhenReady)
+    }
+
+    @Test
+    fun `play asked again during the load takes the pause back`() {
+        assertTrue(loadWith("again000000") { it.pause(); it.sessionPlayer.play() }.player.playWhenReady)
     }
 
     @Test
