@@ -65,11 +65,11 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
         }
     }
 
-    /** Reads again after a change: the change stands even if this fails, so a list on screen stays. */
+    /** Reads again after a change. The list on screen no longer tells the truth: if this fails, the page says so and offers a retry. */
     private suspend fun reread(force: Boolean = false) {
         try { _state.value = Load.Loaded(repo.summaries(force)) }
         catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
-        catch (e: Exception) { if (_state.value !is Load.Loaded) _state.value = Load.Failed(e) }
+        catch (e: Exception) { _state.value = Load.Failed(e) }
     }
 
     fun load(force: Boolean = false) {

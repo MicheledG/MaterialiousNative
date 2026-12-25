@@ -284,12 +284,15 @@ class PlaylistViewModelsTest {
         val job = backgroundScope.launch(Dispatchers.Main) { library.failures.collect { reported = true } }
         flaky.down = true
         library.delete(id)
-        assertEquals(listOf("Kept"), (library.state.value as Load.Loaded).value.map { it.title })
         var created: String? = null
         library.create("New", PlaylistProvider.Materialious) { created = it }
         assertTrue(created != null)
-        assertTrue(library.state.value is Load.Loaded)
         assertFalse(reported)
+        // The old list would invite the viewer to create "New" again: the page offers to read it once more.
+        assertTrue(library.state.value is Load.Failed)
+        flaky.down = false
+        library.load()
+        assertEquals(listOf("Kept", "New"), (library.state.value as Load.Loaded).value.map { it.title }.sorted())
         job.cancel()
     }
 
