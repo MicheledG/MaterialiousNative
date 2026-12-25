@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import android.app.UiModeManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -10,10 +11,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import it.micheledg.materialious.settings.ThemeMode
 import it.micheledg.materialious.ui.LocalDarkTheme
+import kotlinx.coroutines.delay
 
 /**
  * Stock Material 3 with dynamic colour. [dark] null follows the system; the synced `darkMode`
@@ -39,5 +43,20 @@ private fun SystemBarIcons(dark: Boolean) {
     DisposableEffect(window, view, dark) {
         WindowCompat.getInsetsController(window, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         onDispose {}
+    }
+}
+
+/**
+ * The system draws the starting window before the app runs, in the phone's theme unless it was told the app's own. It
+ * remembers the answer, so it is told only once the stored choice has been read, not the default shown until then.
+ */
+@Composable
+fun StartingWindowTheme(mode: ThemeMode) {
+    val context = LocalContext.current
+    LaunchedEffect(mode) {
+        delay(1_000)
+        context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+            when (mode) { ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO; ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO; ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES },
+        )
     }
 }

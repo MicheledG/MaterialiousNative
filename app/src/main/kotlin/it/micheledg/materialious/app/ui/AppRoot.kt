@@ -137,6 +137,7 @@ fun AppRoot(container: AppContainer, controller: AppController) {
     val scope by container.scope.collectAsState()
     val look by (scope?.settingsState ?: kotlinx.coroutines.flow.flowOf(SettingsState())).collectAsState(SettingsState())
     val registry by container.registry.state.collectAsState()
+    if (scope != null) StartingWindowTheme(look.themeMode)
     MaterialiousTheme(dark = when (look.themeMode) { ThemeMode.System -> null; ThemeMode.Light -> false; ThemeMode.Dark -> true }, dynamic = look.dynamicColor) {
         // A PIN prompt or Add profile opened from a running session lies over it: cancelling shows the same page and video.
         val covered = (screen is Screen.Pin || screen is Screen.Add) && controller.covering && scope != null
@@ -629,7 +630,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             // A lookup that was given up (other services, a newer link) leaves everything to the one that replaced it.
             ensureActive()
             controller.linkShown(l)
-            if (l is YouTubeLink.ChannelPath && channel == null) coroutines.launch { snackbar.notice(noChannelText) }
+            // An open player would cover the notice.
+            if (l is YouTubeLink.ChannelPath && channel == null) { minimizePlayer(); coroutines.launch { snackbar.notice(noChannelText) } }
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {

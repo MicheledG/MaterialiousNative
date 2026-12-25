@@ -48,6 +48,13 @@ class FullscreenPolicy {
         return true
     }
 
+    /** The player shrank to its bar without the viewer leaving full screen first (a link opened a page): the app is free to turn. */
+    fun onMinimised() {
+        if (request != OrientationRequest.LANDSCAPE && request != OrientationRequest.VERTICAL_VIDEO) return
+        sawLandscapeSensor = false
+        request = OrientationRequest.FREE
+    }
+
     private fun enter(vertical: Boolean) {
         if (vertical) {
             request = OrientationRequest.VERTICAL_VIDEO

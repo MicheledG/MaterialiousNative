@@ -47,8 +47,16 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
 
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
-        if (!isTopResumedActivity) topResumedLost.forEach(Runnable::run)
+        if (!isTopResumedActivity && !insidePause()) topResumedLost.forEach(Runnable::run)
     }
+
+    /**
+     * A link or a notification tapped while this activity is in front reaches it between a pause and a resume of its own, and
+     * the pause reports the top as lost although nobody leaves. A viewer who leaves loses the top first, in a call of its own,
+     * and is paused after. Only the caller tells the two apart; under an unknown one the video keeps its window.
+     */
+    private fun insidePause(): Boolean =
+        Thread.currentThread().stackTrace.any { it.className == "android.app.ActivityThread" && it.methodName == "performPauseActivity" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

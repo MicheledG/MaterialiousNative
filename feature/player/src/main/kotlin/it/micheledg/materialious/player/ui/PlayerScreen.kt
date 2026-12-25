@@ -180,6 +180,12 @@ fun PlayerScreen(
             throw e
         }
     }
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            policy.onMinimised()
+            sync()
+        }
+    }
     OrientationFollows(request, activity)
     SensorToPolicy(policy, ::sync)
     LaunchedEffect(landscape) {
