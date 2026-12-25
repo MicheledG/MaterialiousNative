@@ -22,6 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -187,12 +192,18 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
     BackHandler(enabled = !first || state !is AddState.Server) {
         if (state !is AddState.Server) add.back() else controller.cancel()
     }
+    // Going back and forth between the address and the sign-in keeps what was typed in each.
+    val typed = rememberSaveableStateHolder()
     when (val s = state) {
-        is AddState.Server -> AddServerScreen(s.busy, s.problem, first, onConnect = add::connect, onCancel = controller::cancel)
-        is AddState.Code, is AddState.Password -> SignInScreen(
-            s, onMethod = add::select, onBack = add::back,
-            onShare = { shareCode(context, it) }, onSignIn = add::signIn, onTwoFactor = add::submitTwoFactor,
-        )
+        is AddState.Server -> typed.SaveableStateProvider("server") {
+            AddServerScreen(s.busy, s.problem, first, onConnect = add::connect, onCancel = controller::cancel)
+        }
+        is AddState.Code, is AddState.Password -> typed.SaveableStateProvider("sign-in") {
+            SignInScreen(
+                s, onMethod = add::select, onBack = add::back,
+                onShare = { shareCode(context, it) }, onSignIn = add::signIn, onTwoFactor = add::submitTwoFactor,
+            )
+        }
         is AddState.Joining -> JoiningScreen(s.server, onBack = add::back)
         is AddState.Added -> Unit
     }
@@ -417,6 +428,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 undoable(String.format(if (priority == Priority.More) moreText else lessText, ref.author), undoText) { feedEngine.setPriority(ref.authorId, before) }
             }
         }
+        val likeFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
         // Likes live in a private playlist; the set is read once per profile and kept in step with every tap.
         val likedIds = remember(services) { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }
         LaunchedEffect(services) { runCatching { services.playlists.likedIds() }.getOrNull()?.let { likedIds.value = it } }
@@ -428,7 +440,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 coroutines.launch {
                     // A failed write takes the tap back.
                     val saved = runCatching { services.playlists.setLiked(ref, on) }.getOrDefault(false)
-                    if (!saved) likedIds.value = if (on) likedIds.value - ref.videoId else likedIds.value + ref.videoId
+                    if (!saved) {
+                        likedIds.value = if (on) likedIds.value - ref.videoId else likedIds.value + ref.videoId
+                        snackbar.notice(likeFailedText)
+                    }
                 }
             }
         }
@@ -442,10 +457,35 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             playNext = { ref -> queueUp(ref, first = true, playNextText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
             add = { ref -> queueUp(ref, first = false, queuedText, viewText, userQueue, snackbar, coroutines, watching != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
         )
+        val listFailedText = stringResource(R.string.list_failed)
+        val saveFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
+        val listLoadingText = stringResource(R.string.list_loading)
+        fun sayNotSaved() { coroutines.launch { snackbar.notice(saveFailedText) } }
+        // Liked videos and Watch later are looked up (and made) on the server first, which can fail.
+        fun openOwnList(id: suspend () -> String?) {
+            coroutines.launch {
+                runCatching { id() }.fold({ found -> found?.let { backStack.add(PlaylistKey(it)) } }, { snackbar.notice(listFailedText) })
+            }
+        }
+        // Play all and Shuffle read the whole list before the player can open: say so, and ignore a second tap meanwhile.
+        var readingList by remember(scope) { mutableStateOf(false) }
+        fun playWhole(queueId: String, shuffle: Boolean, read: suspend () -> QueueData?) {
+            if (readingList) return
+            readingList = true
+            scope.coroutines.launch {
+                val note = launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(listLoadingText, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                }
+                val all = try { read() } finally { readingList = false; note.cancel() }
+                if (all == null) snackbar.notice(listFailedText)
+                else playAll(queueId, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
+            }
+        }
         val actions = ShellActions(
             queueing = queueing,
             likes = likes,
-            onOpenLiked = { coroutines.launch { services.playlists.likedId()?.let { backStack.add(PlaylistKey(it)) } } },
+            onOpenLiked = { openOwnList { services.playlists.likedId() } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
             onLoadMoreHome = { coroutines.launch { if (recommender.more()) homeRevision++ } },
@@ -457,7 +497,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey()) },
             onOpenHistory = { backStack.add(HistoryKey) },
             onOpenPlaylists = { backStack.add(PlaylistsKey) },
-            onOpenWatchLater = { coroutines.launch { services.playlists.watchLaterId()?.let { backStack.add(PlaylistKey(it)) } } },
+            onOpenWatchLater = { openOwnList { services.playlists.watchLaterId() } },
             onOpenRemote = { remoteOpen = true },
             onPlayOnTv = { toTv(itemOf(it), queueOnly = false) },
             onAddToTvQueue = { toTv(itemOf(it), queueOnly = true) },
@@ -468,7 +508,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     val saved = runCatching { services.playlists.saveToWatchLater(ref) }.getOrNull()
                     if (saved != null) {
                         if (snackbar.notice(if (saved == it.micheledg.materialious.data.WatchLaterSave.Added) savedText else alreadyText, changeText)) saveTarget = ref
-                    }
+                    } else sayNotSaved()
                 }
             }) else null,
             onNotInterested = { ref ->
@@ -597,6 +637,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             it.micheledg.materialious.ui.LocalRankingDispatcher provides kotlinx.coroutines.Dispatchers.Default,
         ) {
         Box(Modifier.fillMaxSize()) {
+        // NavDisplay handles no back with a single entry, so a lone tab needs its own way to Home. Composed before
+        // it and the player, whose handlers then come first.
+        BackHandler(enabled = backStack.size == 1 && currentTab != null && currentTab != Tab.Home) { selectTab(Tab.Home) }
         TabSuite(currentTab, onSelect = ::selectTab, hideShorts = settings.hideShorts) {
             Box(
                 Modifier.fillMaxSize().onGloballyPositioned { c ->
@@ -625,35 +668,33 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                         }
                     }
                     entry<HistoryKey> {
-                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = R.string.tab_history) { padding ->
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = stringResource(R.string.tab_history)) { padding ->
                             HistoryRoute(services, actions.video, Modifier.padding(padding))
                         }
                     }
                     entry<PlaylistsKey> {
-                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = R.string.tab_playlists) { padding ->
-                            PlaylistsRoute(services, actions.onOpenPlaylist, Modifier.padding(padding))
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = stringResource(R.string.tab_playlists)) { padding ->
+                            PlaylistsRoute(services, actions.onOpenPlaylist, Modifier.padding(padding), onFailed = ::sayNotSaved)
                         }
                     }
                     entry<ChannelKey> { key ->
-                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
+                        var name by rememberSaveable { mutableStateOf<String?>(null) }
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = name) { padding ->
                             ChannelRoute(services, key.channelId, ChannelActions(
                                 actions.video, actions.onOpenPlaylist,
                                 // The newest first is the uploads list (the id with UC turned into UU); the other sort chips read the Videos tab in that order.
                                 onPlayUploads = if (uploadsPlaylistId(key.channelId) == null) null else ({ _, sort, shuffle ->
-                                    channelQueueId(key.channelId, sort)?.let { list ->
-                                        scope.coroutines.launch {
-                                            val all = loadQueueOf(services, list) ?: return@launch
-                                            playAll(list, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
-                                        }
-                                    }
+                                    channelQueueId(key.channelId, sort)?.let { list -> playWhole(list, shuffle) { loadQueueOf(services, list) } }
                                     Unit
                                 }),
                                 onOffline = { scope.coroutines.launch { snackbar.notice(offlineText) } },
+                                onTitle = { name = it },
                             ), Modifier.padding(padding))
                         }
                     }
                     entry<PlaylistKey> { key ->
-                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
+                        var name by rememberSaveable { mutableStateOf<String?>(null) }
+                        DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = name) { padding ->
                             // A video opened from a playlist page plays that playlist.
                             val v = actions.video
                             val fromList = VideoActions(
@@ -665,12 +706,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                                 PlaylistActions(
                                     fromList, onDeleted = { backStack.removeLastOrNull() },
                                     // The whole list is read first (up to five pages), so a shuffle mixes all of it.
-                                    onPlay = { shuffle ->
-                                        scope.coroutines.launch {
-                                            val all = loadQueue(services.playlists, key.playlistId) ?: return@launch
-                                            playAll(key.playlistId, all.videos.map { it.videoId }, shuffle)?.let { start -> openVideo(start.first); queue = start.queue }
-                                        }
-                                    },
+                                    onPlay = { shuffle -> playWhole(key.playlistId, shuffle) { loadQueue(services.playlists, key.playlistId) } },
+                                    onTitle = { name = it },
+                                    onFailed = ::sayNotSaved,
                                 ),
                                 Modifier.padding(padding),
                             )
@@ -701,14 +739,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailScaffold(onBack: () -> Unit, title: Int? = null, content: @Composable (PaddingValues) -> Unit) {
+private fun DetailScaffold(onBack: () -> Unit, title: String? = null, content: @Composable (PaddingValues) -> Unit) {
     val barBehavior = androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(barBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 scrollBehavior = barBehavior,
-                title = { if (title != null) Text(stringResource(title)) },
+                title = { if (title != null) Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
             )
         },
@@ -727,11 +765,20 @@ fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, hideShorts: Boolean = false
                     selected = tab == current,
                     onClick = { onSelect(tab) },
                     icon = { Icon(tab.icon, contentDescription = null) },
-                    label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    label = { NavigationLabel(stringResource(tab.label)) },
                 )
             }
         },
     ) { content() }
+}
+
+/** A destination's name on one line. The item cannot widen, so the text grows with the system font only up to 1.3x. */
+@Composable
+private fun NavigationLabel(text: String) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+        Text(text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
 }
 
 /** The Android share sheet with the code as plain text. */
