@@ -768,24 +768,32 @@ private fun DetailScaffold(onBack: () -> Unit, title: String? = null, content: @
 /** The bar on a phone, the rail on a wider window; hidden (`null`) while a full-screen destination is up. */
 @Composable
 fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, hideShorts: Boolean = false, content: @Composable () -> Unit) {
+    val suite = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
     NavigationSuiteScaffold(
-        layoutType = if (current == null) NavigationSuiteType.None else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo()),
+        layoutType = if (current == null) NavigationSuiteType.None else suite,
         navigationSuiteItems = {
             Tab.entries.filter { !hideShorts || it != Tab.Shorts }.forEach { tab ->
                 item(
                     selected = tab == current,
                     onClick = { onSelect(tab) },
                     icon = { Icon(tab.icon, contentDescription = null) },
-                    label = { NavigationLabel(stringResource(tab.label)) },
+                    label = { NavigationLabel(stringResource(tab.label), fixedWidth = suite == NavigationSuiteType.NavigationBar) },
                 )
             }
         },
     ) { content() }
 }
 
-/** A destination's name on one line. The item cannot widen: the text grows with the system font up to 1.3x, and shrinks where that does not fit. */
+/**
+ * A destination's name on one line. An item of the bar cannot widen ([fixedWidth]): its text grows with the system
+ * font up to 1.3x, and shrinks where that does not fit. The rail widens, so its text follows the system font.
+ */
 @Composable
-private fun NavigationLabel(text: String) {
+private fun NavigationLabel(text: String, fixedWidth: Boolean) {
+    if (!fixedWidth) {
+        Text(text, maxLines = 1, softWrap = false)
+        return
+    }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
         val largest = LocalTextStyle.current.fontSize
