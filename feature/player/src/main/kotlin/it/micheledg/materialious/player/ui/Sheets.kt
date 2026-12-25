@@ -1,5 +1,6 @@
 package it.micheledg.materialious.player.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.clip
 import it.micheledg.materialious.ui.sheetItemColors
 import androidx.compose.foundation.background
@@ -217,6 +218,8 @@ fun SettingsSheetContent(
     onLoop: ((Boolean) -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(SettingsPage.entries[initialPage]) }
+    // Back leaves a sub-page before it closes the sheet.
+    BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
     run {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (page != SettingsPage.MAIN) {
@@ -262,7 +265,7 @@ fun SettingsSheetContent(
                         ListItem(
                             colors = sheetItemColors(),
                             headlineContent = { Text(stringResource(R.string.captions)) },
-                            supportingContent = { Text(state.activeCaption?.let(::captionLabel) ?: stringResource(R.string.off)) },
+                            supportingContent = { Text(state.activeCaption?.let { captionLabel(it) } ?: stringResource(R.string.off)) },
                             leadingContent = { Icon(Icons.Filled.ClosedCaption, contentDescription = null) },
                             modifier = Modifier.clickable { page = SettingsPage.CAPTIONS },
                         )
@@ -335,11 +338,15 @@ internal fun captionTracksSorted(state: PlayerUiState): List<CaptionTrackInfo> {
     )
 }
 
-internal fun captionLabel(t: CaptionTrackInfo): String =
-    buildString {
-        append(t.name.ifBlank { t.languageCode })
-        if (t.translatedTo != null) append(" (translated)") else if (t.isAuto && !t.name.contains("auto", true)) append(" (auto-generated)")
+@Composable
+internal fun captionLabel(t: CaptionTrackInfo): String {
+    val name = t.name.ifBlank { t.languageCode }
+    return when {
+        t.translatedTo != null -> stringResource(R.string.caption_translated, name)
+        t.isAuto && !t.name.contains("auto", true) -> stringResource(R.string.caption_auto_generated, name)
+        else -> name
     }
+}
 
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {

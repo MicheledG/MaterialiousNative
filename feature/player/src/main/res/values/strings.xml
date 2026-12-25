@@ -61,4 +61,6 @@
     <string name="queue_move_up">Move up</string>
     <string name="queue_remove">Remove</string>
     <string name="loop_video">Loop video</string>
+    <string name="caption_auto_generated">%1$s (auto-generated)</string>
+    <string name="caption_translated">%1$s (translated)</string>
 </resources>

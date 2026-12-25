@@ -61,4 +61,6 @@
     <string name="queue_move_up">Sposta su</string>
     <string name="queue_remove">Rimuovi</string>
     <string name="loop_video">Ripeti video</string>
+    <string name="caption_auto_generated">%1$s (automatici)</string>
+    <string name="caption_translated">%1$s (tradotti)</string>
 </resources>

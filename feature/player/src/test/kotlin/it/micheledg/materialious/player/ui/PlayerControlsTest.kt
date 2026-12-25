@@ -294,6 +294,49 @@ class PlayerControlsTest {
     }
 
     @Test
+    fun `a failure shows YouTube's reason and never the technical message`() {
+        show(TestPlayer(), PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "log text", userReason = "Video unavailable")))
+        rule.onNodeWithText("Video unavailable").assertIsDisplayed()
+        rule.onNodeWithText("log text").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the back arrow stays over a failed video`() {
+        var back = false
+        show(TestPlayer(), PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.NETWORK, "Network error")), actions = PlayerActions(onBack = { back = true }))
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertTrue(back)
+        rule.onNodeWithText("Network error").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the minimised bar of a failed video says so and retries`() {
+        var retried = false
+        val state = PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.NETWORK, "x"), title = "T", author = "Someone")
+        rule.setContent { MaterialTheme { MiniPlayerBar(TestPlayer(), state, {}, onRetry = { retried = true }) } }
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        rule.onNodeWithText("Can't reach the server").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Try again").performClick()
+        assertTrue(retried)
+    }
+
+    @Test
+    fun `a Short shows a spinner while it loads and the reason when it fails`() {
+        var retried = false
+        val phase = androidx.compose.runtime.mutableStateOf(Phase.LOADING)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { MaterialTheme { ShortStatus(phase.value, PlayerFailure(PlayerFailure.Kind.NETWORK, "x"), false, { retried = true }) } }
+        settle(100)
+        rule.onNodeWithContentDescription("Loading").assertIsDisplayed()
+        phase.value = Phase.FAILED
+        settle(100)
+        rule.onNodeWithText("Can't reach the server").assertIsDisplayed()
+        rule.onNodeWithText("Try again").performClick()
+        settle(100)
+        assertTrue(retried)
+    }
+
+    @Test
     fun `nothing but the video shows in picture in picture`() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
