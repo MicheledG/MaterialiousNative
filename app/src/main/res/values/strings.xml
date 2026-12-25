@@ -189,4 +189,7 @@
     <string name="link_sent">Sign-in details sent.</string>
     <string name="link_send_failed">Couldn\'t send sign-in details. Try again.</string>
     <string name="link_other_server">That code is for another server.</string>
+    <string name="list_failed">Could not load the list</string>
+    <string name="list_loading">Loading…</string>
+    <string name="feed_empty_filter">No videos for this filter</string>
 </resources>

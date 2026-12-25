@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +74,14 @@ fun FeedContent(
     body: (androidx.compose.foundation.lazy.grid.LazyGridScope.(edge: Boolean) -> Unit)? = null,
     /** [body] is not ready yet. */
     preparing: Boolean = false,
+    /** A chip narrows the list, so an empty one says so. */
+    filtered: Boolean = filter != FeedFilter.All,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
-        LaunchedEffect(grid, cards.size, state.loading) {
+        // A failed page is not asked for again by itself: the footer below does it.
+        LaunchedEffect(grid, cards.size, state.loading, state.error) {
             snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-                if (cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
+                if (state.error == null && cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
             }
         }
         // On a phone the thumbnails run to the screen edges, as in the YouTube app; wider, they sit in a grid.
@@ -101,6 +105,9 @@ fun FeedContent(
             if (body != null) body(edge) else items(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 if (cards.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
+                else if (state.error != FeedError.NotLinked) item(span = { GridItemSpan(maxLineSpan) }, key = "more-failed") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onLoadMore) { Text(stringResource(R.string.retry)) } }
+                }
             } else if (cards.isEmpty() && (preparing || state.loading || state.refreshing || state.videos.isEmpty() && !state.endReached && filter == FeedFilter.All)) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "skeleton") { it.micheledg.materialious.ui.CardsSkeleton(edgeToEdge = edge) }
             } else if (state.loading) {
@@ -109,7 +116,7 @@ fun FeedContent(
                 }
             } else if (cards.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    it.micheledg.materialious.ui.Placeholder(stringResource(R.string.feed_empty), icon = Icons.Filled.Subscriptions)
+                    it.micheledg.materialious.ui.Placeholder(stringResource(if (filtered && state.videos.isNotEmpty()) R.string.feed_empty_filter else R.string.feed_empty), icon = Icons.Filled.Subscriptions)
                 }
             }
         }
@@ -117,7 +124,7 @@ fun FeedContent(
 }
 
 @Composable
-private fun FeedProblem(error: FeedError, onRetry: () -> Unit) {
+internal fun FeedProblem(error: FeedError, onRetry: () -> Unit) {
     when (error) {
         FeedError.NotLinked -> it.micheledg.materialious.ui.StateMessage(Icons.Filled.LinkOff, stringResource(R.string.feed_not_linked))
         FeedError.Unauthorized -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Unauthorized, onRetry)

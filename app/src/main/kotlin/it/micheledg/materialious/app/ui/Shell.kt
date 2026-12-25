@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -289,8 +290,20 @@ private fun ShortsTab(
         feed.videos.filter { it.isShort }.map { VideoCardModel.from(it.toItem(settings.displayThumbnailAvatars), instance) }
     }
     // The feed pages until it has a Short to show, and stops where the chips do.
-    LaunchedEffect(shorts.isEmpty(), feed.videos.size, feed.loading, feed.endReached) {
-        if (shorts.isEmpty() && !feed.loading && !feed.endReached && feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore()
+    val morePagesDue = !feed.endReached && feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX
+    // A failed page is not asked for again by itself: "Try again" does it.
+    LaunchedEffect(shorts.isEmpty(), feed.videos.size, feed.loading, feed.endReached, feed.error) {
+        if (shorts.isEmpty() && !feed.loading && morePagesDue && feed.error == null) actions.onLoadMore()
+    }
+    // With nothing to show yet, "no Shorts" is only said once loading has ended well.
+    if (shorts.isEmpty()) {
+        val error = feed.error
+        if (error != null || feed.loading || feed.refreshing || morePagesDue) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (error != null) FeedProblem(error, actions.onRefresh) else CircularProgressIndicator()
+            }
+            return
+        }
     }
     Box(Modifier.fillMaxSize()) {
         var muted by rememberSaveable { mutableStateOf(false) }
