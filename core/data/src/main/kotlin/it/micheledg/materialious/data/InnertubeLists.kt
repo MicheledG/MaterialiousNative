@@ -20,6 +20,7 @@ class InnertubeLists(
     fetcher: Fetcher,
     private val clock: () -> Long = System::currentTimeMillis,
     private val innertube: Innertube = Innertube(fetcher),
+    private val seen: (List<VideoItem>) -> Unit = {},
 ) {
     private var session: WebSession? = null
     private var sessionAt = 0L
@@ -35,18 +36,18 @@ class InnertubeLists(
         innertube.call(session(), endpoint, fields.associate { it.first to JsonPrimitive(it.second) })
 
     /** The videos YouTube suggests next to [videoId]. */
-    fun related(videoId: String): List<VideoItem> = InnertubeParse.related(call("next", "videoId" to videoId))
+    fun related(videoId: String): List<VideoItem> = InnertubeParse.related(call("next", "videoId" to videoId)).also(seen)
 
     /** The videos the search finds for [query]. */
-    fun search(query: String): List<VideoItem> = InnertubeParse.search(call("search", "query" to query, "params" to VIDEOS_ONLY))
+    fun search(query: String): List<VideoItem> = InnertubeParse.search(call("search", "query" to query, "params" to VIDEOS_ONLY)).also(seen)
 
     /** The latest uploads of a channel. */
     fun channelVideos(channelId: String): List<VideoItem> =
-        InnertubeParse.channel(call("browse", "browseId" to channelId, "params" to VIDEOS_TAB), channelId, short = false)
+        InnertubeParse.channel(call("browse", "browseId" to channelId, "params" to VIDEOS_TAB), channelId, short = false).also(seen)
 
     /** The latest Shorts of a channel. */
     fun channelShorts(channelId: String): List<VideoItem> =
-        InnertubeParse.channel(call("browse", "browseId" to channelId, "params" to SHORTS_TAB), channelId, short = true)
+        InnertubeParse.channel(call("browse", "browseId" to channelId, "params" to SHORTS_TAB), channelId, short = true).also(seen)
 
     private companion object {
         const val SESSION_MS = 30 * 60 * 1000L
