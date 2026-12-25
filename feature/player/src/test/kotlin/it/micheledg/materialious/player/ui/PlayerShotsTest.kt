@@ -257,9 +257,9 @@ class PlayerShotsTest {
     @Test fun queueSheetLarge() = queueSheet(Look.LARGE)
     @Test fun qualityLight() = settings(Look.LIGHT, 1, "quality-sheet")
 
-    @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
-    @Test fun errorDark() = controls(Look.DARK, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot")), null, 0)
-    @Test fun errorLargeFont() = controls(Look.LARGE, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "Video unavailable")), null, 0)
+    @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot", userReason = "Sign in to confirm you're not a bot")), null, 0)
+    @Test fun errorDark() = controls(Look.DARK, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot", userReason = "Sign in to confirm you're not a bot")), null, 0)
+    @Test fun errorLargeFont() = controls(Look.LARGE, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "Video unavailable", userReason = "Video unavailable")), null, 0)
 
     // The player's two layouts: portrait with the watch details under the video, and full screen in landscape.
     private fun layout(look: Look, name: String, landscape: Boolean) {

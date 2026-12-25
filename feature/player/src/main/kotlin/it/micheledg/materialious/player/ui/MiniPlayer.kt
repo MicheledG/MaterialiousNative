@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.PlayerUiState
 import it.micheledg.materialious.player.R
 
@@ -39,21 +41,25 @@ import it.micheledg.materialious.player.R
  * under it all. The video itself is the sheet's (it is the same picture, moving); this leaves the room for it on the left.
  */
 @Composable
-internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> Unit, modifier: Modifier = Modifier, queued: Int = 0) {
+internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> Unit, modifier: Modifier = Modifier, queued: Int = 0, onRetry: () -> Unit = {}) {
     val snapshot by rememberPlayerSnapshot(player)
+    val failed = state.phase == Phase.FAILED
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(MINI_VIDEO_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(MINI_VIDEO_WIDTH))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(state.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                state.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (failed) Text(stringResource(failureTitle(state.failure)), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.error)
+                else state.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (queued > 0) {
                 BadgedBox(badge = { Badge { Text("$queued") } }, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = stringResource(R.string.queue))
                 }
             }
-            if (snapshot.isBuffering) {
+            if (failed) {
+                if (state.failure?.retryable != false) IconButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.try_again)) }
+            } else if (snapshot.isBuffering) {
                 Box(Modifier.padding(12.dp)) { CircularProgressIndicator(Modifier.width(24.dp).aspectRatio(1f)) }
             } else {
                 IconButton(onClick = {

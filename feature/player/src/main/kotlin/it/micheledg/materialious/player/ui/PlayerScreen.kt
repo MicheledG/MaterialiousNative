@@ -265,7 +265,7 @@ fun PlayerScreen(
         columns = columns,
         miniBar = {
             // The title the page already knows stands in until the player has one: the bar is never left with no words.
-            MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose, queued = queue?.upNext?.size ?: 0)
+            MiniPlayerBar(controller.player, named(state, fallbackTitle, fallbackAuthor), onClose, queued = queue?.upNext?.size ?: 0, onRetry = controller::retry)
         },
         below = below,
     ) {

@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import it.micheledg.materialious.player.Phase
+import it.micheledg.materialious.player.playback.PlayerFailure
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +63,28 @@ fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modif
     val controller = PlaybackController.get(LocalContext.current)
     LaunchedEffect(videoId) { controller.play(environment, videoId) }
     val snapshot by rememberPlayerSnapshot(controller.player)
+    val state by controller.state.collectAsState()
+    // Until the controller takes this video on, its state is still the last one's.
+    val phase = if (state.videoId == videoId) state.phase else Phase.LOADING
     Box(
         modifier.clickable(onClickLabel = null) { if (controller.player.playWhenReady) controller.player.pause() else controller.player.play() },
         contentAlignment = Alignment.Center,
     ) {
         PlayerSurface(player = controller.player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
-        if (!snapshot.playWhenReady) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(72.dp))
-        if (snapshot.durationMs > 0) ShortProgressLine(snapshot.positionMs.toFloat() / snapshot.durationMs, Modifier.align(Alignment.BottomCenter))
+        ShortStatus(phase, state.failure, snapshot.isBuffering, controller::retry)
+        if (phase == Phase.READY && !snapshot.playWhenReady) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(72.dp))
+        if (phase == Phase.READY && snapshot.durationMs > 0) ShortProgressLine(snapshot.positionMs.toFloat() / snapshot.durationMs, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** A spinner while a Short loads or buffers, and the reason with "Try again" when it will not play. */
+@Composable
+internal fun ShortStatus(phase: Phase, failure: PlayerFailure?, buffering: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    when {
+        phase == Phase.FAILED -> ErrorPanel(failure, onRetry, modifier)
+        phase == Phase.LOADING || (phase == Phase.READY && buffering) -> {
+            val loading = stringResource(R.string.loading)
+            CircularProgressIndicator(modifier.semantics { contentDescription = loading }, color = Color.White)
+        }
     }
 }

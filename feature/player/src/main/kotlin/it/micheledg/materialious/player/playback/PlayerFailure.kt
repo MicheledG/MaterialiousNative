@@ -3,7 +3,13 @@ package it.micheledg.materialious.player.playback
 import java.io.IOException
 
 /** Why a video did not start or stopped, in terms the screen can word without YouTube's jargon. */
-class PlayerFailure(val kind: Kind, message: String, cause: Throwable? = null) : IOException(message, cause) {
+class PlayerFailure(
+    val kind: Kind,
+    message: String,
+    cause: Throwable? = null,
+    /** YouTube's own words for why it will not play: the only text of a failure the screen shows. [message] is for logs. */
+    val userReason: String? = null,
+) : IOException(message, cause) {
     enum class Kind {
         /** YouTube asks for a sign-in or bot check (`LOGIN_REQUIRED`): try later. */
         BOT_CHECK,
@@ -28,13 +34,13 @@ class PlayerFailure(val kind: Kind, message: String, cause: Throwable? = null) :
             val text = reason?.takeIf { it.isNotBlank() }
             return when (status) {
                 "LOGIN_REQUIRED" -> if (text?.contains("age", true) == true || text?.contains("private", true) == true) {
-                    PlayerFailure(Kind.UNAVAILABLE, text)
+                    PlayerFailure(Kind.UNAVAILABLE, text, userReason = text)
                 } else {
-                    PlayerFailure(Kind.BOT_CHECK, text ?: "YouTube asked for a sign-in check")
+                    PlayerFailure(Kind.BOT_CHECK, text ?: "YouTube asked for a sign-in check", userReason = text)
                 }
                 "UNPLAYABLE", "ERROR", "LIVE_STREAM_OFFLINE", "AGE_CHECK_REQUIRED", "CONTENT_CHECK_REQUIRED" ->
-                    PlayerFailure(Kind.UNAVAILABLE, text ?: "This video is not available")
-                else -> PlayerFailure(Kind.OTHER, text ?: "YouTube would not play this video ($status)")
+                    PlayerFailure(Kind.UNAVAILABLE, text ?: "This video is not available", userReason = text)
+                else -> PlayerFailure(Kind.OTHER, text ?: "YouTube would not play this video ($status)", userReason = text)
             }
         }
 

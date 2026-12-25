@@ -384,9 +384,22 @@ fun PlayerContent(
                 chip?.let { Badge(stringResource(if (it == Zoom.FILL) R.string.zoom_fill else R.string.zoom_original), Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
 
                 when {
-                    state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions, Modifier.align(Alignment.Center))
+                    // Clear of the back and next buttons in the corners.
+                    state.phase == Phase.FAILED -> ErrorPanel(state.failure, actions.onRetry, Modifier.align(Alignment.Center).padding(horizontal = 32.dp))
                     (state.phase == Phase.LOADING || (snapshot.isBuffering && state.phase == Phase.READY)) && !(controlsVisible && !inPictureInPicture) ->
                         BufferingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = loadingLabel })
+                }
+
+                // The controls are away after a failure; leaving and skipping stay.
+                if (state.phase == Phase.FAILED && interactive && !inPictureInPicture) {
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back, modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 4.dp)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    }
+                    if (queue?.hasNext == true) IconButton(onClick = { queue.openNext() }, modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 4.dp)) {
+                        Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_video))
+                    }
                 }
 
                 if (!controlsVisible && !inPictureInPicture && state.phase == Phase.READY && snapshot.durationMs > 0) {
@@ -529,12 +542,12 @@ internal fun Badge(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ErrorPanel(failure: PlayerFailure?, actions: PlayerActions, modifier: Modifier) {
+internal fun ErrorPanel(failure: PlayerFailure?, onRetry: () -> Unit, modifier: Modifier) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(failureTitle(failure)), style = MaterialTheme.typography.titleMedium)
-            failure?.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
-            if (failure == null || failure.retryable) Button(onClick = actions.onRetry) { Text(stringResource(R.string.try_again)) }
+            failure?.userReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            if (failure == null || failure.retryable) Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }
 }
