@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 data class CastDevice(val id: String, val name: String)
 
 /** Why a video did not go to a Cast device. */
-enum class CastFailure { NotCastable, NotConfigured, Network }
+enum class CastFailure { NotCastable, NotConfigured, Network, Connect }
 
 data class CastUi(
     /** False when the Cast framework cannot start (no Play services): the list shows no devices. */
@@ -42,6 +42,8 @@ data class CastUi(
     val state: RemoteState = RemoteState(),
     val stateAt: Long = 0,
     val failure: CastFailure? = null,
+    /** The device being connected to. */
+    val connectingId: String? = null,
 )
 
 /** What a media item of the receiver's queue says; the video id is the item id. */
@@ -112,10 +114,10 @@ class CastRemote(
         override fun onSessionEnded(session: CastSession, error: Int) = detach()
         override fun onSessionSuspended(session: CastSession, reason: Int) = detach()
         override fun onSessionStarting(session: CastSession) {}
-        override fun onSessionStartFailed(session: CastSession, error: Int) = detach()
+        override fun onSessionStartFailed(session: CastSession, error: Int) = sessionFailed()
         override fun onSessionEnding(session: CastSession) {}
         override fun onSessionResuming(session: CastSession, sessionId: String) {}
-        override fun onSessionResumeFailed(session: CastSession, error: Int) = detach()
+        override fun onSessionResumeFailed(session: CastSession, error: Int) = sessionFailed()
     }
 
     private val playerListener = object : Player.Listener {
@@ -173,7 +175,17 @@ class CastRemote(
 
     fun connect(device: CastDevice) {
         val route = router?.routes?.firstOrNull { it.id == device.id } ?: return
+        connecting(device.id)
         router?.selectRoute(route)
+    }
+
+    internal fun connecting(deviceId: String) { _ui.update { it.copy(connectingId = deviceId, failure = null) } }
+
+    /** A session did not start: said only for a device the viewer asked for. */
+    internal fun sessionFailed() {
+        val asked = _ui.value.connectingId != null
+        detach()
+        if (asked) _ui.update { it.copy(failure = CastFailure.Connect) }
     }
 
     fun disconnect() {
@@ -187,7 +199,7 @@ class CastRemote(
         player = cast
         CastSessionHost.begin(context, cast)
         val device = CastDevice(session.castDevice?.deviceId.orEmpty(), session.castDevice?.friendlyName ?: "Cast")
-        _ui.update { it.copy(connected = device, failure = null) }
+        _ui.update { it.copy(connected = device, failure = null, connectingId = null) }
         main.removeCallbacks(ticker)
         main.post(ticker)
     }
@@ -197,7 +209,7 @@ class CastRemote(
         CastSessionHost.end()
         player?.release()
         player = null
-        _ui.update { it.copy(connected = null, state = RemoteState(), stateAt = 0) }
+        _ui.update { it.copy(connected = null, state = RemoteState(), stateAt = 0, connectingId = null) }
     }
 
     private fun publish() {
