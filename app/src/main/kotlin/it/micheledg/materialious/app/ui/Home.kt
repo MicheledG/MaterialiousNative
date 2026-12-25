@@ -323,6 +323,7 @@ fun HomeTab(
         // An answer from before the videos arrived is not an empty Home yet.
         preparing = !current || (chip is HomeChip.Topic && foundForTopic == null),
         filtered = chip != HomeChip.Filter(FeedFilter.All),
+        onSearch = actions.onOpenSearch,
     )
 
     whyId?.let { id ->

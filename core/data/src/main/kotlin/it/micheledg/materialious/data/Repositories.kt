@@ -1,5 +1,8 @@
 package it.micheledg.materialious.data
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,6 +29,11 @@ class SubscriptionRepository(
 ) {
     private val useInvidious get() = settings.invidiousLinked
 
+    private val _changes = MutableStateFlow(0)
+
+    /** Counts the channels followed and left from this app: what is made from the list is read again when it moves. */
+    val changes: StateFlow<Int> = _changes
+
     /** False when nothing can store a subscription (no link, no account). */
     val available: Boolean get() = useInvidious || account != null
 
@@ -48,6 +56,7 @@ class SubscriptionRepository(
             account != null -> account.subscribe(channelId, channelName)
             else -> error("No place to keep subscriptions")
         }
+        _changes.update { it + 1 }
     }
 
     suspend fun unsubscribe(channelId: String) {
@@ -56,6 +65,7 @@ class SubscriptionRepository(
             account != null -> account.unsubscribe(channelId)
             else -> error("No place to keep subscriptions")
         }
+        _changes.update { it + 1 }
     }
 }
 
@@ -103,10 +113,10 @@ class PlaylistRepository(
     private val lock = Mutex()
     private var cache: List<PlaylistDetails>? = null
 
-    private val _changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val _changes = MutableStateFlow(0)
 
     /** Counts every change to the playlists (create, rename, delete, add, remove), so an open list knows to read again. */
-    val changes: kotlinx.coroutines.flow.StateFlow<Int> = _changes
+    val changes: StateFlow<Int> = _changes
 
     /** Forget what was read; the next call asks again. */
     suspend fun invalidate() {

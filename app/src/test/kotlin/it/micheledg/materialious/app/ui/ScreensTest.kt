@@ -93,13 +93,13 @@ class ScreensTest {
     }
 
     @Test
-    fun `an account with no Invidious link says so and offers no retry`() {
+    fun `a feed with nothing in it says so and offers no retry`() {
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                TabScreen(Tab.Home, Samples.alice, Samples.profiles, SyncedSettings(), FeedState(error = FeedError.NotLinked), ShellActions())
+                TabScreen(Tab.Home, Samples.alice, Samples.profiles, SyncedSettings(), FeedState(endReached = true), ShellActions())
             }
         }
-        compose.onNodeWithText("No Invidious account is linked to this profile").assertExists()
+        compose.onNodeWithText("Nothing new from your subscriptions").assertExists()
         compose.onNodeWithText("Retry").assertDoesNotExist()
     }
 

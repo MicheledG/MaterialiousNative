@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
-enum class FeedError { NotLinked, Unauthorized, Network, Server }
+enum class FeedError { Unauthorized, Network, Server }
 
 data class FeedState(
     val videos: List<FeedVideo> = emptyList(),
@@ -33,13 +33,13 @@ const val FEED_PAGES_AHEAD = 3
 const val FEED_NARROW_MAX = 500
 
 /**
- * The subscriptions feed of one profile: numbered pages from the linked Invidious account,
+ * The subscriptions feed of one profile: numbered pages from the linked Invidious account or the account's own list,
  * appended as the list nears its end, replaced on a pull to refresh.
  */
 class FeedController(
     private val scope: CoroutineScope,
     private val settings: suspend () -> SyncedSettings,
-    private val source: (SyncedSettings) -> FeedSource?,
+    private val source: (SyncedSettings) -> FeedSource,
     private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
     /** A first page is followed by the pages up to this one, which Home ranks with it; 1 loads the first alone. */
     private val pagesAhead: Int = 1,
@@ -105,10 +105,6 @@ class FeedController(
                 val page = if (reset) 1 else nextPage
                 val cfg = settings()
                 val src = source(cfg)
-                if (src == null) {
-                    _state.update { it.copy(loading = false, refreshing = false, error = FeedError.NotLinked) }
-                    return@launch
-                }
                 val videos = withContext(io) { src.page(page) }
                 val shown = if (cfg.hideShorts) videos.filterNot { it.isShort } else videos
                 nextPage = page + 1

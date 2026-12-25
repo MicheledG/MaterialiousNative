@@ -59,7 +59,6 @@
     <string name="filter_shorts">Shorts</string>
     <string name="filter_live">Live</string>
     <string name="feed_empty">Nothing new from your subscriptions</string>
-    <string name="feed_not_linked">No Invidious account is linked to this profile</string>
     <string name="feed_unauthorized">Invidious did not accept this profile</string>
     <string name="feed_network">Could not load the feed</string>
     <string name="retry">Retry</string>

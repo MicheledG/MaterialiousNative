@@ -107,6 +107,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.StartTab
 import it.micheledg.materialious.settings.ThemeMode
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
@@ -279,7 +281,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val services = remember(scope, settings) { scope.dataServices(settings) }
         // Home asks for its recommendations on the side: the subscriptions are on screen before they arrive.
         val feedEngine = scope.feedEngine
-        val homeSources = remember(services, scope) { HomeSources(InnertubeLists(ProxyFetcher(scope.backend), seen = scope.channelAvatars::learnVideos), services.invidious) }
+        val homeSources = remember(services, scope) { HomeSources(scope.youtube, services.invidious) }
         val recommender = remember(services, feedEngine, homeSources) {
             HomeRecommender(
                 // Two pages: the seeds go back further.
@@ -364,6 +366,16 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
             catch (e: Exception) { followedFailed = true }
         }
+        // A channel followed or left changes the feed: it is read again once the taps have settled (an undo comes right after).
+        LaunchedEffect(services, recommender) {
+            services.subscriptions.changes.drop(1).collectLatest {
+                kotlinx.coroutines.delay(1_000)
+                val first = scope.feed.state.first { !it.refreshing }.videos.isEmpty()
+                scope.feed.refresh()
+                followedTry++
+                if (first) { recommender.invalidate(); homeRevision++ }
+            }
+        }
         // The engine's copy goes to the device and the account when the app is left.
         val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
         DisposableEffect(lifecycle, feedEngine) {
@@ -387,7 +399,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             if (snackbar.notice(message, action)) onUndo()
         }
         // A refresh that fails over a list that is already showing keeps the list and says so in a message with a retry.
-        val feedFailed = feed.error?.takeIf { feed.videos.isNotEmpty() && it != FeedError.NotLinked }
+        val feedFailed = feed.error?.takeIf { feed.videos.isNotEmpty() }
         val offlineText = stringResource(R.string.feed_offline_snack)
         val serverText = stringResource(R.string.feed_server_snack)
         val expiredText = stringResource(R.string.feed_expired_snack)

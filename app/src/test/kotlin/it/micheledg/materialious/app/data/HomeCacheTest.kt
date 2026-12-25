@@ -41,7 +41,7 @@ class HomeCacheTest {
     }
 
     @Test fun `the restored list stands until the first page arrives`() {
-        val feed = FeedController(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), { it.micheledg.materialious.network.SyncedSettings() }, { null })
+        val feed = FeedController(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), { it.micheledg.materialious.network.SyncedSettings() }, { FeedSource { emptyList() } })
         feed.restore(listOf(FeedVideo(videoId = "f1")))
         assertEquals(listOf("f1"), feed.state.value.videos.map { it.videoId })
         feed.restore(listOf(FeedVideo(videoId = "other")))

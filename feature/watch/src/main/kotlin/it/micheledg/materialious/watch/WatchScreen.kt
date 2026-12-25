@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Verified
@@ -119,6 +120,7 @@ fun WatchRoute(
     onRelated: (List<VideoItem>) -> Unit = {},
     /** Called with a position in milliseconds: a chapter, or a time in the description or a comment is tapped. */
     onSeek: ((Long) -> Unit)? = null,
+    playsNext: PlaysNext? = null,
     viewModel: WatchViewModel = viewModel(key = "watch:$videoId", factory = WatchViewModel.factory(services, videoId)),
 ) {
     viewModel.onLoaded = onLoaded
@@ -135,11 +137,27 @@ fun WatchRoute(
             state = state, related = viewModel.related.collectAsLazyPagingItems(), comments = viewModel.comments.collectAsLazyPagingItems(),
             commentSort = sort, commentCount = info.count, instance = services.instance, actions = actions,
             onSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load, onCommentSort = viewModel::setCommentSort,
-            repliesOf = viewModel::repliesOf, onSeek = onSeek,
+            repliesOf = viewModel::repliesOf, onSeek = onSeek, playsNext = playsNext,
             modifier = Modifier.fillMaxSize(),
         )
         it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/** The video that plays after this one, when a playlist or the queue says which: its title, where it comes from, and what opens the queue. */
+data class PlaysNext(val title: String, val source: String, val onOpenQueue: () -> Unit)
+
+@Composable
+private fun PlaysNextRow(next: PlaysNext) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = next.onOpenQueue),
+        overlineContent = { Text(stringResource(R.string.related_title)) },
+        headlineContent = { Text(next.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(next.source, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
+        trailingContent = { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null) },
+    )
+    HorizontalDivider()
 }
 
 @Composable
@@ -161,6 +179,8 @@ fun WatchContent(
     commentsTab: Boolean = false,
     repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>> = { kotlinx.coroutines.flow.emptyFlow() },
     onSeek: ((Long) -> Unit)? = null,
+    /** Null while nothing is queued: what plays on is then the first suggestion. */
+    playsNext: PlaysNext? = null,
 ) {
     when (state) {
         WatchState.Loading -> WatchSkeleton(modifier)
@@ -185,14 +205,14 @@ fun WatchContent(
                 Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                         details()
-                        relatedItems(related, relatedKeys, instance, actions)
+                        relatedItems(related, relatedKeys, instance, actions, playsNext)
                     }
                 }
             } else {
                 val bars = WindowInsets.statusBars.asPaddingValues()
                 val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val sideColumn: @Composable (Modifier, Dp) -> Unit = { m, top ->
-                    SideColumn(related, comments, commentSort, commentCount, onCommentSort, repliesOf, onSeek, instance, actions, m, top, bottom, commentsTab)
+                    SideColumn(related, comments, commentSort, commentCount, onCommentSort, repliesOf, onSeek, instance, actions, m, top, bottom, commentsTab, playsNext)
                 }
                 if (pane.beside) {
                     // A wide window, as on a tablet on its side: the video and its details on the left, the related videos and the
@@ -408,9 +428,10 @@ private fun CommentsTeaser(count: Long?, comments: LazyPagingItems<Comment>, onC
     HorizontalDivider()
 }
 
-private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, keys: (Int) -> Any, instance: String, actions: VideoActions, title: Boolean = true) {
+private fun LazyListScope.relatedItems(related: LazyPagingItems<VideoItem>, keys: (Int) -> Any, instance: String, actions: VideoActions, next: PlaysNext?, title: Boolean = true) {
+    if (next != null) item(key = "plays-next") { PlaysNextRow(next) }
     if (title && related.itemCount > 0) item {
-        Text(stringResource(R.string.related_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
+        Text(stringResource(if (next == null) R.string.related_title else R.string.related_suggestions), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
     }
     items(count = related.itemCount, key = keys, contentType = { "related" }) { i ->
         related[i]?.let { VideoListItem(VideoCardModel.from(it, instance), actions) }
@@ -438,6 +459,7 @@ private fun SideColumn(
     top: Dp,
     bottom: Dp,
     commentsFirst: Boolean = false,
+    next: PlaysNext? = null,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(if (commentsFirst) 1 else 0) }
     val relatedKeys = related.stableKeys { it.videoId }
@@ -447,7 +469,7 @@ private fun SideColumn(
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.comments_title), maxLines = 1) })
         }
         if (tab == 0) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { relatedItems(related, relatedKeys, instance, actions, title = false) }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + bottom)) { relatedItems(related, relatedKeys, instance, actions, next, title = false) }
         } else {
             CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek, title = false, fill = true, bottom = bottom)
         }

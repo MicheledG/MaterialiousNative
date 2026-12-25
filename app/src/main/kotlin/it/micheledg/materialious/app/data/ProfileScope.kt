@@ -3,6 +3,8 @@ package it.micheledg.materialious.app.data
 import it.micheledg.materialious.app.profiles.Credentials
 import it.micheledg.materialious.data.AvatarLearningApi
 import it.micheledg.materialious.data.ChannelAvatars
+import it.micheledg.materialious.data.InnertubeLists
+import it.micheledg.materialious.network.ProxyFetcher
 import it.micheledg.materialious.data.OriginalTitlesApi
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DeArrowClient
@@ -50,7 +52,7 @@ class ProfileScope(
     http: OkHttpClient,
     private val clock: () -> Long = System::currentTimeMillis,
     /** Builds the Invidious client for the current settings; replaced in tests. */
-    private val invidious: (SyncedSettings) -> FeedSource? = { s -> invidiousFor(profile, credentials, http, s) },
+    private val invidious: (SyncedSettings) -> FeedSource = { s -> invidiousFor(profile, credentials, http, s) },
     val account: AccountClient = AccountClient(profile.serverUrl, credentials.token, http),
     val backend: BackendClient = BackendClient(profile.serverUrl, credentials.token, http),
     /** The profile's device-only settings; a throwaway store when the caller (a test) gives none. */
@@ -61,6 +63,8 @@ class ProfileScope(
     val channelSnapshots: it.micheledg.materialious.data.ChannelSnapshotStore? = null,
     /** Where the channel pictures come across are kept; null keeps them in memory only. */
     avatarsFile: java.io.File? = null,
+    /** Where the feed of an account without an Invidious link is kept; null keeps it in memory only. */
+    accountFeedFile: java.io.File? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** For the writes to the account that must finish although the profile closes (where a video was left); never cancelled. */
@@ -158,7 +162,25 @@ class ProfileScope(
     private val _refreshing = MutableStateFlow(false)
     val settingsRefreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
-    val feed = FeedController(coroutines, ::currentSettings, invidious, pagesAhead = FEED_PAGES_AHEAD)
+    /** What YouTube itself answers for the lists, through the backend's proxy. */
+    val youtube: InnertubeLists by lazy { InnertubeLists(ProxyFetcher(backend), seen = channelAvatars::learnVideos) }
+
+    /** The feed of the account's own subscriptions, for when no Invidious account holds them. */
+    private val accountFeed by lazy {
+        AccountFeed(
+            subscriptions = { dataServices(settings.first()).subscriptions.list() },
+            videos = { youtube.channelVideos(it) },
+            rss = { id ->
+                ProxyFetcher(backend).open(ChannelRss.url(id)).use { r ->
+                    if (!r.isSuccessful) throw it.micheledg.materialious.network.BackendException("The channel's RSS answered ${r.code}", r.code)
+                    r.body.string()
+                }
+            },
+            file = accountFeedFile, now = clock,
+        )
+    }
+
+    val feed = FeedController(coroutines, ::currentSettings, { s -> if (s.invidiousLink == null) accountFeed else invidious(s) }, pagesAhead = FEED_PAGES_AHEAD)
 
     private suspend fun currentSettings(): SyncedSettings {
         // The first launch has no rows yet: read the account before the first feed request.
@@ -208,10 +230,10 @@ class ProfileScope(
     }
 
     companion object {
-        fun invidiousFor(profile: Profile, credentials: Credentials, http: OkHttpClient, s: SyncedSettings): FeedSource? {
+        fun invidiousFor(profile: Profile, credentials: Credentials, http: OkHttpClient, s: SyncedSettings): FeedSource {
             val instance = s.feedInstance ?: profile.serverUrl
             val client = InvidiousClient(instance, profile.serverUrl, credentials.token, s.invidiousLink, http)
-            return if (s.invidiousLink == null) null else FeedSource { page -> client.feed(page, FEED_PAGE_SIZE) }
+            return FeedSource { page -> client.feed(page, FEED_PAGE_SIZE) }
         }
     }
 }

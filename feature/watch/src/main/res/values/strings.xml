@@ -15,6 +15,7 @@
     <string name="edited">edited</string>
     <string name="replies_count">%1$d replies</string>
     <string name="related_title">Up next</string>
+    <string name="related_suggestions">Suggested</string>
     <string name="verified">Verified</string>
     <string name="close">Close</string>
     <string name="more_ellipsis">…\u2060more</string>

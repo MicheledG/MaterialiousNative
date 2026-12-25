@@ -121,9 +121,6 @@ class FeedControllerTest {
         assertEquals(FeedError.Unauthorized, c.state.value.error)
         failure = java.io.IOException("down"); c.refresh(); advanceUntilIdle()
         assertEquals(FeedError.Network, c.state.value.error)
-        val none = FeedController(this, { SyncedSettings() }, { null }, dispatcher)
-        none.refresh(); advanceUntilIdle()
-        assertEquals(FeedError.NotLinked, none.state.value.error)
     }
 
     @Test

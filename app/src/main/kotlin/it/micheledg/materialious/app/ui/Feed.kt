@@ -1,7 +1,6 @@
 package it.micheledg.materialious.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Box
@@ -77,6 +76,8 @@ fun FeedContent(
     preparing: Boolean = false,
     /** A chip narrows the list, so an empty one says so. */
     filtered: Boolean = filter != FeedFilter.All,
+    /** Offered while there is no video at all; null leaves the button out. */
+    onSearch: (() -> Unit)? = null,
     /** The footer after a failed load. */
     onRetry: () -> Unit = onLoadMore,
     /** Near the end, whether or not the feed failed: what does not come from the feed (Home's suggestions). */
@@ -117,7 +118,7 @@ fun FeedContent(
             if (body != null) body(edge) else items(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, edgeToEdge = edge) }
             if (state.error != null) {
                 if (cards.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
-                else if (state.error != FeedError.NotLinked) item(span = { GridItemSpan(maxLineSpan) }, key = "more-failed") {
+                else item(span = { GridItemSpan(maxLineSpan) }, key = "more-failed") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) } }
                 }
             } else if (cards.isEmpty() && (preparing || state.loading || state.refreshing || state.videos.isEmpty() && !state.endReached && filter == FeedFilter.All)) {
@@ -128,7 +129,13 @@ fun FeedContent(
                 }
             } else if (cards.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    it.micheledg.materialious.ui.Placeholder(stringResource(if (filtered && state.videos.isNotEmpty()) R.string.feed_empty_filter else R.string.feed_empty), icon = Icons.Filled.Subscriptions)
+                    val narrowed = filtered && state.videos.isNotEmpty()
+                    // Nothing at all to show, as for an account that follows no one yet: the way on is the search.
+                    val search = stringResource(R.string.tab_search)
+                    it.micheledg.materialious.ui.StateMessage(
+                        Icons.Filled.Subscriptions, stringResource(if (narrowed) R.string.feed_empty_filter else R.string.feed_empty),
+                        Modifier.padding(24.dp), action = onSearch?.takeIf { state.videos.isEmpty() }?.let { search to it },
+                    )
                 }
             }
         }
@@ -138,7 +145,6 @@ fun FeedContent(
 @Composable
 internal fun FeedProblem(error: FeedError, onRetry: () -> Unit) {
     when (error) {
-        FeedError.NotLinked -> it.micheledg.materialious.ui.StateMessage(Icons.Filled.LinkOff, stringResource(R.string.feed_not_linked))
         FeedError.Unauthorized -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Unauthorized, onRetry)
         FeedError.Network -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Network, onRetry)
         FeedError.Server -> it.micheledg.materialious.ui.Problem(it.micheledg.materialious.ui.ProblemKind.Server, onRetry)

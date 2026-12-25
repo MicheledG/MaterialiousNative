@@ -14,6 +14,7 @@ import it.micheledg.materialious.app.design.Samples
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.ui.VideoCardModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,12 +92,13 @@ class FailureStatesTest {
         val card = VideoCardModel.from(Samples.videos[0].toItem(true), "https://yt.example.org")
         compose.setContent {
             MaterialiousTheme(dynamic = false) {
-                FeedContent(FeedState(error = FeedError.NotLinked), listOf(card), {}, { loads++ }, VideoActions({}, {}), onNearEnd = { more++ })
+                FeedContent(FeedState(error = FeedError.Network), listOf(card), {}, { loads++ }, VideoActions({}, {}), onNearEnd = { more++ })
             }
         }
         compose.waitForIdle()
         assertEquals(0, loads)
-        assertEquals(1, more)
+        // The footer's own row makes the list ask a second time.
+        assertTrue(more > 0)
     }
 
     @Test
@@ -125,5 +127,14 @@ class FailureStatesTest {
         compose.onNodeWithTag("strip-all").assertExists()
         compose.onNodeWithTag("strip-add").performClick()
         assertEquals(true, add)
+    }
+
+    @Test fun anEmptyFeedOffersTheSearch() {
+        var searches = 0
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) { FeedContent(FeedState(endReached = true), emptyList(), {}, {}, VideoActions({}, {}), onSearch = { searches++ }) }
+        }
+        compose.onNodeWithText("Search").performClick()
+        assertEquals(1, searches)
     }
 }
