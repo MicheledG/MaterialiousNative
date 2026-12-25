@@ -127,7 +127,7 @@ fun ShortsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(Modifier.clickable { actions.onOpenChannel(short.channelId) }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ChannelAvatar(short.avatarUrl, short.channel, 32.dp)
+                        ChannelAvatar(short.avatarUrl, short.channelId, short.channel, 32.dp, onCard = true)
                         Text(short.channel, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(short.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

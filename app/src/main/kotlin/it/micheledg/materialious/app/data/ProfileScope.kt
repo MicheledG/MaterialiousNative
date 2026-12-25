@@ -1,6 +1,8 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.app.profiles.Credentials
+import it.micheledg.materialious.data.AvatarLearningApi
+import it.micheledg.materialious.data.ChannelAvatars
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.DataSettings
@@ -56,6 +58,8 @@ class ProfileScope(
     val homeCache: HomeCache? = null,
     /** The channels opened last on disk; null keeps none. */
     val channelSnapshots: it.micheledg.materialious.data.ChannelSnapshotStore? = null,
+    /** Where the channel pictures come across are kept; null keeps them in memory only. */
+    avatarsFile: java.io.File? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** For the writes to the account that must finish although the profile closes (where a video was left); never cancelled. */
@@ -63,6 +67,8 @@ class ProfileScope(
     val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
     private val httpClient = http
+    /** The channel pictures this profile has come across. */
+    val channelAvatars = ChannelAvatars(avatarsFile, CoroutineScope(coroutines.coroutineContext + Dispatchers.IO), clock)
 
     /** What this account's Home feed has learned on this device, kept in step with its other devices. */
     val userQueue: UserQueue by lazy { UserQueue(coroutines, this.localPrefs) }
@@ -93,7 +99,7 @@ class ProfileScope(
     private fun buildServices(s: SyncedSettings): DataServices {
         val instance = s.feedInstance ?: profile.serverUrl
         val link = s.invidiousLink
-        val invidious = HttpInvidiousApi(
+        val http = HttpInvidiousApi(
             InvidiousConfig(
                 instance = instance,
                 backendOrigin = profile.serverUrl,
@@ -104,6 +110,7 @@ class ProfileScope(
             ),
             httpClient,
         )
+        val invidious = AvatarLearningApi(http, channelAvatars)
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
         return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots)
     }
@@ -195,6 +202,7 @@ class ProfileScope(
         // What was just learned would wait for a save that the cancel below never lets run.
         if (feedEngineLazy.isInitialized()) runBlocking { runCatching { feedEngine.flushPending() } }
         coroutines.cancel()
+        channelAvatars.flush()
         db.close()
     }
 

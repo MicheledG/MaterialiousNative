@@ -279,7 +279,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val services = remember(scope, settings) { scope.dataServices(settings) }
         // Home asks for its recommendations on the side: the subscriptions are on screen before they arrive.
         val feedEngine = scope.feedEngine
-        val homeSources = remember(services, scope) { HomeSources(InnertubeLists(ProxyFetcher(scope.backend)), services.invidious) }
+        val homeSources = remember(services, scope) { HomeSources(InnertubeLists(ProxyFetcher(scope.backend), seen = scope.channelAvatars::learnVideos), services.invidious) }
         val recommender = remember(services, feedEngine, homeSources) {
             HomeRecommender(
                 // Two pages: the seeds go back further.
@@ -706,7 +706,17 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val channelOrdering = remember(scope, feedProfile) {
             ChannelOrderingStore(feedProfile) { mode -> scope.coroutines.launch { scope.setSubscriptionsOrder(mode.wire) } }
         }
+        val avatarFill = remember(services, scope) {
+            AvatarFill { ids -> container.avatarFill.run(scope.channelAvatars, ids) { services.invidious.channel(it) } }
+        }
+        // Read where an avatar is drawn, so a picture learned does not recompose all of this.
+        val pictures = scope.channelAvatars.urls.collectAsState()
+        val knownAvatars = remember(pictures, services.instance, settings.displayThumbnailAvatars) {
+            it.micheledg.materialious.ui.KnownAvatars({ pictures.value }, services.instance, onCards = settings.displayThumbnailAvatars)
+        }
         androidx.compose.runtime.CompositionLocalProvider(
+            it.micheledg.materialious.ui.LocalKnownAvatars provides knownAvatars,
+            LocalAvatarFill provides avatarFill,
             it.micheledg.materialious.ui.LocalDeArrow provides deArrow,
             it.micheledg.materialious.ui.LocalWatchProgress provides services.watchProgress,
             LocalSeenUploads provides seenUploads,
