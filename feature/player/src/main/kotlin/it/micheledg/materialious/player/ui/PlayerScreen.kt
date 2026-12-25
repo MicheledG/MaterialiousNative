@@ -54,6 +54,7 @@ import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.R
 import it.micheledg.materialious.player.SkipNotice
 import androidx.compose.material3.SnackbarDuration
+import it.micheledg.materialious.ui.LocalDarkTheme
 import it.micheledg.materialious.ui.NoticeHost
 import it.micheledg.materialious.ui.notice
 import it.micheledg.materialious.ui.sponsorCategoryName
@@ -231,6 +232,7 @@ fun PlayerScreen(
             },
             onUpNext = controller::autoplayNow,
             onUpNextCancel = controller::cancelAutoplay,
+            onHold = controller::holdSpeed,
             onPictureInPicture = activity?.takeIf { prefs.pictureInPicture }?.let { a -> { runCatching { a.enterPictureInPictureMode(pipParams(videoAspect, autoEnter = true)) } } },
             onRetry = controller::retry,
             onBack = { scope.launch { sheet.minimize() } },
@@ -460,17 +462,16 @@ private fun KeepScreenOn(playing: Boolean) {
 
 /** The status bar sits over the black video: light icons while the player is on screen. */
 @Composable
-private fun DarkStatusBar(activity: Activity?, active: Boolean) {
+internal fun DarkStatusBar(activity: Activity?, active: Boolean) {
     val view = LocalView.current
-    // A switch to or from dark mode does not restart the activity and sets the bar anew: ask again after it.
-    val night = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
-    DisposableEffect(activity, active, night) {
+    // The app's theme, which can differ from the phone's. A change of it sets the bar anew: ask again after it.
+    val dark = LocalDarkTheme.current ?: androidx.compose.foundation.isSystemInDarkTheme()
+    val appDark by rememberUpdatedState(dark)
+    DisposableEffect(activity, active, dark) {
         val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
         if (active) controller?.isAppearanceLightStatusBars = false
-        // Back to what the system's theme asks for, read when it is given back.
-        onDispose {
-            if (active) controller?.isAppearanceLightStatusBars = view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
-        }
+        // Back to what the theme asks for, read when it is given back.
+        onDispose { if (active) controller?.isAppearanceLightStatusBars = !appDark }
     }
 }
 

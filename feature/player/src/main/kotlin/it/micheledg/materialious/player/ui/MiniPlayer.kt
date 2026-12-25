@@ -42,7 +42,8 @@ import it.micheledg.materialious.player.R
  */
 @Composable
 internal fun MiniPlayerBar(player: Player, state: PlayerUiState, onClose: () -> Unit, modifier: Modifier = Modifier, queued: Int = 0, onRetry: () -> Unit = {}) {
-    val snapshot by rememberPlayerSnapshot(player)
+    val playerSnapshot by rememberPlayerSnapshot(player)
+    val snapshot = playerSnapshot.during(state.phase)
     val failed = state.phase == Phase.FAILED
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(MINI_VIDEO_HEIGHT), verticalAlignment = Alignment.CenterVertically) {

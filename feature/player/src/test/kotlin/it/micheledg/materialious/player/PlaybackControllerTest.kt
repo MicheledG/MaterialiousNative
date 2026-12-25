@@ -128,4 +128,52 @@ class PlaybackControllerTest {
         onEnded()
         shadowOf(android.os.Looper.getMainLooper()).idle()
     }
+
+    @Test
+    fun `the video being replaced stays in the player, paused, until the next one takes its place`() {
+        val controller = controller(autoplayNext = false, opened = mutableListOf())
+        val environment = controller.env!!
+        controller.stop()
+        controller.player.setMediaItem(androidx.media3.common.MediaItem.fromUri("https://example.org/old.mp4"))
+        controller.player.playWhenReady = true
+
+        controller.play(environment, "next-video")
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        // An empty player would take the service out of the foreground.
+        assertEquals(1, controller.player.mediaItemCount)
+        assertFalse(controller.player.playWhenReady)
+        assertTrue(org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock().isHeld)
+        // Play on the lock screen meanwhile does not bring the old one back.
+        controller.player.play()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertFalse(controller.player.playWhenReady)
+
+        controller.stop()
+        assertEquals(0, controller.player.mediaItemCount)
+        assertFalse(org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock().isHeld)
+    }
+
+    @Test
+    fun `the speed chosen is kept for the next load, a held one is not`() {
+        val controller = controller(autoplayNext = false, opened = mutableListOf())
+        val environment = controller.env!!
+        controller.stop()
+        controller.play(environment, "speed-video")
+        assertEquals(1.25f, controller.loadSpeed(1.25f), 0f)
+
+        controller.player.setPlaybackSpeed(1.5f)
+        controller.holdSpeed(true)
+        controller.player.setPlaybackSpeed(2f)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(1.5f, controller.loadSpeed(1f), 0f)
+        // The same video again keeps it, another one starts from the setting.
+        controller.play(environment, "speed-video", force = true)
+        assertEquals(1.5f, controller.loadSpeed(1f), 0f)
+        controller.holdSpeed(false)
+        controller.play(environment, "other-video")
+        assertEquals(1f, controller.loadSpeed(1f), 0f)
+        controller.stop()
+        controller.player.setPlaybackSpeed(1f)
+    }
 }
