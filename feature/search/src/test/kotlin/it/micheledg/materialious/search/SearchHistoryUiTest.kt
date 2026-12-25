@@ -2,6 +2,7 @@ package it.micheledg.materialious.search
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
@@ -53,6 +54,13 @@ class SearchHistoryUiTest {
         rule.onNodeWithContentDescription("Remove kotlin from earlier searches").assertExists()
         rule.onNodeWithContentDescription("Remove blender from earlier searches").assertDoesNotExist()
         rule.onNodeWithContentDescription("Edit kodi").assertExists()
+    }
+
+    @Test fun wordsWithNoSuggestionCanStillBeTapped() {
+        show("gcn trex", null, history = emptyList())
+        rule.onNodeWithContentDescription("Edit gcn trex").assertExists()
+        rule.onAllNodesWithText("gcn trex")[1].performClick()
+        assertEquals(listOf("gcn trex"), submitted)
     }
 
     @Test fun filtersAppearOnlyOnceASearchHasRun() {
