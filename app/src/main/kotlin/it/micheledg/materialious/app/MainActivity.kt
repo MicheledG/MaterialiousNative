@@ -85,6 +85,12 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         registry.setActive(profile.id)
     }
 
+    // A theme, text size or keyboard change keeps the activity, and with it the player; the system bars' icons follow the theme.
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

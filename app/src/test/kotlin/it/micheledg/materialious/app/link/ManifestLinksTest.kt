@@ -80,4 +80,12 @@ class ManifestLinksTest {
         org.junit.Assert.assertEquals("", data.getAttribute("android:pathPrefix"))
         org.junit.Assert.assertEquals(it.micheledg.materialious.app.DEFAULT_SERVER, "https://" + data.getAttribute("android:host"))
     }
+
+    // Recreating the activity would take the player page away while the sound goes on.
+    @Test fun `a theme, text size, language or keyboard change keeps the activity`() {
+        val manifest = listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").map(::File).first { it.exists() }
+        val handled = Regex("android:configChanges=\"([^\"]+)\"").find(manifest.readText())!!.groupValues[1].split('|')
+        val needed = listOf("uiMode", "fontScale", "density", "locale", "layoutDirection", "keyboard")
+        assertTrue("not handled: ${needed - handled.toSet()}", handled.containsAll(needed))
+    }
 }
