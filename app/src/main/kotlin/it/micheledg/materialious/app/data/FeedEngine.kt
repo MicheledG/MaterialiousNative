@@ -124,6 +124,9 @@ class FeedEngine(
         saveNow()
     }
 
+    /** [flush] when a change still waits to be written. */
+    suspend fun flushPending() { if (saveJob?.isActive == true) flush() }
+
     /**
      * Merges the account's copy into this one and writes the result back; true when the account was read.
      * A failed or unreadable read keeps the local profile and writes nothing: pushing then would put this device's

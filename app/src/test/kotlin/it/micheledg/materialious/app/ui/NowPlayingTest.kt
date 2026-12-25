@@ -32,6 +32,8 @@ class NowPlayingTest {
         override fun resumeAt(videoId: String, positionMs: Long) = true
         override fun flushProgress() = Unit
         override fun restart() { restarts++ }
+        var repeating = false
+        override fun repeatOne(on: Boolean) { repeating = on }
         override var skips: MediaSkips? = null
     }
 
@@ -112,6 +114,28 @@ class NowPlayingTest {
         playing.open("a", 300)
         assertEquals(listOf("a" to 300_000L), player.jumps)
         assertEquals(emptyList<String>(), player.played)
+    }
+
+    @Test fun `repeat one holds for the playlist's videos only, with no screen to set it`() {
+        openList("a")
+        playing.cycleRepeat()
+        playing.cycleRepeat()
+        assertEquals(it.micheledg.materialious.player.QueueRepeat.One, playing.queue?.repeat)
+        queue.playNext(v("zzz"))
+        player.repeating = true
+        playing.next()
+        assertFalse(player.repeating)
+        player.skips!!.previous()
+        assertEquals("a", playing.target?.videoId)
+        assertTrue(player.repeating)
+    }
+
+    @Test fun `the open video's words are kept for who sends it elsewhere`() {
+        playing.open("a")
+        playing.known(VideoRef("a", "Title", "Channel", "c", "", 10, 0))
+        assertEquals("Title", playing.openDetails?.title)
+        playing.open("b")
+        assertNull(playing.openDetails)
     }
 
     @Test fun `a closed player takes no more skips`() {

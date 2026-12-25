@@ -55,7 +55,8 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     fun acceptedOrigins(): List<String> = registry.profiles.map { it.serverUrl } + DEFAULT_SERVER
 
     fun openLink(link: it.micheledg.materialious.app.link.YouTubeLink?) { _link.value = link }
-    fun linkShown() { _link.value = null }
+    /** [shown] is let go of; a link that came meanwhile stays. */
+    fun linkShown(shown: it.micheledg.materialious.app.link.YouTubeLink) { _link.compareAndSet(shown, null) }
 
     private fun initial(): Screen {
         val profiles = registry.profiles

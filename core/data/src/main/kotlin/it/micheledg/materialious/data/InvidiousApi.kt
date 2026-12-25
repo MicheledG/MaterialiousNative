@@ -4,6 +4,8 @@ import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.BackendException
 import it.micheledg.materialious.network.Storyboard
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -143,7 +145,13 @@ class HttpInvidiousApi(
         parsed(request("channels/$channelId")) { json.decodeFromJsonElement(ChannelDetails.serializer(), it) }
 
     override suspend fun resolveChannel(path: String): String? =
-        runCatching { element(request("resolveurl", listOf("url" to "https://www.youtube.com/$path"))).jsonObject["ucid"]?.jsonPrimitive?.content }.getOrNull()
+        try {
+            element(request("resolveurl", listOf("url" to "https://www.youtube.com/$path"))).jsonObject["ucid"]?.jsonPrimitive?.content
+        } catch (e: Exception) {
+            // A lookup given up is not one that found nothing: the blocking call may also end it as a failed one.
+            currentCoroutineContext().ensureActive()
+            null
+        }
 
     override suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): Paged<VideoItem> {
         val route = tab.route ?: throw IllegalArgumentException("$tab has no list")

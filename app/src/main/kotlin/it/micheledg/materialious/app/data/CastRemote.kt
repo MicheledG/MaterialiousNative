@@ -189,8 +189,11 @@ class CastRemote(
     }
 
     fun disconnect() {
+        clearFailure()
         castContext?.sessionManager?.endCurrentSession(true)
     }
+
+    fun clearFailure() { _ui.update { it.copy(failure = null) } }
 
     private fun attach(session: CastSession) {
         player?.release()
@@ -209,7 +212,7 @@ class CastRemote(
         CastSessionHost.end()
         player?.release()
         player = null
-        _ui.update { it.copy(connected = null, state = RemoteState(), stateAt = 0, connectingId = null) }
+        _ui.update { it.copy(connected = null, state = RemoteState(), stateAt = 0, connectingId = null, failure = null) }
     }
 
     private fun publish() {
