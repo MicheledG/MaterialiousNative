@@ -76,12 +76,18 @@ fun FeedContent(
     preparing: Boolean = false,
     /** A chip narrows the list, so an empty one says so. */
     filtered: Boolean = filter != FeedFilter.All,
+    /** The footer after a failed load. */
+    onRetry: () -> Unit = onLoadMore,
+    /** Near the end, whether or not the feed failed: what does not come from the feed (Home's suggestions). */
+    onNearEnd: () -> Unit = {},
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         // A failed page is not asked for again by itself: the footer below does it.
         LaunchedEffect(grid, cards.size, state.loading, state.error) {
             snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-                if (state.error == null && cards.isNotEmpty() && last >= cards.size - 6) onLoadMore()
+                if (cards.isEmpty() || last < cards.size - 6) return@collect
+                if (state.error == null) onLoadMore()
+                onNearEnd()
             }
         }
         // On a phone the thumbnails run to the screen edges, as in the YouTube app; wider, they sit in a grid.
@@ -106,7 +112,7 @@ fun FeedContent(
             if (state.error != null) {
                 if (cards.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FeedProblem(state.error, onRetry = onRefresh) }
                 else if (state.error != FeedError.NotLinked) item(span = { GridItemSpan(maxLineSpan) }, key = "more-failed") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onLoadMore) { Text(stringResource(R.string.retry)) } }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) } }
                 }
             } else if (cards.isEmpty() && (preparing || state.loading || state.refreshing || state.videos.isEmpty() && !state.endReached && filter == FeedFilter.All)) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "skeleton") { it.micheledg.materialious.ui.CardsSkeleton(edgeToEdge = edge) }

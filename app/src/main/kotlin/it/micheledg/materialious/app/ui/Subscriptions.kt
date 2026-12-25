@@ -304,6 +304,7 @@ private fun SubscriptionsVideos(
         { if (filter == FeedFilter.All || feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore() },
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
+        onRetry = actions.onRetryFeed,
         header = state.channels?.let { channels ->
             {
                 ChannelStrip(

@@ -2,6 +2,7 @@ package it.micheledg.materialious.app.ui
 
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,6 +67,36 @@ class FailureStatesTest {
         assertEquals(0, loads)
         compose.onNodeWithText("Retry").performClick()
         assertEquals(1, loads)
+    }
+
+    @Test
+    fun `the footer of a failed list asks for the failed load again, not for the next page`() {
+        var retries = 0
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings,
+                    FeedState(videos = Samples.videos.take(1), endReached = true, error = FeedError.Network),
+                    ShellActions(onLoadMore = { loads++ }, onRetryFeed = { retries++ }))
+            }
+        }
+        compose.waitUntil { compose.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Retry").performClick()
+        assertEquals(1, retries)
+        assertEquals(0, loads)
+    }
+
+    @Test
+    fun `suggestions keep coming at the end of a list whose feed failed`() {
+        var more = 0
+        val card = VideoCardModel.from(Samples.videos[0].toItem(true), "https://yt.example.org")
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                FeedContent(FeedState(error = FeedError.NotLinked), listOf(card), {}, { loads++ }, VideoActions({}, {}), onNearEnd = { more++ })
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(0, loads)
+        assertEquals(1, more)
     }
 
     @Test

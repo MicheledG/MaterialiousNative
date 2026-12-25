@@ -48,6 +48,7 @@ class FeedController(
     val state: StateFlow<FeedState> = _state.asStateFlow()
     private val lock = Mutex()
     private var nextPage = 1
+    private var refreshAsked = false
 
     /** Shows [videos] (the last session's list) until the first page arrives; ignored once the list holds anything. */
     fun restore(videos: List<FeedVideo>) {
@@ -63,6 +64,11 @@ class FeedController(
     fun refresh() {
         if (_state.value.refreshing) return
         launchLoad(reset = true)
+    }
+
+    /** Asks again for what failed: a refresh from the first page, else the next page, which [endReached] does not have. */
+    fun retry() {
+        if (refreshAsked) refresh() else loadMore()
     }
 
     /**
@@ -91,6 +97,7 @@ class FeedController(
     }
 
     private fun launchLoad(reset: Boolean) {
+        refreshAsked = reset
         _state.update { if (reset) it.copy(refreshing = true, error = null) else it.copy(loading = true, error = null) }
         scope.launch {
             lock.lock()
