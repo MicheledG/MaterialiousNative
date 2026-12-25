@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,11 @@ fun FeedContent(
     /** Near the end, whether or not the feed failed: what does not come from the feed (Home's suggestions). */
     onNearEnd: () -> Unit = {},
 ) {
+    // The grid holds on to its first item by key, so a row that arrives above it (the chips, Continue watching) would open
+    // the page already scrolled past that row. A list nobody has moved stays at its top.
+    SideEffect {
+        if (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0 && !grid.isScrollInProgress) grid.requestScrollToItem(0)
+    }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         // A failed page is not asked for again by itself: the footer below does it.
         LaunchedEffect(grid, cards.size, state.loading, state.error) {

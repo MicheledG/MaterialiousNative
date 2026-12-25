@@ -101,4 +101,22 @@ class FullscreenPolicyTest {
         p.exitFullscreen(configLandscape = true)
         assertFalse(p.isFullscreen(configLandscape = false))
     }
+
+    @Test
+    fun `a player shrunk from full screen lets the app turn again`() {
+        val p = FullscreenPolicy()
+        p.enterFullscreen(configLandscape = false)
+        p.onMinimised()
+        assertEquals(OrientationRequest.FREE, p.request)
+        assertFalse(p.isFullscreen(configLandscape = false))
+    }
+
+    @Test
+    fun `shrinking keeps the portrait asked for on the way out of full screen`() {
+        val p = FullscreenPolicy()
+        p.onSensor(90)
+        p.exitFullscreen(configLandscape = true)
+        p.onMinimised()
+        assertEquals(OrientationRequest.PORTRAIT, p.request)
+    }
 }
