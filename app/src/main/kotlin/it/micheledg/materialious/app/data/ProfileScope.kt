@@ -3,6 +3,7 @@ package it.micheledg.materialious.app.data
 import it.micheledg.materialious.app.profiles.Credentials
 import it.micheledg.materialious.data.AvatarLearningApi
 import it.micheledg.materialious.data.ChannelAvatars
+import it.micheledg.materialious.data.OriginalTitlesApi
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.DataSettings
@@ -110,7 +111,7 @@ class ProfileScope(
             ),
             httpClient,
         )
-        val invidious = AvatarLearningApi(http, channelAvatars)
+        val invidious = OriginalTitlesApi(AvatarLearningApi(http, channelAvatars), coroutines, ask = backend::originalTitles)
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
         return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots)
     }
