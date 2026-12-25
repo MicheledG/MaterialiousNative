@@ -22,4 +22,5 @@
     <string name="replies_title">Risposte</string>
     <string name="like">Mi piace</string>
     <string name="creator_hearted">Piace a %1$s, autore del video</string>
+    <string name="subscribe_failed">Modifica non salvata</string>
 </resources>

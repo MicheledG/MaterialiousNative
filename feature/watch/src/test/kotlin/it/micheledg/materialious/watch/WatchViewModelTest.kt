@@ -1,5 +1,6 @@
 package it.micheledg.materialious.watch
 
+import kotlinx.coroutines.launch
 import androidx.paging.testing.asSnapshot
 import it.micheledg.materialious.data.CommentSort
 import it.micheledg.materialious.data.DataServices
@@ -107,7 +108,10 @@ class WatchViewModelTest {
             override suspend fun subscribe(channelId: String) { throw java.io.IOException("403") }
         }
         val m2 = WatchViewModel(DataServices(failing, null, DataSettings(invidiousLinked = true), "https://yt.example"), Fixtures.video.videoId)
+        var said = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { m2.failures.collect { said++ } }
         m2.toggleSubscribe()
+        assertEquals(1, said)
         val s = m2.state.value as WatchState.Loaded
         assertEquals(false, s.subscribed); assertFalse(s.busy)
     }

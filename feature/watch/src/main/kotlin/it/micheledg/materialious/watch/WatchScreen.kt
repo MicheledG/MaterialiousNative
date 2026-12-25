@@ -1,5 +1,7 @@
 package it.micheledg.materialious.watch
 
+import it.micheledg.materialious.ui.notice
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Favorite
@@ -124,13 +126,20 @@ fun WatchRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sort by viewModel.commentSort.collectAsStateWithLifecycle()
     val info by viewModel.commentsInfo.collectAsStateWithLifecycle()
-    WatchContent(
-        state = state, related = viewModel.related.collectAsLazyPagingItems(), comments = viewModel.comments.collectAsLazyPagingItems(),
-        commentSort = sort, commentCount = info.count, instance = services.instance, actions = actions,
-        onSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load, onCommentSort = viewModel::setCommentSort,
-        repliesOf = viewModel::repliesOf, onSeek = onSeek,
-        modifier = modifier,
-    )
+    // Shown here: the app's own messages are under the open player.
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val saveFailed = stringResource(R.string.subscribe_failed)
+    LaunchedEffect(viewModel, saveFailed) { viewModel.failures.collect { snackbar.notice(saveFailed) } }
+    Box(modifier) {
+        WatchContent(
+            state = state, related = viewModel.related.collectAsLazyPagingItems(), comments = viewModel.comments.collectAsLazyPagingItems(),
+            commentSort = sort, commentCount = info.count, instance = services.instance, actions = actions,
+            onSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load, onCommentSort = viewModel::setCommentSort,
+            repliesOf = viewModel::repliesOf, onSeek = onSeek,
+            modifier = Modifier.fillMaxSize(),
+        )
+        it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
 }
 
 @Composable
@@ -467,6 +476,8 @@ fun CommentsPanel(
     title: Boolean, fill: Boolean, bottom: Dp = 0.dp,
 ) {
     var parent by remember { mutableStateOf<Comment?>(null) }
+    // Held above the switch to a comment's replies, so coming back finds the list where it was.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     Column(if (fill) Modifier.fillMaxSize() else Modifier) {
         val open = parent
         if (open != null) {
@@ -476,9 +487,9 @@ fun CommentsPanel(
                 IconButton(onClick = { parent = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.back)) }
                 Text(stringResource(R.string.replies_title), style = MaterialTheme.typography.titleMedium)
             }
-            CommentRow(open, onReplies = null)
+            CommentRow(open, onReplies = null, onSeek = onSeek)
             HorizontalDivider()
-            CommentList(replies, if (fill) Modifier.weight(1f) else Modifier, onReplies = null, bottom = bottom)
+            CommentList(replies, if (fill) Modifier.weight(1f) else Modifier, onReplies = null, onSeek = onSeek, bottom = bottom)
         } else {
             if (title) Text(
                 if (count != null && count > 0) stringResource(R.string.comments_title_count, compactCount(count)) else stringResource(R.string.comments_title),
@@ -488,15 +499,15 @@ fun CommentsPanel(
                 FilterChip(selected = sort == CommentSort.Top, onClick = { onSort(CommentSort.Top) }, label = { Text(stringResource(R.string.sort_top)) })
                 FilterChip(selected = sort == CommentSort.New, onClick = { onSort(CommentSort.New) }, label = { Text(stringResource(R.string.sort_new)) })
             }
-            CommentList(comments, if (fill) Modifier.weight(1f) else Modifier, onReplies = { parent = it }, onSeek = onSeek, bottom = bottom)
+            CommentList(comments, if (fill) Modifier.weight(1f) else Modifier, onReplies = { parent = it }, onSeek = onSeek, bottom = bottom, state = listState)
         }
     }
 }
 
 @Composable
-fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null, bottom: Dp = 0.dp) {
+fun CommentList(comments: LazyPagingItems<Comment>, modifier: Modifier = Modifier, onReplies: ((Comment) -> Unit)? = null, onSeek: ((Long) -> Unit)? = null, bottom: Dp = 0.dp, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState()) {
     val keys = comments.stableKeys { it.commentId }
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp + bottom)) {
+    LazyColumn(modifier.fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = 24.dp + bottom)) {
         items(count = comments.itemCount, key = keys, contentType = { "comment" }) { i -> comments[i]?.let { CommentRow(it, onReplies, onSeek) } }
         val refresh = comments.loadState.refresh
         when {

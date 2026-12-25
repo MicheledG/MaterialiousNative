@@ -154,6 +154,10 @@ class WatchViewModel(
 
     fun setCommentSort(sort: CommentSort) { _commentSort.value = sort }
 
+    private val _failures = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** A change the server did not take; the screen says so. */
+    val failures: Flow<Unit> = _failures
+
     /** Subscribes or unsubscribes at once on screen and puts the button back if the server refuses. */
     fun toggleSubscribe() {
         val current = _state.value as? WatchState.Loaded ?: return
@@ -169,6 +173,7 @@ class WatchViewModel(
                 throw e
             } catch (e: Exception) {
                 _state.update { if (it is WatchState.Loaded) it.copy(subscribed = was, busy = false) else it }
+                _failures.tryEmit(Unit)
             }
         }
     }
