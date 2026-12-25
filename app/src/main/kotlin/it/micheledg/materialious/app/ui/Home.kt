@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
+import it.micheledg.materialious.BuildConfig
 import it.micheledg.materialious.app.data.FEED_NARROW_MAX
 import it.micheledg.materialious.app.data.FeedState
 import it.micheledg.materialious.app.data.HomeSignals
@@ -137,7 +138,7 @@ fun homeFeed(
         feed = subs, recommendations = recs, history = home.history,
         profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic, subscribed = subscribed, seen = seen,
     )
-    logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home, subscribed)
+    if (BuildConfig.DEBUG) logFeed(subs, recs + extra, result.sections, profile, nowSeconds * 1000, home, subscribed)
     // The Shorts shelf: the latest clips of the first subscriptions' channels; the engine itself never lists a Short.
     val shortIds = if (filter != FeedFilter.All || groupId != null || topic != null) emptyList() else
         home.shorts.filter { (home.progress[it.videoId] ?: 0.0) < 0.9 && !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) && !Profiles.isHidden(profile, HiddenKind.Channels, it.authorId) && Profiles.priorityOf(profile, it.authorId) != Priority.Never }
@@ -145,7 +146,7 @@ fun homeFeed(
     return HomeFeed(result.sections, items, shortIds, videos.size to home.recommendations.size)
 }
 
-/** One line under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only. */
+/** One line under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only; debug builds only, as it filters again. */
 private fun logFeed(subs: List<HomeItem>, recs: List<HomeRecommendation>, sections: List<Section>, profile: it.micheledg.materialious.feed.Profile, now: Long, home: HomeSignals, subscribed: Set<String>) {
     val candidates = subs.mapNotNull { Home.toCandidate(it, Source.Subscription) } + recs.mapNotNull { Home.toCandidate(it.item, it.source, it.seedVideoId) }
     val drops = HashMap<Source, HashMap<String, Int>>()
