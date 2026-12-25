@@ -248,7 +248,9 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
 private fun MainContent(scope: ProfileScope, container: AppContainer, controller: AppController, start: Tab, covered: Boolean) {
     run {
         val registry by container.registry.state.collectAsState()
-        val settings by scope.settings.collectAsState(SyncedSettings())
+        // Null until the stored settings are read: what must not run on the defaults waits for it.
+        val storedSettings by scope.settings.collectAsState(null as SyncedSettings?)
+        val settings = storedSettings ?: SyncedSettings()
         val feed by scope.feed.state.collectAsState()
         // The live profile record: a PIN set from the You tab shows at once.
         val profile = registry.profiles.firstOrNull { it.id == scope.profile.id } ?: scope.profile
@@ -428,7 +430,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 },
                 keepsPositions = { latestSettings.savePlaybackPosition },
                 newRecorder = { _, gate ->
-                    ProgressRecorder(scope.coroutines, latestServices.history, saveProgress = latestSettings.savePlaybackPosition, position = playbackPosition, gate = gate) { ref, watched, duration ->
+                    ProgressRecorder(scope.writes, latestServices.history, saveProgress = latestSettings.savePlaybackPosition, position = playbackPosition, gate = gate) { ref, watched, duration ->
                         scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
                     }
                 },
@@ -447,7 +449,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             val words = offered.copy(item = offered.item.copy(title = offered.item.title ?: page?.title, author = offered.item.author ?: page?.author))
             return fromPhone(words, phone.state.value, phone.player.currentPosition, phone.player.playbackState == androidx.media3.common.Player.STATE_ENDED)
         }
-        fun pausePhone() = phone.player.pause()
+        val coroutines = rememberCoroutineScope()
+        // Told from the remote's own thread once the TV has the video; the player is main thread only.
+        fun pausePhone() { coroutines.launch { phone.pause() } }
         fun toTv(item: RemoteQueueItem, queueOnly: Boolean, startSeconds: Double? = null) {
             val relay = scope.remote.ui.value
             val casting = cast.ui.value.connected != null
@@ -465,7 +469,6 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
         val sheet = rememberPlayerSheetState(reset = playing.target == null)
-        val coroutines = rememberCoroutineScope()
         fun minimizePlayer() { if (playing.target != null) coroutines.launch { sheet.minimize() } }
         // A video the viewer asked for; what follows by itself goes through [NowPlaying] and leaves the sheet where it is.
         fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
@@ -534,7 +537,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         fun playWhole(queueId: String, shuffle: Boolean, read: suspend () -> QueueData?) {
             if (readingList) return
             readingList = true
-            scope.coroutines.launch {
+            // On the main thread: opening drives the player.
+            coroutines.launch {
                 val note = launch {
                     snackbar.currentSnackbarData?.dismiss()
                     snackbar.showSnackbar(listLoadingText, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
@@ -612,8 +616,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // An address opened from outside the app (a link or another app's share): shown once this profile is open.
         val link by controller.link.collectAsState()
         val noChannelText = stringResource(R.string.channel_not_found)
-        LaunchedEffect(link, services, covered) {
-            val l = link?.takeUnless { covered } ?: return@LaunchedEffect
+        // A video opened before the settings are read would be resumed and saved by the defaults, not the profile's.
+        val settingsRead = storedSettings != null
+        LaunchedEffect(link, services, covered, settingsRead) {
+            val l = link?.takeUnless { covered || !settingsRead } ?: return@LaunchedEffect
             // The lookup is waited for before the link is let go of: letting go restarts this effect.
             val channel = when (l) {
                 is YouTubeLink.Channel -> l.id
