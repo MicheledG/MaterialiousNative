@@ -214,6 +214,7 @@ private fun ChannelStrip(
     onOpen: (String) -> Unit,
     onAll: () -> Unit,
     edge: Boolean,
+    onAdd: (() -> Unit)? = null,
 ) {
     val ordered = remember(channels, videos, seen, order) { order.apply(channels, videos, seen) }
     val latest = remember(videos) { latestUploads(videos) }
@@ -250,6 +251,13 @@ private fun ChannelStrip(
         item(key = "all") {
             Box(Modifier.width(cell).heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
                 TextButton(onClick = onAll, modifier = Modifier.testTag("strip-all")) { Text(stringResource(R.string.subscriptions_all), maxLines = 1) }
+            }
+        }
+        onAdd?.let { add ->
+            item(key = "add") {
+                Box(Modifier.heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+                    TextButton(onClick = add, modifier = Modifier.testTag("strip-add")) { Text(stringResource(R.string.channels_add), maxLines = 1) }
+                }
             }
         }
     }
@@ -296,8 +304,14 @@ private fun SubscriptionsVideos(
         { if (filter == FeedFilter.All || feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore() },
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
-        header = state.channels?.takeIf { it.isNotEmpty() }?.let { channels ->
-            { ChannelStrip(channels, feed.videos, instance, seen, order, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true) }
+        header = state.channels?.let { channels ->
+            {
+                ChannelStrip(
+                    channels, feed.videos, instance, seen, order, onOpen = { onSeen(it); actions.onOpenChannel(it) }, onAll = onAll, edge = true,
+                    // Nothing followed yet: adding one is offered here. After a failed read, "All" leads to the retry.
+                    onAdd = actions.onAddChannel.takeIf { channels.isEmpty() && !state.failed },
+                )
+            }
         },
     )
 }

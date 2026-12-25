@@ -309,6 +309,7 @@ fun HomeTab(
         },
         body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, edge) },
         preparing = ranked == null,
+        filtered = chip != HomeChip.Filter(FeedFilter.All),
     )
 
     whyId?.let { id ->
