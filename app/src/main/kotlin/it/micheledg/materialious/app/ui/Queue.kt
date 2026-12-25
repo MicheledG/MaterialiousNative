@@ -17,10 +17,12 @@ data class PlayQueue(
     val repeat: QueueRepeat = QueueRepeat.Off,
     /** The order the videos play in while [shuffle] is on (video ids, the one playing first); null is the playlist's order. */
     val order: List<String>? = null,
+    /** The video of the list played last, kept while one that is not in it (queued by hand) plays. */
+    val at: String? = null,
 ) {
     /** Shuffle flipped: on makes a new order that starts with [current], off goes back to the playlist's order. */
     fun toggleShuffle(videos: List<String>, current: String, random: Random = Random): PlayQueue =
-        if (shuffle) copy(shuffle = false, order = null) else copy(shuffle = true, order = shuffledOrder(videos, current, random))
+        if (shuffle) copy(shuffle = false, order = null) else copy(shuffle = true, order = shuffledOrder(videos, at?.takeIf { current !in videos } ?: current, random))
 
     fun cycleRepeat(): PlayQueue = copy(repeat = repeat.cycled())
 }
@@ -66,19 +68,26 @@ fun QueueData.sequence(play: PlayQueue?): List<PlaylistVideo> {
     return ordered + videos.filter { it.videoId !in order }.distinctBy { it.videoId }
 }
 
-/** The video that plays after [videoId]: the next of the sequence, the first again when the queue repeats, null at the end. */
+/**
+ * The video that plays after [videoId]: the next of the sequence, the first again when the queue repeats, null at the end.
+ * A video that is not in the list is followed by what comes after the one the list was left at.
+ */
 fun QueueData.next(videoId: String, play: PlayQueue?): PlaylistVideo? {
     val seq = sequence(play)
-    val at = seq.indexOfFirst { it.videoId == videoId }
+    var at = seq.indexOfFirst { it.videoId == videoId }
+    if (at < 0) at = seq.indexOfFirst { it.videoId == play?.at }
     if (at < 0) return null
     return seq.getOrNull(at + 1) ?: if (play?.repeat == QueueRepeat.All && seq.size > 1) seq.first() else null
 }
 
-/** The video before [videoId] in the sequence, the last one when the queue repeats, null at the start. */
+/**
+ * The video before [videoId] in the sequence, the last one when the queue repeats, null at the start. Before a video
+ * that is not in the list comes the one the list was left at.
+ */
 fun QueueData.previous(videoId: String, play: PlayQueue?): PlaylistVideo? {
     val seq = sequence(play)
     val at = seq.indexOfFirst { it.videoId == videoId }
-    if (at < 0) return null
+    if (at < 0) return seq.firstOrNull { it.videoId == play?.at }
     return seq.getOrNull(at - 1) ?: if (play?.repeat == QueueRepeat.All && seq.size > 1) seq.last() else null
 }
 
@@ -94,13 +103,15 @@ fun QueueData.forPlayer(
     onRepeat: (() -> Unit)? = null,
     titleOf: (String) -> String = { it },
 ): PlayerQueue? {
-    val at = indexOf(videoId)
+    val own = indexOf(videoId)
+    val at = if (own >= 0) own else play?.at?.let(::indexOf) ?: -1
     if (at < 0 || videos.size < 2) return null
     return PlayerQueue(
         titleOf(title), videos.map { QueueEntry(it.videoId, it.title, it.author) }, at, { i -> videos.getOrNull(i)?.let { onOpen(it.videoId) } },
         previousIndex = previous(videoId, play)?.let { indexOf(it.videoId) }?.takeIf { it >= 0 },
         nextIndex = next(videoId, play)?.let { indexOf(it.videoId) }?.takeIf { it >= 0 },
         shuffle = play?.shuffle == true, repeat = play?.repeat ?: QueueRepeat.Off, onShuffle = onShuffle, onRepeat = onRepeat,
+        current = own >= 0,
     )
 }
 

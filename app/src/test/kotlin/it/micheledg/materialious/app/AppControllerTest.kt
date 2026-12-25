@@ -131,6 +131,24 @@ class AppControllerTest {
         assertEquals(a.id, c.scope.value!!.profile.id)
     }
 
+    @Test
+    fun `a PIN prompt over a running session cancels back to it, one from the picker to the picker`() {
+        val r = registry(); val a = add(r, "alice"); val b = add(r, "bob"); r.setPin(b.id, "1234")
+        val c = container(r); val ctl = controller(c)
+        ctl.choose(b.id)
+        assertEquals(false, ctl.covering)
+        ctl.cancelPin()
+        assertEquals(Screen.Picker, ctl.screen.value)
+        ctl.choose(a.id)
+        ctl.choose(b.id)
+        assertEquals(true, ctl.covering)
+        ctl.cancelPin()
+        assertEquals(Screen.Main, ctl.screen.value)
+        assertEquals(a.id, c.scope.value!!.profile.id)
+        ctl.startAdd()
+        assertEquals(true, ctl.covering)
+    }
+
     @Test fun `a link of an account's server or the default one is kept, any other is ignored`() {
         val r = registry()
         add(r, "alice")

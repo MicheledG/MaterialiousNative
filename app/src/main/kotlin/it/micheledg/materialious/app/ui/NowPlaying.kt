@@ -1,0 +1,226 @@
+package it.micheledg.materialious.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import it.micheledg.materialious.app.data.UserQueue
+import it.micheledg.materialious.data.VideoRef
+import it.micheledg.materialious.player.MediaSkips
+import it.micheledg.materialious.player.PlayerEnvironment
+import it.micheledg.materialious.player.QueueEntry
+import it.micheledg.materialious.player.playback.SaveGate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What [NowPlaying] asks of the app's one player. */
+interface PlayerPort {
+    /** A video is about to be opened: the start-up timing starts. */
+    fun begin(videoId: String) {}
+    fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long)
+    /** Moves the video already open to [positionMs]. */
+    fun jumpTo(videoId: String, positionMs: Long)
+    /** The saved position of [videoId] is known; true when it will be, or was, applied. */
+    fun resumeAt(videoId: String, positionMs: Long): Boolean
+    /** Reports where the video is, before it is replaced or closed. */
+    fun flushProgress()
+    fun restart()
+    var skips: MediaSkips?
+}
+
+/** Where the watching of one video is written. */
+interface WatchRecorder {
+    val hasDetails: Boolean
+    fun known(ref: VideoRef)
+    fun onProgress(videoId: String, positionMs: Long, durationMs: Long)
+    fun finish()
+}
+
+/**
+ * The one owner of what plays: the open video, the playlist it came from, and what comes next (the queue made by hand,
+ * then the playlist, then autoplay's suggestion). It lives outside the composables and calls the player itself, so the
+ * next video starts with the screen off, in picture in picture or from the lock screen; the screen follows its state.
+ * Main thread only.
+ */
+class NowPlaying(
+    private val player: PlayerPort,
+    private val userQueue: UserQueue,
+    private val coroutines: CoroutineScope,
+    private val readQueue: suspend (queueId: String) -> QueueData?,
+    /** The video autoplay would open after [videoId]. */
+    private val related: suspend (videoId: String) -> QueueEntry?,
+    /** Where the history left [videoId], 0 for the beginning. */
+    private val savedPosition: suspend (videoId: String) -> Long,
+    private val details: suspend (videoId: String) -> VideoRef?,
+    private val keepsPositions: () -> Boolean,
+    private val newRecorder: (videoId: String, gate: SaveGate) -> WatchRecorder,
+) {
+    /** The open video, expanded or as the bar; null when there is none. */
+    var target by mutableStateOf<WatchTarget?>(null)
+        private set
+
+    private var playlist by mutableStateOf<PlayQueue?>(null)
+
+    /** The playlist being played, if any. */
+    var queue: PlayQueue?
+        get() = playlist
+        set(value) {
+            playlist = value
+            read(value?.playlistId)
+        }
+
+    /** [queue]'s videos, once read. */
+    var queued by mutableStateOf<QueueData?>(null)
+        private set
+
+    /** The second the history moved the open video to; 0 when it did not. */
+    var resumedAtMs by mutableStateOf(0L)
+        private set
+
+    /** What the next video is loaded with; the screen keeps it up to date. */
+    var environment: PlayerEnvironment? = null
+
+    private var recorder: WatchRecorder? = null
+    private var session: Job? = null
+    private var suggestion: Job? = null
+    private var queueRead: Job? = null
+    private var reading: String? = null
+    private var readId: String? = null
+    private val skips = MediaSkips(previous = ::previous, next = ::next)
+
+    private fun read(queueId: String?) {
+        if (queueId == reading) return
+        reading = queueId
+        queueRead?.cancel()
+        if (queueId == null) return
+        // The same list opened again keeps what was read while it is read anew.
+        if (readId != queueId) queued = null
+        queueRead = coroutines.launch {
+            val data = readQueue(queueId)
+            queued = data
+            readId = queueId
+        }
+    }
+
+    private val list: QueueData? get() = queued?.takeIf { playlist != null && readId == playlist?.playlistId }
+
+    /**
+     * Opens [videoId]; [keepQueue] keeps the playlist. The video already open only jumps to [startSeconds]. With a video
+     * up, the player is told at once, without waiting for the screen.
+     */
+    fun open(videoId: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
+        suggestion?.cancel()
+        val previous = target?.videoId
+        if (!keepQueue) {
+            queue = null
+        } else if (previous != null && list?.indexOf(previous)?.let { it >= 0 } == true) {
+            // Where the playlist was left, to go on from after a video that is not in it.
+            playlist = playlist?.copy(at = previous)
+        }
+        userQueue.drop(videoId)
+        player.skips = skips
+        if (videoId == previous) {
+            if (startSeconds > 0) player.jumpTo(videoId, startSeconds * 1000L)
+            return
+        }
+        endSession()
+        player.begin(videoId)
+        target = WatchTarget(videoId, startSeconds)
+        begin(videoId, startSeconds)
+        // With nothing up, the screen starts it.
+        if (previous != null) environment?.let { player.play(it, videoId, startSeconds * 1000L) }
+    }
+
+    private fun begin(videoId: String, startSeconds: Int) {
+        val gate = SaveGate()
+        val watch = newRecorder(videoId, gate)
+        recorder = watch
+        resumedAtMs = 0
+        val resume = startSeconds <= 0 && keepsPositions()
+        if (!resume) gate.settle()
+        session = coroutines.launch {
+            if (resume) {
+                val ms = runCatching { savedPosition(videoId) }.getOrDefault(0L)
+                gate.settle()
+                if (ms > 0 && target?.videoId == videoId && player.resumeAt(videoId, ms)) resumedAtMs = ms
+            }
+            // With nobody on the watch page (screen off, picture in picture) the history still needs a title.
+            delay(DETAILS_AFTER_MS)
+            if (!watch.hasDetails) runCatching { details(videoId) }.getOrNull()?.let(watch::known)
+        }
+    }
+
+    private fun endSession() {
+        player.flushProgress()
+        session?.cancel()
+        recorder?.finish()
+        recorder = null
+    }
+
+    /** The player is closed. */
+    fun close() {
+        suggestion?.cancel()
+        if (target != null) endSession()
+        target = null
+        queue = null
+        resumedAtMs = 0
+        player.skips = null
+    }
+
+    fun dispose() {
+        close()
+        coroutines.cancel()
+    }
+
+    /** The screen read the open video's details. */
+    fun known(ref: VideoRef) { if (ref.videoId == target?.videoId) recorder?.known(ref) }
+
+    fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { recorder?.onProgress(videoId, positionMs, durationMs) }
+
+    private fun listNext() = target?.let { list?.next(it.videoId, playlist) }
+
+    /** True when something chosen by the viewer follows: it plays on whatever the autoplay switch says. */
+    fun playsOn(): Boolean = userQueue.items.value.isNotEmpty() || listNext() != null
+
+    /** What [next] would open, for the countdown. */
+    suspend fun nextUp(): QueueEntry? =
+        userQueue.items.value.firstOrNull()?.let { QueueEntry(it.videoId, it.title, it.author) }
+            ?: listNext()?.let { QueueEntry(it.videoId, it.title, it.author) }
+            ?: target?.let { related(it.videoId) }
+
+    /** The end of the video, or Next: the queue made by hand, then the playlist, then autoplay's suggestion. */
+    fun next() {
+        val current = target?.videoId ?: return
+        val chosen = userQueue.pop()?.videoId ?: listNext()?.videoId
+        if (chosen != null) {
+            open(chosen, keepQueue = true)
+            return
+        }
+        // A second press while the suggestion is being asked for is the same request.
+        if (suggestion?.isActive == true) return
+        suggestion = coroutines.launch {
+            val found = runCatching { related(current) }.getOrNull() ?: return@launch
+            if (target?.videoId != current) return@launch
+            suggestion = null
+            open(found.videoId)
+        }
+    }
+
+    fun previous() {
+        val current = target?.videoId ?: return
+        val before = list?.previous(current, playlist)
+        if (before != null) open(before.videoId, keepQueue = true) else player.restart()
+    }
+
+    fun toggleShuffle() {
+        val current = target?.videoId ?: return
+        val videos = list?.videos?.map { it.videoId } ?: return
+        playlist = playlist?.toggleShuffle(videos, current)
+    }
+
+    fun cycleRepeat() { playlist = playlist?.cycleRepeat() }
+
+    private companion object { const val DETAILS_AFTER_MS = 5_000L }
+}

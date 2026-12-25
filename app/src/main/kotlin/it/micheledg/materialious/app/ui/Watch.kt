@@ -32,8 +32,6 @@ import it.micheledg.materialious.ui.ShareLinks
 import it.micheledg.materialious.ui.shareText
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberUpdatedState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
@@ -42,7 +40,6 @@ import it.micheledg.materialious.player.captions.CaptionRules
 import it.micheledg.materialious.player.ui.PlayerScreen
 import it.micheledg.materialious.player.ui.PlayerSheetState
 import it.micheledg.materialious.player.ui.SheetDock
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import it.micheledg.materialious.sabr.FormatPreferences
@@ -100,99 +97,54 @@ data class WatchTarget(val videoId: String, val startSeconds: Int = 0)
 
 /**
  * The player of the open video: one [PlayerScreen] for as long as a video is up, whether it fills the page or is the bar. A
- * related video or another one from the feed is a new [target] for the same screen, so the picture is never rebuilt.
+ * related video or another one from the feed is a new target of the same [playing], so the picture is never rebuilt.
  */
 @Composable
 fun WatchHost(
     scope: ProfileScope,
     settings: SyncedSettings,
     services: DataServices,
-    target: WatchTarget,
+    playing: NowPlaying,
     sheet: PlayerSheetState,
     dock: SheetDock,
     actions: VideoActions,
     onClose: () -> Unit,
-    /** The playlist the video came from, read; null when it was not opened from one. */
-    queue: QueueData? = null,
     /** Opens a video of the queue without leaving it. */
     onQueueOpen: (String) -> Unit = {},
-    /** How the playlist plays: shuffled, repeating. */
-    play: PlayQueue? = null,
-    onQueueShuffle: (() -> Unit)? = null,
-    onQueueRepeat: (() -> Unit)? = null,
     /** Asks the player to show its queue sheet; every change of the number is a request. */
     queueRequest: Int = 0,
     /** Sends the open video to a TV from a second; null leaves the entry out of the player menu. */
     onPlayOnTv: ((videoId: String, seconds: Int) -> Unit)? = null,
 ) {
+    val target = playing.target ?: return
+    val videoId = target.videoId
+    val queue = playing.queued
+    val play = playing.queue
     val watchLaterName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.R.string.you_watch_later)
-    val latestQueue by rememberUpdatedState(queue)
     val upNext by scope.userQueue.items.collectAsState()
-    val latestPlay by rememberUpdatedState(play)
-    val latestQueueOpen by rememberUpdatedState(onQueueOpen)
     val files = LocalContext.current.filesDir
     val local by scope.localPrefs.values.collectAsState(LocalValues())
     val context = LocalContext.current
     val latestActions by rememberUpdatedState(actions)
-    // The player starts at once. The history's saved position is asked in parallel: when it lands before the
-    // player is given its source it is the load's start position, after that a seek (only while the viewer has
-    // played under 4 s and has not sought). History writes wait for it, up to 15 s, so a 0 never replaces it.
-    var started by remember { mutableStateOf<Started?>(null) }
-    val saveGate = remember(target) { SaveGate() }
-    var lateResumedMs by remember(target) { mutableStateOf(0L) }
-    val controller = remember(context) { it.micheledg.materialious.player.PlaybackController.get(context) }
-    LaunchedEffect(target, settings.savePlaybackPosition) {
-        controller.startup.begin(target.videoId)
-        val fromLink = target.startSeconds > 0
-        started = Started(target.videoId, if (fromLink) target.startSeconds * 1000L else 0L, resumed = false)
-        if (fromLink || !settings.savePlaybackPosition) { saveGate.settle(); return@LaunchedEffect }
-        scope.coroutines.launch {
-            val ms = runCatching { services.history.of(listOf(target.videoId)).firstOrNull() }.getOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) } ?: 0L
-            controller.startup.mark("history-ready")
-            saveGate.settle()
-            if (ms > 0 && withContext(Dispatchers.Main) { controller.resumeAt(target.videoId, ms) }) lateResumedMs = ms
-        }
-    }
-    val (videoId, start, resumed) = started ?: run { Box(Modifier.fillMaxSize()); return }
     // The title and channel the details give, for the bar when the player has none.
-    val position = it.micheledg.materialious.ui.LocalPlaybackPosition.current
     var known by remember(videoId) { mutableStateOf<VideoRef?>(null) }
-    // The reference the history records progress against: known once the details arrive.
-    val recorder = remember(scope, videoId, settings.savePlaybackPosition) { ProgressRecorder(scope.coroutines, services.history, saveProgress = settings.savePlaybackPosition, position = position, gate = saveGate) { ref, watched, duration ->
-        scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
-    } }
-    androidx.compose.runtime.DisposableEffect(recorder) { onDispose { recorder.finish() } }
-    val environment = remember(scope, services, videoId, settings, local, recorder) {
+    // Not tied to a video: the next one is loaded with it while the screen does not recompose.
+    val environment = remember(scope, services, settings, local, playing) {
         playerEnvironment(
-            scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, recorder::onProgress, local,
-            playsOn = { latestQueue?.next(videoId, latestPlay) != null || scope.userQueue.items.value.isNotEmpty() },
+            scope, settings, if (it.micheledg.materialious.BuildConfig.DEBUG) files else null, playing::onProgress, local,
+            playsOn = playing::playsOn,
             artwork = { id -> "${services.instance.trimEnd('/')}/vi/$id/hqdefault.jpg" },
             storyboards = { id -> services.invidious.storyboards(id) },
-            // The same choice as onEnded, for the card that names it.
-            nextUp = {
-                scope.userQueue.items.value.firstOrNull()?.let { QueueEntry(it.videoId, it.title, it.author) }
-                    ?: latestQueue?.next(videoId, latestPlay)?.let { QueueEntry(it.videoId, it.title, it.author) }
-                    ?: services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId }?.let { QueueEntry(it.videoId, it.title, it.author) }
-            },
-            // Autoplay: the first related video that is not this one, as the watch page lists them.
-            onEnded = {
-                // What the viewer queued by hand beats the playlist's next video and autoplay's suggestion.
-                val queued = scope.userQueue.pop()
-                val inQueue = if (queued == null) latestQueue?.next(videoId, latestPlay) else null
-                if (queued != null) latestQueueOpen(queued.videoId)
-                else if (inQueue != null) latestQueueOpen(inQueue.videoId)
-                else scope.coroutines.launch {
-                    val next = runCatching { services.invidious.video(videoId).recommendedVideos.firstOrNull { it.videoId != videoId } }.getOrNull()
-                    if (next != null) withContext(Dispatchers.Main) { latestActions.onOpen(next.videoId) }
-                }
-            },
+            nextUp = playing::nextUp,
+            onEnded = playing::next,
         )
     }
+    androidx.compose.runtime.SideEffect { playing.environment = environment }
     val uq = scope.userQueue
-    val playerQueue = (queue?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }, play = play, onShuffle = onQueueShuffle, onRepeat = onQueueRepeat)).withUpNext(
+    val playerQueue = (queue?.takeIf { play != null }?.forPlayer(videoId, onOpen = onQueueOpen, titleOf = { t -> if (t == it.micheledg.materialious.data.WATCH_LATER_TITLE) watchLaterName else t }, play = play, onShuffle = playing::toggleShuffle, onRepeat = playing::cycleRepeat)).withUpNext(
         QueueEntry(videoId, known?.title.orEmpty(), known?.author.orEmpty()),
         upNext.map { QueueEntry(it.videoId, it.title, it.author) },
-        onPlay = { i -> uq.takeThrough(i)?.let { latestQueueOpen(it.videoId) } },
+        onPlay = { i -> uq.takeThrough(i)?.let { onQueueOpen(it.videoId) } },
         onRemove = uq::remove, onMoveUp = uq::moveUp, onClear = uq::clear,
     )
     var related by remember(videoId) { mutableStateOf<List<it.micheledg.materialious.data.VideoItem>>(emptyList()) }
@@ -204,22 +156,30 @@ fun WatchHost(
         )
     }
     PlayerScreen(
-        videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = start, onClose = onClose,
+        videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = target.startSeconds * 1000L, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
         queueRequest = queueRequest,
         queue = playerQueue,
         endSuggestions = endSuggestions,
-        resumedAtMs = if (resumed) start else lateResumedMs,
+        resumedAtMs = playing.resumedAtMs,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; recorder.known(ref) }, onRelated = { related = it }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; playing.known(ref) }, onRelated = { related = it }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
     }
 }
 
-/** What the player starts a video with: where, and whether the history said so (the cue "Resumed at" is for that case only). */
-private data class Started(val videoId: String, val positionMs: Long, val resumed: Boolean)
+/** The app's one player, as [NowPlaying] drives it. */
+class ControllerPort(private val controller: it.micheledg.materialious.player.PlaybackController) : PlayerPort {
+    override fun begin(videoId: String) = controller.startup.begin(videoId)
+    override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) = controller.play(environment, videoId, startPositionMs)
+    override fun jumpTo(videoId: String, positionMs: Long) = controller.jumpTo(videoId, positionMs)
+    override fun resumeAt(videoId: String, positionMs: Long) = controller.resumeAt(videoId, positionMs)
+    override fun flushProgress() = controller.flushProgress()
+    override fun restart() = controller.player.seekTo(0)
+    override var skips by controller::skips
+}
 
 /** Where to start a video the history knows: its saved second, or the beginning when that is near either end. */
 fun resumeMillis(progressSeconds: Int, lengthSeconds: Int): Long =
@@ -237,25 +197,27 @@ class ProgressRecorder(
     private val gate: SaveGate? = null,
     /** Told once, when the video is left, how many seconds of how many were watched: what the feed engine learns from. */
     private val onWatched: ((ref: VideoRef, watchedSeconds: Double, durationSeconds: Double) -> Unit)? = null,
-) {
+) : WatchRecorder {
     @Volatile private var ref: VideoRef? = null
     @Volatile private var furthestMs = 0L
     @Volatile private var durationMs = 0L
 
     /** The viewer left the video: the engine hears how far it got. */
-    fun finish() {
+    override fun finish() {
         val r = ref ?: return
         val duration = if (durationMs > 0) durationMs / 1000.0 else r.lengthSeconds.toDouble()
         onWatched?.invoke(r, furthestMs / 1000.0, duration)
         furthestMs = 0
     }
 
-    fun known(ref: VideoRef) {
+    override val hasDetails: Boolean get() = ref != null
+
+    override fun known(ref: VideoRef) {
         this.ref = ref
         coroutines.launch { runCatching { history.recordOpened(ref) } }
     }
 
-    fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
+    override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
         position?.let { it.videoId = videoId; it.positionMs = positionMs }
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
         if (positionMs > furthestMs) furthestMs = positionMs

@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import it.micheledg.materialious.player.MediaSkips
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -137,31 +136,20 @@ fun PlayerScreen(
     LaunchedEffect(prefs.sponsorBlock) { controller.updateSponsorBlock(environment) }
     val snackbar = remember { SnackbarHostState() }
     SkipNotices(controller, snackbar)
+    CaptionNotices(controller, snackbar)
     ResumedCue(snackbar, videoId, resumedAtMs)
     // Repeat one on the queue plays the same video again instead of ending.
-    val repeatOne = queue?.repeat == QueueRepeat.One
+    val repeatOne = queue?.repeat == QueueRepeat.One && queue.current
     DisposableEffect(controller, repeatOne) {
         if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_ONE
         onDispose { if (repeatOne) controller.player.repeatMode = Player.REPEAT_MODE_OFF }
     }
     LeaveBehaviour(prefs.backgroundPlay, activity, hold = controller::holdPlayback) { controller.player.pause() }
-    // The previous and next of the media notification, the lock screen and a headset open what the queue or autoplay would.
-    val latestQueue by rememberUpdatedState(queue)
-    val latestEnv by rememberUpdatedState(environment)
-    DisposableEffect(controller) {
-        controller.skips = MediaSkips(
-            previous = { latestQueue?.let { q -> q.previousIndex?.let(q.onSelect) ?: controller.player.seekTo(0) } ?: controller.player.seekTo(0) },
-            next = { latestQueue?.let { q -> if (q.hasNext) q.openNext() else latestEnv.onEnded?.invoke() } ?: latestEnv.onEnded?.invoke() },
-        )
-        onDispose { controller.skips = null }
-    }
 
     // Resting open: the page the viewer watches on. Everything that belongs to watching (orientation, bars, wake lock,
     // picture in picture) follows this, not the moving sheet, so a drag that is let go back does not flicker any of it.
     val expanded by remember { derivedStateOf { sheet.position == PlayerPosition.Expanded } }
     val settledOpen by remember { derivedStateOf { sheet.position == PlayerPosition.Expanded && sheet.progress >= 1f } }
-    // The countdown to the next video belongs to the page; with the bar nothing is there to cancel it.
-    LaunchedEffect(upNext, expanded) { if (upNext && !expanded) controller.cancelAutoplay() }
 
     // On a tablet the landscape window is the watch page with the details beside the video; only the button makes it full screen.
     val sidePane = rememberSidePane()
@@ -169,6 +157,7 @@ fun PlayerScreen(
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !sidePane
     val inPip = rememberPictureInPictureMode(activity)
     PipDismissEffect(activity) { controller.pauseAndDropSession() }
+    CountdownOnThePage(controller, activity, sheet, upNext, inPip)
     val policy = remember { FullscreenPolicy() }
     // The policy is plain state; this makes the screen read it again whenever it changes.
     var request by remember { mutableStateOf(policy.request) }
@@ -373,6 +362,39 @@ private fun SkipNotices(controller: PlaybackController, snackbar: SnackbarHostSt
 
 internal fun categoryLabel(resources: android.content.res.Resources, category: String): String = sponsorCategoryName(resources, category)
 
+/**
+ * The countdown to the next video belongs to the open page in front of the viewer. With the bar, in picture in picture or
+ * with the app left, nothing is there to show or cancel it: what comes next starts at once.
+ */
+@Composable
+private fun CountdownOnThePage(controller: PlaybackController, activity: Activity?, sheet: PlayerSheetState, upNext: Boolean, inPip: Boolean) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(controller, activity, sheet, owner) {
+        // Read when the video ends: with the app stopped nothing recomposes to keep a flag up to date.
+        controller.countdownShown = {
+            owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && sheet.position == PlayerPosition.Expanded &&
+                activity?.isInPictureInPictureMode != true
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) controller.autoplayNow()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            controller.countdownShown = { true }
+        }
+    }
+    val away = sheet.position != PlayerPosition.Expanded || inPip
+    LaunchedEffect(upNext, away) { if (upNext && away) controller.autoplayNow() }
+}
+
+/** Says that the captions could not be read. */
+@Composable
+private fun CaptionNotices(controller: PlaybackController, snackbar: SnackbarHostState) {
+    val message = androidx.compose.ui.res.stringResource(R.string.captions_failed)
+    LaunchedEffect(controller, message) { controller.captionsFailed.collect { snackbar.notice(message) } }
+}
+
 /** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
 @Composable
 internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, hold: (Boolean) -> Unit = {}, pause: () -> Unit) {
@@ -440,11 +462,15 @@ private fun KeepScreenOn(playing: Boolean) {
 @Composable
 private fun DarkStatusBar(activity: Activity?, active: Boolean) {
     val view = LocalView.current
-    DisposableEffect(activity, active) {
+    // A switch to or from dark mode does not restart the activity and sets the bar anew: ask again after it.
+    val night = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    DisposableEffect(activity, active, night) {
         val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        val before = controller?.isAppearanceLightStatusBars
         if (active) controller?.isAppearanceLightStatusBars = false
-        onDispose { if (active && before != null) controller.isAppearanceLightStatusBars = before }
+        // Back to what the system's theme asks for, read when it is given back.
+        onDispose {
+            if (active) controller?.isAppearanceLightStatusBars = view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+        }
     }
 }
 

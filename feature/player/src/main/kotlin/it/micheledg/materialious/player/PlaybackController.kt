@@ -129,6 +129,10 @@ class PlaybackController private constructor(private val app: Application) {
     /** A SponsorBlock segment was skipped; the screen shows the notice with Undo. */
     val notices: SharedFlow<SkipNotice> = _notices.asSharedFlow()
 
+    private val _captionsFailed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** The captions asked for could not be read; the screen says so. */
+    val captionsFailed: SharedFlow<Unit> = _captionsFailed.asSharedFlow()
+
     private val _skipOffer = MutableStateFlow<SponsorSegment?>(null)
     /** The segment in manual mode the playhead is inside, for the Skip button; null outside one. */
     val skipOffer: StateFlow<SponsorSegment?> = _skipOffer.asStateFlow()
@@ -144,6 +148,12 @@ class PlaybackController private constructor(private val app: Application) {
     val autoplay: StateFlow<Boolean> = _autoplay.asStateFlow()
 
     fun setAutoplay(on: Boolean) { _autoplay.value = on }
+
+    /**
+     * Whether the page is there to show the countdown: the screen says so (app in front, player open, not in picture in
+     * picture). Read when the video ends; otherwise what comes next starts at once.
+     */
+    var countdownShown: () -> Boolean = { true }
 
     private val _upNext = MutableStateFlow(false)
     /** The video ended with autoplay on: the screen counts down, then calls [autoplayNow], or the viewer calls [cancelAutoplay]. */
@@ -335,7 +345,8 @@ class PlaybackController private constructor(private val app: Application) {
         // A playlist goes on whatever the autoplay switch says, as in the YouTube app.
         if (!_autoplay.value && !environment.playsOn()) return
         endedHandled = true
-        if (environment.onEnded != null) _upNext.value = true
+        val open = environment.onEnded ?: return
+        if (countdownShown()) _upNext.value = true else open()
     }
 
     /** The countdown ran out: opens what comes next. */
@@ -359,12 +370,49 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     private fun startPlaying() {
+        if (covered) { resumeOnUncover = true; return }
         if (background.requestPlay()) player.playWhenReady = true
     }
+
+    private var covered = false
+    private var resumeOnUncover = false
+
+    /**
+     * Another screen lies over the app (a PIN prompt, Add profile): the video waits underneath. Uncovering goes on with
+     * it when it was playing and [resume] holds (the same profile is still in use).
+     */
+    fun cover(on: Boolean, resume: Boolean = true) {
+        if (on) {
+            covered = true
+            resumeOnUncover = player.playWhenReady && loaded != null
+            player.pause()
+        } else {
+            covered = false
+            if (resumeOnUncover && resume) player.play()
+            resumeOnUncover = false
+        }
+    }
+
+    /** Moves [videoId], already open, to [positionMs]; a load still running starts there instead. */
+    fun jumpTo(videoId: String, positionMs: Long) {
+        if (_state.value.videoId != videoId) return
+        if (loaded?.videoId == videoId && player.mediaItemCount > 0) player.seekTo(positionMs) else start(videoId, positionMs)
+    }
+
+    /** Reports the position now, before the video is replaced. */
+    fun flushProgress() = reportProgress(force = true)
+
+    /** What the viewer chose for a video, kept while it is loaded again (recovery, Try again). */
+    private class Choices(val videoId: String, val speed: Float, val height: Int?, val captionsOn: Boolean, val caption: CaptionTrackInfo?)
+
+    private var choices: Choices? = null
 
     private fun start(videoId: String, startPositionMs: Long) {
         val environment = env ?: return
         background.reset()
+        val now = _state.value
+        choices = if (loaded?.videoId == videoId) Choices(videoId, player.playbackParameters.speed, now.selectedHeight, now.captionsOn, now.activeCaption)
+        else choices?.takeIf { it.videoId == videoId }
         release()
         metrics.requested()
         startup.begin(videoId)
@@ -476,6 +524,8 @@ class PlaybackController private constructor(private val app: Application) {
         val startPositionMs = if (requestedStartMs == 0L) lateResume.take(video.videoId) ?: 0L else requestedStartMs
         loaded = video
         val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(video.description, video.durationMs)
+        val kept = choices?.takeIf { it.videoId == video.videoId }
+        choices = null
         val choice = environment.captionRules.choose(video.spokenLanguage, video.captionTracks)
         when (val playback = video.playback) {
             is Playback.Sabr -> {
@@ -498,7 +548,7 @@ class PlaybackController private constructor(private val app: Application) {
                 player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
             }
         }
-        player.playbackParameters = PlaybackParameters(environment.prefs.speed)
+        player.playbackParameters = PlaybackParameters(kept?.speed ?: environment.prefs.speed)
         player.prepare()
         startPlaying()
         startup.mark("player-prepare")
@@ -520,7 +570,12 @@ class PlaybackController private constructor(private val app: Application) {
                 captionTracks = video.captionTracks,
             )
         }
-        if (choice is CaptionChoice.Track) enableCaptions(choice.track)
+        kept?.height?.takeIf { it in _state.value.heights }?.let(::selectQuality)
+        if (kept == null) {
+            if (choice is CaptionChoice.Track) enableCaptions(choice.track)
+        } else if (kept.captionsOn) {
+            video.captionTracks.firstOrNull { it.languageCode == kept.caption?.languageCode && it.isAuto == kept.caption.isAuto }?.let(::enableCaptions)
+        }
         startPolling(video)
         if (video.playback is Playback.Plain) afterFirstFrame { describeInBackground(video, environment) }
     }
@@ -739,8 +794,16 @@ class PlaybackController private constructor(private val app: Application) {
                     .getOrNull()
             }
             // The viewer may have switched them off or picked another track meanwhile.
-            if (_state.value.activeCaption == track && _state.value.captionsOn) _captions.value = timeline
+            if (_state.value.activeCaption == track && _state.value.captionsOn) captionsFetched(timeline)
         }
+    }
+
+    /** The chosen track arrived, or could not be read: then captions are off again and the screen says so. */
+    internal fun captionsFetched(timeline: CaptionTimeline?) {
+        _captions.value = timeline
+        if (timeline != null) return
+        _state.update { it.copy(captionsOn = false, activeCaption = null) }
+        _captionsFailed.tryEmit(Unit)
     }
 
     private fun fetchCaptions(environment: PlayerEnvironment, videoId: String, track: CaptionTrackInfo): CaptionTimeline {
@@ -882,6 +945,8 @@ class PlaybackController private constructor(private val app: Application) {
         _frames.value = null
         _captions.value = null
         _state.value = PlayerUiState()
+        choices = null
+        resumeOnUncover = false
         app.stopService(Intent(app, PlaybackService::class.java))
     }
 

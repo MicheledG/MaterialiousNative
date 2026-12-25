@@ -40,6 +40,16 @@ class QueueTest {
         assertEquals("Più tardi", QueueData("Watch later", queue.videos).forPlayer("a", {}) { if (it == "Watch later") "Più tardi" else it }!!.title)
     }
 
+    @Test fun aVideoOutsideTheListKeepsThePlaceItWasLeftAt() {
+        val play = PlayQueue("pl", at = queue.videos[0].videoId)
+        assertEquals(queue.videos[1].videoId, queue.next("zzz", play)?.videoId)
+        assertEquals(queue.videos[0].videoId, queue.previous("zzz", play)?.videoId)
+        val shown = queue.forPlayer("zzz", {}, play)!!
+        assertEquals(0, shown.previousIndex)
+        assertEquals(1, shown.nextIndex)
+        assertEquals(false, shown.current)
+    }
+
     private val four = QueueData("Mix", listOf("a", "b", "c", "d").map { PlaylistVideo(it, "Video $it", "Chan") })
 
     @Test fun `a shuffled order has every video once and the one on screen first`() {

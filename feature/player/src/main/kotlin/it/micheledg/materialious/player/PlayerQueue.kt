@@ -36,6 +36,8 @@ class PlayerQueue(
     /** Moves the queued video at a position one place towards the front. */
     val onUpNextMoveUp: (Int) -> Unit = {},
     val onUpNextClear: () -> Unit = {},
+    /** False while a video that is not in the list plays: [index] is then the one the list was left at. */
+    val current: Boolean = true,
 ) {
     val hasPrevious: Boolean get() = previousIndex != null
     val hasNext: Boolean get() = nextIndex != null || upNext.isNotEmpty()
@@ -68,7 +70,7 @@ fun PlayerQueue?.withUpNext(
         upNext = upNext, onUpNextPlay = onPlay, onUpNextRemove = onRemove, onUpNextMoveUp = onMoveUp, onUpNextClear = onClear,
     ) else PlayerQueue(
         b.title, b.entries, b.index, b.onSelect, b.previousIndex, b.nextIndex, b.shuffle, b.repeat, b.onShuffle, b.onRepeat,
-        upNext, onPlay, onRemove, onMoveUp, onClear,
+        upNext, onPlay, onRemove, onMoveUp, onClear, b.current,
     )
 }
 

@@ -28,6 +28,10 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     private val _screen = kotlinx.coroutines.flow.MutableStateFlow(initial())
     val screen: kotlinx.coroutines.flow.StateFlow<Screen> = _screen
 
+    /** True while the PIN or Add screen was opened from a running session: it lies over it, and cancelling returns to it. */
+    var covering = false
+        private set
+
     /** An address opened from outside the app; it waits here until a profile is open to show it. */
     private val _link = kotlinx.coroutines.flow.MutableStateFlow<it.micheledg.materialious.app.link.YouTubeLink?>(null)
     val link: kotlinx.coroutines.flow.StateFlow<it.micheledg.materialious.app.link.YouTubeLink?> = _link
@@ -71,7 +75,13 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     /** A profile chosen from the picker or the avatar menu. */
     fun choose(id: String) {
         if (container.scope.value?.profile?.id == id && _screen.value == Screen.Main) return
+        covering = _screen.value == Screen.Main
         _screen.value = open(id)
+    }
+
+    /** Back or Cancel on the PIN prompt: to the session it covers, else to the profile picker. */
+    fun cancelPin() {
+        if (covering) cancel() else picker()
     }
 
     fun submitPin(id: String, pin: String): PinResult {
@@ -81,6 +91,7 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     }
 
     fun startAdd() {
+        covering = _screen.value == Screen.Main || (covering && _screen.value !is Screen.Picker)
         _screen.value = Screen.Add(first = registry.profiles.isEmpty())
     }
 
@@ -98,6 +109,7 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     }
 
     fun picker() {
+        covering = false
         _screen.value = if (registry.profiles.isEmpty()) Screen.Add(first = true) else Screen.Picker
     }
 
@@ -108,6 +120,7 @@ class AppController(private val container: AppContainer, private val onRemoved: 
         if (scope != null) container.deactivate()
         registry.remove(id)
         onRemoved(id)
+        covering = false
         _screen.value = if (registry.profiles.isEmpty()) Screen.Add(first = true) else Screen.Picker
     }
 }
