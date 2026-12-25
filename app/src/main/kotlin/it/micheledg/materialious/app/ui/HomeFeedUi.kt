@@ -53,6 +53,8 @@ import it.micheledg.materialious.feed.Profile
  * learned nothing and offers no controls, which is how screens and tests without an account see it.
  */
 class HomeActions(
+    /** The last list Home showed, kept while Home is off screen. */
+    val ranking: it.micheledg.materialious.ui.RankedSlot<Pair<HomeChip, HomeFeed>>? = null,
     val profile: Profile = Profile.EMPTY,
     /** Changes when Home must be ranked again for a reason the profile's preferences do not show (an import, a merge). */
     val epoch: Int = 0,

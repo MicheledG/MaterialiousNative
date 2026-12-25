@@ -89,7 +89,11 @@ sealed interface HomeChip {
 }
 
 /** What Home shows: the engine's sections, and the videos they point to. */
-class HomeFeed(val sections: List<Section>, val items: Map<String, VideoItem>, val shorts: List<String> = emptyList()) {
+class HomeFeed(
+    val sections: List<Section>, val items: Map<String, VideoItem>, val shorts: List<String> = emptyList(),
+    /** How many subscription videos and recommendations it was built from. */
+    val inputs: Pair<Int, Int> = 0 to 0,
+) {
     /** The reason code of each video on screen. */
     val reasons: Map<String, String> = sections.flatMap { s -> s.items.map { it.videoId to it.reason } }.toMap()
     val channelOf: Map<String, String> = sections.flatMap { s -> s.items.map { it.videoId to it.channelId } }.toMap()
@@ -138,7 +142,7 @@ fun homeFeed(
     val shortIds = if (filter != FeedFilter.All || groupId != null || topic != null) emptyList() else
         home.shorts.filter { (home.progress[it.videoId] ?: 0.0) < 0.9 && !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) && !Profiles.isHidden(profile, HiddenKind.Channels, it.authorId) && Profiles.priorityOf(profile, it.authorId) != Priority.Never }
             .map { it.videoId }.distinct()
-    return HomeFeed(result.sections, items, shortIds)
+    return HomeFeed(result.sections, items, shortIds, videos.size to home.recommendations.size)
 }
 
 /** One line under the log tag `HomeFeed`: candidates in, kept on screen, dropped and why. Counts only. */
@@ -212,7 +216,7 @@ fun HomeTab(
         byId
     }
     // Ranking runs off the screen's thread; until the first answer the feed shows its skeleton.
-    val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels) {
+    val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels, slot = engine.ranking) {
         chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId }, engine.seen())
     }
     val built = ranked?.second ?: remember { HomeFeed(emptyList(), emptyMap()) }
@@ -283,7 +287,10 @@ fun HomeTab(
     // longer than before and the scroll never reaches its end to ask for more. Home asks by itself until it is full.
     var filled by remember(chip, feed.refreshing) { mutableStateOf(0) }
     val latestLoadMore by rememberUpdatedState(loadMore)
-    LaunchedEffect(chip, feed.videos.size, feed.loading, feed.refreshing, feed.endReached, feed.error, forYou.size, home.recommendations.size) {
+    // A list still being ranked says nothing about how full Home is: asking then would fetch pages on every visit.
+    val current = ranked != null && ranked.first == chip && built.inputs == (feed.videos.size to home.recommendations.size)
+    LaunchedEffect(current, chip, feed.videos.size, feed.loading, feed.refreshing, feed.endReached, feed.error, forYou.size, home.recommendations.size) {
+        if (!current) return@LaunchedEffect
         if (feed.videos.isEmpty() || feed.loading || feed.refreshing || feed.error != null || forYou.size >= FILL_TARGET) return@LaunchedEffect
         if (feed.endReached && home.recommendations.isEmpty()) return@LaunchedEffect
         if (filled >= FILL_PAGES_MAX) return@LaunchedEffect
