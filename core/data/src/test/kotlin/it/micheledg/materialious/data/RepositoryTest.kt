@@ -16,6 +16,7 @@ class RepositoryTest {
         assertTrue(repo.isSubscribed("UC1"))
         repo.unsubscribe("UC1")
         assertFalse(repo.isSubscribed("UC1"))
+        assertEquals("both moves are told", 2, repo.changes.value)
         assertTrue(acc.calls.isEmpty())
     }
 

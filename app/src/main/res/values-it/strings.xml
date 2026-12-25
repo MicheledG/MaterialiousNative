@@ -59,7 +59,6 @@
     <string name="filter_shorts">Shorts</string>
     <string name="filter_live">Dirette</string>
     <string name="feed_empty">Niente di nuovo dalle tue iscrizioni</string>
-    <string name="feed_not_linked">Nessun account Invidious è collegato a questo profilo</string>
     <string name="feed_unauthorized">Invidious non ha accettato questo profilo</string>
     <string name="feed_network">Impossibile caricare il feed</string>
     <string name="retry">Riprova</string>

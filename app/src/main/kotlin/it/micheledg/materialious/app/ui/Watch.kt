@@ -155,18 +155,27 @@ fun WatchHost(
             thumbnail = { url, mod -> it.micheledg.materialious.ui.Thumbnail(url, mod) },
         )
     }
+    var queueAsked by remember { mutableStateOf(0) }
+    val queueName = androidx.compose.ui.res.stringResource(it.micheledg.materialious.player.R.string.queue)
+    val playsNext = playerQueue?.let { q ->
+        val byHand = q.upNext.firstOrNull()
+        val entry = byHand ?: q.nextIndex?.let { q.entries[it] }
+        entry?.takeIf { it.title.isNotBlank() }?.let { e ->
+            it.micheledg.materialious.watch.PlaysNext(e.title, if (byHand != null) queueName else "${q.title} · ${q.nextIndex!! + 1}/${q.entries.size}") { queueAsked++ }
+        }
+    }
     PlayerScreen(
         videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = target.startSeconds * 1000L, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
-        queueRequest = queueRequest,
+        queueRequest = queueRequest + queueAsked,
         queue = playerQueue,
         endSuggestions = endSuggestions,
         resumedAtMs = playing.resumedAtMs,
         fallbackTitle = known?.title, fallbackAuthor = known?.author,
         onAutoplayChanged = { on -> scope.coroutines.launch { val old = scope.settingsState.first(); scope.saveSettings(old, old.copy(autoplayNext = on)) } },
     ) {
-        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; playing.known(ref) }, onRelated = { related = it }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) })
+        WatchRoute(services, videoId, actions, Modifier.weight(1f), onLoaded = { ref -> known = ref; playing.known(ref) }, onRelated = { related = it }, onSeek = { ms -> it.micheledg.materialious.player.PlaybackController.get(context).skipTo(ms) }, playsNext = playsNext)
     }
 }
 

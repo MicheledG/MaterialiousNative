@@ -59,4 +59,11 @@ class VideoFrameTest {
         assertTrue(isVertical(9f / 16))
         assertFalse(isVertical(1f))
     }
+
+    @Test fun aShortIsNeverStretched() {
+        assertEquals(FrameMode.FILL, shortFrame(9f / 16f))
+        assertEquals(FrameMode.FIT, shortFrame(1f))
+        assertEquals(FrameMode.FIT, shortFrame(16f / 9f))
+        assertEquals(FrameMode.FIT, shortFrame(null))
+    }
 }

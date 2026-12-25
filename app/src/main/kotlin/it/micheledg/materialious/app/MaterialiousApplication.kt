@@ -38,6 +38,7 @@ class MaterialiousApplication : Application() {
             homeCacheFile = { id -> File(cacheDir, "home/$id.json") },
             channelSnapshotFile = { id -> File(cacheDir, "channels/$id.json") },
             channelAvatarsFile = { id -> File(cacheDir, "home/$id.avatars.json") },
+            accountFeedFile = { id -> File(cacheDir, "home/$id.feed.json") },
         )
     }
 
@@ -46,6 +47,6 @@ class MaterialiousApplication : Application() {
     }
 
     val controller: AppController by lazy {
-        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)); prefs.delete(it); File(cacheDir, "home/$it.json").delete(); File(cacheDir, "home/$it.avatars.json").delete() })
+        AppController(container, onRemoved = { deleteDatabase(ProfileDatabase.fileName(it)); prefs.delete(it); File(cacheDir, "home/$it.json").delete(); File(cacheDir, "home/$it.avatars.json").delete(); File(cacheDir, "home/$it.feed.json").delete() })
     }
 }

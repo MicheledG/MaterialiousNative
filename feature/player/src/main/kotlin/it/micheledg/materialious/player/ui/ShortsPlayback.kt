@@ -22,6 +22,7 @@ import it.micheledg.materialious.player.playback.PlayerFailure
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +81,12 @@ fun ShortProgressLine(progress: Float, modifier: Modifier = Modifier) {
     LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth(), drawStopIndicator = {})
 }
 
+/** A tall Short fills the page, losing a little at the sides; a square or wide one is shown whole. Neither is stretched. */
+internal fun shortFrame(videoAspect: Float?): FrameMode = if (videoAspect != null && videoAspect <= TALL_ASPECT) FrameMode.FILL else FrameMode.FIT
+
+/** Between 9:16 (0.56) and 4:5 (0.8), which would lose a third of its width. */
+private const val TALL_ASPECT = 0.65f
+
 /** One Short on the shared player: it loads [videoId] when composed, a tap pauses and resumes. */
 @Composable
 fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modifier = Modifier) {
@@ -93,8 +100,13 @@ fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modif
         modifier.clickable(onClickLabel = null) { if (controller.player.playWhenReady) controller.pause() else controller.player.play() },
         contentAlignment = Alignment.Center,
     ) {
-        PlayerSurface(player = controller.player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
-        SurfaceCover(phase == Phase.LOADING, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Color.Black).clipToBounds(), contentAlignment = Alignment.Center) {
+            VideoFrame(snapshot.videoAspect, shortFrame(snapshot.videoAspect), Modifier.fillMaxSize()) {
+                PlayerSurface(player = controller.player, surfaceType = SURFACE_TYPE_SURFACE_VIEW, modifier = Modifier.fillMaxSize())
+            }
+        }
+        // The shape is known a moment after the first frame: covered until then, or it would flash stretched.
+        SurfaceCover(phase == Phase.LOADING || snapshot.videoAspect == null, Modifier.matchParentSize())
         ShortStatus(phase, state.failure, snapshot.isBuffering, controller::retry)
         if (phase == Phase.READY && !snapshot.playWhenReady) Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(72.dp))
         if (phase == Phase.READY && snapshot.durationMs > 0) ShortProgressLine(snapshot.positionMs.toFloat() / snapshot.durationMs, Modifier.align(Alignment.BottomCenter))

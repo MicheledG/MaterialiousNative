@@ -72,9 +72,9 @@ abstract class ShotSuite(private val device: String) {
         }
     }
 
-    @Test fun feedNotLinked() = shot("feed-not-linked") {
+    @Test fun feedEmpty() = shot("feed-empty") {
         TabSuite(Tab.Home, onSelect = {}) {
-            TabScreen(Tab.Home, Samples.alice, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(error = FeedError.NotLinked), ShellActions())
+            TabScreen(Tab.Home, Samples.alice, Samples.profiles, it.micheledg.materialious.network.SyncedSettings(), it.micheledg.materialious.app.data.FeedState(endReached = true), ShellActions())
         }
     }
 

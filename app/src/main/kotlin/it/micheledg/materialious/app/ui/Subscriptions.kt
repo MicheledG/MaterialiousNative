@@ -326,7 +326,7 @@ private fun SubscriptionsVideos(
         { if (filter == FeedFilter.All || feed.videos.size < it.micheledg.materialious.app.data.FEED_NARROW_MAX) actions.onLoadMore() },
         actions.video, grid = grid, filter = filter,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { filter = it },
-        onRetry = actions.onRetryFeed,
+        onRetry = actions.onRetryFeed, onSearch = actions.onOpenSearch,
         header = {
             val channels = state.channels
             // The strip keeps its place while the channels are read, so the videos do not jump down under a finger.
