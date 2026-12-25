@@ -61,8 +61,15 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
         // A playlist changed elsewhere (its own page, the save sheet): read the list again.
         viewModelScope.launch {
             var seen = repo.changes.value
-            repo.changes.collect { v -> if (v != seen) { seen = v; load() } }
+            repo.changes.collect { v -> if (v != seen) { seen = v; reread() } }
         }
+    }
+
+    /** Reads again after a change: the change stands even if this fails, so a list on screen stays. */
+    private suspend fun reread(force: Boolean = false) {
+        try { _state.value = Load.Loaded(repo.summaries(force)) }
+        catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
+        catch (e: Exception) { if (_state.value !is Load.Loaded) _state.value = Load.Failed(e) }
     }
 
     fun load(force: Boolean = false) {
@@ -75,13 +82,17 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
         if (name.isEmpty()) return
         launchCatching({ _failures.trySend(Unit) }) {
             val id = repo.create(name, provider, privacy)
-            _state.value = Load.Loaded(repo.summaries(force = true))
+            reread(force = true)
             onCreated(id)
         }
     }
 
     fun delete(playlistId: String) {
-        launchCatching({ _failures.trySend(Unit) }) { repo.delete(playlistId); _state.value = Load.Loaded(repo.summaries(force = true)) }
+        launchCatching({ _failures.trySend(Unit) }) {
+            repo.delete(playlistId)
+            _state.update { s -> if (s is Load.Loaded) Load.Loaded(s.value.filterNot { it.playlistId == playlistId }) else s }
+            reread(force = true)
+        }
     }
 
     companion object {
@@ -208,6 +219,13 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         if (s is Load.Loaded) Load.Loaded(s.value.map { if (it.playlist.playlistId == id) f(it) else it }) else s
     }
 
+    /** Reads the rows again after a saved change; when that fails, [saved] applies the change to what is shown. */
+    private suspend fun reread(saved: () -> Unit) {
+        try { _state.value = Load.Loaded(rows(force = true)) }
+        catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
+        catch (e: Exception) { saved() }
+    }
+
     /** Adds the video to the playlist, or takes it out when it is already there. */
     fun toggle(row: SaveRow) {
         val id = row.playlist.playlistId
@@ -215,12 +233,15 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         update(id) { it.copy(busy = true) }
         clearFailure()
         launchCatching({ _failed.value = true; update(id) { r -> r.copy(busy = false) } }) {
-            if (id == PENDING_WATCH_LATER) {
-                repo.add(repo.watchLaterId() ?: error("No place for playlists"), video)
-            } else if (row.contains) repo.remove(id, row.indexId ?: error("No entry id to remove")) else repo.add(id, video)
-            _state.value = Load.Loaded(rows(force = true))
+            val target = if (id == PENDING_WATCH_LATER) repo.watchLaterId() ?: error("No place for playlists") else id
+            if (row.contains) repo.remove(target, row.indexId ?: entryId(target) ?: error("No entry id to remove")) else repo.add(target, video)
+            reread { update(id) { r -> r.copy(playlist = r.playlist.copy(playlistId = target), contains = !row.contains, busy = false, indexId = null) } }
         }
     }
+
+    /** For a row ticked while the list could not be read again, so its entry is not known yet. */
+    private suspend fun entryId(playlistId: String): String? =
+        repo.all().firstOrNull { it.playlistId == playlistId }?.let { repo.entriesOf(it, video.videoId).firstOrNull()?.indexId }
 
     /** Creates a playlist and puts the video in it. */
     fun createAndAdd(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private) {
@@ -230,7 +251,10 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         launchCatching({ _failed.value = true }) {
             val id = repo.create(name, provider, privacy)
             repo.add(id, video)
-            _state.value = Load.Loaded(rows(force = true))
+            reread {
+                val added = SaveRow(PlaylistSummary(id, name, 1, "", provider == PlaylistProvider.Materialious), contains = true)
+                _state.update { s -> if (s is Load.Loaded) Load.Loaded(s.value + added) else s }
+            }
         }
     }
 

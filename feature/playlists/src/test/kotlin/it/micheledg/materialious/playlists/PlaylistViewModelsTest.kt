@@ -1,6 +1,7 @@
 package it.micheledg.materialious.playlists
 
 import androidx.paging.testing.asSnapshot
+import it.micheledg.materialious.data.AccountApi
 import it.micheledg.materialious.data.PlaylistDetails
 import it.micheledg.materialious.data.PlaylistVideo
 import it.micheledg.materialious.data.DataServices
@@ -243,6 +244,53 @@ class PlaylistViewModelsTest {
         sheet.toggle(row)
         assertTrue(sheet.failed.value)
         assertFalse((sheet.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }.busy)
+    }
+
+    /** The account takes every change, but its playlists cannot be read while [down]. */
+    private class Unreadable(private val real: FakeAccountApi) : AccountApi by real {
+        var down = false
+        override suspend fun playlists() = if (down) throw java.io.IOException("down") else real.playlists()
+    }
+
+    private fun unreadable(flaky: Unreadable) = DataServices(api, flaky, DataSettings(invidiousLinked = false), "https://yt.example")
+
+    @Test fun aSavedTickStaysWhenOnlyTheReadAfterItFails() = runTest {
+        account.createPlaylist("Mix")
+        val flaky = Unreadable(account)
+        val sheet = AddToPlaylistViewModel(unreadable(flaky), video)
+        fun row(title: String) = (sheet.state.value as Load.Loaded).value.single { it.playlist.title == title }
+        flaky.down = true
+        sheet.toggle(row("Mix"))
+        assertFalse(sheet.failed.value)
+        assertTrue(row("Mix").contains)
+        assertFalse(row("Mix").busy)
+        sheet.createAndAdd("Fresh", PlaylistProvider.Materialious)
+        assertFalse(sheet.failed.value)
+        assertTrue(row("Fresh").contains)
+        assertEquals(listOf(1, 1), account.lists.map { it.videos.size })
+        // The entry id was never read: unticking looks it up.
+        flaky.down = false
+        sheet.toggle(row("Mix"))
+        assertFalse(sheet.failed.value)
+        assertTrue(account.lists.single { it.title == "Mix" }.videos.isEmpty())
+    }
+
+    @Test fun aSavedChangeInTheLibraryIsNotReportedWhenOnlyTheReadAfterItFails() = runTest {
+        val id = account.createPlaylist("Old")
+        account.createPlaylist("Kept")
+        val flaky = Unreadable(account)
+        val library = PlaylistsViewModel(unreadable(flaky))
+        var reported = false
+        val job = backgroundScope.launch(Dispatchers.Main) { library.failures.collect { reported = true } }
+        flaky.down = true
+        library.delete(id)
+        assertEquals(listOf("Kept"), (library.state.value as Load.Loaded).value.map { it.title })
+        var created: String? = null
+        library.create("New", PlaylistProvider.Materialious) { created = it }
+        assertTrue(created != null)
+        assertTrue(library.state.value is Load.Loaded)
+        assertFalse(reported)
+        job.cancel()
     }
 
     @Test fun likedSitsAfterWatchLaterInTheLibraryOrder() = runTest {
