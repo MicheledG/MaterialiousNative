@@ -8,3 +8,12 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.roborazzi) apply false
 }
+
+// Robolectric downloads its Android jars itself, once per machine. Maven Central sometimes refuses the shared
+// addresses of the CI runners; Google's mirror of it does not.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.id", "maven-central-mirror")
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    }
+}
