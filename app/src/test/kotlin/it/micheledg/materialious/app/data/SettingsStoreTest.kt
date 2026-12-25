@@ -20,6 +20,7 @@ import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.StartTab
 import it.micheledg.materialious.settings.ThemeMode
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -82,6 +83,19 @@ class SettingsStoreTest {
     }
 
     @After fun close() { scopes.forEach { it.close() }; server.shutdown() }
+
+    @Test
+    fun `a write of where a video was left is not cancelled by closing the profile`() = runBlocking {
+        val s = scope()
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var written = false
+        val write = s.writes.launch { answer.await(); written = true }
+        s.close()
+        scopes -= s
+        answer.complete(Unit)
+        write.join()
+        assertTrue(written)
+    }
 
     @Test
     fun `a changed setting is cached at once and sent sealed in the web's text form`() = runBlocking {

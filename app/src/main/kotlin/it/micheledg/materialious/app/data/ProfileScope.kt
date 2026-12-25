@@ -58,6 +58,8 @@ class ProfileScope(
     val channelSnapshots: it.micheledg.materialious.data.ChannelSnapshotStore? = null,
 ) {
     val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** For the writes to the account that must finish although the profile closes (where a video was left); never cancelled. */
+    val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val localPrefs: LocalPrefs = localPrefs ?: LocalPrefs.temporary(coroutines)
     private val masterKey: ByteArray = SodiumBase64.decode(credentials.masterKey)
     private val httpClient = http
