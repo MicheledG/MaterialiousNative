@@ -129,4 +129,7 @@
     <string name="feed_reset">Reset recommendations profile</string>
     <string name="feed_reset_confirm">Reset</string>
     <string name="feed_reset_note">Applies to all devices.</string>
+    <string name="feed_channels_failed">Could not load your channels</string>
+    <string name="feed_channels_retry">Try again</string>
+    <string name="feed_channels_empty">No subscriptions yet</string>
 </resources>

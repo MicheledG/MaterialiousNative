@@ -129,4 +129,7 @@
     <string name="feed_reset">Azzera il profilo dei consigli</string>
     <string name="feed_reset_confirm">Azzera</string>
     <string name="feed_reset_note">Vale per tutti i dispositivi.</string>
+    <string name="feed_channels_failed">Impossibile caricare i tuoi canali</string>
+    <string name="feed_channels_retry">Riprova</string>
+    <string name="feed_channels_empty">Ancora nessuna iscrizione</string>
 </resources>

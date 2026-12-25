@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -138,12 +139,18 @@ internal fun HomeFeedPage(state: HomeFeedState, actions: HomeFeedActions) {
         )
     }
     if (creating) {
-        GroupEditor(null, state.channels, onDismiss = { creating = false }, onSave = { name, ids -> creating = false; actions.onSaveGroup(null, name, ids) }, onDelete = null)
+        GroupEditor(
+            null, state.channels, onDismiss = { creating = false }, onSave = { name, ids -> creating = false; actions.onSaveGroup(null, name, ids) }, onDelete = null,
+            failed = state.channelsFailed, onRetry = actions.onRetryChannels,
+        )
     }
     editing?.let { id ->
         val g = state.groups.firstOrNull { it.id == id }
         if (g == null) editing = null
-        else GroupEditor(g, state.channels, onDismiss = { editing = null }, onSave = { name, ids -> editing = null; actions.onSaveGroup(id, name, ids) }, onDelete = { editing = null; actions.onDeleteGroup(id) })
+        else GroupEditor(
+            g, state.channels, onDismiss = { editing = null }, onSave = { name, ids -> editing = null; actions.onSaveGroup(id, name, ids) }, onDelete = { editing = null; actions.onDeleteGroup(id) },
+            failed = state.channelsFailed, onRetry = actions.onRetryChannels,
+        )
     }
 }
 
@@ -180,12 +187,15 @@ private fun TopicSection(title: String, phrases: List<String>, tag: String, onAd
 @Composable
 fun GroupEditor(
     group: FeedGroup?,
-    channels: List<ChannelChoice>,
+    channels: List<ChannelChoice>?,
     onDismiss: () -> Unit,
     onSave: (name: String, channelIds: List<String>) -> Unit,
     onDelete: (() -> Unit)?,
     /** The channels ticked when a group is created. */
     preselected: List<String> = emptyList(),
+    /** The channels could not be read; [onRetry] reads them again. */
+    failed: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
     var name by rememberSaveable { mutableStateOf(group?.name.orEmpty()) }
     var picked by rememberSaveable { mutableStateOf((group?.channelIds ?: preselected).toSet().toList()) }
@@ -206,7 +216,18 @@ fun GroupEditor(
                     label = { Text(stringResource(R.string.feed_group_name)) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("group-name"),
                 )
-                LazyColumn(Modifier.fillMaxSize()) {
+                if (failed || channels.isNullOrEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        when {
+                            failed -> {
+                                Text(stringResource(R.string.feed_channels_failed), style = MaterialTheme.typography.bodyLarge)
+                                Button(onClick = onRetry) { Text(stringResource(R.string.feed_channels_retry)) }
+                            }
+                            channels == null -> CircularProgressIndicator()
+                            else -> Text(stringResource(R.string.feed_channels_empty), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                } else LazyColumn(Modifier.fillMaxSize()) {
                     items(channels, key = { it.id }) { c ->
                         val on = c.id in picked
                         ListItem(

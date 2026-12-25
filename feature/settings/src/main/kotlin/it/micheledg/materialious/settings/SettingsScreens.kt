@@ -62,6 +62,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -133,6 +134,8 @@ fun SettingsRoute(
         val wide = maxWidth >= 720.dp
         val shown = if (wide && page == SettingsPage.Home) SettingsPage.Account else page
         BackHandler(enabled = !wide && page != SettingsPage.Home) { page = SettingsPage.Home }
+        // The list keeps its place; each page starts at its own top.
+        val listScroll = rememberScrollState()
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -151,16 +154,18 @@ fun SettingsRoute(
             }
             if (wide) {
                 Row(Modifier.padding(padding).fillMaxSize()) {
-                    Column(Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.width(320.dp).fillMaxHeight().verticalScroll(listScroll)) {
                         PageList(selected = shown, onOpen = { page = it })
                     }
                     VerticalDivider()
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    val pageScroll = key(shown) { rememberScrollState() }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(pageScroll)) {
                         Column(Modifier.widthIn(max = MAX_WIDTH)) { content() }
                     }
                 }
             } else {
-                Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+                val pageScroll = key(page) { rememberScrollState() }
+                Column(Modifier.padding(padding).fillMaxSize().verticalScroll(if (page == SettingsPage.Home) listScroll else pageScroll)) {
                     if (page == SettingsPage.Home) PageList(selected = null, onOpen = { page = it }) else content()
                 }
             }

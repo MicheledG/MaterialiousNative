@@ -83,10 +83,15 @@ fun SettingsHost(
     val engine = scope.feedEngine
     val feed by engine.profile.collectAsState()
     val hiddenChannels = feed.prefs.hiddenChannels.count { it.value.value }
-    var channels by remember(scope) { mutableStateOf<List<ChannelChoice>>(emptyList()) }
-    LaunchedEffect(scope) {
-        channels = runCatching { scope.dataServices(scope.settings.first()).subscriptions.list() }.getOrDefault(emptyList())
-            .map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() }
+    var channels by remember(scope) { mutableStateOf<List<ChannelChoice>?>(null) }
+    var channelsFailed by remember(scope) { mutableStateOf(false) }
+    var channelsTry by remember(scope) { mutableStateOf(0) }
+    LaunchedEffect(scope, channelsTry) {
+        channelsFailed = false
+        runCatching { scope.dataServices(scope.settings.first()).subscriptions.list() }.fold(
+            { read -> channels = read.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() } },
+            { channelsFailed = true },
+        )
     }
     var importing by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<TakeoutResult?>(null) }
@@ -95,7 +100,7 @@ fun SettingsHost(
         discovery = Profiles.discoveryOf(feed),
         follow = Profiles.activePhrases(feed, PhraseKind.Follow), block = Profiles.activePhrases(feed, PhraseKind.Block),
         groups = Profiles.activeGroups(feed).map { FeedGroup(it.id, it.name, it.channelIds) },
-        channels = channels, importing = importing, imported = imported, importFailed = importFailed,
+        channels = channels, channelsFailed = channelsFailed, importing = importing, imported = imported, importFailed = importFailed,
     )
     val homeFeedActions = HomeFeedActions(
         onDiscovery = engine::setDiscovery,
@@ -116,6 +121,7 @@ fun SettingsHost(
             }
         },
         onReset = { coroutines.launch { engine.reset(); imported = null; importFailed = false } },
+        onRetryChannels = { channelsTry++ },
     )
     SettingsRoute(
         updates = UpdateActions(

@@ -63,4 +63,12 @@ class HomeFeedPageTest {
         rule.onNodeWithTag("feed-reset-confirm").performClick()
         assertEquals(listOf("save:null:News:[b]", "reset"), log)
     }
+
+    @Test fun `a group editor without channels offers to read them again`() {
+        var retried = false
+        rule.setContent { androidx.compose.material3.MaterialTheme { GroupEditor(null, null, onDismiss = {}, onSave = { _, _ -> }, onDelete = null, failed = true, onRetry = { retried = true }) } }
+        rule.onNodeWithText("Could not load your channels").assertIsDisplayed()
+        rule.onNodeWithText("Try again").performClick()
+        assertEquals(true, retried)
+    }
 }
