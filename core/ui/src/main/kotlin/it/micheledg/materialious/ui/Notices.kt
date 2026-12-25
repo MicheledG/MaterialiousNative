@@ -24,7 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 const val NOTICE_MILLIS = 4_000L
 
 /**
- * The one notice of the app, for every transient message (a skipped segment, a saved video, a copied text): a single line on the
+ * The one notice of the app, for every transient message (a skipped segment, a saved video, a copied text): up to two lines on the
  * inverse surface with at most one action, for [NOTICE_MILLIS]. A new one replaces the one showing, so there is never more than
  * one. True when the action was tapped.
  */
@@ -47,7 +47,7 @@ fun NoticeHost(state: SnackbarHostState, modifier: Modifier = Modifier, bottomIn
                 action = data.visuals.actionLabel?.let { label ->
                     { TextButton(onClick = { data.performAction() }, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) { Text(label) } }
                 },
-            ) { Text(data.visuals.message, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(data.visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
