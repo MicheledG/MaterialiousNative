@@ -57,6 +57,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,6 +121,13 @@ fun filterChannels(channels: List<Subscription>, query: String): List<Subscripti
 /** The feed (with the channel strip over it) and the full list of channels one step in. */
 enum class SubscriptionsMode { Channels, Videos }
 
+/** Asks for the channel pictures not known yet, in the given order, while it is left running. */
+fun interface AvatarFill {
+    suspend fun run(channelIds: () -> List<String>)
+}
+
+val LocalAvatarFill = androidx.compose.runtime.staticCompositionLocalOf<AvatarFill?> { null }
+
 /** The Subscriptions tab, wired to the profile: the channels it follows, and the plain feed of their videos. */
 @Composable
 fun SubscriptionsTab(
@@ -144,6 +154,15 @@ fun SubscriptionsTab(
     }
     val unsubscribedFrom = stringResource(R.string.channel_unsubscribed)
     val undo = stringResource(R.string.undo)
+    val fill = LocalAvatarFill.current
+    val strip = remember(state.channels, feed.videos, seen, order) { order.apply(state.channels.orEmpty(), feed.videos, seen).map { it.authorId } }
+    val latestStrip by rememberUpdatedState(strip)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(fill, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            snapshotFlow { latestStrip }.collect { fill?.run { latestStrip } }
+        }
+    }
     SubscriptionsScreen(
         state, settings, serverUrl, feed, actions, grid,
         onRefreshChannels = controller::refresh, mode = mode, onMode = onMode,
@@ -241,7 +260,7 @@ private fun ChannelStrip(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    ChannelAvatar(avatars[ch.authorId], ch.author, 56.dp)
+                    ChannelAvatar(avatars[ch.authorId], ch.authorId, ch.author, 56.dp)
                     if (fresh) Badge(Modifier.align(Alignment.TopEnd).size(12.dp))
                 }
                 Text(
@@ -417,7 +436,7 @@ private fun ChannelsFailed(onRetry: () -> Unit) {
 fun ChannelRow(channel: Subscription, avatar: String?, onOpen: () -> Unit, onUnsubscribe: () -> Unit, modifier: Modifier = Modifier, home: HomeActions = HomeActions()) {
     ListItem(
         modifier = modifier.clickable(onClick = onOpen),
-        leadingContent = { ChannelAvatar(avatar, channel.author, 48.dp) },
+        leadingContent = { ChannelAvatar(avatar, channel.authorId, channel.author, 48.dp) },
         headlineContent = { Text(channel.author, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         trailingContent = { ChannelMenu(channel, home, onUnsubscribe = onUnsubscribe) },
     )

@@ -218,10 +218,41 @@ fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** The channel's picture, or its first letter on a tonal circle when the list carries none. */
+/** The channel pictures known beyond what a list carries; [onCards] is the setting that shows them on video cards. */
+class KnownAvatars(private val urls: () -> Map<String, String> = ::emptyMap, private val instance: String = "", val onCards: Boolean = true) {
+    operator fun get(channelId: String): String? = urls()[channelId]?.let { Thumbs.absolute(it, instance) }
+}
+
+val LocalKnownAvatars = androidx.compose.runtime.compositionLocalOf { KnownAvatars() }
+
+/**
+ * The channel's picture ([url] as the list carries it, else the known one), with its first letter on a tonal circle
+ * until the picture is there and when there is none.
+ */
 @Composable
-fun ChannelAvatar(url: String?, name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
-    if (url != null) Avatar(url, size, modifier) else Surface(
+fun ChannelAvatar(url: String?, channelId: String, name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, onCard: Boolean = false) {
+    val known = LocalKnownAvatars.current
+    val address = url ?: if (onCard && !known.onCards) null else known[channelId]
+    if (address == null) {
+        LetterAvatar(name, size, modifier)
+        return
+    }
+    var loaded by remember(address) { mutableStateOf(false) }
+    Box(modifier.size(size)) {
+        if (!loaded) LetterAvatar(name, size)
+        AsyncImage(
+            model = address,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onState = { loaded = it is coil3.compose.AsyncImagePainter.State.Success },
+            modifier = Modifier.matchParentSize().clip(CircleShape),
+        )
+    }
+}
+
+@Composable
+private fun LetterAvatar(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Surface(
         modifier = modifier.size(size), shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
@@ -408,7 +439,7 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
             Modifier.padding(start = if (edgeToEdge) 12.dp else 0.dp, top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ChannelAvatar(model.avatarUrl, model.channel, 40.dp)
+            ChannelAvatar(model.avatarUrl, model.channelId, model.channel, 40.dp, onCard = true)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val secondary = listOf(model.channel, metaLine(model)).filter { it.isNotBlank() }.joinToString(" · ")
