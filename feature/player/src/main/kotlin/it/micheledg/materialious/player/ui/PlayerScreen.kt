@@ -54,6 +54,7 @@ import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.R
 import it.micheledg.materialious.player.SkipNotice
 import androidx.compose.material3.SnackbarDuration
+import it.micheledg.materialious.ui.LocalCovered
 import it.micheledg.materialious.ui.LocalDarkTheme
 import it.micheledg.materialious.ui.NoticeHost
 import it.micheledg.materialious.ui.notice
@@ -467,11 +468,13 @@ internal fun DarkStatusBar(activity: Activity?, active: Boolean) {
     // The app's theme, which can differ from the phone's. A change of it sets the bar anew: ask again after it.
     val dark = LocalDarkTheme.current ?: androidx.compose.foundation.isSystemInDarkTheme()
     val appDark by rememberUpdatedState(dark)
-    DisposableEffect(activity, active, dark) {
+    // Under a screen laid over the app the player is not drawn: the bar is that screen's.
+    val shown = active && !LocalCovered.current
+    DisposableEffect(activity, shown, dark) {
         val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        if (active) controller?.isAppearanceLightStatusBars = false
+        if (shown) controller?.isAppearanceLightStatusBars = false
         // Back to what the theme asks for, read when it is given back.
-        onDispose { if (active) controller?.isAppearanceLightStatusBars = !appDark }
+        onDispose { if (shown) controller?.isAppearanceLightStatusBars = !appDark }
     }
 }
 

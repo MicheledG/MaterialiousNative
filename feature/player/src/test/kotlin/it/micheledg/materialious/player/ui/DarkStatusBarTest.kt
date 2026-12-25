@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.WindowCompat
+import it.micheledg.materialious.ui.LocalCovered
 import it.micheledg.materialious.ui.LocalDarkTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,5 +40,20 @@ class DarkStatusBarTest {
     @Test fun `leaving the player in a light app gives dark icons back`() {
         leaving(appDark = false)
         assertTrue(darkIcons())
+    }
+
+    @Test fun `a screen laid over the player takes the bar back`() {
+        val covered = mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalDarkTheme provides false, LocalCovered provides covered.value) { DarkStatusBar(rule.activity, true) }
+        }
+        rule.waitForIdle()
+        assertFalse(darkIcons())
+        covered.value = true
+        rule.waitForIdle()
+        assertTrue(darkIcons())
+        covered.value = false
+        rule.waitForIdle()
+        assertFalse(darkIcons())
     }
 }
