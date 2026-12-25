@@ -622,8 +622,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                         SettingsHost(scope, container, controller, profile, registry.profiles, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<SearchKey> { key ->
-                        DetailScaffold(onBack = { backStack.removeLastOrNull() }) { padding ->
-                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding), initialQuery = key.query, initialType = if (key.channelsOnly) SearchType.Channel else SearchType.All)
+                        Scaffold { padding ->
+                            SearchRoute(services, SearchActions(actions.video, actions.onOpenPlaylist), Modifier.padding(padding), initialQuery = key.query, initialType = if (key.channelsOnly) SearchType.Channel else SearchType.All, onBack = { backStack.removeLastOrNull() })
                         }
                     }
                     entry<HistoryKey> {

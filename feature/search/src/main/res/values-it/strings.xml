@@ -31,4 +31,5 @@
     <string name="search_forget">Rimuovi %1$s dalle ricerche recenti</string>
     <string name="search_edit">Modifica %1$s</string>
     <string name="search_empty">Nessuna ricerca recente</string>
+    <string name="search_back">Indietro</string>
 </resources>
