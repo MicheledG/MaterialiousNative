@@ -28,4 +28,5 @@
     <string name="watch_later">Guarda più tardi</string>
     <string name="liked_empty">Nessun video piaciuto</string>
     <string name="watch_later_empty">Niente salvato per dopo</string>
+    <string name="save_failed">Modifica non salvata</string>
 </resources>

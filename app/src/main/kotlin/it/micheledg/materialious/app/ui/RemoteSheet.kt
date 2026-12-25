@@ -111,8 +111,10 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                 RemoteControls(castUi.state, castUi.stateAt, cast::send, instance)
             } else if (selected == null) {
                 Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
-                if (ui.loadFailed) Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
-                else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
+                if (ui.loadFailed) {
+                    Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = remote::refresh) { Text(stringResource(R.string.retry)) }
+                } else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
                 ui.receivers.forEach { r ->
                     ListItem(
                         colors = sheetItemColors(),

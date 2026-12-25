@@ -13,6 +13,9 @@ import it.micheledg.materialious.data.VideoRef
 import it.micheledg.materialious.data.WatchLaterSave
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -209,6 +212,37 @@ class PlaylistViewModelsTest {
         assertEquals(setOf("v1", "v2"), repo.likedIds())
         assertTrue(repo.setLiked(video, false))
         assertEquals(setOf("v2"), repo.likedIds())
+    }
+
+    @Test fun retryReadsAPlaylistThatFailedToLoadAgain() = runTest {
+        val id = account.createPlaylist("Mix")
+        account.addToPlaylist(id, video)
+        val m = PlaylistViewModel(services(), id)
+        account.failWith = java.io.IOException("down")
+        val presenter = object : androidx.paging.PagingDataPresenter<PlaylistVideo>(Dispatchers.Main) {
+            override suspend fun presentPagingDataEvent(event: androidx.paging.PagingDataEvent<PlaylistVideo>) = Unit
+        }
+        val job = backgroundScope.launch(Dispatchers.Main) { m.videos.collectLatest { presenter.collectFrom(it) } }
+        presenter.loadStateFlow.first { it?.refresh is androidx.paging.LoadState.Error }
+        assertTrue(m.head.value is Load.Failed)
+        account.failWith = null
+        presenter.retry()
+        presenter.loadStateFlow.first { it?.refresh is androidx.paging.LoadState.NotLoading && presenter.size == 1 }
+        assertTrue(m.head.value is Load.Loaded)
+        job.cancel()
+    }
+
+    @Test fun aChangeTheServerRefusesIsReported() = runTest {
+        val id = account.createPlaylist("Mix")
+        val library = PlaylistsViewModel(services())
+        val sheet = AddToPlaylistViewModel(services(), video)
+        val row = (sheet.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
+        account.failWith = java.io.IOException("down")
+        library.delete(id)
+        library.failures.first()
+        sheet.toggle(row)
+        assertTrue(sheet.failed.value)
+        assertFalse((sheet.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }.busy)
     }
 
     @Test fun likedSitsAfterWatchLaterInTheLibraryOrder() = runTest {

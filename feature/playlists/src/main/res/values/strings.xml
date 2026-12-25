@@ -28,4 +28,5 @@
     <string name="watch_later">Watch later</string>
     <string name="liked_empty">No liked videos yet</string>
     <string name="watch_later_empty">Nothing saved for later</string>
+    <string name="save_failed">Change not saved</string>
 </resources>

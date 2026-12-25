@@ -47,6 +47,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,8 +93,11 @@ fun PlaylistsRoute(
     onOpenPlaylist: (playlistId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistsViewModel = viewModel(key = "playlists", factory = PlaylistsViewModel.factory(services)),
+    onFailed: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val failed by rememberUpdatedState(onFailed)
+    LaunchedEffect(viewModel) { viewModel.failures.collect { failed() } }
     PlaylistsContent(
         state = state, instance = services.instance, providers = viewModel.providers,
         onOpen = onOpenPlaylist, onRetry = { viewModel.load(force = true) },
@@ -191,7 +197,15 @@ fun playlistTitle(stored: String): String = when (stored) {
 }
 
 /** [onPlay] starts the whole playlist, in its order or (true) shuffled. */
-class PlaylistActions(val video: VideoActions, val onDeleted: () -> Unit, val onPlay: (shuffle: Boolean) -> Unit = {})
+class PlaylistActions(
+    val video: VideoActions,
+    val onDeleted: () -> Unit,
+    val onPlay: (shuffle: Boolean) -> Unit = {},
+    /** The playlist's name, once read, for the host's app bar. */
+    val onTitle: (String) -> Unit = {},
+    /** A rename, delete or removal the server did not take. */
+    val onFailed: () -> Unit = {},
+)
 
 /** One playlist: title, owner and size, the paged videos, and for the owner rename, delete and remove. */
 @Composable
@@ -203,6 +217,10 @@ fun PlaylistRoute(
     viewModel: PlaylistViewModel = viewModel(key = "playlist:$playlistId", factory = PlaylistViewModel.factory(services, playlistId)),
 ) {
     val head by viewModel.head.collectAsStateWithLifecycle()
+    val name = (head as? Load.Loaded)?.value?.details?.title?.let { playlistTitle(it) }
+    LaunchedEffect(name) { name?.let(actions.onTitle) }
+    val onFailed by rememberUpdatedState(actions.onFailed)
+    LaunchedEffect(viewModel) { viewModel.failures.collect { onFailed() } }
     PlaylistContent(
         head = head, videos = viewModel.videos.collectAsLazyPagingItems(), instance = services.instance, actions = actions,
         onRename = viewModel::rename, onDelete = { viewModel.delete(actions.onDeleted) }, onRemove = viewModel::remove,
@@ -324,8 +342,11 @@ fun AddToPlaylistSheet(
     viewModel: AddToPlaylistViewModel = viewModel(key = "save:${video.videoId}", factory = AddToPlaylistViewModel.factory(services, video)),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val failed by viewModel.failed.collectAsStateWithLifecycle()
+    // The model outlives the sheet: an old failure is not shown again.
+    DisposableEffect(viewModel) { onDispose { viewModel.clearFailure() } }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SaveToContent(state, viewModel.providers, onToggle = viewModel::toggle, onCreate = viewModel::createAndAdd, onRetry = viewModel::load)
+        SaveToContent(state, viewModel.providers, onToggle = viewModel::toggle, onCreate = viewModel::createAndAdd, onRetry = viewModel::load, failed = failed)
     }
 }
 
@@ -338,10 +359,12 @@ fun SaveToContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     creating: Boolean = false,
+    failed: Boolean = false,
 ) {
     var dialog by rememberSaveable { mutableStateOf(creating) }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.add_to_playlist_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        if (failed) Text(stringResource(R.string.save_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
         when (state) {
             Load.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             is Load.Failed -> Problem(problemOf(state.error), onRetry)

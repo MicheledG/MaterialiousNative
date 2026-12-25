@@ -19,6 +19,8 @@ import it.micheledg.materialious.data.VideoRef
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +51,11 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
     /** The places a new playlist can go; one entry means no choice to show. */
     val providers: List<PlaylistProvider> get() = repo.providers
 
+    private val _failures = Channel<Unit>(Channel.CONFLATED)
+
+    /** One event for each change the server did not take. */
+    val failures: Flow<Unit> = _failures.receiveAsFlow()
+
     init {
         load()
         // A playlist changed elsewhere (its own page, the save sheet): read the list again.
@@ -66,7 +73,7 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
     fun create(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private, onCreated: (String) -> Unit = {}) {
         val name = title.trim()
         if (name.isEmpty()) return
-        launchCatching({ _state.update { s -> s } }) {
+        launchCatching({ _failures.trySend(Unit) }) {
             val id = repo.create(name, provider, privacy)
             _state.value = Load.Loaded(repo.summaries(force = true))
             onCreated(id)
@@ -74,7 +81,7 @@ class PlaylistsViewModel(private val services: DataServices) : ViewModel() {
     }
 
     fun delete(playlistId: String) {
-        launchCatching { repo.delete(playlistId); _state.value = Load.Loaded(repo.summaries(force = true)) }
+        launchCatching({ _failures.trySend(Unit) }) { repo.delete(playlistId); _state.value = Load.Loaded(repo.summaries(force = true)) }
     }
 
     companion object {
@@ -94,7 +101,11 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
     val head: StateFlow<Load<PlaylistHead>> = _head.asStateFlow()
 
     private val reload = MutableStateFlow(0)
-    private var firstPage: Deferred<PlaylistDetails>? = null
+
+    private val _failures = Channel<Unit>(Channel.CONFLATED)
+
+    /** One event for each change the server did not take. */
+    val failures: Flow<Unit> = _failures.receiveAsFlow()
 
     /** The playlist is one of the user's own: the Materialious list or the linked Invidious account's. */
     data class PlaylistHead(val details: PlaylistDetails, val owned: Boolean) {
@@ -102,15 +113,11 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
     }
 
     val videos: Flow<PagingData<PlaylistVideo>> = reload.flatMapLatest {
-        val first = viewModelScope.async { repo.page(playlistId, 1) }
-        firstPage = first
-        launchCatching({ _head.value = Load.Failed(it) }) {
-            val details = first.await()
-            val owned = runCatching { repo.all().any { it.playlistId == playlistId } }.getOrDefault(false)
-            _head.value = Load.Loaded(PlaylistHead(details, owned))
-        }
+        var first = readFirst()
         Pager(DefaultPaging) {
             KeyedPagingSource(1) { page ->
+                // A retry after a failed first page reads it again, head included.
+                if (page == 1 && first.isCancelled) first = readFirst()
                 val items = (if (page == 1) first.await() else repo.page(playlistId, page)).videos
                 // Invidious and the backend both cut at 100; a shorter page is the last.
                 items to if (items.size < PAGE_SIZE) null else page + 1
@@ -118,22 +125,33 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
         }.flow
     }.cachedIn(viewModelScope)
 
+    /** Reads the first page, which also gives the head. */
+    private fun readFirst(): Deferred<PlaylistDetails> {
+        val first = viewModelScope.async { repo.page(playlistId, 1) }
+        launchCatching({ _head.value = Load.Failed(it) }) {
+            val details = first.await()
+            val owned = runCatching { repo.all().any { it.playlistId == playlistId } }.getOrDefault(false)
+            _head.value = Load.Loaded(PlaylistHead(details, owned))
+        }
+        return first
+    }
+
     fun rename(title: String, description: String = "") {
         val name = title.trim()
         val head = (_head.value as? Load.Loaded)?.value ?: return
         if (name.isEmpty() || !head.renamable) return
-        launchCatching {
+        launchCatching({ _failures.trySend(Unit) }) {
             repo.rename(playlistId, name, description.trim())
             _head.value = Load.Loaded(head.copy(details = head.details.copy(title = name, description = description.trim())))
         }
     }
 
     fun delete(onDeleted: () -> Unit) {
-        launchCatching { repo.delete(playlistId); onDeleted() }
+        launchCatching({ _failures.trySend(Unit) }) { repo.delete(playlistId); onDeleted() }
     }
 
     fun remove(indexId: String) {
-        launchCatching({ android.util.Log.w("MatPlaylists", "remove failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}") }) { repo.remove(playlistId, indexId); reload.update { it + 1 } }
+        launchCatching({ _failures.trySend(Unit); android.util.Log.w("MatPlaylists", "remove failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}") }) { repo.remove(playlistId, indexId); reload.update { it + 1 } }
     }
 
     companion object {
@@ -157,6 +175,13 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
     val state: StateFlow<Load<List<SaveRow>>> = _state.asStateFlow()
 
     val providers: List<PlaylistProvider> get() = repo.providers
+
+    private val _failed = MutableStateFlow(false)
+
+    /** The last tick or new playlist did not reach the server. */
+    val failed: StateFlow<Boolean> = _failed.asStateFlow()
+
+    fun clearFailure() { _failed.value = false }
 
     init { load() }
 
@@ -188,7 +213,8 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
         val id = row.playlist.playlistId
         if (row.busy) return
         update(id) { it.copy(busy = true) }
-        launchCatching({ update(id) { r -> r.copy(busy = false) } }) {
+        clearFailure()
+        launchCatching({ _failed.value = true; update(id) { r -> r.copy(busy = false) } }) {
             if (id == PENDING_WATCH_LATER) {
                 repo.add(repo.watchLaterId() ?: error("No place for playlists"), video)
             } else if (row.contains) repo.remove(id, row.indexId ?: error("No entry id to remove")) else repo.add(id, video)
@@ -200,7 +226,8 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
     fun createAndAdd(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private) {
         val name = title.trim()
         if (name.isEmpty()) return
-        launchCatching {
+        clearFailure()
+        launchCatching({ _failed.value = true }) {
             val id = repo.create(name, provider, privacy)
             repo.add(id, video)
             _state.value = Load.Loaded(rows(force = true))

@@ -82,6 +82,8 @@ fun SignInScreen(
         else -> false
     }
     val code = (state as? AddState.Code)?.code.orEmpty()
+    // Held here: the password form leaves the screen while the code is shown.
+    var username by rememberSaveable { mutableStateOf("") }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -99,7 +101,7 @@ fun SignInScreen(
             if (canSwitch) MethodSwitch(method, onMethod, enabled = (state as? AddState.Password)?.busy != true)
             when (state) {
                 is AddState.Code -> CodePanel(state.code, QrLink.build(server, LinkKind.SignIn, state.code), state.expiresAtMillis, clock)
-                is AddState.Password -> PasswordPanel(state, onSignIn, onTwoFactor)
+                is AddState.Password -> PasswordPanel(state, username, { username = it }, onSignIn, onTwoFactor)
                 else -> Unit
             }
         }
@@ -152,13 +154,12 @@ fun JoiningScreen(server: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PasswordPanel(state: AddState.Password, onSignIn: (String, CharArray) -> Unit, onTwoFactor: (String) -> Unit) {
-    if (state.needsTwoFactor) TwoFactorForm(state, onTwoFactor) else PasswordForm(state, onSignIn)
+private fun PasswordPanel(state: AddState.Password, username: String, onUsername: (String) -> Unit, onSignIn: (String, CharArray) -> Unit, onTwoFactor: (String) -> Unit) {
+    if (state.needsTwoFactor) TwoFactorForm(state, onTwoFactor) else PasswordForm(state, username, onUsername, onSignIn)
 }
 
 @Composable
-private fun PasswordForm(state: AddState.Password, onSignIn: (String, CharArray) -> Unit) {
-    var username by rememberSaveable { mutableStateOf("") }
+private fun PasswordForm(state: AddState.Password, username: String, onUsername: (String) -> Unit, onSignIn: (String, CharArray) -> Unit) {
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     val problem = state.problem
@@ -171,7 +172,7 @@ private fun PasswordForm(state: AddState.Password, onSignIn: (String, CharArray)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
             value = username,
-            onValueChange = { username = it },
+            onValueChange = onUsername,
             label = { Text(stringResource(R.string.username)) },
             singleLine = true,
             enabled = !state.busy,

@@ -33,6 +33,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +125,8 @@ internal fun Centered(padding: androidx.compose.foundation.layout.PaddingValues,
 @Composable
 fun PinScreen(profile: Profile, message: String?, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
     var pin by rememberSaveable { mutableStateOf("") }
+    val field = remember { FocusRequester() }
+    BackHandler(onBack = onCancel)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -145,9 +151,11 @@ fun PinScreen(profile: Profile, message: String?, onSubmit: (String) -> Unit, on
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (pin.length == 4) { onSubmit(pin); pin = "" } }),
-                modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
+                modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth().focusRequester(field),
             )
             Button(onClick = { onSubmit(pin); pin = "" }, enabled = pin.length == 4) { Text(stringResource(R.string.unlock)) }
+            // The number pad is up on arrival. Asked from here: the Scaffold composes this after its caller.
+            LaunchedEffect(Unit) { field.requestFocus() }
         }
     }
 }

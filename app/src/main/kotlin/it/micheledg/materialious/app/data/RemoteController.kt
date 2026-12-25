@@ -54,6 +54,8 @@ class RemoteController(
     private var follow: Job? = null
 
     fun refresh() {
+        // A retry clears the error at once, so the tap shows even when it fails again.
+        _ui.update { if (it.loadFailed) it.copy(loadFailed = false, loaded = false) else it }
         coroutines.launch {
             val result = runCatching { withContext(Dispatchers.IO) { client.receivers() } }
             result.exceptionOrNull()?.let { android.util.Log.w("Remote", "the TV list failed", it) }

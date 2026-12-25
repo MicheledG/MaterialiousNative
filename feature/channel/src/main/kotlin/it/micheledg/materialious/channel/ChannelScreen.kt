@@ -72,6 +72,8 @@ class ChannelActions(
     val onPlayUploads: ((channelId: String, sort: ChannelSort, shuffle: Boolean) -> Unit)? = null,
     /** The page opened from what was saved, the network being down: the host tells the viewer. */
     val onOffline: () -> Unit = {},
+    /** The channel's name, once read, for the host's app bar. */
+    val onTitle: (String) -> Unit = {},
 )
 
 /** The channel page of [channelId]: banner, identity, subscribe, tabs and the paged lists. */
@@ -88,6 +90,8 @@ fun ChannelRoute(
     val sort = viewModel.sort.collectAsStateWithLifecycle().value
     val offline = viewModel.offline.collectAsStateWithLifecycle().value
     androidx.compose.runtime.LaunchedEffect(offline) { if (offline) actions.onOffline() }
+    val name = (header as? ChannelHeader.Loaded)?.details?.author
+    androidx.compose.runtime.LaunchedEffect(name) { name?.let(actions.onTitle) }
     ChannelContent(
         header = header, tab = tab, sort = sort,
         videos = viewModel.videos.collectAsLazyPagingItems(), playlists = viewModel.playlists.collectAsLazyPagingItems(),
