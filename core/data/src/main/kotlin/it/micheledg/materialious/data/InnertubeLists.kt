@@ -29,11 +29,11 @@ class InnertubeLists(
     private fun session(): WebSession {
         val known = session
         if (known != null && clock() - sessionAt < SESSION_MS) return known
-        return innertube.createSession().also { session = it; sessionAt = clock() }
+        return OriginalTitles.ask(innertube.createSession()).also { session = it; sessionAt = clock() }
     }
 
     private fun call(endpoint: String, vararg fields: Pair<String, String>): JsonObject =
-        innertube.call(session(), endpoint, fields.associate { it.first to JsonPrimitive(it.second) })
+        OriginalTitles.inEnglish(innertube.call(session(), endpoint, fields.associate { it.first to JsonPrimitive(it.second) }))
 
     /** The videos YouTube suggests next to [videoId]. */
     fun related(videoId: String): List<VideoItem> = InnertubeParse.related(call("next", "videoId" to videoId)).also(seen)
@@ -142,7 +142,8 @@ object InnertubeParse {
         // A channel page's cards carry no author row: views and age are the first row there.
         val byline = rows.getOrNull(0).obj()?.get("metadataParts").arr()?.size ?: 0
         val hasAuthorRow = authorId.isNotEmpty() || byline == 1 && rows.size > 1
-        val author = if (hasAuthorRow) part(0, 0).orEmpty() else ""
+        val names = if (hasAuthorRow) part(0, 0).orEmpty() else ""
+        val author = if (meta.path("image", "avatarStackViewModel") != null) OriginalTitles.jointByline(names) else names
         val statsRow = if (hasAuthorRow) 1 else 0
         // A LIVE badge may sit in any overlay of the thumbnail, so every badge under it is read.
         val badges = badgesUnder(l.path("contentImage", "thumbnailViewModel", "overlays"))
@@ -210,7 +211,9 @@ object InnertubeParse {
         val views = runs(r["shortViewCountText"]).ifEmpty { runs(r["viewCountText"]) }
         val watching = live || VIEWERS.containsMatchIn(views)
         return VideoItem(
-            videoId = id, title = runs(r["title"]), author = runs(owner), authorId = authorId,
+            videoId = id, title = runs(r["title"]),
+            // A video made by several channels has their names in one text and no channel of its own.
+            author = runs(owner).let { if (authorId.isEmpty()) OriginalTitles.jointByline(it) else it }, authorId = authorId,
             authorThumbnails = sources(r.path("avatar", "decoratedAvatarViewModel", "avatar", "avatarViewModel", "image", "sources")),
             videoThumbnails = stills(id), lengthSeconds = if (watching) 0 else seconds(runs(r["lengthText"])) ?: 0,
             viewCount = countOf(views), viewCountText = if (watching) views else views.substringBefore(' '), publishedText = runs(r["publishedTimeText"]),

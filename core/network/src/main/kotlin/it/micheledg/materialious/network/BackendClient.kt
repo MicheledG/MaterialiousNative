@@ -179,6 +179,18 @@ class BackendClient(
         return PlainAnswer.parse(text)
     }
 
+    /**
+     * `POST /api/originalTitles`: the titles the authors of [videoIds] (at most 50) wrote, by video id; a video YouTube does not
+     * name is left out. Throws with the code 404 on a backend that has no such route.
+     */
+    fun originalTitles(videoIds: List<String>): Map<String, String> {
+        val body = buildJsonObject {
+            put("videoIds", kotlinx.serialization.json.JsonArray(videoIds.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        }.toString()
+        val answer = send(builder("/api/originalTitles").post(body.toRequestBody("application/json".toMediaType())).build())
+        return json.parseToJsonElement(answer).jsonObject.getValue("titles").jsonObject.mapValues { it.value.jsonPrimitive.content }
+    }
+
     /** `POST /api/plainPlayer/report`: a plain stream was cut off part way (`cutoff`), or the bot wall showed on our own request (`wall`). */
     fun reportPlain(videoId: String, kind: String) {
         val body = buildJsonObject { put("videoId", videoId); put("kind", kind) }.toString()
