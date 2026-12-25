@@ -34,6 +34,8 @@ data class RemoteUi(
     val loadFailed: Boolean = false,
     /** The last pairing attempt failed: the code was not valid, or too many were tried. */
     val pairFailed: PairFailure? = null,
+    /** The last command did not reach the TV. */
+    val commandFailed: Boolean = false,
 )
 
 enum class PairFailure { NotValid, Limited, Network }
@@ -68,13 +70,13 @@ class RemoteController(
 
     fun select(receiver: RemoteReceiver) {
         follow?.cancel()
-        _ui.update { it.copy(selected = receiver, link = RemoteLink.Connecting, state = RemoteState(), stateAt = 0) }
+        _ui.update { it.copy(selected = receiver, link = RemoteLink.Connecting, state = RemoteState(), stateAt = 0, commandFailed = false) }
         follow = coroutines.launch { followLoop(receiver) }
     }
 
     fun disconnect() {
         follow?.cancel()
-        _ui.update { it.copy(selected = null, link = RemoteLink.Off, state = RemoteState(), stateAt = 0) }
+        _ui.update { it.copy(selected = null, link = RemoteLink.Off, state = RemoteState(), stateAt = 0, commandFailed = false) }
     }
 
     fun close() { follow?.cancel() }
@@ -103,12 +105,15 @@ class RemoteController(
         }
     }
 
-    fun send(command: RemoteCommand) {
+    /** [onSent] runs once the server has taken the command for the TV. */
+    fun send(command: RemoteCommand, onSent: () -> Unit = {}) {
         val id = _ui.value.selected?.id ?: return
         coroutines.launch {
             val sent = runCatching { withContext(Dispatchers.IO) { client.send(id, command, deviceName) } }
+            _ui.update { it.copy(commandFailed = sent.getOrNull() != true) }
             // 404: the TV is gone.
             if (sent.getOrNull() == false) refresh()
+            if (sent.getOrNull() == true) onSent()
         }
     }
 

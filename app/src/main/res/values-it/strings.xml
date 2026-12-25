@@ -192,4 +192,7 @@
     <string name="list_failed">Impossibile caricare l\'elenco</string>
     <string name="list_loading">Caricamento…</string>
     <string name="feed_empty_filter">Nessun video per questo filtro</string>
+<string name="remote_command_failed">TV non raggiungibile</string>
+<string name="remote_cast_failed">Connessione al dispositivo non riuscita</string>
+<string name="channel_not_found">Impossibile aprire il canale</string>
 </resources>

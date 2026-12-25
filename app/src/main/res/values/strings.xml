@@ -192,4 +192,7 @@
     <string name="list_failed">Could not load the list</string>
     <string name="list_loading">Loading…</string>
     <string name="feed_empty_filter">No videos for this filter</string>
+<string name="remote_command_failed">Couldn\'t reach the TV</string>
+<string name="remote_cast_failed">Couldn\'t connect to the device</string>
+<string name="channel_not_found">Couldn\'t open the channel</string>
 </resources>

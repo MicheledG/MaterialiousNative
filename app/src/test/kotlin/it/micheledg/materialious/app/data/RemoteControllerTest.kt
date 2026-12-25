@@ -59,6 +59,24 @@ class RemoteControllerTest {
         assertNull(remote.ui.value.selected)
     }
 
+    @Test fun aCommandTheServerDoesNotTakeIsSaidAndTheNextOneClearsIt() = runBlocking {
+        val remote = controller()
+        remote.refresh()
+        until { remote.ui.value.receivers.isNotEmpty() }
+        remote.select(remote.ui.value.receivers.single())
+        val working = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(429)
+        }
+        var taken = 0
+        remote.send(RemoteCommand.Play) { taken++ }
+        until { remote.ui.value.commandFailed }
+        assertEquals(0, taken)
+        server.dispatcher = working
+        remote.send(RemoteCommand.Play) { taken++ }
+        until { !remote.ui.value.commandFailed && taken == 1 }
+    }
+
     @Test fun aLinkThatIsGoneIsForgotten() = runBlocking {
         val remote = controller()
         remote.select(it.micheledg.materialious.network.RemoteReceiver("gone0000", "Old", false, null, null))

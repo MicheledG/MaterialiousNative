@@ -69,6 +69,7 @@ import it.micheledg.materialious.app.data.RemoteLink
 import it.micheledg.materialious.network.RemoteCommand
 import it.micheledg.materialious.network.RemoteQueueItem
 import it.micheledg.materialious.network.RemoteState
+import it.micheledg.materialious.player.PlayerUiState
 import kotlinx.coroutines.delay
 
 private val SPEEDS = listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
@@ -83,7 +84,15 @@ fun remoteClock(seconds: Double): String {
 }
 
 /** A video waiting for a TV to be picked: it goes there (or to its queue) as soon as one is connected. */
-data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false)
+data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false, val startSeconds: Double? = null)
+
+/** An offer of the video open on the phone, filled with what the phone knows: its words, and where it is in it. */
+fun fromPhone(offer: RemoteOffer, phone: PlayerUiState, positionMs: Long, ended: Boolean): RemoteOffer {
+    if (phone.videoId != offer.item.videoId) return offer
+    val item = offer.item.copy(title = offer.item.title ?: phone.title, author = offer.item.author ?: phone.author)
+    val here = positionMs.takeIf { it > 0 && !offer.queueOnly && !phone.isLive && !ended }?.let { it / 1000.0 }
+    return offer.copy(item = item, startSeconds = here ?: offer.startSeconds)
+}
 
 /**
  * The remote: the TVs of the account and the Cast devices to pick from (or a code to link another account's TV), then
@@ -91,7 +100,13 @@ data class RemoteOffer(val item: RemoteQueueItem, val queueOnly: Boolean = false
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?, onDismiss: () -> Unit, instance: String = "") {
+fun RemoteSheet(
+    remote: RemoteController, cast: CastRemote, offer: RemoteOffer?, onDismiss: () -> Unit, instance: String = "",
+    /** Brings an offer up to date with the phone's player as it is sent. */
+    fill: (RemoteOffer) -> RemoteOffer = { it },
+    /** A video was taken by one of the app's own TVs: the phone stops playing it. */
+    onLoadedOnTv: () -> Unit = {},
+) {
     val ui by remote.ui.collectAsState()
     val castUi by cast.ui.collectAsState()
     LaunchedEffect(Unit) { remote.refresh(); cast.start(); cast.startDiscovery() }
@@ -106,8 +121,8 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                     Text(casting.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
                     TextButton(onClick = cast::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
                 }
-                offer?.let { OfferButton(it, castUi.state.videoId) { o -> cast.play(o.item, queueOnly = o.queueOnly) } }
-                castUi.failure?.let { Text(stringResource(if (it == CastFailure.Network) R.string.remote_code_network else R.string.remote_not_castable), color = MaterialTheme.colorScheme.error) }
+                offer?.let { OfferButton(it, castUi.state.videoId) { o -> fill(o).let { f -> cast.play(f.item, f.startSeconds, f.queueOnly) } } }
+                castUi.failure?.let { CastProblem(it) }
                 RemoteControls(castUi.state, castUi.stateAt, cast::send, instance)
             } else if (selected == null) {
                 Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
@@ -130,8 +145,10 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                         modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
                         leadingContent = { Icon(Icons.Filled.Cast, null) },
                         headlineContent = { Text(d.name) },
+                        supportingContent = if (castUi.connectingId == d.id) ({ Text(stringResource(R.string.remote_connecting)) }) else null,
                     )
                 }
+                castUi.failure?.let { CastProblem(it) }
                 LinkWithCode(ui.pairFailed, remote::pair)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -144,11 +161,27 @@ fun RemoteSheet(remote: RemoteController, cast: CastRemote, offer: RemoteOffer?,
                     RemoteLink.Offline, RemoteLink.Off -> Text(stringResource(R.string.remote_offline), color = MaterialTheme.colorScheme.error)
                     RemoteLink.Live -> Unit
                 }
-                offer?.let { OfferButton(it, ui.state.videoId) { o -> remote.send(if (o.queueOnly) RemoteCommand.QueueAdd(o.item) else RemoteCommand.Load(o.item.videoId)) } }
+                if (ui.commandFailed) Text(stringResource(R.string.remote_command_failed), color = MaterialTheme.colorScheme.error)
+                offer?.let {
+                    OfferButton(it, ui.state.videoId) { o ->
+                        val f = fill(o)
+                        if (f.queueOnly) remote.send(RemoteCommand.QueueAdd(f.item)) else remote.send(RemoteCommand.Load(f.item.videoId, f.startSeconds), onLoadedOnTv)
+                    }
+                }
                 RemoteControls(ui.state, ui.stateAt, remote::send, instance)
             }
         }
     }
+}
+
+@Composable
+private fun CastProblem(failure: CastFailure) {
+    val text = when (failure) {
+        CastFailure.Network -> R.string.remote_code_network
+        CastFailure.Connect -> R.string.remote_cast_failed
+        CastFailure.NotCastable, CastFailure.NotConfigured -> R.string.remote_not_castable
+    }
+    Text(stringResource(text), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
