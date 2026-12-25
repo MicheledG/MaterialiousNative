@@ -7,7 +7,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -772,12 +775,16 @@ fun TabSuite(current: Tab?, onSelect: (Tab) -> Unit, hideShorts: Boolean = false
     ) { content() }
 }
 
-/** A destination's name on one line. The item cannot widen, so the text grows with the system font only up to 1.3x. */
+/** A destination's name on one line. The item cannot widen: the text grows with the system font up to 1.3x, and shrinks where that does not fit. */
 @Composable
 private fun NavigationLabel(text: String) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
-        Text(text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val largest = LocalTextStyle.current.fontSize
+        Text(
+            text, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest, stepSize = 0.25.sp),
+        )
     }
 }
 
