@@ -47,6 +47,27 @@ fun ShortsSession(muted: Boolean = false) {
             controller.stop()
         }
     }
+    // A Short loops with nothing to end it: leaving the app pauses it, whatever background play says.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val activity = androidx.activity.compose.LocalActivity.current
+    DisposableEffect(owner, controller, activity) {
+        var playing = false
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) {
+                playing = controller.player.playWhenReady
+                // A load that ends while the app is away waits too.
+                controller.holdPlayback(true)
+                controller.player.pause()
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                controller.holdPlayback(false)
+                if (playing) controller.player.play()
+                playing = false
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     // Mute is the player's volume, so it holds from one Short to the next and is given back when Shorts is left.
     LaunchedEffect(controller, muted) { controller.player.volume = if (muted) 0f else 1f }
 }
