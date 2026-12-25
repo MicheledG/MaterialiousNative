@@ -1,5 +1,8 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.data.VideoItem
+import it.micheledg.materialious.network.FeedVideo
 import it.micheledg.materialious.feed.Profile
 import it.micheledg.materialious.feed.Signals
 import it.micheledg.materialious.feed.TopicEntry
@@ -36,5 +39,19 @@ class HomeTopicsTest {
         assertEquals(emptyList<String>(), HomeTopics.top(Profile.EMPTY, now))
         // Signals that learned nothing do not invent any.
         assertEquals(emptyList<String>(), HomeTopics.top(Signals.recordClick(Profile.EMPTY, "d1", now, "UC1"), now))
+    }
+
+    @Test fun `a topic leaves out what only shares its words`() {
+        val races = listOf("Monaco", "Italian", "Belgian").map { race ->
+            FeedVideo(videoId = race, title = "$race Grand Prix", author = "FORMULA 1", authorId = "UCf1", lengthSeconds = 600, published = now / 1000 - 60)
+        }
+        fun found(id: String, title: String, author: String) = VideoItem(videoId = id, title = title, author = author, authorId = "UC$id", lengthSeconds = 900, viewCount = 900_000)
+        val feed = homeFeed(
+            races, HomeSignals(), profile("grand prix" to 5.0), HomeChip.Topic("grand prix"), now / 1000,
+            topicVideos = listOf(found("film", "Grand Prix (1966) full movie", "Films"), found("race", "Every Grand Prix of 2026", "Formula News")),
+        )
+        val ids = feed.sections.flatMap { s -> s.items }.map { i -> i.videoId }
+        assertTrue("race" in ids)
+        assertFalse("film" in ids)
     }
 }

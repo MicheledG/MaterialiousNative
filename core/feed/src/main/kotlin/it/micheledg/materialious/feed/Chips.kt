@@ -39,27 +39,34 @@ object Chips {
     private val DIGITS_ONLY = Regex("\\p{N}+")
 
     /**
-     * What to search for a topic: the topic and the word that goes with it most often in the titles the viewer watched, so
-     * that "grand prix" asks for "grand prix f1" and not for any prize. A short word counts when it holds a digit ("f1").
+     * The word that goes with a topic most often, in the title or the channel's name, among the [videos] (title to
+     * channel) the viewer watched or follows ("formula" for "grand prix"); null when none stands out. A short word
+     * counts when it holds a digit ("f1").
      */
-    fun query(topic: String, titles: Collection<String>): String {
+    fun companion(topic: String, videos: Collection<Pair<String, String>>): String? {
         val own = topic.split(' ')
         val counts = HashMap<String, Int>()
         var held = 0
-        for (title in titles) {
-            val all = Topics.words(title)
-            if (!Topics.containsPhrase(all.joinToString(" "), topic)) continue
+        for ((title, author) in videos) {
+            val inTitle = Topics.words(title)
+            if (!Topics.containsPhrase(inTitle.joinToString(" "), topic)) continue
             held++
-            for (w in all.toSet()) {
+            for (w in (inTitle + Topics.words(author)).toSet()) {
                 if (w in own || DIGITS_ONLY.matches(w) || Topics.isWeakTopic(w)) continue
                 if (w.length < 3 && !(w.length == 2 && DIGIT.containsMatchIn(w))) continue
                 counts.merge(w, 1, Int::plus)
             }
         }
-        val best = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).firstOrNull() ?: return topic
+        val best = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).firstOrNull() ?: return null
         val telling = best.value >= FeedConstants.TOPIC_COMPANION_MIN_TITLES && best.value >= held * FeedConstants.TOPIC_COMPANION_MIN_SHARE
-        return if (telling) "$topic ${best.key}" else topic
+        return if (telling) best.key else null
     }
+
+    /** What to search for a topic: with its companion, so that "grand prix" does not find any prize. */
+    fun query(topic: String, videos: Collection<Pair<String, String>>): String = companion(topic, videos)?.let { "$topic $it" } ?: topic
+
+    /** Does a video found outside the subscriptions carry the topic's companion too? */
+    fun carries(title: String, author: String, companion: String): Boolean = companion in Topics.words("$title $author")
 
     fun label(token: String): String =
         token.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
