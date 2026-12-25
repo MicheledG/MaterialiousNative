@@ -132,8 +132,11 @@ fun homeFeed(
     val subs = videos.filter { filter.accepts(it, nowSeconds) }.map {
         neutral(HomeItem(it.videoId, it.title, it.authorId, if (it.liveNow) "video" else it.type, it.lengthSeconds, it.published, it.liveNow, it.isUpcoming, it.viewCount, it.isShort, it.publishedText))
     }
-    val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId, it.seedCount) }
-    val extra = if (topic == null) emptyList() else topicVideos.map { HomeRecommendation(neutral(it.toHomeItem()), Source.Trending) }
+    // Outside the subscriptions a topic's words alone find other subjects: "grand prix" is also a film of 1966.
+    val companion = topic?.let { t -> Chips.companion(t, home.historyItems.values.map { it.title to it.author } + videos.map { it.title to it.author }) }
+    fun fits(v: VideoItem) = companion == null || Chips.carries(v.title, v.author, companion)
+    val recs = (home.recommendations.filter { filter.accepts(it.item.toFeedVideo(), nowSeconds) && fits(it.item) }).map { HomeRecommendation(neutral(it.item.toHomeItem()), it.source, it.seedVideoId, it.seedCount) }
+    val extra = if (topic == null) emptyList() else topicVideos.filter(::fits).map { HomeRecommendation(neutral(it.toHomeItem()), Source.Trending) }
     val result = Home.assemble(
         feed = subs, recommendations = recs, history = home.history,
         profile = profile, now = nowSeconds * 1000, extra = extra, groupId = groupId, topic = topic, subscribed = subscribed, seen = seen,
