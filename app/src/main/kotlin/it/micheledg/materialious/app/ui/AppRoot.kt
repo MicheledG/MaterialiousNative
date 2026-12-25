@@ -36,6 +36,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.micheledg.materialious.R
 import it.micheledg.materialious.app.AppController
+import it.micheledg.materialious.app.DEFAULT_SERVER
 import it.micheledg.materialious.app.NativeArgon2
 import it.micheledg.materialious.app.Screen
 import it.micheledg.materialious.app.data.AddProfileController
@@ -196,7 +197,7 @@ private fun AddProfileHost(container: AppContainer, controller: AppController, f
     val typed = rememberSaveableStateHolder()
     when (val s = state) {
         is AddState.Server -> typed.SaveableStateProvider("server") {
-            AddServerScreen(s.busy, s.problem, first, onConnect = add::connect, onCancel = controller::cancel)
+            AddServerScreen(s.busy, s.problem, first, onConnect = add::connect, onCancel = controller::cancel, initial = DEFAULT_SERVER)
         }
         is AddState.Code, is AddState.Password -> typed.SaveableStateProvider("sign-in") {
             SignInScreen(
