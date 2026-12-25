@@ -1,6 +1,8 @@
 package it.micheledg.materialious.app.ui
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -125,6 +127,17 @@ class HomeTest {
                 TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, feed, actions, now = now)
             }
         }
+
+    @Test fun `a new group opened from Home says when the channels could not be read and reads them again`() {
+        var retries = 0
+        home(ShellActions(home = HomeActions(channels = null, channelsFailed = true, onRetryChannels = { retries++ }, onSaveGroup = { _, _, _ -> })))
+        compose.waitUntil { compose.onAllNodesWithTag("home-chips").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("home-chips").performScrollToNode(hasTestTag("chip-group-new"))
+        compose.onNodeWithTag("chip-group-new").performClick()
+        compose.onNodeWithText("Could not load your channels").assertExists()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
+    }
 
     @Test fun `the card menu offers the controls when the shell does`() {
         val hid = mutableListOf<String>()

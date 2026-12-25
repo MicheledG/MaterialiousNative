@@ -218,7 +218,7 @@ fun HomeTab(
     }
     // Ranking runs off the screen's thread; until the first answer the feed shows its skeleton.
     val ranked = it.micheledg.materialious.ui.rememberRanked(feed.videos, home, chip, engine.profile.prefs, engine.epoch, nowSeconds, topicVideos, engine.channels, slot = engine.ranking) {
-        chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.mapTo(HashSet()) { it.authorId }, engine.seen())
+        chip to homeFeed(feed.videos, home, engine.profile, chip, nowSeconds ?: (System.currentTimeMillis() / 1000), items, topicVideos, engine.channels.orEmpty().mapTo(HashSet()) { it.authorId }, engine.seen())
     }
     val built = ranked?.second ?: remember { HomeFeed(emptyList(), emptyMap()) }
     val shown = remember(ranked?.first) { Shown() }
@@ -279,7 +279,7 @@ fun HomeTab(
 
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
-    val choices = remember(engine.channels) { engine.channels.map { ChannelChoice(it.authorId, it.author) }.sortedBy { it.name.lowercase() } }
+    val choices = remember(engine.channels) { engine.channelChoices() }
     val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && !it.needsProgress }
 
     // A narrow chip would page through the whole feed to fill the screen; it stops at [FEED_NARROW_MAX] loaded videos.
@@ -319,7 +319,8 @@ fun HomeTab(
         WhySheet(items[id]?.title.orEmpty(), reason, { home.titles[it] }, onDismiss = { whyId = null })
     }
     if (creating) {
-        GroupEditor(null, choices, onDismiss = { creating = false }, onSave = { name, ids -> creating = false; engine.onSaveGroup?.invoke(null, name, ids) }, onDelete = null)
+        GroupEditor(null, choices, onDismiss = { creating = false }, onSave = { name, ids -> creating = false; engine.onSaveGroup?.invoke(null, name, ids) }, onDelete = null,
+            failed = engine.channelsFailed, onRetry = engine.onRetryChannels)
     }
     editing?.let { id ->
         val g = groups.firstOrNull { it.id == id }
@@ -327,6 +328,7 @@ fun HomeTab(
             FeedGroup(g.id, g.name, g.channelIds), choices, onDismiss = { editing = null },
             onSave = { name, ids -> editing = null; engine.onSaveGroup?.invoke(id, name, ids) },
             onDelete = engine.onDeleteGroup?.let { del -> { editing = null; chipKey = HomeChip.Filter(FeedFilter.All).key; del(id) } },
+            failed = engine.channelsFailed, onRetry = engine.onRetryChannels,
         )
     }
 }
