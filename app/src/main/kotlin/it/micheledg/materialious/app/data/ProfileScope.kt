@@ -117,7 +117,7 @@ class ProfileScope(
         )
         val invidious = OriginalTitlesApi(AvatarLearningApi(http, channelAvatars), coroutines, ask = backend::originalTitles)
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
-        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots)
+        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots, youtubeRelated = { id -> withContext(Dispatchers.IO) { youtube.related(id) } })
     }
 
     /** DeArrow for the lists and the watch page, null when the profile has it off. It asks DeArrow directly, never with the session. */

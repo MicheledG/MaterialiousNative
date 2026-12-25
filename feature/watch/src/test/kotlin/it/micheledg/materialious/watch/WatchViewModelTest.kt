@@ -124,6 +124,24 @@ class WatchViewModelTest {
         assertEquals(related.map { it.videoId }.distinct().size, all.size)
     }
 
+    @Test fun aVideoWithoutSuggestionsGetsYouTubesOwn() = runTest {
+        val own = Fixtures.video.recommendedVideos
+        api.details = Fixtures.video.copy(recommendedVideos = emptyList())
+        var asked = 0
+        val services = DataServices(api, account, DataSettings(), "https://yt.example", youtubeRelated = { asked++; own })
+        val m = WatchViewModel(services, Fixtures.video.videoId)
+        assertEquals(own.map { it.videoId }.distinct().filter { it != Fixtures.video.videoId }, m.related.asSnapshot().map { it.videoId })
+        // Autoplay asks for the same list a little later: it is not fetched twice.
+        assertEquals(own, services.relatedTo(api.details))
+        assertEquals(1, asked)
+    }
+
+    @Test fun suggestionsThatCannotBeReadLeaveThePageUp() = runTest {
+        api.details = Fixtures.video.copy(recommendedVideos = emptyList())
+        val m = WatchViewModel(DataServices(api, account, DataSettings(), "https://yt.example", youtubeRelated = { throw java.io.IOException() }), Fixtures.video.videoId)
+        assertTrue(m.state.value is WatchState.Loaded)
+    }
+
     @Test fun commentsPageByContinuationAndCountTheTotal() = runTest {
         val m = vm()
         val first = m.comments.asSnapshot()

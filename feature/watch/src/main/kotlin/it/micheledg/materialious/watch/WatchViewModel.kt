@@ -78,6 +78,13 @@ class WatchViewModel(
                 _state.value = WatchState.Loaded(details, subscribed = null)
                 onLoaded?.invoke(refOf(details))
                 onRelated?.invoke(relatedOf(details))
+                // The page is up; its suggestions follow when the details came without any.
+                if (details.recommendedVideos.isEmpty()) launch {
+                    val found = services.relatedTo(details)
+                    if (found.isEmpty()) return@launch
+                    _state.update { if (it is WatchState.Loaded) it.copy(details = it.details.copy(recommendedVideos = found)) else it }
+                    onRelated?.invoke(relatedOf(details.copy(recommendedVideos = found)))
+                }
                 if (services.subscriptions.available && details.authorId.isNotBlank()) {
                     val subscribed = runCatching { services.subscriptions.isSubscribed(details.authorId) }.getOrNull()
                     _state.update { if (it is WatchState.Loaded) it.copy(subscribed = subscribed) else it }

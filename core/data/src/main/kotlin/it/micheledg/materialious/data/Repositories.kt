@@ -314,7 +314,26 @@ class DataServices(
     val searchHistory: SearchHistoryStore? = null,
     /** The Videos tab of the channels opened last; null keeps none. */
     val channelSnapshots: ChannelSnapshotStore? = null,
+    /** What YouTube itself suggests next to a video: Invidious often answers a video with no suggestions at all. */
+    private val youtubeRelated: (suspend (videoId: String) -> List<VideoItem>)? = null,
 ) {
+    @Volatile private var lastRelated: Pair<String, List<VideoItem>>? = null
+
+    /** The suggestions of a video [details] came without: the page, the end screen and autoplay ask for the same list. Empty on a failure. */
+    suspend fun relatedTo(details: VideoDetails): List<VideoItem> {
+        if (details.recommendedVideos.isNotEmpty()) return details.recommendedVideos
+        lastRelated?.let { (id, list) -> if (id == details.videoId) return list }
+        val found = try {
+            youtubeRelated?.invoke(details.videoId).orEmpty()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+        if (found.isNotEmpty()) lastRelated = details.videoId to found
+        return found
+    }
+
     val subscriptions = SubscriptionRepository(invidious, account, settings)
     val playlists = PlaylistRepository(invidious, account, settings, instance)
     val history = HistoryRepository(account, settings)
