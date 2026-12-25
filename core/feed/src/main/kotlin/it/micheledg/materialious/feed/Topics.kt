@@ -95,11 +95,9 @@ object Topics {
         return { token -> if (m == 0) 0.0 else ln(1.0 + m.toDouble() / (1.0 + (df[token] ?: 0))) / norm }
     }
 
-    fun jaccard(a: List<String>, b: List<String>): Double {
+    fun jaccard(a: Set<String>, b: Set<String>): Double {
         if (a.isEmpty() || b.isEmpty()) return 0.0
-        val sa = a.toSet()
-        val sb = b.toSet()
-        val inter = sa.count { it in sb }
-        return inter.toDouble() / (sa.size + sb.size - inter)
+        val inter = a.count { it in b }
+        return inter.toDouble() / (a.size + b.size - inter)
     }
 }

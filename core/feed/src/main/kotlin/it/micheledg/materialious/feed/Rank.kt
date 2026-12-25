@@ -61,7 +61,12 @@ enum class Pool(val wire: String) { Main("main"), Explore("explore") }
 
 data class RankedItem(val videoId: String, val channelId: String, val score: Double, val reason: String, val pool: Pool)
 
-internal class Scored(val c: Candidate, val rel: Double, var relN: Double, val tokens: List<String>, val reason: String, val pool: Pool)
+internal class Scored(val c: Candidate, val rel: Double, var relN: Double, tokens: List<String>, val reason: String, val pool: Pool) {
+    val tokens: Set<String> = tokens.toSet()
+
+    /** The likeness to the closest video already placed. */
+    var maxSim = 0.0
+}
 
 /** A followed channel as the order sees it. [latestMs]: its newest known upload, null when unknown; [unseen]: the dot in the strip. */
 data class OrderChannel(val id: String, val name: String, val latestMs: Long?, val unseen: Boolean)
@@ -322,12 +327,7 @@ object Ranker {
             var bestVal = 0.0
             for (s in pool) {
                 if (!eligible(s, relax, i)) continue
-                var maxSim = 0.0
-                for (t in selected) {
-                    val sim = if (t.c.channelId == s.c.channelId) 1.0 else Topics.jaccard(s.tokens, t.tokens)
-                    if (sim > maxSim) maxSim = sim
-                }
-                val v = Maths.round6(lambda * s.relN - (1 - lambda) * maxSim)
+                val v = Maths.round6(lambda * s.relN - (1 - lambda) * s.maxSim)
                 if (best == null || v > bestVal || (v == bestVal && byRel(s, best) < 0)) {
                     best = s
                     bestVal = v
@@ -353,6 +353,11 @@ object Ranker {
             if (chosen == null || from == null) break
             from.remove(chosen)
             selected.add(chosen)
+            // Each video is compared once with each placed one: doing it again for every slot took seconds on a phone.
+            for (pool in order) for (s in pool) {
+                val sim = if (s.c.channelId == chosen.c.channelId) 1.0 else Topics.jaccard(s.tokens, chosen.tokens)
+                if (sim > s.maxSim) s.maxSim = sim
+            }
             perChannel[chosen.c.channelId] = (perChannel[chosen.c.channelId] ?: 0) + 1
             if (chosen.c.isLive) live++
         }
