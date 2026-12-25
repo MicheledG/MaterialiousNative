@@ -167,8 +167,9 @@ data class HomeFeedState(
     val follow: List<String> = emptyList(),
     val block: List<String> = emptyList(),
     val groups: List<FeedGroup> = emptyList(),
-    /** Every channel followed, for the group editor. */
-    val channels: List<ChannelChoice> = emptyList(),
+    /** Every channel followed, for the group editor; null until they are read. */
+    val channels: List<ChannelChoice>? = emptyList(),
+    val channelsFailed: Boolean = false,
     val importing: Boolean = false,
     val imported: TakeoutResult? = null,
     val importFailed: Boolean = false,
@@ -185,4 +186,5 @@ class HomeFeedActions(
     /** The files picked: one Takeout zip, or the individual exports. */
     val onImport: (List<android.net.Uri>) -> Unit = {},
     val onReset: () -> Unit = {},
+    val onRetryChannels: () -> Unit = {},
 )
