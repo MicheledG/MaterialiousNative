@@ -282,7 +282,8 @@ fun HomeTab(
     val chips = FeedFilter.entries.filter { (!settings.hideShorts || it != FeedFilter.Shorts) && !it.needsProgress }
 
     // A narrow chip would page through the whole feed to fill the screen; it stops at [FEED_NARROW_MAX] loaded videos.
-    val loadMore = { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < FEED_NARROW_MAX) actions.onLoadMore(); actions.onLoadMoreHome() }
+    val loadFeed = { if (chip == HomeChip.Filter(FeedFilter.All) || feed.videos.size < FEED_NARROW_MAX) actions.onLoadMore() }
+    val loadMore = { loadFeed(); actions.onLoadMoreHome() }
     // A page of the feed can be one channel's uploads, which the engine folds into one shelf: the list is then no
     // longer than before and the scroll never reaches its end to ask for more. Home asks by itself until it is full.
     var filled by remember(chip, feed.refreshing) { mutableStateOf(0) }
@@ -299,8 +300,8 @@ fun HomeTab(
         latestLoadMore()
     }
     FeedContent(
-        feed, cards, actions.onRefresh, { loadMore() },
-        videoActions, grid = grid,
+        feed, cards, actions.onRefresh, { loadFeed() },
+        videoActions, grid = grid, onRetry = actions.onRetryFeed, onNearEnd = actions.onLoadMoreHome,
         filter = (chip as? HomeChip.Filter)?.filter ?: FeedFilter.All,
         filters = if (feed.videos.isEmpty()) emptyList() else chips, onFilter = { chipKey = HomeChip.Filter(it).key },
         chipRow = if (feed.videos.isEmpty()) null else { edge ->

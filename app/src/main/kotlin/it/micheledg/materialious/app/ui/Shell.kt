@@ -91,6 +91,8 @@ enum class Tab(val label: Int, val icon: ImageVector) {
 class ShellActions(
     val onRefresh: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
+    /** The footer under a list whose last load failed: asks for that load again. */
+    val onRetryFeed: () -> Unit = {},
     /** Home only: more suggestions (older seeds, more Takeout channels) for when the engine's list ends early. */
     val onLoadMoreHome: () -> Unit = {},
     val onOpenVideo: (String) -> Unit = {},

@@ -63,6 +63,29 @@ class FeedControllerTest {
     }
 
     @Test
+    fun `retry asks again for what failed, also after the feed was read to its end`() = runTest(dispatcher) {
+        val asked = mutableListOf<Int>()
+        var down = false
+        val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> asked += n; if (down) throw java.io.IOException("down"); if (n > 2) emptyList() else listOf(video("p$n")) } }, dispatcher)
+        c.refresh(); advanceUntilIdle()
+        // A next page that failed is asked for again.
+        down = true
+        c.loadMore(); advanceUntilIdle()
+        down = false
+        c.retry(); advanceUntilIdle()
+        c.loadMore(); advanceUntilIdle()
+        assertTrue(c.state.value.endReached)
+        assertEquals(listOf(1, 2, 2, 3), asked)
+        // A refresh that failed starts from the first page, though the next page would not be asked for.
+        down = true
+        c.refresh(); advanceUntilIdle()
+        down = false; asked.clear()
+        c.retry(); advanceUntilIdle()
+        assertEquals(listOf(1), asked)
+        assertEquals(null, c.state.value.error)
+    }
+
+    @Test
     fun `refresh starts again from page one`() = runTest(dispatcher) {
         var round = 0
         val c = FeedController(this, { SyncedSettings() }, { FeedSource { n -> listOf(video("r$round-p$n")) } }, dispatcher)

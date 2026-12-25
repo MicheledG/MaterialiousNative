@@ -491,6 +491,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenLiked = { openOwnList { services.playlists.likedId() } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
+            onRetryFeed = { scope.feed.retry() },
             onLoadMoreHome = { coroutines.launch { if (recommender.more()) homeRevision++ } },
             // A related video replaces the one playing, so one player is ever up.
             onOpenVideo = { id -> openVideo(id) },
