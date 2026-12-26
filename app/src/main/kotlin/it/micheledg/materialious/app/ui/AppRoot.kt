@@ -778,6 +778,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             it.micheledg.materialious.ui.LocalPlaybackPosition provides playbackPosition,
             it.micheledg.materialious.ui.LocalRankingDispatcher provides kotlinx.coroutines.Dispatchers.Default,
         ) {
+        // The player's page is up, over the tabs and the lists; as the bar it leaves them in view.
+        val pageOpen = playing.target != null && sheet.target == it.micheledg.materialious.player.ui.PlayerPosition.Expanded
+        val inPip = it.micheledg.materialious.player.ui.rememberPictureInPictureMode(androidx.activity.compose.LocalActivity.current)
         Box(Modifier.fillMaxSize()) {
         // NavDisplay handles no back with a single entry, so a lone tab needs its own way to Home. Composed before
         // it and the player, whose handlers then come first.
@@ -860,7 +863,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                 },
             )
-            it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), bottomInset = if (playing.target != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f))
+            if (shortsOpen == null && !pageOpen) it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), bottomInset = if (playing.target != null) androidx.compose.ui.unit.Dp(67f) else androidx.compose.ui.unit.Dp(0f))
             }
         }
         val placed = dock
@@ -871,6 +874,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 queueRequest = queueRequest,
                 onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )
+            // The page covers the messages of what is underneath, and most of them are about the video on it.
+            if (shortsOpen == null && pageOpen && !inPip) it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding())
         }
         shortsOpen?.let { (list, id) ->
             Box(Modifier.fillMaxSize()) {

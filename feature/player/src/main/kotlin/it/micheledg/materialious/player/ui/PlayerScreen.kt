@@ -451,7 +451,7 @@ internal fun pipParams(videoAspect: Float?, autoEnter: Boolean, sourceRect: andr
         .build()
 
 @Composable
-private fun rememberPictureInPictureMode(activity: Activity?): Boolean {
+fun rememberPictureInPictureMode(activity: Activity?): Boolean {
     var inPip by remember { mutableStateOf(activity?.isInPictureInPictureMode == true) }
     DisposableEffect(activity) {
         val component = activity as? ComponentActivity
