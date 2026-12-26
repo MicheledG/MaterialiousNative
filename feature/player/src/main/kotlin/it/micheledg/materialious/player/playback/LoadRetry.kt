@@ -94,6 +94,9 @@ class RecoveryPolicy(
     companion object {
         /** `PlaybackException.ERROR_CODE_IO_*` run from 2000 to 2999. */
         fun isNetworkError(errorCode: Int): Boolean = errorCode in 2000..2999
+
+        /** A live left long enough that the position fell out of its window: nothing to load again, only the edge to go to. */
+        fun isBehindLiveWindow(errorCode: Int): Boolean = errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
     }
 }
 
