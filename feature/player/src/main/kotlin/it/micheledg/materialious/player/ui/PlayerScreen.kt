@@ -469,7 +469,7 @@ private fun KeepScreenOn(playing: Boolean) {
 
 /** The status bar sits over the black video: light icons while the player is on screen. */
 @Composable
-internal fun DarkStatusBar(activity: Activity?, active: Boolean) {
+fun DarkStatusBar(activity: Activity?, active: Boolean) {
     val view = LocalView.current
     // The app's theme, which can differ from the phone's. A change of it sets the bar anew: ask again after it.
     val dark = LocalDarkTheme.current ?: androidx.compose.foundation.isSystemInDarkTheme()
@@ -477,12 +477,27 @@ internal fun DarkStatusBar(activity: Activity?, active: Boolean) {
     // Under a screen laid over the app the player is not drawn: the bar is that screen's.
     val shown = active && !LocalCovered.current
     DisposableEffect(activity, shown, dark) {
-        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        if (shown) controller?.isAppearanceLightStatusBars = false
-        // Back to what the theme asks for, read when it is given back.
-        onDispose { if (shown) controller?.isAppearanceLightStatusBars = !appDark }
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val claim = Any()
+        if (shown && window != null) {
+            controller?.isAppearanceLightStatusBars = false
+            darkBarClaims.getOrPut(window) { mutableSetOf() } += claim
+        }
+        // Back to what the theme asks for, read when it is given back, once no other player holds the bar: one that
+        // fades out goes after the one that took its place has come.
+        onDispose {
+            val left = window?.let { darkBarClaims[it] }
+            if (left != null && left.remove(claim) && left.isEmpty()) {
+                darkBarClaims.remove(window)
+                controller?.isAppearanceLightStatusBars = !appDark
+            }
+        }
     }
 }
+
+/** Who holds the status bar of each window dark. Used on the main thread only. */
+private val darkBarClaims = java.util.WeakHashMap<android.view.Window, MutableSet<Any>>()
 
 /** Asks the activity for the orientation the policy wants, and gives it back when the screen is left. */
 @Composable
