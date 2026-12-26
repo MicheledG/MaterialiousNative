@@ -43,8 +43,9 @@ interface FieldCipher {
 interface AccountApi {
     suspend fun history(page: Int): List<HistoryEntry>
     suspend fun historyOf(videoIds: List<String>): List<HistoryEntry>
-    suspend fun saveHistory(video: VideoRef, progressSeconds: Int)
-    suspend fun updateProgress(videoId: String, progressSeconds: Int)
+    /** [watched] is when the position was reached, epoch milliseconds. */
+    suspend fun saveHistory(video: VideoRef, progressSeconds: Int, watched: Long = System.currentTimeMillis())
+    suspend fun updateProgress(videoId: String, progressSeconds: Int, watched: Long = System.currentTimeMillis())
     suspend fun deleteHistoryItem(videoId: String)
     suspend fun clearHistory()
 
@@ -122,10 +123,10 @@ class HttpAccountApi(
         return opened(ok("/api/user/history?videoHashes=${enc(hashes)}"), ::entries)
     }
 
-    override suspend fun saveHistory(video: VideoRef, progressSeconds: Int) {
+    override suspend fun saveHistory(video: VideoRef, progressSeconds: Int, watched: Long) {
         val body = buildJsonObject {
             put("id", cipher.rowKey(video.videoId))
-            put("watched", Instant.now().toString())
+            put("watched", Instant.ofEpochMilli(watched).toString())
             put("progress", progressSeconds)
             put("lengthSeconds", video.lengthSeconds)
             sealed(this, "title", video.title)
@@ -143,8 +144,8 @@ class HttpAccountApi(
         b.put(name, buildJsonObject { put("cipher", s.cipher); put("nonce", s.nonce) })
     }
 
-    override suspend fun updateProgress(videoId: String, progressSeconds: Int) {
-        ok("/api/user/history/${enc(cipher.rowKey(videoId))}", "POST", buildJsonObject { put("watched", Instant.now().toString()); put("progress", progressSeconds) })
+    override suspend fun updateProgress(videoId: String, progressSeconds: Int, watched: Long) {
+        ok("/api/user/history/${enc(cipher.rowKey(videoId))}", "POST", buildJsonObject { put("watched", Instant.ofEpochMilli(watched).toString()); put("progress", progressSeconds) })
     }
 
     override suspend fun deleteHistoryItem(videoId: String) {

@@ -104,14 +104,14 @@ open class FakeAccountApi : AccountApi {
 
     override suspend fun history(page: Int): List<HistoryEntry> { check("history $page"); return entries.sortedByDescending { it.watched }.drop(page * 100).take(100) }
     override suspend fun historyOf(videoIds: List<String>): List<HistoryEntry> { check("historyOf $videoIds"); return entries.filter { it.videoId in videoIds } }
-    override suspend fun saveHistory(video: VideoRef, progressSeconds: Int) {
+    override suspend fun saveHistory(video: VideoRef, progressSeconds: Int, watched: Long) {
         check("saveHistory ${video.videoId} $progressSeconds")
-        entries += HistoryEntry(video.videoId, video.title, video.author, video.authorId, video.thumbnail, video.lengthSeconds, progressSeconds, 1)
+        entries += HistoryEntry(video.videoId, video.title, video.author, video.authorId, video.thumbnail, video.lengthSeconds, progressSeconds, watched)
     }
-    override suspend fun updateProgress(videoId: String, progressSeconds: Int) {
+    override suspend fun updateProgress(videoId: String, progressSeconds: Int, watched: Long) {
         check("updateProgress $videoId $progressSeconds")
         val i = entries.indexOfFirst { it.videoId == videoId }
-        if (i >= 0) entries[i] = entries[i].copy(progress = progressSeconds)
+        if (i >= 0) entries[i] = entries[i].copy(progress = progressSeconds, watched = watched)
     }
     override suspend fun deleteHistoryItem(videoId: String) { check("deleteHistoryItem $videoId"); entries.removeAll { it.videoId == videoId } }
     override suspend fun clearHistory() { check("clearHistory"); entries.clear() }

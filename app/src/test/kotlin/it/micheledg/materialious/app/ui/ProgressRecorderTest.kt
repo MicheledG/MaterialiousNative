@@ -11,7 +11,9 @@ import org.junit.Test
 
 class ProgressRecorderTest {
     private val account = FakeAccountApi()
-    private val recorder = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), HistoryRepository(account, DataSettings())).apply {
+    private var now = 1_000_000L
+    private val history = HistoryRepository(account, DataSettings(), clock = { now })
+    private val recorder = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), history, clock = { now }).apply {
         known(VideoRef("a", "t", "x", "UC1", "", 600))
     }
 
@@ -28,5 +30,46 @@ class ProgressRecorderTest {
         recorder.onProgress("a", 60_000, 600_000)
         recorder.onProgress("a", 70_000, 600_000)
         assertEquals(70, saved)
+    }
+
+    @Test fun `a write that failed is retried without overwriting what another device watched since`() {
+        account.failWith = java.io.IOException("offline")
+        recorder.onProgress("a", 60_000, 600_000)
+        account.failWith = null
+        account.entries.replaceAll { it.copy(progress = 1800, watched = now + 60_000) }
+        now += 3_600_000
+        recorder.onProgress("a", 60_000, 600_000)
+        assertEquals(1800, saved)
+        assertEquals(1_060_000L, account.entries.single().watched)
+    }
+
+    @Test fun `a retry says when the position was reached`() {
+        account.failWith = java.io.IOException("offline")
+        recorder.onProgress("a", 60_000, 600_000)
+        account.failWith = null
+        now += 3_600_000
+        recorder.onProgress("a", 60_000, 600_000)
+        assertEquals(60, saved)
+        assertEquals(1_000_000L, account.entries.single().watched)
+    }
+
+    @Test fun `a late retry does not bring back a deleted row`() {
+        account.failWith = java.io.IOException("offline")
+        recorder.onProgress("a", 60_000, 600_000)
+        account.failWith = null
+        account.entries.clear()
+        now += 3_600_000
+        recorder.onProgress("a", 60_000, 600_000)
+        assertEquals(emptyList<Any>(), account.entries)
+    }
+
+    @Test fun `details that come after a pause do not put the row after the position`() {
+        account.entries.clear()
+        val late = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), history, clock = { now })
+        late.onProgress("b", 60_000, 600_000)
+        now += 5_000
+        late.known(VideoRef("b", "t", "x", "UC1", "", 600))
+        late.onProgress("b", 60_000, 600_000)
+        assertEquals(60, saved)
     }
 }

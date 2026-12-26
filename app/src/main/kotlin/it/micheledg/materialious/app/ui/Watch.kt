@@ -215,6 +215,7 @@ class ProgressRecorder(
     /** Progress writes wait for it to open: the saved position is not known yet. */
     private val gate: SaveGate? = null,
     /** Told once, when the video is left, how many seconds of how many were watched: what the feed engine learns from. */
+    private val clock: () -> Long = System::currentTimeMillis,
     private val onWatched: ((ref: VideoRef, watchedSeconds: Double, durationSeconds: Double) -> Unit)? = null,
 ) : WatchRecorder {
     @Volatile private var ref: VideoRef? = null
@@ -222,6 +223,9 @@ class ProgressRecorder(
     @Volatile private var durationMs = 0L
     /** The second the history last took: a video left paused must not write over what another device watched since. */
     @Volatile private var written = -1
+    /** The second being shown and when it was first: a write retried later still says that time. */
+    private var reached: Pair<String, Int>? = null
+    private var reachedAt = 0L
 
     /** The viewer left the video: the engine hears how far it got. */
     override fun finish() {
@@ -235,17 +239,21 @@ class ProgressRecorder(
 
     override fun known(ref: VideoRef) {
         this.ref = ref
-        coroutines.launch { runCatching { history.recordOpened(ref) } }
+        // Not later than the first position, or that one would be taken for older than the row.
+        val at = reachedAt.takeIf { it > 0 } ?: clock()
+        coroutines.launch { runCatching { history.recordOpened(ref, at) } }
     }
 
     override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
         position?.let { it.videoId = videoId; it.positionMs = positionMs }
+        val second = (positionMs / 1000).toInt()
+        if (reached != videoId to second) { reached = videoId to second; reachedAt = clock() }
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
         if (positionMs > furthestMs) furthestMs = positionMs
         if (durationMs > 0) this.durationMs = durationMs
-        val second = (positionMs / 1000).toInt()
         if (!saveProgress || positionMs < 5_000 || second == written || gate?.isOpen == false) return
         val seen = ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds)
-        coroutines.launch { runCatching { history.record(seen, second) }.onSuccess { written = second } }
+        val at = reachedAt
+        coroutines.launch { runCatching { history.record(seen, second, at) }.onSuccess { written = second } }
     }
 }
