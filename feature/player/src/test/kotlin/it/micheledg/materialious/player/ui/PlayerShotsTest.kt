@@ -109,6 +109,12 @@ class PlayerShotsTest {
     @Test fun controlsDark() = controls(Look.DARK, "controls", ready, null, 75_000)
     @Test fun controlsLargeFont() = controls(Look.LARGE, "controls", ready, null, 75_000)
 
+    private fun live(look: Look, name: String, position: Long) = controls(look, name, ready.copy(isLive = true, chapters = Chapters(emptyList()), captionTracks = emptyList(), captionsOn = false, activeCaption = null), null, position, TestPlayer(durationMs = 1_120_000, positionMs = position, playing = true, liveEdgeMs = 1_100_000))
+    @Test fun liveEdgeLight() = live(Look.LIGHT, "live-edge", 1_100_000)
+    @Test fun liveEdgeLarge() = live(Look.LARGE, "live-edge", 1_100_000)
+    @Test fun liveBehindDark() = live(Look.DARK, "live-behind", 600_000)
+    @Test fun liveBehindLarge() = live(Look.LARGE, "live-behind", 600_000)
+
     private val withSegments = ready.copy(
         segments = listOf(
             it.micheledg.materialious.player.playback.SponsorSegment("a", "intro", 0, 30_000),

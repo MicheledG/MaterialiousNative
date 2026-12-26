@@ -62,6 +62,8 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ClosedCaptionOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -722,7 +724,10 @@ private fun Controls(
         // Bottom: time, seekbar with chapter markers, chapter title.
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                // A live has no length to count against: the button says where the viewer is and goes back to the edge.
+                if (state.isLive) Box(Modifier.weight(1f)) {
+                    LiveButton(snapshot.behindLive) { onTouched(); player.seekToDefaultPosition(); player.play() }
+                } else Text(
                     "${formatClock(scrubMs ?: snapshot.positionMs)} / ${formatClock(snapshot.durationMs.takeIf { it > 0 } ?: state.durationMs)}",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
@@ -755,6 +760,14 @@ private fun Controls(
         }
     }
     }
+}
+
+/** Filled at the live edge, outlined behind it. */
+@Composable
+private fun LiveButton(behind: Boolean, onClick: () -> Unit) {
+    val label = stringResource(it.micheledg.materialious.ui.R.string.live_now)
+    if (behind) OutlinedButton(onClick = onClick, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text(label, maxLines = 1) }
+    else Button(onClick = onClick) { Text(label, maxLines = 1) }
 }
 
 /**
