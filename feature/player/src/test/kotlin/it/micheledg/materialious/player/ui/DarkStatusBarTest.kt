@@ -42,6 +42,25 @@ class DarkStatusBarTest {
         assertTrue(darkIcons())
     }
 
+    @Test fun `a player that fades out leaves the bar to the one that took its place`() {
+        val old = mutableStateOf(true)
+        val new = mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalDarkTheme provides false) {
+                if (old.value) DarkStatusBar(rule.activity, true)
+                if (new.value) DarkStatusBar(rule.activity, true)
+            }
+        }
+        new.value = true
+        rule.waitForIdle()
+        old.value = false
+        rule.waitForIdle()
+        assertFalse(darkIcons())
+        new.value = false
+        rule.waitForIdle()
+        assertTrue(darkIcons())
+    }
+
     @Test fun `a screen laid over the player takes the bar back`() {
         val covered = mutableStateOf(false)
         rule.setContent {

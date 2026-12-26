@@ -27,6 +27,37 @@ class ShortsLeaveTest {
         override val lifecycle: Lifecycle get() = registry
     }
 
+    private fun env() = it.micheledg.materialious.player.PlayerEnvironment(backend = it.micheledg.materialious.network.BackendClient("http://localhost"))
+
+    /** The page of a tab is stopped before it goes away: the player must not stay held, or every later video would open paused. */
+    @Test fun goingToAnotherPageLeavesNothingHeld() {
+        val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
+        val owner = Owner()
+        val shown = androidx.compose.runtime.mutableStateOf(true)
+        rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+        rule.setContent { if (shown.value) CompositionLocalProvider(LocalLifecycleOwner provides owner) { ShortsSession() } }
+        rule.runOnUiThread { controller.playShort(env(), "short") }
+        rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
+        rule.runOnUiThread { assertTrue(controller.holding) }
+        shown.value = false
+        rule.waitForIdle()
+        rule.runOnUiThread { assertFalse(controller.holding) }
+    }
+
+    @Test fun aVideoOpenedOverShortsIsNotHeldByThePageThatGoes() {
+        val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
+        val owner = Owner()
+        val shown = androidx.compose.runtime.mutableStateOf(true)
+        rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+        rule.setContent { if (shown.value) CompositionLocalProvider(LocalLifecycleOwner provides owner) { ShortsSession() } }
+        rule.runOnUiThread { controller.playShort(env(), "short"); controller.play(env(), "linked") }
+        rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
+        rule.runOnUiThread { assertFalse(controller.holding) }
+        shown.value = false
+        rule.waitForIdle()
+        rule.runOnUiThread { assertFalse(controller.holding); assertTrue(controller.state.value.videoId == "linked"); controller.stop() }
+    }
+
     @Test fun leavingTheAppPausesTheShortAndComingBackGoesOn() {
         val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
         val owner = Owner()

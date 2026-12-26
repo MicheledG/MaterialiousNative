@@ -150,7 +150,8 @@ class PlaybackController private constructor(private val app: Application) {
     /** Whether a video that ends is followed by the next one; starts from the profile's setting, the player's switch flips it. */
     val autoplay: StateFlow<Boolean> = _autoplay.asStateFlow()
 
-    fun setAutoplay(on: Boolean) { _autoplay.value = on }
+    /** A flip on the player, which is also written to the profile: the setting is known as this from here on. */
+    fun setAutoplay(on: Boolean) { _autoplay.value = on; settingSeen = on }
 
     /**
      * Whether the page is there to show the countdown: the screen says so (app in front, player open, not in picture in
@@ -272,6 +273,12 @@ class PlaybackController private constructor(private val app: Application) {
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 if (replacing) return
+                // A video that repeats never ends: its next round is the end the sleep timer waits for.
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    sleepTimer.videoEnded()
+                    // And its next round is where it was watched to the end.
+                    loaded?.let { env?.onProgress?.invoke(it.videoId, oldPosition.positionMs, it.durationMs) }
+                }
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else viewerSeeked = true }
             }
@@ -335,12 +342,62 @@ class PlaybackController private constructor(private val app: Application) {
      * pass [force] to reload it.
      */
     fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long = 0, force: Boolean = false) {
+        short = false
         env = environment
         followSetting(environment)
         val current = _state.value
         if (!force && current.videoId == videoId && current.phase != Phase.FAILED && current.phase != Phase.IDLE) return
         plainStartRetries = 0
         start(videoId, startPositionMs)
+    }
+
+    /** What is loaded was asked for by Shorts. */
+    private var short = false
+
+    /** [play] for a Short. */
+    fun playShort(environment: PlayerEnvironment, videoId: String) {
+        // A swipe leaves the one before where it is: said now, while it is still known.
+        if (_state.value.videoId != videoId) reportProgress(force = true)
+        play(environment, videoId)
+        short = true
+    }
+
+    private var shortsPage = 0
+
+    /** A page of Shorts is on screen: its videos repeat. The number is the page's, for [leaveShorts] and [holdShort]. */
+    fun enterShorts(): Int {
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        return ++shortsPage
+    }
+
+    /**
+     * Shorts is gone from the screen, maybe a moment after a video took the player over: that one plays on. So does the
+     * Short of another page opened meanwhile, the tab fading away while the viewer is up.
+     */
+    fun leaveShorts(page: Int = shortsPage) {
+        if (page != shortsPage) return
+        player.volume = 1f
+        if (!short && _state.value.videoId != null) { holdPlayback(false); return }
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        // The page stops before it goes, which holds the player: the hold ends here, or no video after it would start.
+        background.reset()
+        background.release()
+        stop()
+    }
+
+    /** The Shorts page went to the background ([on]) or came back; a video that took the player over is not its to hold. */
+    fun holdShort(on: Boolean, page: Int = shortsPage) {
+        if (page != shortsPage) return
+        if (!on) { holdPlayback(false); return }
+        if (!short && _state.value.videoId != null) return
+        holdPlayback(true)
+        player.pause()
+    }
+
+    /** Another profile watches from here on: what the last one set for its own videos goes. */
+    fun profileLeft() {
+        sleepTimer.set(Sleep.Off)
+        settingSeen = null
     }
 
     private var settingSeen: Boolean? = null
@@ -388,6 +445,9 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     private val background = BackgroundHold()
+
+    /** True while a load that finishes would wait instead of playing. */
+    internal val holding: Boolean get() = background.held
 
     /** See [BackgroundHold]: while held, a load that finishes waits; ending the hold starts what was waiting. */
     fun holdPlayback(hold: Boolean) {
@@ -902,7 +962,7 @@ class PlaybackController private constructor(private val app: Application) {
                 scope.launch(Dispatchers.IO) { env?.backend?.reportPlain(video.videoId, "cutoff") }
             }
             log("plain stream refused at $position ms; ${if (early) "asking again" else "SABR from now on"}")
-            start(video.videoId, position)
+            reload(video.videoId, position)
             return
         }
         if (video != null) {
@@ -922,7 +982,7 @@ class PlaybackController private constructor(private val app: Application) {
                 Recovery.Reload -> {
                     // New addresses, a new session, the same position.
                     log("recovering at $position ms")
-                    start(video.videoId, position)
+                    reload(video.videoId, position)
                     return
                 }
                 Recovery.GiveUp -> Unit
@@ -930,6 +990,13 @@ class PlaybackController private constructor(private val app: Application) {
         }
         val failure = PlayerFailure.from(error.cause ?: error)
         _state.update { it.copy(phase = Phase.FAILED, failure = failure) }
+    }
+
+    /** The same video loaded anew after a failure: one that was paused stays paused. */
+    private fun reload(videoId: String, position: Long) {
+        val paused = !player.playWhenReady
+        start(videoId, position)
+        if (paused) pausedWhileLoading = true
     }
 
     /** An HTTP 403 or 410 from the stream address: the signed address is no longer accepted. */
@@ -1031,6 +1098,9 @@ class PlaybackController private constructor(private val app: Application) {
         _state.value = PlayerUiState()
         choices = null
         chosenSpeed = null
+        short = false
+        // The end of a video that is not there any more; a timer in minutes runs on.
+        if (sleepTimer.state.value == Sleep.EndOfVideo) sleepTimer.set(Sleep.Off)
         resumeOnUncover = false
         letSleep()
         app.stopService(Intent(app, PlaybackService::class.java))

@@ -5,7 +5,8 @@ package it.micheledg.materialious.player
  * [requestPlay] says whether to start now; false means it was remembered and [release] answers true once the viewer is back.
  */
 internal class BackgroundHold {
-    private var held = false
+    var held = false
+        private set
     private var pending = false
 
     fun hold(loading: Boolean) {

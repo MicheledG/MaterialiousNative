@@ -1,7 +1,8 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -16,14 +17,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import it.micheledg.materialious.player.Phase
 import it.micheledg.materialious.player.playback.PlayerFailure
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,13 +47,10 @@ import it.micheledg.materialious.player.R
 @Composable
 fun ShortsSession(muted: Boolean = false) {
     val controller = PlaybackController.get(LocalContext.current)
+    val page = remember { intArrayOf(0) }
     DisposableEffect(controller) {
-        controller.player.repeatMode = Player.REPEAT_MODE_ONE
-        onDispose {
-            controller.player.repeatMode = Player.REPEAT_MODE_OFF
-            controller.player.volume = 1f
-            controller.stop()
-        }
+        page[0] = controller.enterShorts()
+        onDispose { controller.leaveShorts(page[0]) }
     }
     // A Short loops with nothing to end it: leaving the app pauses it, whatever background play says.
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -59,11 +61,10 @@ fun ShortsSession(muted: Boolean = false) {
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) {
                 playing = controller.player.playWhenReady
                 // A load that ends while the app is away waits too.
-                controller.holdPlayback(true)
-                controller.player.pause()
+                controller.holdShort(true, page[0])
             }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
-                controller.holdPlayback(false)
+                controller.holdShort(false, page[0])
                 if (playing) controller.player.play()
                 playing = false
             }
@@ -71,6 +72,8 @@ fun ShortsSession(muted: Boolean = false) {
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
+    // The picture reaches under the status bar, whatever the theme.
+    DarkStatusBar(activity, true)
     // Mute is the player's volume, so it holds from one Short to the next and is given back when Shorts is left.
     LaunchedEffect(controller, muted) { controller.player.volume = if (muted) 0f else 1f }
 }
@@ -91,13 +94,13 @@ private const val TALL_ASPECT = 0.65f
 @Composable
 fun ShortPlayer(environment: PlayerEnvironment, videoId: String, modifier: Modifier = Modifier) {
     val controller = PlaybackController.get(LocalContext.current)
-    LaunchedEffect(videoId) { controller.play(environment, videoId) }
+    LaunchedEffect(videoId) { controller.playShort(environment, videoId) }
     val snapshot by rememberPlayerSnapshot(controller.player)
     val state by controller.state.collectAsState()
     // Until the controller takes this video on, its state is still the last one's.
     val phase = if (state.videoId == videoId) state.phase else Phase.LOADING
     Box(
-        modifier.clickable(onClickLabel = null) { if (controller.player.playWhenReady) controller.pause() else controller.player.play() },
+        modifier.stillTap { if (controller.player.playWhenReady) controller.pause() else controller.player.play() },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.matchParentSize().background(Color.Black).clipToBounds(), contentAlignment = Alignment.Center) {
@@ -127,6 +130,23 @@ internal fun ShortStatus(phase: Phase, failure: PlayerFailure?, buffering: Boole
         phase == Phase.LOADING || (phase == Phase.READY && buffering) -> {
             val loading = stringResource(R.string.loading)
             CircularProgressIndicator(modifier.semantics { contentDescription = loading }, color = Color.White)
+        }
+    }
+}
+
+/** A tap of a finger that stays put. A click would also take the swipe that finds no other Short to go to. */
+@Composable
+internal fun Modifier.stillTap(onTap: () -> Unit): Modifier {
+    val tap by rememberUpdatedState(onTap)
+    return semantics { onClick { tap(); true } }.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            var still = true
+            do {
+                val event = awaitPointerEvent()
+                if (event.changes.any { it.isConsumed || (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) still = false
+            } while (event.changes.any { it.pressed })
+            if (still) tap()
         }
     }
 }

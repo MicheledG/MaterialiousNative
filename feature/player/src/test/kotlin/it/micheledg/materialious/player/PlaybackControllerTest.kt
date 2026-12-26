@@ -176,4 +176,57 @@ class PlaybackControllerTest {
         controller.stop()
         controller.player.setPlaybackSpeed(1f)
     }
+
+    private fun env() = PlayerEnvironment(backend = it.micheledg.materialious.network.BackendClient("http://localhost"))
+
+    @Test
+    fun `a video opened while Shorts fades away is not stopped by it`() {
+        val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
+        controller.playShort(env(), "short")
+        controller.play(env(), "linked")
+        controller.leaveShorts()
+        assertEquals("linked", controller.state.value.videoId)
+        controller.stop()
+    }
+
+    @Test
+    fun `the Shorts tab that fades away does not stop the viewer opened over it`() {
+        val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
+        val tab = controller.enterShorts()
+        controller.playShort(env(), "one")
+        val viewer = controller.enterShorts()
+        controller.playShort(env(), "two")
+        controller.holdShort(true, tab)
+        controller.leaveShorts(tab)
+        assertEquals("two", controller.state.value.videoId)
+        assertEquals(false, controller.holding)
+        assertEquals(androidx.media3.common.Player.REPEAT_MODE_ONE, controller.player.repeatMode)
+        controller.leaveShorts(viewer)
+        assertEquals(null, controller.state.value.videoId)
+    }
+
+    @Test
+    fun `leaving Shorts stops its video and ends the repeating and the mute`() {
+        val controller = PlaybackController.get(ApplicationProvider.getApplicationContext<Application>())
+        controller.playShort(env(), "short")
+        controller.player.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+        controller.player.volume = 0f
+        controller.leaveShorts()
+        assertEquals(null, controller.state.value.videoId)
+        assertEquals(androidx.media3.common.Player.REPEAT_MODE_OFF, controller.player.repeatMode)
+        assertEquals(1f, controller.player.volume)
+    }
+
+    @Test
+    fun `closing the player forgets the end of video timer and keeps one in minutes`() {
+        val controller = controller(autoplayNext = true, opened = mutableListOf())
+        controller.setSleep(Sleep.EndOfVideo)
+        controller.stop()
+        assertEquals(Sleep.Off, controller.sleep.value)
+        controller.setSleep(Sleep.After(30))
+        controller.stop()
+        assertEquals(Sleep.After(30), controller.sleep.value)
+        controller.profileLeft()
+        assertEquals(Sleep.Off, controller.sleep.value)
+    }
 }
