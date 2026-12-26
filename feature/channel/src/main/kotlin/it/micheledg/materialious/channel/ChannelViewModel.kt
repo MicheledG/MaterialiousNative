@@ -21,7 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -78,7 +80,25 @@ class ChannelViewModel(private val services: DataServices, private val channelId
         services.channelSnapshots?.save(channelId, d, v)
     }
 
-    init { load() }
+    init {
+        load()
+        // Followed or left from another screen, as from a video opened over this page.
+        viewModelScope.launch { services.subscriptions.changes.drop(1).collectLatest { learnSubscription() } }
+    }
+
+    /** Whether the channel is followed; a tap here that is still on its way knows better, and no answer leaves the button as it is. */
+    private suspend fun learnSubscription() {
+        val page = _header.value as? ChannelHeader.Loaded ?: return
+        if (!services.subscriptions.available || page.busy) return
+        val subscribed = try {
+            services.subscriptions.isSubscribed(channelId)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        _header.update { if (it is ChannelHeader.Loaded && !it.busy) it.copy(subscribed = subscribed) else it }
+    }
 
     fun load() {
         _header.value = ChannelHeader.Loading
@@ -89,10 +109,7 @@ class ChannelViewModel(private val services: DataServices, private val channelId
                 liveDetails = details
                 keep()
                 _header.value = ChannelHeader.Loaded(details, subscribed = null)
-                if (services.subscriptions.available) {
-                    val subscribed = runCatching { services.subscriptions.isSubscribed(channelId) }.getOrNull()
-                    _header.update { if (it is ChannelHeader.Loaded) it.copy(subscribed = subscribed) else it }
-                }
+                learnSubscription()
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {

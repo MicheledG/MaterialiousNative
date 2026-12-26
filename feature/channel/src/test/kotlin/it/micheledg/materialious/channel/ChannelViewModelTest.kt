@@ -69,6 +69,15 @@ class ChannelViewModelTest {
         assertFalse("UC1" in api.subscribed)
     }
 
+    @Test fun aChannelFollowedFromAnotherScreenIsFollowedHere() = runTest {
+        val services = DataServices(api, account, DataSettings(invidiousLinked = true), "https://yt.example")
+        val m = ChannelViewModel(services, "UC1")
+        services.subscriptions.subscribe("UC1", "Kurzgesagt")
+        assertEquals(true, (m.header.value as ChannelHeader.Loaded).subscribed)
+        services.subscriptions.unsubscribe("UC1")
+        assertEquals(false, (m.header.value as ChannelHeader.Loaded).subscribed)
+    }
+
     @Test fun aRefusedSubscribeIsTakenBack() = runTest {
         val m = vm()
         api.failWith = null
