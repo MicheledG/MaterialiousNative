@@ -220,6 +220,8 @@ class ProgressRecorder(
     @Volatile private var ref: VideoRef? = null
     @Volatile private var furthestMs = 0L
     @Volatile private var durationMs = 0L
+    /** The second the history last took: a video left paused must not write over what another device watched since. */
+    @Volatile private var written = -1
 
     /** The viewer left the video: the engine hears how far it got. */
     override fun finish() {
@@ -241,7 +243,9 @@ class ProgressRecorder(
         val ref = ref?.takeIf { it.videoId == videoId } ?: return
         if (positionMs > furthestMs) furthestMs = positionMs
         if (durationMs > 0) this.durationMs = durationMs
-        if (!saveProgress || positionMs < 5_000 || gate?.isOpen == false) return
-        coroutines.launch { runCatching { history.record(ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds), (positionMs / 1000).toInt()) } }
+        val second = (positionMs / 1000).toInt()
+        if (!saveProgress || positionMs < 5_000 || second == written || gate?.isOpen == false) return
+        val seen = ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds)
+        coroutines.launch { runCatching { history.record(seen, second) }.onSuccess { written = second } }
     }
 }
