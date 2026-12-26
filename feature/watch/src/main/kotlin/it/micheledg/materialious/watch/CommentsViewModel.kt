@@ -10,6 +10,8 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import it.micheledg.materialious.data.Comment
 import it.micheledg.materialious.data.CommentSort
+import it.micheledg.materialious.data.CommentsPage
+import it.micheledg.materialious.network.BackendException
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DefaultPaging
 import it.micheledg.materialious.data.KeyedPagingSource
@@ -35,8 +37,9 @@ class CommentsViewModel(private val services: DataServices, private val videoId:
         .flatMapLatest { sort ->
             Pager(DefaultPaging) {
                 KeyedPagingSource<String, Comment>("") { token ->
-                    val page = services.invidious.comments(videoId, sort, token.ifEmpty { null })
-                    _info.value = CommentsInfo(page.commentCount)
+                    val page = services.commentsOf(videoId, sort, token)
+                    // Only the first page carries the count.
+                    if (token.isEmpty()) _info.value = CommentsInfo(page.commentCount)
                     page.comments to page.continuation
                 }
             }.flow
@@ -63,6 +66,13 @@ class CommentsViewModel(private val services: DataServices, private val videoId:
             override fun <T : ViewModel> create(modelClass: Class<T>): T = CommentsViewModel(services, videoId) as T
         }
     }
+}
+
+/** A page of comments, the first for an empty [token]. "Comments not found." (404) is a video that has them switched off. */
+internal suspend fun DataServices.commentsOf(videoId: String, sort: CommentSort, token: String): CommentsPage = try {
+    invidious.comments(videoId, sort, token.ifEmpty { null })
+} catch (e: BackendException) {
+    if (e.code == 404 && token.isEmpty()) CommentsPage(0, emptyList(), null) else throw e
 }
 
 /** The comments of [videoId] in a bottom sheet, read when it opens. */

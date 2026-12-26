@@ -63,7 +63,7 @@ class WatchColumnsTest {
 
     @Test fun `in one column the comments stay a teaser that opens a sheet`() {
         show(null)
-        rule.onNodeWithText("Comments · 9.8K").assertExists()
+        rule.onNodeWithText("Comments · 9.7K").assertExists()
         rule.onNodeWithText("Up next").assertExists()
     }
 
@@ -71,7 +71,7 @@ class WatchColumnsTest {
         show(WatchPane(360.dp, 0.dp, beside = false))
         rule.onNodeWithText("Up next").assertIsSelected()
         rule.onNodeWithText("Comments").assertExists()
-        rule.onAllNodesWithText("Comments · 9.8K").assertCountEquals(0)
+        rule.onAllNodesWithText("Comments · 9.7K").assertCountEquals(0)
         rule.onNodeWithText(Fixtures.video.recommendedVideos.first().title).assertExists()
     }
 

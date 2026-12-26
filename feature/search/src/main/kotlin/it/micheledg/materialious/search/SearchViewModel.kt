@@ -67,13 +67,12 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
     val results: Flow<PagingData<SearchItem>> = combine(_submitted, _filters) { q, f -> q to f }
         .flatMapLatest { (q, f) ->
             if (q == null) flowOf(donePagingData()) else {
-                val seen = HashSet<String>()
                 Pager(DefaultPaging) {
-                    numberedSource { page ->
-                        services.invidious.search(q, f, page)
-                            .filter { !(services.settings.hideShorts && it is SearchItem.Video && it.video.hiddenByHideShorts) }
+                    val seen = HashSet<String>()
+                    numberedSource(shown = { page ->
+                        page.filter { !(services.settings.hideShorts && it is SearchItem.Video && it.video.hiddenByHideShorts) }
                             .filter { seen.add(it.key()) }
-                    }
+                    }) { page -> services.invidious.search(q, f, page) }
                 }.flow
             }
         }

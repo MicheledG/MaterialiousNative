@@ -125,6 +125,7 @@ fun WatchRoute(
 ) {
     viewModel.onLoaded = onLoaded
     viewModel.onRelated = onRelated
+    LaunchedEffect(viewModel) { viewModel.announce() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sort by viewModel.commentSort.collectAsStateWithLifecycle()
     val info by viewModel.commentsInfo.collectAsStateWithLifecycle()
@@ -483,7 +484,9 @@ internal fun CommentsSheet(
     repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } }, title = true, fill = false)
+        // As tall as it can get from the start: a sheet that grows when the comments arrive has no half-way stop, so it would
+        // jump over the whole video and take two backs to close.
+        CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } }, title = true, fill = true)
     }
 }
 

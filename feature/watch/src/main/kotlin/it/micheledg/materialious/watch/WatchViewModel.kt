@@ -62,13 +62,20 @@ class WatchViewModel(
     private val _commentsInfo = MutableStateFlow(CommentsInfo())
     val commentsInfo: StateFlow<CommentsInfo> = _commentsInfo.asStateFlow()
 
-    /** Called once with the video's reference when its details arrive (the history needs it). */
+    /** Called with the video's reference when its details arrive (the history needs it), and by [announce]. */
     var onLoaded: ((VideoRef) -> Unit)? = null
 
     /** Called with the related videos (this one left out, no repeats) once the details arrive: the end screen shows the first of them. */
     var onRelated: ((List<VideoItem>) -> Unit)? = null
 
     init { load() }
+
+    /** Tells a page that opens on details already read what they are: the video was open before and closed since. */
+    fun announce() {
+        val details = (_state.value as? WatchState.Loaded)?.details ?: return
+        onLoaded?.invoke(refOf(details))
+        onRelated?.invoke(relatedOf(details))
+    }
 
     fun load() {
         _state.value = WatchState.Loading
@@ -139,8 +146,9 @@ class WatchViewModel(
         .flatMapLatest { (sort, ready) ->
             if (!ready) flowOf(donePagingData()) else Pager(DefaultPaging) {
                 KeyedPagingSource<String, Comment>("") { token ->
-                    val page = services.invidious.comments(videoId, sort, token.ifEmpty { null })
-                    _commentsInfo.value = CommentsInfo(page.commentCount)
+                    val page = services.commentsOf(videoId, sort, token)
+                    // Only the first page carries the count.
+                    if (token.isEmpty()) _commentsInfo.value = CommentsInfo(page.commentCount)
                     page.comments to page.continuation
                 }
             }.flow

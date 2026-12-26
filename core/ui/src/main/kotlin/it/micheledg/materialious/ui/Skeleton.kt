@@ -81,6 +81,17 @@ fun RowsSkeleton(modifier: Modifier = Modifier, rows: Int = 6) {
     SkeletonBox(modifier.fillMaxWidth()) { Column { repeat(rows) { RowBones() } } }
 }
 
+/** A grid of Shorts on its way. */
+@Composable
+fun ShortsSkeleton(modifier: Modifier = Modifier) {
+    SkeletonBox(modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = ShortsGrid.cells, userScrollEnabled = false, modifier = Modifier.height(480.dp),
+            horizontalArrangement = Arrangement.spacedBy(ShortsGrid.gap), verticalArrangement = Arrangement.spacedBy(ShortsGrid.gap),
+        ) { items(12) { Bone(Modifier.fillMaxWidth().aspectRatio(SHORT_ASPECT), androidx.compose.ui.graphics.RectangleShape) } }
+    }
+}
+
 /** The strip of followed channels on its way, as tall as the strip; [cell] is the width of one channel. */
 @Composable
 fun ChannelStripSkeleton(cell: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {

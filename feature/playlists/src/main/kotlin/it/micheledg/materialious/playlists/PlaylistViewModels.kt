@@ -15,6 +15,7 @@ import it.micheledg.materialious.data.PlaylistPrivacy
 import it.micheledg.materialious.data.PlaylistProvider
 import it.micheledg.materialious.data.PlaylistSummary
 import it.micheledg.materialious.data.PlaylistVideo
+import it.micheledg.materialious.data.PlaylistWalk
 import it.micheledg.materialious.data.VideoRef
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -124,23 +125,23 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
     }
 
     val videos: Flow<PagingData<PlaylistVideo>> = reload.flatMapLatest {
-        var first = readFirst()
+        val walk = PlaylistWalk(repo, playlistId)
+        var first = readFirst(walk)
         Pager(DefaultPaging) {
             KeyedPagingSource(1) { page ->
                 // A retry after a failed first page reads it again, head included.
-                if (page == 1 && first.isCancelled) first = readFirst()
-                val items = (if (page == 1) first.await() else repo.page(playlistId, page)).videos
-                // Invidious and the backend both cut at 100; a shorter page is the last.
-                items to if (items.size < PAGE_SIZE) null else page + 1
+                if (page == 1 && first.isCancelled) first = readFirst(walk)
+                val step = if (page == 1) first.await() else walk.read(page)
+                step.details.videos to step.next
             }
         }.flow
     }.cachedIn(viewModelScope)
 
     /** Reads the first page, which also gives the head. */
-    private fun readFirst(): Deferred<PlaylistDetails> {
-        val first = viewModelScope.async { repo.page(playlistId, 1) }
+    private fun readFirst(walk: PlaylistWalk): Deferred<PlaylistWalk.Step> {
+        val first = viewModelScope.async { walk.read(1) }
         launchCatching({ _head.value = Load.Failed(it) }) {
-            val details = first.await()
+            val details = first.await().details
             val owned = runCatching { repo.all().any { it.playlistId == playlistId } }.getOrDefault(false)
             _head.value = Load.Loaded(PlaylistHead(details, owned))
         }
@@ -166,8 +167,6 @@ class PlaylistViewModel(private val services: DataServices, private val playlist
     }
 
     companion object {
-        const val PAGE_SIZE = 100
-
         fun factory(services: DataServices, playlistId: String): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = PlaylistViewModel(services, playlistId) as T
