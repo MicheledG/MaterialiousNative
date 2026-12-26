@@ -96,6 +96,10 @@ class ShellActions(
     /** Home only: more suggestions (older seeds, more Takeout channels) for when the engine's list ends early. */
     val onLoadMoreHome: () -> Unit = {},
     val onOpenVideo: (String) -> Unit = {},
+    /** Opens the Shorts viewer on a list, at the Short with this id. */
+    val onOpenShorts: (ShortsList, videoId: String) -> Unit = { _, _ -> },
+    /** The Short in view, for the history. */
+    val onShortShown: (VideoRef) -> Unit = {},
     val onSwitchProfile: (Profile) -> Unit = {},
     val onAddProfile: () -> Unit = {},
     val onSetPin: (String) -> Unit = {},
@@ -306,12 +310,15 @@ private fun ShortsTab(
             }
             return
         }
+        // Without a picture there is nothing to play, and the status bar keeps the theme's icons.
+        ShortsScreen(shorts, actions.video, {}, player)
+        return
     }
     Box(Modifier.fillMaxSize()) {
         var muted by rememberSaveable { mutableStateOf(false) }
         ShortsSession(muted)
         ShortsScreen(
-            shorts, actions.video, actions.onLoadMore, player, muted = muted, onMuted = { muted = !muted }, likes = actions.likes,
+            shorts, actions.video, actions.onLoadMore, player, muted = muted, onMuted = { muted = !muted }, likes = actions.likes, onShown = actions.onShortShown,
             comments = services?.let { s -> { id, dismiss -> VideoCommentsSheet(s, id, dismiss) } },
         )
     }

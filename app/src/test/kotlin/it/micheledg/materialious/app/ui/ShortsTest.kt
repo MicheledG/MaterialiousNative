@@ -47,6 +47,59 @@ class ShortsTest {
         }
     }
 
+    private fun viewer(list: ShortsList, id: String, onClose: () -> Unit = {}, onOpenChannel: (String) -> Unit = {}) = compose.setContent {
+        MaterialiousTheme(dynamic = false) {
+            ShortsViewer(list, id, "https://yt.example.org", VideoActions({}, onOpenChannel), null, null, onClose, { v, m -> Box(m.testTag("player-$v")) })
+        }
+    }
+
+    @Test
+    fun `the viewer opens at the Short that was picked and its arrow closes it`() {
+        var closed = 0
+        viewer(ShortsList.Fixed(shorts), shorts[2].videoId, onClose = { closed++ })
+        compose.onNodeWithTag("player-${shorts[2].videoId}").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun `a linked Short goes on through the others as they come in`() {
+        val items = Samples.videos.take(3).map { it.toItem(true) }
+        val linked = linkedShort(it.micheledg.materialious.data.VideoDetails(videoId = "linked", title = "Linked", lengthSeconds = 40))!!
+        val others = androidx.compose.runtime.mutableStateOf(emptyList<it.micheledg.materialious.data.VideoItem>())
+        compose.setContent {
+            MaterialiousTheme(dynamic = false) {
+                ShortsViewer(linked, "linked", "https://yt.example.org", VideoActions({}, {}), null, null, {}, { v, m -> Box(m.testTag("player-$v")) }, others = others.value)
+            }
+        }
+        compose.onNodeWithTag("player-linked").assertExists()
+        others.value = items
+        compose.waitForIdle()
+        compose.onNodeWithTag("player-linked").assertExists().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("player-${items[0].videoId}").assertExists()
+        others.value = items.reversed()
+        compose.waitForIdle()
+        compose.onNodeWithTag("player-${items[0].videoId}").assertExists()
+    }
+
+    @Test
+    fun `a Shorts address of something else is an ordinary video`() {
+        val video = it.micheledg.materialious.data.VideoDetails(videoId = "x", lengthSeconds = 600)
+        assertEquals(null, linkedShort(video))
+        assertEquals(null, linkedShort(video.copy(lengthSeconds = 40, liveNow = true)))
+    }
+
+    @Test
+    fun `a list that is read in pages opens at the Short that was picked and goes on from there`() {
+        val items = Samples.videos.take(4).map { it.toItem(true) }
+        viewer(ShortsList.Paged(kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.from(items))), items[1].videoId)
+        compose.waitForIdle()
+        compose.onNodeWithTag("player-${items[1].videoId}").assertExists().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("player-${items[2].videoId}").assertExists()
+    }
+
     @Test
     fun `the mute button names what it does and reports a tap`() {
         var taps = 0

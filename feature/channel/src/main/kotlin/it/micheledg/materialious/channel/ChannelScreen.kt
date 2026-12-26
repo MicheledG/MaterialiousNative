@@ -1,5 +1,11 @@
 package it.micheledg.materialious.channel
 
+import it.micheledg.materialious.ui.rememberGridMode
+import it.micheledg.materialious.ui.ShortsSkeleton
+import it.micheledg.materialious.ui.ShortsGrid
+import it.micheledg.materialious.ui.ShortCard
+import it.micheledg.materialious.ui.RowsSkeleton
+import it.micheledg.materialious.ui.CardsSkeleton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +74,8 @@ import java.util.Date
 class ChannelActions(
     val video: VideoActions,
     val onOpenPlaylist: (playlistId: String) -> Unit,
+    /** A Short of the Shorts tab was picked: [shorts] is that tab's list, in the order of the sort chip. */
+    val onOpenShort: ((shorts: kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<VideoItem>>, videoId: String) -> Unit)? = null,
     /** Plays the channel's uploads in the order of the sort chip, or (true) shuffled; null hides the buttons. */
     val onPlayUploads: ((channelId: String, sort: ChannelSort, shuffle: Boolean) -> Unit)? = null,
     /** The page opened from what was saved, the network being down: the host tells the viewer. */
@@ -92,12 +100,13 @@ fun ChannelRoute(
     androidx.compose.runtime.LaunchedEffect(offline) { if (offline) actions.onOffline() }
     val name = (header as? ChannelHeader.Loaded)?.details?.author
     androidx.compose.runtime.LaunchedEffect(name) { name?.let(actions.onTitle) }
+    val shortActions = actions.onOpenShort?.let { open -> actions.video.withOpen { id -> open(viewModel.videos, id) } } ?: actions.video
     ChannelContent(
         header = header, tab = tab, sort = sort,
         videos = viewModel.videos.collectAsLazyPagingItems(), playlists = viewModel.playlists.collectAsLazyPagingItems(),
         instance = services.instance, actions = actions,
         onTab = viewModel::selectTab, onSort = viewModel::setSort, onToggleSubscribe = viewModel::toggleSubscribe, onRetry = viewModel::load,
-        modifier = modifier,
+        modifier = modifier, shortActions = shortActions,
     )
 }
 
@@ -115,6 +124,8 @@ fun ChannelContent(
     onToggleSubscribe: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** What the Shorts tab does with a Short: the host's viewer, or the watch page. */
+    shortActions: VideoActions = actions.video,
 ) {
     when (header) {
         ChannelHeader.Loading -> ChannelSkeleton(modifier)
@@ -132,6 +143,8 @@ fun ChannelContent(
                 ) { p, _ -> PlaylistListItem(PlaylistRowModel.from(p, instance), onClick = { actions.onOpenPlaylist(p.playlistId) }) }
                 else -> PagedGrid(
                     items = videos, modifier = modifier, id = { it.videoId },
+                    mode = if (tab == ChannelTab.Shorts) ShortsGrid else rememberGridMode(),
+                    skeleton = { if (tab == ChannelTab.Shorts) ShortsSkeleton() else if (it.rows) RowsSkeleton() else CardsSkeleton(edgeToEdge = it.edgeToEdge) },
                     header = {
                         item(span = { GridItemSpan(maxLineSpan) }) { top() }
                         val play = actions.onPlayUploads
@@ -140,7 +153,8 @@ fun ChannelContent(
                     },
                 ) { v, mode ->
                     val model = VideoCardModel.from(v, instance)
-                    if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video, edgeToEdge = mode.edgeToEdge)
+                    if (tab == ChannelTab.Shorts) ShortCard(model, shortActions)
+                    else if (mode.rows) VideoListItem(model, actions.video) else VideoCard(model, actions.video, edgeToEdge = mode.edgeToEdge)
                 }
             }
         }

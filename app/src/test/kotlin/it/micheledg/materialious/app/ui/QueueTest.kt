@@ -10,14 +10,21 @@ class QueueTest {
     private val queue = QueueData("Road trip", listOf("a", "b", "c").map { PlaylistVideo(it, "Video $it", "Chan") })
 
     @Test fun `the next video is the one after, and none after the last`() {
-        assertEquals("b", queue.after("a")?.videoId)
-        assertEquals("c", queue.after("b")?.videoId)
-        assertNull(queue.after("c"))
+        assertEquals("b", queue.next("a", null)?.videoId)
+        assertEquals("c", queue.next("b", null)?.videoId)
+        assertNull(queue.next("c", null))
     }
 
     @Test fun `a video that is not in the queue has no next`() {
-        assertNull(queue.after("zzz"))
+        assertNull(queue.next("zzz", null))
         assertNull(queue.forPlayer("zzz", {}))
+    }
+
+    @Test fun `a video the playlist holds twice plays once and does not lead back`() {
+        val twice = QueueData("P", listOf("a", "a", "b", "a", "c").map { PlaylistVideo(it) })
+        assertEquals("b", twice.next("a", null)?.videoId)
+        assertEquals("c", twice.next("b", null)?.videoId)
+        assertEquals("b", twice.previous("c", null)?.videoId)
     }
 
     @Test fun `the player gets the position, and choosing an entry opens that video`() {

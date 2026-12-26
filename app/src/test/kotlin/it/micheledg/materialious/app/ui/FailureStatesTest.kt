@@ -39,7 +39,7 @@ class FailureStatesTest {
     @Test
     fun `Shorts that could not be loaded say why and do not ask again by themselves`() {
         shorts(FeedState(error = FeedError.Network))
-        compose.onNodeWithText("Retry").assertExists()
+        compose.onNodeWithText("Try again").assertExists()
         compose.onNodeWithText("No Shorts from your subscriptions").assertDoesNotExist()
         assertEquals(0, loads)
     }
@@ -66,7 +66,7 @@ class FailureStatesTest {
         feed(FeedState(videos = Samples.videos.take(1), error = FeedError.Network), listOf(card))
         compose.waitForIdle()
         assertEquals(0, loads)
-        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(1, loads)
     }
 
@@ -80,8 +80,8 @@ class FailureStatesTest {
                     ShellActions(onLoadMore = { loads++ }, onRetryFeed = { retries++ }))
             }
         }
-        compose.waitUntil { compose.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Retry").performClick()
+        compose.waitUntil { compose.onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(1, retries)
         assertEquals(0, loads)
     }

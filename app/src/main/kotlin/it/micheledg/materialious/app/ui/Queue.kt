@@ -5,6 +5,7 @@ import it.micheledg.materialious.data.ChannelTab
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.PlaylistRepository
 import it.micheledg.materialious.data.PlaylistVideo
+import it.micheledg.materialious.data.PlaylistWalk
 import it.micheledg.materialious.player.PlayerQueue
 import it.micheledg.materialious.player.QueueEntry
 import it.micheledg.materialious.player.QueueRepeat
@@ -36,32 +37,41 @@ fun shuffledOrder(videos: List<String>, current: String, random: Random = Random
 /** A playlist read for playing: its title and videos in order. */
 data class QueueData(val title: String, val videos: List<PlaylistVideo>)
 
-/** Longest queue read: five pages of a hundred. */
+/** Longest queue read, in pages. */
 const val QUEUE_PAGES = 5
 
-/** Reads the playlist page by page; a page shorter than a hundred is the last. Null when the first page cannot be read. */
+/** Reads the playlist page by page. Null when the first page cannot be read. */
 suspend fun loadQueue(repo: PlaylistRepository, playlistId: String): QueueData? {
-    val first = runCatching { repo.page(playlistId, 1) }.getOrNull() ?: return null
-    val all = first.videos.toMutableList()
-    var last = first.videos.size
-    var page = 2
-    while (last >= PAGE && page <= QUEUE_PAGES) {
-        val next = runCatching { repo.page(playlistId, page) }.getOrNull()?.videos ?: break
-        all += next
-        last = next.size
-        page++
+    val walk = PlaylistWalk(repo, playlistId)
+    val first = attempt { walk.read(1) } ?: return null
+    val all = first.details.videos.toMutableList()
+    var next = first.next
+    repeat(QUEUE_PAGES - 1) {
+        val page = next ?: return@repeat
+        val step = attempt { walk.read(page) }
+        all += step?.details?.videos.orEmpty()
+        next = step?.next
     }
-    return QueueData(first.title, all)
+    return QueueData(first.details.title, all)
 }
 
-private const val PAGE = 100
+private suspend fun <T> attempt(read: suspend () -> T): T? = try {
+    read()
+} catch (e: kotlin.coroutines.cancellation.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
 
 /** Where [videoId] stands in [queue], or -1. */
 fun QueueData.indexOf(videoId: String): Int = videos.indexOfFirst { it.videoId == videoId }
 
-/** The videos in the order they play: the shuffled order of [play] when there is one, the playlist's order otherwise. */
+/**
+ * The videos in the order they play: the shuffled order of [play] when there is one, the playlist's order otherwise. A video
+ * the playlist holds twice plays once: the place in the queue is a video id, and the second copy would lead back to the first.
+ */
 fun QueueData.sequence(play: PlayQueue?): List<PlaylistVideo> {
-    val order = play?.takeIf { it.shuffle }?.order ?: return videos
+    val order = play?.takeIf { it.shuffle }?.order ?: return videos.distinctBy { it.videoId }
     val byId = videos.associateBy { it.videoId }
     val ordered = order.mapNotNull { byId[it] }
     // A video the order does not know (the list was read again, longer) plays after the rest.
@@ -115,9 +125,6 @@ fun QueueData.forPlayer(
     )
 }
 
-/** The video after [videoId], or null at the end. */
-fun QueueData.after(videoId: String): PlaylistVideo? = videos.getOrNull(indexOf(videoId).let { if (it < 0) return null else it + 1 })
-
 /** Where "Play all" and "Shuffle" start: the video to open, and the queue that plays on from it. */
 data class PlayAll(val first: String, val queue: PlayQueue)
 
@@ -157,7 +164,7 @@ suspend fun loadQueueOf(services: DataServices, queueId: String): QueueData? {
     var token: String? = null
     var pages = 0
     do {
-        val page = runCatching { services.invidious.channelVideos(channelId, ChannelTab.Videos, sort, token) }.getOrNull() ?: break
+        val page = attempt { services.invidious.channelVideos(channelId, ChannelTab.Videos, sort, token) } ?: break
         page.items.filter { !it.isUpcoming && seen.add(it.videoId) && !(services.settings.hideShorts && it.hiddenByHideShorts) }.mapTo(all) {
             PlaylistVideo(it.videoId, it.title, it.author, it.authorId, it.videoThumbnails, it.lengthSeconds, it.viewCount, all.size)
         }

@@ -2,9 +2,13 @@ package it.micheledg.materialious.app.ui
 
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -127,6 +131,31 @@ class HomeTest {
                 TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, feed, actions, now = now)
             }
         }
+
+    /** The clips of the shelf come from the channels' own lists, so none of them is among the feed's videos. */
+    private fun homeWithShorts(hide: Boolean, onOpen: (ShortsList, String) -> Unit = { _, _ -> }) = compose.setContent {
+        MaterialiousTheme(dynamic = false) {
+            TabScreen(
+                Tab.Home, Samples.alice, Samples.profiles, Samples.settings.copy(hideShorts = hide), FeedState(videos = listOf(v("a", "A"))),
+                ShellActions(onOpenShorts = onOpen), home = HomeSignals(shorts = listOf(item("s1", "S", 30), item("s2", "S", 30))), now = now,
+            )
+        }
+    }
+
+    @Test fun `the Shorts of the channels show in a row of Home and open the viewer where they were tapped`() {
+        var opened: Pair<ShortsList, String>? = null
+        homeWithShorts(hide = false) { list, id -> opened = list to id }
+        compose.waitUntil { compose.onAllNodesWithContentDescription("T-s2", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("T-s2", substring = true).performClick()
+        assertEquals("s2", opened?.second)
+        assertEquals(listOf("s1", "s2"), (opened?.first as ShortsList.Fixed).shorts.map { it.videoId })
+    }
+
+    @Test fun `Home has no row of Shorts when they are hidden`() {
+        homeWithShorts(hide = true)
+        compose.waitUntil { compose.onAllNodesWithText("T-a").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithContentDescription("T-s1", substring = true).assertCountEquals(0)
+    }
 
     @Test fun `a new group opened from Home says when the channels could not be read and reads them again`() {
         var retries = 0

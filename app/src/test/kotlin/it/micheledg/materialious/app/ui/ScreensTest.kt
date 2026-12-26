@@ -100,7 +100,7 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText("Nothing new from your subscriptions").assertExists()
-        compose.onNodeWithText("Retry").assertDoesNotExist()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
     }
 
     @Test

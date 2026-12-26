@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
@@ -108,8 +109,8 @@ class ChannelViewModel(private val services: DataServices, private val channelId
     val videos: Flow<PagingData<VideoItem>> = combine(_tab, _sort) { t, s -> t to s }
         .flatMapLatest { (tab, sort) ->
             if (tab != ChannelTab.Videos && tab != ChannelTab.Shorts && tab != ChannelTab.Live) flowOf(donePagingData()) else {
-                val seen = HashSet<String>()
                 Pager(DefaultPaging) {
+                    val seen = HashSet<String>()
                     continuationSource { token ->
                         val first = token == null && tab == ChannelTab.Videos && sort == ChannelSort.Newest
                         var page = try {
@@ -117,9 +118,10 @@ class ChannelViewModel(private val services: DataServices, private val channelId
                         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            // No network on the first page of the newest uploads: the last page seen, with no more after it.
-                            val saved = if (first) runCatching { services.channelSnapshots?.read(channelId) }.getOrNull() else null
-                            if (saved == null) throw e
+                            // No network on the first page of the newest uploads: the last page seen, with no more after it. With
+                            // the header read, the network is there and only this list failed: it says so and can be tried again.
+                            if (!first || _header.first { it !is ChannelHeader.Loading } is ChannelHeader.Loaded && !_offline.value) throw e
+                            val saved = runCatching { services.channelSnapshots?.read(channelId) }.getOrNull() ?: throw e
                             _offline.value = true
                             return@continuationSource Paged(saved.videos.filter { seen.add(it.videoId) }.filter { !(services.settings.hideShorts && it.hiddenByHideShorts) }, null)
                         }
