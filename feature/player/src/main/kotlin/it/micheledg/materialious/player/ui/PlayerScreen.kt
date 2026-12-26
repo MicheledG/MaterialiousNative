@@ -5,7 +5,6 @@ import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
 import android.os.PowerManager
 import android.util.Rational
 import android.view.OrientationEventListener
@@ -157,7 +156,7 @@ fun PlayerScreen(
     // On a tablet the landscape window is the watch page with the details beside the video; only the button makes it full screen.
     val sidePane = rememberSidePane()
     val columns = rememberColumnPane()
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !sidePane
+    val landscape = rememberPhoneSideways(activity)
     val inPip = rememberPictureInPictureMode(activity)
     PipDismissEffect(activity) { controller.pauseAndDropSession() }
     CountdownOnThePage(controller, activity, sheet, upNext, inPip)
