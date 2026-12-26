@@ -10,6 +10,7 @@ import it.micheledg.materialious.player.MediaSkips
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.QueueEntry
 import it.micheledg.materialious.player.playback.SaveGate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -35,6 +36,8 @@ class NowPlayingTest {
         var repeating = false
         override fun repeatOne(on: Boolean) { repeating = on }
         override var skips: MediaSkips? = null
+        override var playWhenReady = true
+        override var viewerSeeks = 0
     }
 
     private val io = CoroutineScope(Dispatchers.IO)
@@ -43,14 +46,20 @@ class NowPlayingTest {
     private var suggestion: String? = "rel"
     private val list = QueueData("List", listOf("a", "b", "c").map { PlaylistVideo(it, "title $it") })
     private var read: suspend () -> QueueData? = { list }
+    private var now = 1_000_000L
+    private val progress = mutableListOf<Long>()
+    private val asked = mutableListOf<Long>()
+    private var elsewhere = CompletableDeferred(0L)
+    private var keeps = false
     private val playing = NowPlaying(
         player, queue, CoroutineScope(Dispatchers.Unconfined),
         readQueue = { read() }, related = { suggestion?.let { QueueEntry(it, "", "") } }, savedPosition = { 0 },
-        details = { null }, keepsPositions = { false },
+        details = { null }, keepsPositions = { keeps },
+        movedElsewhere = { _, since -> asked += since; elsewhere.await() }, clock = { now },
         newRecorder = { _, _ -> object : WatchRecorder {
             override val hasDetails = true
             override fun known(ref: VideoRef) = Unit
-            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) = Unit
+            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { progress += positionMs }
             override fun finish() = Unit
         } },
     ).also { it.environment = PlayerEnvironment(backend = BackendClient("http://localhost")) }
@@ -61,6 +70,86 @@ class NowPlayingTest {
 
     private fun openList(at: String) { playing.open(at); playing.queue = PlayQueue("pl") }
     private fun v(id: String) = QueuedVideo(id)
+
+    private fun report(at: Long, playWhenReady: Boolean = true) {
+        player.playWhenReady = playWhenReady
+        playing.onProgress("a", at, 600_000)
+    }
+
+    /** Plays "a" to a minute, pauses, and comes back an hour later. */
+    private fun leftPaused() {
+        keeps = true
+        elsewhere = CompletableDeferred()
+        playing.open("a")
+        report(60_000)
+        report(60_000, playWhenReady = false)
+        progress.clear()
+        now += 3_600_000
+    }
+
+    @Test fun `playing on after a long pause moves to where another device got, and writes nothing before`() {
+        leftPaused()
+        report(60_000)
+        report(61_000)
+        assertEquals(emptyList<Long>(), progress)
+        assertEquals(listOf(1_000_000L), asked)
+        elsewhere.complete(300_000)
+        assertEquals(listOf("a" to 300_000L), player.jumps)
+        assertEquals(300_000L, playing.resumedAtMs)
+        report(301_000)
+        assertEquals(listOf(301_000L), progress)
+    }
+
+    @Test fun `a short pause does not ask the history`() {
+        keeps = true
+        playing.open("a")
+        report(60_000)
+        now += LONG_PAUSE_MS - 1
+        report(60_000)
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test fun `opening the video already open asks the history`() {
+        leftPaused()
+        playing.open("a")
+        elsewhere.complete(300_000)
+        assertEquals(listOf("a" to 300_000L), player.jumps)
+    }
+
+    @Test fun `a seek made meanwhile keeps the viewer's place`() {
+        leftPaused()
+        report(60_000)
+        player.viewerSeeks++
+        elsewhere.complete(300_000)
+        assertTrue(player.jumps.isEmpty())
+        report(90_000)
+        assertEquals(listOf(90_000L), progress)
+    }
+
+    @Test fun `a seek made long into the pause keeps the viewer's place`() {
+        leftPaused()
+        player.viewerSeeks++
+        report(90_000, playWhenReady = false)
+        report(90_000)
+        elsewhere.complete(300_000)
+        assertTrue(player.jumps.isEmpty())
+    }
+
+    @Test fun `a history that cannot be read lets the writes go on`() {
+        leftPaused()
+        report(60_000)
+        elsewhere.completeExceptionally(java.io.IOException("offline"))
+        report(70_000)
+        assertEquals(listOf(70_000L), progress)
+    }
+
+    @Test fun `positions that are not kept are not asked for`() {
+        leftPaused()
+        keeps = false
+        report(60_000)
+        playing.open("a")
+        assertTrue(asked.isEmpty())
+    }
 
     @Test fun `the first video is left to the screen, every one after it is loaded at once`() {
         openList("a")

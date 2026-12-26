@@ -203,6 +203,9 @@ class PlaybackController private constructor(private val app: Application) {
     val startup = StartupTrace(sink = { android.util.Log.i("Startup", it) })
     private val lateResume = LateResume()
     private var viewerSeeked = false
+    /** Every seek that was not the resume's own, over all videos: a later look at the history stands down after one. */
+    var viewerSeeks = 0
+        private set
     private var ownSeek = false
     private val deferred = ArrayList<() -> Unit>()
     private var firstFrameSeen = false
@@ -265,7 +268,11 @@ class PlaybackController private constructor(private val app: Application) {
                 // Play pressed while the next video loads must not bring the old one back; the new one starts by itself.
                 if (playWhenReady && replacing) { player.pause(); return }
                 // Playing again after the session was let go (picture in picture dismissed): the notification comes back with it.
-                if (playWhenReady && loaded != null) ensureService()
+                if (playWhenReady && loaded != null) {
+                    ensureService()
+                    // Said as it starts again: the history is asked before the old place is written.
+                    reportProgress(force = true)
+                }
             }
             override fun onRenderedFirstFrame() {
                 if (replacing) return
@@ -283,7 +290,7 @@ class PlaybackController private constructor(private val app: Application) {
                     loaded?.let { env?.onProgress?.invoke(it.videoId, oldPosition.positionMs, it.durationMs) }
                 }
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
-                if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else viewerSeeked = true }
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else { viewerSeeked = true; viewerSeeks++ } }
             }
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
                 if (!holdingSpeed) chosenSpeed = playbackParameters.speed
