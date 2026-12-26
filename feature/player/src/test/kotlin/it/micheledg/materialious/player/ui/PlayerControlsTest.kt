@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.media3.common.Player
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
@@ -282,6 +283,17 @@ class PlayerControlsTest {
         rule.onNodeWithText("1.5x").performClick()
         settle(500)
         assertEquals(1.5f, player.speed, 0f)
+    }
+
+    @Test
+    fun `a live shows its button instead of the times, and it goes to the edge and plays`() {
+        val player = TestPlayer(positionMs = 100_000, playing = false, liveEdgeMs = 500_000)
+        show(player, ready().copy(isLive = true))
+        rule.onNodeWithText("1:40 / 10:00").assertDoesNotExist()
+        rule.onNodeWithText("Live").assertHeightIsAtLeast(40.dp).performClick()
+        settle(500)
+        assertEquals(500_000L, player.positionMs)
+        assertTrue(player.playing)
     }
 
     @Test
