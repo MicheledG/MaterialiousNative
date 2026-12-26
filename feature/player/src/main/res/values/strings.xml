@@ -16,6 +16,7 @@
     <string name="try_again">Try again</string>
     <string name="failure_bot">YouTube is checking this connection</string>
     <string name="failure_unavailable">This video can\'t be played</string>
+    <string name="failure_upcoming">Not started yet</string>
     <string name="failure_sign_in">Sign in again to play videos</string>
     <string name="failure_network">Can\'t reach the server</string>
     <string name="failure_other">Playback failed</string>

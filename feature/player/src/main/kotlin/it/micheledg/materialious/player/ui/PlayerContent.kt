@@ -578,7 +578,8 @@ internal fun ErrorPanel(failure: PlayerFailure?, onRetry: () -> Unit, modifier: 
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(failureTitle(failure)), style = MaterialTheme.typography.titleMedium)
-            failure?.userReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            // The reason gives way at large text, not the button under it.
+            failure?.userReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
             if (failure == null || failure.retryable) Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }
@@ -587,6 +588,7 @@ internal fun ErrorPanel(failure: PlayerFailure?, onRetry: () -> Unit, modifier: 
 internal fun failureTitle(failure: PlayerFailure?): Int = when (failure?.kind) {
     PlayerFailure.Kind.BOT_CHECK -> R.string.failure_bot
     PlayerFailure.Kind.UNAVAILABLE -> R.string.failure_unavailable
+    PlayerFailure.Kind.UPCOMING -> R.string.failure_upcoming
     PlayerFailure.Kind.SIGN_IN -> R.string.failure_sign_in
     PlayerFailure.Kind.NETWORK -> R.string.failure_network
     else -> R.string.failure_other
