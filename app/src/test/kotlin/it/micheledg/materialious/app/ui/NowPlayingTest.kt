@@ -29,7 +29,7 @@ class NowPlayingTest {
         val jumps = mutableListOf<Pair<String, Long>>()
         var restarts = 0
         override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) { played += videoId }
-        override fun jumpTo(videoId: String, positionMs: Long) { jumps += videoId to positionMs }
+        override fun jumpTo(videoId: String, positionMs: Long, own: Boolean) { jumps += videoId to positionMs; if (!own) viewerSeeks++ }
         override fun resumeAt(videoId: String, positionMs: Long) = true
         override fun flushProgress() = Unit
         override fun restart() { restarts++ }
@@ -114,6 +114,18 @@ class NowPlayingTest {
         playing.open("a")
         elsewhere.complete(300_000)
         assertEquals(listOf("a" to 300_000L), player.jumps)
+    }
+
+    @Test fun `after a link to a time, a long pause still moves to where another device got`() {
+        keeps = true
+        playing.open("a")
+        report(60_000)
+        playing.open("a", 300)
+        report(300_000, playWhenReady = false)
+        now += 3_600_000
+        elsewhere = CompletableDeferred(900_000L)
+        report(300_000)
+        assertEquals(listOf("a" to 300_000L, "a" to 900_000L), player.jumps)
     }
 
     @Test fun `a seek made meanwhile keeps the viewer's place`() {

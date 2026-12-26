@@ -44,7 +44,7 @@ class KeepOpenVideoTest {
         object : PlayerPort {
             override val playWhenReady get() = this@KeepOpenVideoTest.playWhenReady
             override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) = Unit
-            override fun jumpTo(videoId: String, positionMs: Long) = Unit
+            override fun jumpTo(videoId: String, positionMs: Long, own: Boolean) = Unit
             override fun resumeAt(videoId: String, positionMs: Long) = false
             override fun flushProgress() { made.last().target?.let { made.last().onProgress(it.videoId, 60_000, 90_000) } }
             override fun restart() = Unit
