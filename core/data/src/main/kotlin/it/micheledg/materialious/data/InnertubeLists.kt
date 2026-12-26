@@ -49,6 +49,29 @@ class InnertubeLists(
     fun channelShorts(channelId: String): List<VideoItem> =
         InnertubeParse.channel(call("browse", "browseId" to channelId, "params" to SHORTS_TAB), channelId, short = true).also(seen)
 
+    /** Names of the channels whose Shorts were listed: a later page does not repeat its channel's name. */
+    private val names = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * A page of a channel's Shorts tab: the first one in [sort] order without [token], the one [token] names with it. The
+     * tab offers no other order when it is a single short page, which is then put in order here.
+     */
+    fun channelShorts(channelId: String, sort: ChannelSort, token: String?): Paged<VideoItem> {
+        fun page(answer: JsonObject) = InnertubeParse.shortsPage(answer, channelId, names[channelId].orEmpty())
+        if (token != null) return page(call("browse", "continuation" to token)).also { seen(it.items) }
+        val tab = call("browse", "browseId" to channelId, "params" to SHORTS_TAB)
+        InnertubeParse.channelName(tab)?.let { names[channelId] = it }
+        val order = if (sort == ChannelSort.Newest) null else InnertubeParse.sortToken(tab, sort)
+        val first = if (order != null) page(call("browse", "continuation" to order)) else page(tab).let {
+            when {
+                it.next != null || sort == ChannelSort.Newest -> it
+                sort == ChannelSort.Popular -> it.copy(items = it.items.sortedByDescending { v -> v.viewCount ?: 0 })
+                else -> it.copy(items = it.items.reversed())
+            }
+        }
+        return first.also { seen(it.items) }
+    }
+
     private companion object {
         const val SESSION_MS = 30 * 60 * 1000L
         /** The search filter "Videos"; the Videos and Shorts tabs of a channel page. */
@@ -85,6 +108,34 @@ object InnertubeParse {
         val name = answer.path("metadata", "channelMetadataRenderer", "title").text() ?: ""
         val list = videos(answer.path("contents") ?: answer, channelId to name, if (short) "shortVideo" else null)
         return list.map { it.copy(authorId = it.authorId.ifEmpty { channelId }, author = it.author.ifEmpty { name }) }
+    }
+
+    fun channelName(answer: JsonObject): String? = answer.path("metadata", "channelMetadataRenderer", "title").text()?.ifEmpty { null }
+
+    private fun shortsGrid(answer: JsonObject): JsonObject? =
+        answer.path("contents", "twoColumnBrowseResultsRenderer", "tabs").arr().orEmpty()
+            .firstNotNullOfOrNull { it.obj()?.path("tabRenderer", "content", "richGridRenderer").obj() }
+
+    /** What asks for a channel's Shorts in [sort] order: the chips over the grid, always newest, popular, oldest. */
+    fun sortToken(answer: JsonObject, sort: ChannelSort): String? {
+        val chips = shortsGrid(answer)?.path("header", "chipBarViewModel", "chips").arr() ?: return null
+        val at = when (sort) { ChannelSort.Newest -> 0; ChannelSort.Popular -> 1; ChannelSort.Oldest -> 2 }
+        return chips.getOrNull(at).obj()?.path("chipViewModel", "tapCommand", "innertubeCommand", "continuationCommand", "token").text()
+    }
+
+    /**
+     * A page of a channel's Shorts, from the tab itself or from the answer to a continuation, and what asks for the next one:
+     * the token at the end of the grid, not those of the panels elsewhere in the answer.
+     */
+    fun shortsPage(answer: JsonObject, channelId: String, name: String): Paged<VideoItem> {
+        val cards = shortsGrid(answer)?.get("contents").arr()
+            ?: JsonArray((answer["onResponseReceivedActions"] ?: answer["onResponseReceivedCommands"]).arr().orEmpty().flatMap { a ->
+                (a.obj()?.get("appendContinuationItemsAction") ?: a.obj()?.get("reloadContinuationItemsCommand")).obj()?.get("continuationItems").arr().orEmpty()
+            })
+        val next = cards.firstNotNullOfOrNull {
+            it.obj()?.path("continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token").text()
+        }
+        return Paged(videos(cards, channelId to name, "shortVideo"), next)
     }
 
     /** Every video card under [root], in order, repeats dropped. */

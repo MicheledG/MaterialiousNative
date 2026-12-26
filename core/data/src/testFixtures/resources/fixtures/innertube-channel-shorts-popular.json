@@ -1,0 +1,116 @@
+{
+ "onResponseReceivedActions": [
+  {
+   "reloadContinuationItemsCommand": {
+    "slot": "RELOAD_CONTINUATION_SLOT_HEADER",
+    "continuationItems": []
+   }
+  },
+  {
+   "reloadContinuationItemsCommand": {
+    "slot": "RELOAD_CONTINUATION_SLOT_BODY",
+    "continuationItems": [
+     {
+      "richItemRenderer": {
+       "content": {
+        "shortsLockupViewModel": {
+         "entityId": "shorts-shelf-item--GuhfG8AwzQ",
+         "onTap": {
+          "innertubeCommand": {
+           "reelWatchEndpoint": {
+            "videoId": "-GuhfG8AwzQ"
+           }
+          }
+         },
+         "overlayMetadata": {
+          "primaryText": {
+           "content": "Max Causing Mischief 😝"
+          },
+          "secondRow": {
+           "metadataParts": [
+            {
+             "text": {
+              "content": "36M panonood"
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "richItemRenderer": {
+       "content": {
+        "shortsLockupViewModel": {
+         "entityId": "shorts-shelf-item-eDxz9YpjtnM",
+         "onTap": {
+          "innertubeCommand": {
+           "reelWatchEndpoint": {
+            "videoId": "eDxz9YpjtnM"
+           }
+          }
+         },
+         "overlayMetadata": {
+          "primaryText": {
+           "content": "Mr. Bean Disliked That 😬"
+          },
+          "secondRow": {
+           "metadataParts": [
+            {
+             "text": {
+              "content": "29M panonood"
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "richItemRenderer": {
+       "content": {
+        "shortsLockupViewModel": {
+         "entityId": "shorts-shelf-item-Pl5pXD6JqRc",
+         "onTap": {
+          "innertubeCommand": {
+           "reelWatchEndpoint": {
+            "videoId": "Pl5pXD6JqRc"
+           }
+          }
+         },
+         "overlayMetadata": {
+          "primaryText": {
+           "content": "Did Charles Know? 🔮"
+          },
+          "secondRow": {
+           "metadataParts": [
+            {
+             "text": {
+              "content": "24M panonood"
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "continuationItemRenderer": {
+       "continuationEndpoint": {
+        "continuationCommand": {
+         "token": "POPULAR-2"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

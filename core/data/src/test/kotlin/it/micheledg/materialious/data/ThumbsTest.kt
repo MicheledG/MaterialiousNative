@@ -52,4 +52,13 @@ class ThumbsTest {
         val dearrow = "https://t.example/api/v1/getThumbnail?videoID=abc&time=12.5"
         assertEquals(listOf(dearrow), Thumbs.candidates(dearrow, 1080))
     }
+
+    @Test fun `a full screen Short takes the cover in its own shape, a small one the landscape still`() {
+        fun names(w: Int, h: Int) = Thumbs.portrait("https://i.example/vi/abc/maxres.jpg", w, h).map { it.substringAfterLast('/') }
+        assertEquals(listOf("oardefault.jpg", "maxresdefault.jpg"), names(1080, 1920).take(2))
+        // A cell of the grid: the middle of the landscape one is as sharp.
+        assertEquals("maxresdefault.jpg", names(359, 638).first())
+        assertEquals("sddefault.jpg", names(220, 391).first())
+        assertEquals(listOf("https://t.example/x.webp"), Thumbs.portrait("https://t.example/x.webp", 1080, 1920))
+    }
 }

@@ -28,12 +28,25 @@ class KeyedPagingSource<K : Any, V : Any>(
     override fun getRefreshKey(state: PagingState<K, V>): K? = null
 }
 
-/** Pages that end when one comes back empty (Invidious search and history have no total). */
-fun <V : Any> numberedSource(firstPage: Int = 1, load: suspend (Int) -> List<V>): KeyedPagingSource<Int, V> =
-    KeyedPagingSource(firstPage) { n ->
-        val items = load(n)
-        items to if (items.isEmpty()) null else n + 1
+/**
+ * Pages that end when one comes back empty (Invidious search has no total). [shown] is what of a page is listed: one with
+ * nothing to list is not the end, unless [MAX_BARREN] in a row have nothing.
+ */
+fun <V : Any> numberedSource(firstPage: Int = 1, shown: (List<V>) -> List<V> = { it }, load: suspend (Int) -> List<V>): KeyedPagingSource<Int, V> =
+    KeyedPagingSource(firstPage) { first ->
+        var n = first
+        var left = MAX_BARREN
+        while (true) {
+            val page = load(n++)
+            val items = shown(page)
+            if (page.isEmpty()) return@KeyedPagingSource items to null
+            if (items.isNotEmpty()) return@KeyedPagingSource items to n
+            if (--left == 0) return@KeyedPagingSource items to null
+        }
+        @Suppress("UNREACHABLE_CODE") error("unreachable")
     }
+
+private const val MAX_BARREN = 5
 
 /** Pages that end when the server stops naming a continuation. */
 fun <V : Any> continuationSource(load: suspend (String?) -> Paged<V>): PagingSource<String, V> =

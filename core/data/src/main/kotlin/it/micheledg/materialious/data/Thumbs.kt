@@ -43,6 +43,17 @@ object Thumbs {
         return ladder.drop(wanted).map(::at)
     }
 
+    /**
+     * Addresses to try for a still drawn in a box taller than wide (a Short), best first. The landscape still holds the
+     * upright cover in its middle, so the height sets its size; a box wider than the 405 px that middle has at most takes the
+     * cover in the video's own shape (1080 px, several times heavier) first.
+     */
+    fun portrait(url: String, widthPx: Int, heightPx: Int): List<String> {
+        val landscape = candidates(url, heightPx * 16 / 9)
+        val m = still.matchEntire(url)?.takeIf { widthPx * 9 > 405 * 10 } ?: return landscape
+        return listOf(m.groupValues[1] + "oardefault" + m.groupValues[3] + m.groupValues[4]) + landscape
+    }
+
     /** The avatar nearest to 88 px. */
     fun avatar(thumbnails: List<Thumbnail>, instance: String): String? =
         thumbnails.filter { it.url.isNotBlank() }.minByOrNull { Math.abs(it.width - 88) }?.let { absolute(it.url, instance) }

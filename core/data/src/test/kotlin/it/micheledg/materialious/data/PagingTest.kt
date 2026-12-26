@@ -55,4 +55,16 @@ class PagingTest {
         assertEquals("https://i/x.jpg", Thumbs.absolute("//i/x.jpg", "https://yt.example"))
         assertNull(Thumbs.best(emptyList(), "https://yt.example"))
     }
+
+    @Test fun aPageWithNothingToShowIsNotTheEnd() = runTest {
+        val src = numberedSource(shown = { l: List<String> -> l.filter { it != "hidden" } }) { n -> if (n < 4) listOf("hidden") else if (n == 4) listOf("a") else emptyList() }
+        val p = src.first()
+        assertEquals(listOf("a"), p.data); assertEquals(5, p.nextKey)
+    }
+
+    @Test fun pagesThatNeverShowAnythingEnd() = runTest {
+        var asked = 0
+        val p = numberedSource(shown = { _: List<String> -> emptyList() }) { asked++; listOf("same") }.first()
+        assertNull(p.nextKey); assertTrue(asked in 2..10)
+    }
 }
