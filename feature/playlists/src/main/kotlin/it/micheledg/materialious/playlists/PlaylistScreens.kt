@@ -296,10 +296,12 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
                     }
                 }
                 val context = androidx.compose.ui.platform.LocalContext.current
-                if (head.value.owned || !d.isBackend) {
+                // Watch later and Liked videos are found by their names: neither is renamed or thrown away with all it holds.
+                val editable = head.value.owned && d.title != it.micheledg.materialious.data.WATCH_LATER_TITLE && d.title != it.micheledg.materialious.data.LIKED_TITLE
+                if (editable || !d.isBackend) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!d.isBackend) TextButton(onClick = { it.micheledg.materialious.ui.sharePlaylist(context, d.playlistId, d.title) }) { Text(stringResource(UiR.string.share)) }
-                        if (head.value.owned) {
+                        if (editable) {
                         if (head.value.renamable) TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.rename)) }
                         TextButton(onClick = { deleting = true }) { Text(stringResource(R.string.delete)) }
                         }

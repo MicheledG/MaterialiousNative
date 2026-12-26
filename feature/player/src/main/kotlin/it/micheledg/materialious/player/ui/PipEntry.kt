@@ -20,6 +20,9 @@ interface TopResumedNotifier {
 
     /** The [android.os.SystemClock.uptimeMillis] of the last activity or permission dialog this app put on top of itself, or null. */
     fun lastOwnLaunchUptime(): Long?
+
+    /** Opens the window when there is a video for it, true when it does: what the last Back asks before leaving. */
+    var enterPip: (() -> Boolean)?
 }
 
 /** An app's own dialog or activity (permission prompt, share sheet, browser) taking the top within this long is not the viewer leaving. */
@@ -91,7 +94,7 @@ internal fun PipOnLeaveEffect(activity: Activity?, wanted: () -> Boolean, aspect
         val component = activity as? ComponentActivity
         val notifier = activity as? TopResumedNotifier
         val signal = pipSignal(Build.VERSION.SDK_INT, notifier != null)
-        val listener = Runnable {
+        fun enter(): Boolean {
             val interactive = (activity?.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive != false
             val ownLaunch = notifier?.lastOwnLaunchUptime()?.let { android.os.SystemClock.uptimeMillis() - it }
             val enter = shouldEnterPip(
@@ -99,17 +102,19 @@ internal fun PipOnLeaveEffect(activity: Activity?, wanted: () -> Boolean, aspect
                 multiWindow = activity?.isInMultiWindowMode == true, sinceOwnLaunchMs = ownLaunch,
             )
             android.util.Log.i("MatPlayer", "leave signal=$signal enter=$enter")
-            if (enter) {
-                runCatching { activity?.enterPictureInPictureMode(pipParams(aspectNow, autoEnter = true, sourceRect = boundsNow)) }
-                    .onSuccess { android.util.Log.i("MatPlayer", "entered pip: $it") }
-                    .onFailure { android.util.Log.w("MatPlayer", "pip refused: ${it.message}") }
-            }
+            return enter && runCatching { activity?.enterPictureInPictureMode(pipParams(aspectNow, autoEnter = true, sourceRect = boundsNow)) }
+                .onSuccess { android.util.Log.i("MatPlayer", "entered pip: $it") }
+                .onFailure { android.util.Log.w("MatPlayer", "pip refused: ${it.message}") }
+                .getOrNull() == true
         }
+        val listener = Runnable { enter() }
+        notifier?.enterPip = ::enter
         when (signal) {
             PipSignal.TopResumedLost -> notifier?.addOnTopResumedLostListener(listener)
             PipSignal.UserLeaveHint -> component?.addOnUserLeaveHintListener(listener)
         }
         onDispose {
+            notifier?.enterPip = null
             notifier?.removeOnTopResumedLostListener(listener)
             component?.removeOnUserLeaveHintListener(listener)
         }
