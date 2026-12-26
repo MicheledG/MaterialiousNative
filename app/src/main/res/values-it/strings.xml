@@ -35,7 +35,7 @@
     <string name="set_pin">Imposta PIN</string>
     <string name="remove_pin">Rimuovi PIN</string>
     <string name="pin_device_only">Il PIN vale solo su questo dispositivo.</string>
-    <string name="pin_wrong">PIN errato, %1$d tentativi rimasti</string>
+    <plurals name="pin_wrong"><item quantity="one">PIN errato, %1$d tentativo rimasto</item><item quantity="other">PIN errato, %1$d tentativi rimasti</item></plurals>
     <string name="pin_locked">Riprova tra %1$d s</string>
     <string name="unlock">Sblocca</string>
     <string name="save">Salva</string>

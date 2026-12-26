@@ -261,7 +261,7 @@ private fun FilterRow(filters: SearchFilters, onFilters: ((SearchFilters) -> Sea
             selected = active > 0,
             onClick = { open = true },
             leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
-            label = { Text(if (active > 0) stringResource(R.string.filters_active, active) else stringResource(R.string.filters), maxLines = 1) },
+            label = { Text(if (active > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.filters_active, active, active) else stringResource(R.string.filters), maxLines = 1) },
         )
     }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {

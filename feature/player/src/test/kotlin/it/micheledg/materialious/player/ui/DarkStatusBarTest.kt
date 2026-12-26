@@ -1,9 +1,11 @@
 package it.micheledg.materialious.player.ui
 
 import androidx.activity.ComponentActivity
+import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.WindowCompat
 import it.micheledg.materialious.ui.LocalCovered
@@ -72,6 +74,19 @@ class DarkStatusBarTest {
         rule.waitForIdle()
         assertTrue(darkIcons())
         covered.value = false
+        rule.waitForIdle()
+        assertFalse(darkIcons())
+    }
+
+    @Test fun `the clock stays light when the window comes back from another size`() {
+        val configuration = mutableStateOf(Configuration(rule.activity.resources.configuration))
+        rule.setContent {
+            CompositionLocalProvider(LocalDarkTheme provides false, LocalConfiguration provides configuration.value) { DarkStatusBar(rule.activity, true) }
+        }
+        rule.waitForIdle()
+        // What the activity does by itself at a configuration change.
+        rule.runOnUiThread { WindowCompat.getInsetsController(rule.activity.window, rule.activity.window.decorView).isAppearanceLightStatusBars = true }
+        configuration.value = Configuration(configuration.value).apply { screenWidthDp += 100 }
         rule.waitForIdle()
         assertFalse(darkIcons())
     }

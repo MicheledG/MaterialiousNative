@@ -587,7 +587,7 @@ private fun CommentRow(c: Comment, onReplies: ((Comment) -> Unit)?, onSeek: ((Lo
                         Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.BottomEnd).size(10.dp))
                     }
                 }
-                if (replies != null) Text(stringResource(R.string.replies_count, replies))
+                if (replies != null) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.replies_count, replies, replies))
             }
         },
     )

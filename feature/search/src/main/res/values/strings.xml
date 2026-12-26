@@ -4,7 +4,7 @@
     <string name="search_clear">Clear</string>
     <string name="search_submit">Search</string>
     <string name="filters">Filters</string>
-    <string name="filters_active">%d filters</string>
+    <plurals name="filters_active"><item quantity="one">%1$d filter</item><item quantity="other">%1$d filters</item></plurals>
     <string name="filter_type">Type</string>
     <string name="filter_date">Upload date</string>
     <string name="filter_duration">Duration</string>
