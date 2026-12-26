@@ -155,8 +155,9 @@ fun WatchHost(
     )
     var related by remember(videoId) { mutableStateOf<List<it.micheledg.materialious.data.VideoItem>>(emptyList()) }
     val endSuggestions = remember(related, services.instance) {
-        if (related.size < 2) null else it.micheledg.materialious.player.EndSuggestions(
-            items = related.take(4).map { v -> val m = it.micheledg.materialious.ui.VideoCardModel.from(v, services.instance); it.micheledg.materialious.player.EndSuggestion(v.videoId, v.title, v.author, m.thumbnailUrl) },
+        val playable = suggestionsAfter(videoId, related)
+        if (playable.size < 2) null else it.micheledg.materialious.player.EndSuggestions(
+            items = playable.take(4).map { v -> val m = it.micheledg.materialious.ui.VideoCardModel.from(v, services.instance); it.micheledg.materialious.player.EndSuggestion(v.videoId, v.title, v.author, m.thumbnailUrl) },
             onOpen = { id -> latestActions.onOpen(id) },
             thumbnail = { url, mod -> it.micheledg.materialious.ui.Thumbnail(url, mod) },
         )
@@ -201,6 +202,9 @@ class ControllerPort(private val controller: it.micheledg.materialious.player.Pl
     override var skips by controller::skips
     override val viewerSeeks get() = controller.viewerSeeks
 }
+
+/** The suggestions that can play on by themselves after [videoId]: one that has not started would only show an error. */
+fun suggestionsAfter(videoId: String, related: List<it.micheledg.materialious.data.VideoItem>) = related.filter { it.videoId != videoId && !it.isUpcoming }
 
 /** Where to start a video the history knows: its saved second, or the beginning when that is near either end. */
 fun resumeMillis(progressSeconds: Int, lengthSeconds: Int): Long =
