@@ -981,6 +981,12 @@ class PlaybackController private constructor(private val app: Application) {
     private fun onPlayerError(error: PlaybackException) {
         val video = loaded
         log("player error ${error.errorCodeName}: ${error.cause?.message ?: error.message}")
+        if (RecoveryPolicy.isBehindLiveWindow(error.errorCode)) {
+            ownSeek = true
+            player.seekToDefaultPosition()
+            player.prepare()
+            return
+        }
         val position = player.currentPosition
         if (video != null && video.playback is Playback.Plain && isRefused(error)) {
             // A plain address the server refused: before playback began, once more with a fresh answer;

@@ -118,4 +118,11 @@ class LoadRetryTest {
         guard.onAvailable("wifi")
         assertEquals(1, switches)
     }
+
+    @org.junit.Test
+    fun `only falling out of the live window goes to the edge instead of loading again`() {
+        org.junit.Assert.assertTrue(RecoveryPolicy.isBehindLiveWindow(androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW))
+        org.junit.Assert.assertFalse(RecoveryPolicy.isBehindLiveWindow(androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
+        org.junit.Assert.assertFalse(RecoveryPolicy.isBehindLiveWindow(androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED))
+    }
 }
