@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
@@ -36,18 +37,34 @@ class SubscriptionRepository(
     /** False when nothing can store a subscription (no link, no account). */
     val available: Boolean get() = useInvidious || account != null
 
-    /** The channels this profile follows, by name. */
-    suspend fun list(): List<Subscription> = when {
-        useInvidious -> invidious.subscriptions()
-        account != null -> account.subscriptions()
-        else -> emptyList()
-    }.sortedBy { it.author.lowercase() }
+    /** The list as last read, with the changes made here since; null before the first read. */
+    @Volatile var known: List<Subscription>? = null
+        private set
 
-    /** Throws when it cannot be told: a failure is not "not subscribed". */
-    suspend fun isSubscribed(channelId: String): Boolean = when {
-        useInvidious -> invidious.subscriptions().any { it.authorId == channelId }
-        account != null -> account.isSubscribed(channelId)
-        else -> false
+    /** The channels this profile follows, by name. */
+    suspend fun list(): List<Subscription> {
+        val at = _changes.value
+        val read = when {
+            useInvidious -> invidious.subscriptions()
+            account != null -> account.subscriptions()
+            else -> emptyList()
+        }.sortedBy { it.author.lowercase() }
+        // One read across a change is older than what is known.
+        if (_changes.value == at) known = read
+        return read
+    }
+
+    /** What is [known] stands in for a server that does not answer; throws when that is nothing: a failure is not "not subscribed". */
+    suspend fun isSubscribed(channelId: String): Boolean = try {
+        when {
+            useInvidious -> invidious.subscriptions().any { it.authorId == channelId }
+            account != null -> account.isSubscribed(channelId)
+            else -> false
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        known?.any { it.authorId == channelId } ?: throw e
     }
 
     suspend fun subscribe(channelId: String, channelName: String) {
@@ -56,6 +73,7 @@ class SubscriptionRepository(
             account != null -> account.subscribe(channelId, channelName)
             else -> error("No place to keep subscriptions")
         }
+        known = known?.let { l -> if (l.any { it.authorId == channelId }) l else (l + Subscription(channelName, channelId)).sortedBy { it.author.lowercase() } }
         _changes.update { it + 1 }
     }
 
@@ -65,6 +83,7 @@ class SubscriptionRepository(
             account != null -> account.unsubscribe(channelId)
             else -> error("No place to keep subscriptions")
         }
+        known = known?.filterNot { it.authorId == channelId }
         _changes.update { it + 1 }
     }
 }

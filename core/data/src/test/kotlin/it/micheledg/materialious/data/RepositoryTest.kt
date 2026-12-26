@@ -186,6 +186,18 @@ class RepositoryTest {
         try { repo.isSubscribed("UC1"); org.junit.Assert.fail() } catch (e: java.io.IOException) { assertEquals("down", e.message) }
     }
 
+    @Test fun theLastListAnswersForAServerThatDoesNot() = runTest {
+        val inv = FakeInvidiousApi()
+        val repo = SubscriptionRepository(inv, null, DataSettings(invidiousLinked = true))
+        repo.subscribe("UC1", "A"); repo.subscribe("UC2", "B")
+        repo.list()
+        repo.unsubscribe("UC2")
+        assertEquals(listOf("UC1"), repo.known?.map { it.authorId })
+        inv.failWith = java.io.IOException("down")
+        assertTrue(repo.isSubscribed("UC1"))
+        assertFalse(repo.isSubscribed("UC2"))
+    }
+
     /** An account whose playlist writes wait for [gate]. */
     private class Slow(private val gate: CompletableDeferred<Unit>) : FakeAccountApi() {
         override suspend fun createPlaylist(title: String): String { gate.await(); return super.createPlaylist(title) }

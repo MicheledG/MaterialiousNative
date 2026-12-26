@@ -146,10 +146,11 @@ fun SubscriptionsTab(
         ChannelsController(
             scope, services.subscriptions::list, services.subscriptions::subscribe, services.subscriptions::unsubscribe,
             writes = actions.writes ?: scope, onFailed = actions.onNotSaved,
+            known = services.subscriptions.known,
         )
     }
     LaunchedEffect(controller) {
-        controller.refresh()
+        controller.refresh(quiet = controller.state.value.channels != null)
         // Followed or left elsewhere, or by a change made here before the tab was left.
         services.subscriptions.changes.drop(1).collect { controller.refresh(quiet = true) }
     }

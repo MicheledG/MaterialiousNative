@@ -46,6 +46,17 @@ class ChannelsControllerTest {
         assertEquals(listOf(a), c.state.value.channels)
     }
 
+    @Test fun `the last list shows at once and stays when the server does not answer`() = runTest {
+        val s = Server(listOf(a, b)).apply { failNext = true }
+        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe, known = listOf(a))
+        assertEquals(listOf(a), c.state.value.channels)
+        c.refresh(quiet = true); advanceUntilIdle()
+        assertEquals(ChannelsState(channels = listOf(a)), c.state.value)
+        s.failNext = false
+        c.refresh(quiet = true); advanceUntilIdle()
+        assertEquals(listOf(a, b), c.state.value.channels)
+    }
+
     @Test fun `unsubscribing removes the row at once and tells the server`() = runTest {
         val s = Server(listOf(a, b))
         val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe)

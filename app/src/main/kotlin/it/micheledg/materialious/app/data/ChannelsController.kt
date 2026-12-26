@@ -31,8 +31,10 @@ class ChannelsController(
     private val writes: CoroutineScope = scope,
     /** The server did not take a change, and the list is back to what it was. */
     private val onFailed: () -> Unit = {},
+    /** The list as last read, to show at once while it is read again. */
+    known: List<Subscription>? = null,
 ) {
-    private val _state = MutableStateFlow(ChannelsState())
+    private val _state = MutableStateFlow(ChannelsState(channels = known))
     val state: StateFlow<ChannelsState> = _state.asStateFlow()
 
     /** Changes made here that the server has not answered yet, and all those made: a list read across one is older than what is shown. */
