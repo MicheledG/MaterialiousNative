@@ -18,7 +18,8 @@ class LoadRetryPolicy(
     /** How long to wait before try [nextTry] (2 for the first retry), or null to give up on [failure]. */
     fun waitBefore(nextTry: Int, failure: PlayerFailure): Long? {
         if (nextTry > maxTries || nextTry < 2) return null
-        if (!failure.retryable) return null
+        // A stream that has not started will not start in a few seconds: only the viewer asks again.
+        if (!failure.retryable || failure.kind == PlayerFailure.Kind.UPCOMING) return null
         return waitsMs.getOrElse(nextTry - 2) { waitsMs.lastOrNull() ?: 0 }
     }
 }
