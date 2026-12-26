@@ -61,7 +61,10 @@ import it.micheledg.materialious.R
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.HistoryEntry
+import it.micheledg.materialious.ui.ProblemKind
+import it.micheledg.materialious.ui.ProblemRow
 import it.micheledg.materialious.ui.Thumbnail
+import it.micheledg.materialious.ui.problemOf
 import it.micheledg.materialious.ui.VideoCardModel
 
 /**
@@ -70,21 +73,29 @@ import it.micheledg.materialious.ui.VideoCardModel
  */
 @Composable
 fun YouScreen(profile: Profile, profiles: List<Profile>, services: DataServices?, actions: ShellActions) {
-    val playlists by produceState<List<PlaylistSummary>>(emptyList(), services) {
+    var reload by remember { mutableIntStateOf(0) }
+    // What the last read of each shelf ran into; it shows only where there is nothing to show instead.
+    var playlistsProblem by remember(services) { mutableStateOf<ProblemKind?>(null) }
+    var historyProblem by remember(services) { mutableStateOf<ProblemKind?>(null) }
+    val playlists by produceState<List<PlaylistSummary>>(emptyList(), services, reload) {
         val repo = services?.playlists ?: return@produceState
         if (repo.providers.isEmpty()) return@produceState
+        var force = reload > 0
         repo.changes.collect {
-            value = try { repo.summaries() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { value }
+            value = try {
+                repo.summaries(force).also { playlistsProblem = null; force = false }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { playlistsProblem = problemOf(e); value }
         }
     }
-    var reload by remember { mutableIntStateOf(0) }
     // Null while the first read runs; a later visit starts from what the last one read.
     val recent by produceState(services?.history?.latest?.take(HISTORY_SHELF_SIZE), services, reload) {
         val repo = services?.history?.takeIf { it.available } ?: run { value = emptyList(); return@produceState }
-        value = try { repo.recent().take(HISTORY_SHELF_SIZE) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { value.orEmpty() }
+        value = try {
+            repo.recent().take(HISTORY_SHELF_SIZE).also { historyProblem = null }
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { historyProblem = problemOf(e); value.orEmpty() }
     }
     val scope = rememberCoroutineScope()
-    YouContent(profile, profiles, services, actions, playlists, recent) { id ->
+    YouContent(profile, profiles, services, actions, playlists, recent, historyProblem = historyProblem, playlistsProblem = playlistsProblem, onRetry = { reload++ }) { id ->
         scope.launch { runCatching { services?.history?.delete(id) }; reload++ }
     }
 }
@@ -106,9 +117,15 @@ fun YouContent(
     /** Null while it is being read. */
     history: List<HistoryEntry>? = emptyList(),
     accountsOpen: Boolean = false,
+    /** Why a shelf could not be read; one line says it, in the first shelf left empty by it. */
+    historyProblem: ProblemKind? = null,
+    playlistsProblem: ProblemKind? = null,
+    onRetry: () -> Unit = {},
     onRemoveFromHistory: (String) -> Unit = {},
 ) {
     val shelf = playlists.filter { !it.isWatchLater && !it.isLiked }
+    val historyFailed = historyProblem?.takeIf { history != null && history.isEmpty() }
+    val playlistsFailed = playlistsProblem?.takeIf { shelf.isEmpty() && historyFailed == null }
     var accounts by rememberSaveable { mutableStateOf(accountsOpen) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
@@ -128,7 +145,9 @@ fun YouContent(
             item { SectionHeader(stringResource(R.string.tab_history), actions.onOpenHistory) }
             if (history == null) item { it.micheledg.materialious.ui.ShelfSkeleton() }
             else if (history.isNotEmpty()) item { HistoryShelf(history, actions.onOpenVideo, onRemoveFromHistory) }
+            if (historyFailed != null) item { ProblemRow(historyFailed, onRetry) }
             item { SectionHeader(stringResource(R.string.tab_playlists), actions.onOpenPlaylists) }
+            if (playlistsFailed != null) item { ProblemRow(playlistsFailed, onRetry) }
             if (shelf.isNotEmpty()) item { PlaylistShelf(shelf, actions.onOpenPlaylist) }
             if (services != null && services.playlists.providers.isNotEmpty()) item {
                 ListItem(

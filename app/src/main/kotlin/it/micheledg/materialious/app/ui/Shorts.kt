@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.SHORT_ASPECT
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.Comment
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
@@ -55,7 +58,8 @@ import it.micheledg.materialious.ui.Placeholder
 import it.micheledg.materialious.ui.Thumbnail
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.ui.VideoCardModel
-import it.micheledg.materialious.ui.shareVideo
+import it.micheledg.materialious.ui.ShareLinks
+import it.micheledg.materialious.ui.shareText
 
 /**
  * Shorts as in the YouTube app: one video fills the page, a swipe up brings the next, a swipe down the one before. Only
@@ -78,17 +82,23 @@ fun ShortsScreen(
     comments: (@Composable (videoId: String, onDismiss: () -> Unit) -> Unit)? = null,
     /** Opens with the comments of the first page shown (a preview). */
     commentsOpen: Boolean = false,
+    /** Puts a back arrow at the top; null where Shorts is a tab. */
+    onBack: (() -> Unit)? = null,
+    /** Told which Short is in view, once the swipe has come to rest. */
+    onShown: (it.micheledg.materialious.data.VideoRef) -> Unit = {},
 ) {
     if (shorts.isEmpty()) { Placeholder(stringResource(R.string.shorts_empty), icon = Icons.Filled.SmartDisplay); return }
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, shorts.lastIndex)) { shorts.size }
     LaunchedEffect(pager, shorts.size) {
         snapshotFlow { pager.settledPage }.collect { if (it >= shorts.size - 3) onLoadMore() }
     }
+    val shown by rememberUpdatedState(onShown)
+    shorts.getOrNull(pager.settledPage)?.ref?.let { ref -> LaunchedEffect(ref.videoId) { shown(ref) } }
     val context = LocalContext.current
     var commentsOf by rememberSaveable { mutableStateOf(if (commentsOpen) shorts[initialPage.coerceIn(0, shorts.lastIndex)].videoId else null) }
     VerticalPager(pager, modifier.fillMaxSize().background(Color.Black), beyondViewportPageCount = 0, key = { shorts[it].videoId }) { page ->
         val short = shorts[page]
-        val share = { (actions.onShare ?: { r -> shareVideo(context, r) })(short.ref) }
+        val share = { (actions.onShare ?: { r -> shareText(context, ShareLinks.short(r.videoId), r.title) })(short.ref) }
         // A window wider than a page of a Short (a tablet) keeps the picture 9:16 in the middle, with the buttons beside it.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val column = maxWidth > maxHeight * (SHORT_ASPECT * 1.25f)
@@ -132,6 +142,11 @@ fun ShortsScreen(
                     }
                     Text(short.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                onBack?.let {
+                    IconButton(onClick = it, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(4.dp), colors = buttonColors) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                }
                 if (!column) buttons(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 12.dp + SHORT_LINE_CLEARANCE))
                 IconButton(onClick = onMuted, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp), colors = buttonColors) {
                     Icon(
@@ -153,6 +168,3 @@ fun ShortsScreen(
 
 /** The height the progress line takes along the foot of the picture. */
 private val SHORT_LINE_CLEARANCE = 4.dp
-
-/** A Short is a vertical picture, 9:16. */
-private const val SHORT_ASPECT = 9f / 16f

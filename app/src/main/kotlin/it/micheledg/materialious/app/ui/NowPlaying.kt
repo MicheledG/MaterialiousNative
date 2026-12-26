@@ -105,11 +105,20 @@ class NowPlaying(
         // The same list opened again keeps what was read while it is read anew.
         if (readId != queueId) queued = null
         queueRead = coroutines.launch {
-            val data = readQueue(queueId)
-            queued = data
+            var data = readQueue(queueId)
+            for (wait in REREAD_AFTER_MS) {
+                if (data != null) break
+                delay(wait)
+                data = readQueue(queueId)
+            }
+            // Read anew without an answer: what was read before is still the list.
+            if (data != null || readId != queueId) queued = data
             readId = queueId
         }
     }
+
+    /** Waits for the playlist being read: what comes next is in it. */
+    private suspend fun listRead() { if (playlist != null && list == null) queueRead?.join() }
 
     private val list: QueueData? get() = queued?.takeIf { playlist != null && readId == playlist?.playlistId }
 
@@ -199,22 +208,31 @@ class NowPlaying(
     fun playsOn(): Boolean = userQueue.items.value.isNotEmpty() || listNext() != null
 
     /** What [next] would open, for the countdown. */
-    suspend fun nextUp(): QueueEntry? =
-        userQueue.items.value.firstOrNull()?.let { QueueEntry(it.videoId, it.title, it.author) }
-            ?: listNext()?.let { QueueEntry(it.videoId, it.title, it.author) }
-            ?: target?.let { related(it.videoId) }
+    suspend fun nextUp(): QueueEntry? {
+        userQueue.items.value.firstOrNull()?.let { return QueueEntry(it.videoId, it.title, it.author) }
+        listRead()
+        return listNext()?.let { QueueEntry(it.videoId, it.title, it.author) } ?: target?.let { related(it.videoId) }
+    }
 
     /** The end of the video, or Next: the queue made by hand, then the playlist, then autoplay's suggestion. */
     fun next() {
         val current = target?.videoId ?: return
         val chosen = userQueue.pop()?.videoId ?: listNext()?.videoId
         if (chosen != null) {
-            open(chosen, keepQueue = true)
+            // Queued while it was playing: it plays again.
+            if (chosen == current) player.restart() else open(chosen, keepQueue = true)
             return
         }
         // A second press while the suggestion is being asked for is the same request.
         if (suggestion?.isActive == true) return
         suggestion = coroutines.launch {
+            listRead()
+            if (target?.videoId != current) return@launch
+            listNext()?.let {
+                suggestion = null
+                open(it.videoId, keepQueue = true)
+                return@launch
+            }
             val found = runCatching { related(current) }.getOrNull() ?: return@launch
             if (target?.videoId != current) return@launch
             suggestion = null
@@ -236,5 +254,8 @@ class NowPlaying(
 
     fun cycleRepeat() { playlist = playlist?.cycleRepeat() }
 
-    private companion object { const val DETAILS_AFTER_MS = 5_000L }
+    private companion object {
+        const val DETAILS_AFTER_MS = 5_000L
+        val REREAD_AFTER_MS = longArrayOf(2_000, 8_000)
+    }
 }

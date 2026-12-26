@@ -64,7 +64,9 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         if (BuildConfig.PROBES && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
         val app = application as MaterialiousApplication
         if (BuildConfig.DEBUG) debugProfile(app, intent)
-        if (savedInstanceState == null) openLinks(app, intent)
+        // Reopened from the recent apps, the task still carries the link it was first opened with.
+        val reopened = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !reopened) openLinks(app, intent)
         // The notification permission is asked when the first video starts playing, not at launch.
         lifecycleScope.launch {
             PlaybackController.get(this@MainActivity).state.first { it.phase == Phase.READY }

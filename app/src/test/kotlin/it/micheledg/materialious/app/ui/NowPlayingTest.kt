@@ -42,9 +42,10 @@ class NowPlayingTest {
     private val player = FakePlayer()
     private var suggestion: String? = "rel"
     private val list = QueueData("List", listOf("a", "b", "c").map { PlaylistVideo(it, "title $it") })
+    private var read: suspend () -> QueueData? = { list }
     private val playing = NowPlaying(
         player, queue, CoroutineScope(Dispatchers.Unconfined),
-        readQueue = { list }, related = { suggestion?.let { QueueEntry(it, "", "") } }, savedPosition = { 0 },
+        readQueue = { read() }, related = { suggestion?.let { QueueEntry(it, "", "") } }, savedPosition = { 0 },
         details = { null }, keepsPositions = { false },
         newRecorder = { _, _ -> object : WatchRecorder {
             override val hasDetails = true
@@ -55,7 +56,7 @@ class NowPlayingTest {
     ).also { it.environment = PlayerEnvironment(backend = BackendClient("http://localhost")) }
 
     // The stored queue is read before anything is queued.
-    @Before fun read() = Thread.sleep(300)
+    @Before fun settle() = Thread.sleep(300)
     @After fun stop() { playing.dispose(); io.cancel() }
 
     private fun openList(at: String) { playing.open(at); playing.queue = PlayQueue("pl") }
@@ -145,5 +146,35 @@ class NowPlayingTest {
         assertNull(playing.target)
         playing.next()
         assertEquals(emptyList<String>(), player.played)
+    }
+
+    @Test fun `next waits for a list still being read instead of leaving it`() {
+        val answer = kotlinx.coroutines.CompletableDeferred<QueueData?>()
+        read = { answer.await() }
+        openList("a")
+        playing.next()
+        assertEquals(emptyList<String>(), player.played)
+        answer.complete(list)
+        assertEquals(listOf("b"), player.played)
+        assertEquals("pl", playing.queue?.playlistId)
+    }
+
+    @Test fun `a list that could not be read is asked for again`() {
+        var asked = 0
+        read = { if (asked++ == 0) null else list }
+        openList("a")
+        playing.next()
+        val until = System.currentTimeMillis() + 5_000
+        while (player.played.isEmpty() && System.currentTimeMillis() < until) Thread.sleep(50)
+        assertEquals(listOf("b"), player.played)
+    }
+
+    @Test fun `the video on screen queued behind itself plays again`() {
+        playing.open("x")
+        queue.add(v("x"))
+        playing.next()
+        assertEquals(1, player.restarts)
+        assertEquals("x", playing.target?.videoId)
+        assertTrue(queue.items.value.isEmpty())
     }
 }

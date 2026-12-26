@@ -37,7 +37,7 @@ class ProblemTest {
         var retried = 0
         compose.setContent { MaterialiousTheme(dynamic = false) { Problem(ProblemKind.Network, onRetry = { retried++ }) } }
         compose.onNodeWithText("Could not load. Check the connection.").assertExists()
-        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(1, retried)
         compose.assertAccessible()
     }

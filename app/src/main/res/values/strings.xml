@@ -61,7 +61,7 @@
     <string name="feed_empty">Nothing new from your subscriptions</string>
     <string name="feed_unauthorized">Invidious did not accept this profile</string>
     <string name="feed_network">Could not load the feed</string>
-    <string name="retry">Retry</string>
+    <string name="retry">Try again</string>
     <string name="views_count">%1$s views</string>
     <string name="live_now">Live</string>
     <string name="upcoming">Upcoming</string>

@@ -17,7 +17,7 @@ class YouTubeLinkTest {
     @Test fun secondsSuffix() = assertEquals(42, YouTubeLink.seconds("42s"))
     @Test fun minutesOnly() = assertEquals(120, YouTubeLink.seconds("2m"))
     @Test fun badTimeIsZero() { assertEquals(0, YouTubeLink.seconds("abc")); assertEquals(0, YouTubeLink.seconds("")); assertEquals(0, YouTubeLink.seconds(null)) }
-    @Test fun shorts() = assertEquals(YouTubeLink.Video(id), YouTubeLink.parse("https://www.youtube.com/shorts/$id"))
+    @Test fun shorts() = assertEquals(YouTubeLink.Video(id, short = true), YouTubeLink.parse("https://www.youtube.com/shorts/$id"))
     @Test fun live() = assertEquals(YouTubeLink.Video(id), YouTubeLink.parse("https://www.youtube.com/live/$id?feature=share"))
     @Test fun embed() = assertEquals(YouTubeLink.Video(id), YouTubeLink.parse("https://www.youtube-nocookie.com/embed/$id"))
     @Test fun videoWithList() = assertEquals(YouTubeLink.Video(id, 0, "PL123abc"), YouTubeLink.parse("https://www.youtube.com/watch?v=$id&list=PL123abc"))

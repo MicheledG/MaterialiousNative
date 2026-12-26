@@ -16,6 +16,7 @@ import it.micheledg.materialious.data.HistoryEntry
 import it.micheledg.materialious.data.LIKED_TITLE
 import it.micheledg.materialious.data.PlaylistSummary
 import it.micheledg.materialious.data.WATCH_LATER_TITLE
+import it.micheledg.materialious.ui.ProblemKind
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -76,6 +77,22 @@ class Parity18Shots {
         compose.onAllNodesWithText("View all").assertCountEquals(2)
         compose.onAllNodesWithText("View all")[0].performClick()
         assertEquals(1, opened)
+    }
+
+    @Test fun youUnreachable() = compose.designShot("phone", "you", "you-unreachable", variants = listOf(ShotVariant.Light), screen = true) {
+        YouContent(Samples.alice, Samples.profiles, null, ShellActions(), emptyList(), emptyList(), historyProblem = ProblemKind.Network, playlistsProblem = ProblemKind.Network)
+    }
+
+    @Test fun aShelfThatCouldNotBeReadSaysSoOnceAndIsReadAgain() {
+        var retries = 0
+        compose.setContent {
+            it.micheledg.materialious.app.ui.MaterialiousTheme(dynamic = false) {
+                YouContent(Samples.alice, Samples.profiles, null, ShellActions(), emptyList(), emptyList(), historyProblem = ProblemKind.Network, playlistsProblem = ProblemKind.Network, onRetry = { retries++ })
+            }
+        }
+        compose.onNodeWithText("Could not load. Check the connection.").assertExists()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
     }
 
     @Test fun shelfOpensAVideoAndTheFullHistory() {

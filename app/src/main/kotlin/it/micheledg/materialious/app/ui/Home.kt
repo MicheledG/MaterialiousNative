@@ -40,6 +40,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import it.micheledg.materialious.R
 import it.micheledg.materialious.BuildConfig
@@ -68,6 +69,7 @@ import it.micheledg.materialious.network.SyncedSettings
 import it.micheledg.materialious.settings.ChannelChoice
 import it.micheledg.materialious.settings.FeedGroup
 import it.micheledg.materialious.settings.GroupEditor
+import it.micheledg.materialious.ui.ShortCard
 import it.micheledg.materialious.ui.VideoActions
 import it.micheledg.materialious.ui.VideoCard
 import it.micheledg.materialious.ui.VideoCardModel
@@ -218,6 +220,7 @@ fun HomeTab(
         val byId = LinkedHashMap<String, VideoItem>()
         home.historyItems.forEach { (id, v) -> byId[id] = v }
         home.recommendations.forEach { byId[it.item.videoId] = it.item }
+        home.shorts.forEach { byId[it.videoId] = it }
         topicVideos.forEach { byId[it.videoId] = it }
         feed.videos.forEach { byId[it.videoId] = it.toItem(settings.displayThumbnailAvatars) }
         byId
@@ -257,7 +260,7 @@ fun HomeTab(
     }
     fun model(id: String, progress: Float = 0f): VideoCardModel? = items[id]?.let { VideoCardModel.from(it, instance).copy(progress = progress) }
     val forYou = sections.firstOrNull { it is Section.ForYou || it is Section.Group }?.items.orEmpty().mapNotNull { model(it.videoId) }
-    val shortCards = remember(built, items) { built.shorts.mapNotNull { model(it) } }
+    val shortCards = remember(built, items, settings.hideShorts) { if (settings.hideShorts) emptyList() else built.shorts.mapNotNull { model(it) } }
     val cards = remember(sections, items) {
         sections.flatMap { s -> s.items.mapNotNull { model(it.videoId) } }
     }
@@ -282,6 +285,13 @@ fun HomeTab(
         actions.video.withExtras(menu).withOpen { id ->
             built.channelOf[id]?.let(engine.onCardOpened)
             actions.onOpenVideo(id)
+        }
+    }
+    // The clips of the shelf play one after the other in the Shorts viewer.
+    val shortActions = remember(videoActions, shortCards) {
+        videoActions.withOpen { id ->
+            shortCards.firstOrNull { it.videoId == id }?.channelId?.let(engine.onCardOpened)
+            actions.onOpenShorts(ShortsList.Fixed(shortCards), id)
         }
     }
 
@@ -319,7 +329,7 @@ fun HomeTab(
             ChipRow(chips, topics, groups.map { FeedGroup(it.id, it.name, it.channelIds) }, chip, edge, engine.onSaveGroup != null,
                 onSelect = { chipKey = it.key }, onEdit = { editing = it }, onNew = { creating = true })
         },
-        body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, edge) },
+        body = { edge -> homeBody(sections, shortCards, ::model, home, videoActions, shortActions, edge) },
         // An answer from before the videos arrived is not an empty Home yet.
         preparing = !current || (chip is HomeChip.Topic && foundForTopic == null),
         filtered = chip != HomeChip.Filter(FeedFilter.All),
@@ -385,7 +395,7 @@ private fun ChipRow(
  */
 private fun LazyGridScope.homeBody(
     sections: List<Section>, shorts: List<VideoCardModel>, model: (String, Float) -> VideoCardModel?,
-    home: HomeSignals, actions: VideoActions, edge: Boolean,
+    home: HomeSignals, actions: VideoActions, shortActions: VideoActions, edge: Boolean,
 ) {
     val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(span = { GridItemSpan(maxLineSpan) }, key = key, contentType = "shelf") { content() } }
     Home.layout(sections, shorts = shorts.isNotEmpty()).forEachIndexed { at, block ->
@@ -394,32 +404,41 @@ private fun LazyGridScope.homeBody(
                 val cards = block.items.mapNotNull { model(it.videoId, 0f) }
                 items(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, edgeToEdge = edge) }
             }
-            HomeBlock.Shorts -> full("shelf-shorts") { Shelf(stringResource(R.string.filter_shorts), shorts, actions, edge) }
+            HomeBlock.Shorts -> full("shelf-shorts") {
+                Shelf(stringResource(R.string.filter_shorts), shorts, edge, gap = 8.dp) { ShortCard(it, shortActions, Modifier.width(SHORT_SHELF_WIDTH).clip(MaterialTheme.shapes.medium), titled = true) }
+            }
             is HomeBlock.Shelf -> {
                 val s = block.section
                 val cards = block.items.mapNotNull { model(it.videoId, if (s is Section.Continue) (home.progress[it.videoId] ?: 0.0).toFloat() else 0f) }
                 if (s is Section.Continue) {
-                    if (cards.isNotEmpty()) full("shelf-continue") { Shelf(stringResource(R.string.home_continue), cards, actions, edge) }
+                    if (cards.isNotEmpty()) full("shelf-continue") { VideoShelf(stringResource(R.string.home_continue), cards, actions, edge) }
                 } else if (cards.size >= 2 || (s is Section.Explore && cards.isNotEmpty())) full("shelf-$at") {
                     val title = when (s) {
                         is Section.Because -> stringResource(R.string.home_because, s.seedTitle)
                         is Section.Digest -> pluralStringResource(R.plurals.home_digest, s.items.size, cards.first().channel, s.items.size)
                         else -> stringResource(R.string.home_explore)
                     }
-                    Shelf(title, cards, actions, edge)
+                    VideoShelf(title, cards, actions, edge)
                 }
             }
         }
     }
 }
 
+/** Two Shorts and a part of the third fit a phone, so the row is seen to go on. */
+private val SHORT_SHELF_WIDTH = 160.dp
+
 @Composable
-private fun Shelf(title: String, cards: List<VideoCardModel>, actions: VideoActions, edge: Boolean) {
+private fun VideoShelf(title: String, cards: List<VideoCardModel>, actions: VideoActions, edge: Boolean) =
+    Shelf(title, cards, edge) { VideoCard(it, actions, modifier = Modifier.width(280.dp)) }
+
+@Composable
+private fun Shelf(title: String, cards: List<VideoCardModel>, edge: Boolean, gap: androidx.compose.ui.unit.Dp = 12.dp, card: @Composable (VideoCardModel) -> Unit) {
     val side = if (edge) 16.dp else 0.dp
     Column(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(start = side, end = side, bottom = 8.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            rowItems(cards, key = { it.videoId }, contentType = { "video" }) { VideoCard(it, actions, modifier = Modifier.width(280.dp)) }
+        LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            rowItems(cards, key = { it.videoId }, contentType = { "video" }) { card(it) }
         }
     }
 }

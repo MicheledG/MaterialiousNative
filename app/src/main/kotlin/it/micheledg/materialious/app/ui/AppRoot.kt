@@ -103,6 +103,8 @@ import it.micheledg.materialious.player.ui.PlayerPosition
 import it.micheledg.materialious.player.ui.SheetDock
 import it.micheledg.materialious.player.ui.rememberPlayerSheetState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.settings.StartTab
@@ -296,7 +298,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 channelLatest = homeSources::channelLatest,
                 // The Shorts shelf: the first few subscriptions' Shorts tabs, as on the TV.
                 shortLists = {
-                    coroutineScope { services.subscriptions.list().take(Home.SHORTS_CHANNELS).map { c -> async { runCatching { homeSources.channelShorts(c.authorId) }.getOrDefault(emptyList()) } }.awaitAll() }
+                    if (services.settings.hideShorts) emptyList() else coroutineScope { services.subscriptions.list().take(Home.SHORTS_CHANNELS).map { c -> async { runCatching { homeSources.channelShorts(c.authorId) }.getOrDefault(emptyList()) } }.awaitAll() }
                 },
                 search = homeSources::search,
                 profile = { feedEngine.profile.value },
@@ -452,7 +454,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         // A switch of profile closes the scope before this screen goes: the watching ends first, so that it is saved.
         DisposableEffect(playing) {
             val remove = scope.onClosing(playing::dispose)
-            onDispose { remove(); playing.dispose() }
+            onDispose { remove(); playing.dispose(); it.micheledg.materialious.player.PlaybackController.get(appContext).profileLeft() }
         }
         // A video for a TV goes at once to the one in use (the app's own or a Cast device); with none, the picker opens holding it.
         val phone = remember(appContext) { it.micheledg.materialious.player.PlaybackController.get(appContext) }
@@ -490,11 +492,19 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             // Already up (as the bar, or another video): it opens to the page; from nothing it starts there.
             if (up) coroutines.launch { sheet.expand() }
         }
+        // The Shorts viewer, up over everything when a Short is picked from a list; a video opened meanwhile takes its place.
+        var shortsOpen by remember(scope) { mutableStateOf<Pair<ShortsList, String>?>(null) }
+        val watching = playing.target != null
+        LaunchedEffect(watching) { if (watching) shortsOpen = null }
         // Shorts has its own player, so none of the page or the bar is up while it is; and it is gone when the setting hides it.
         LaunchedEffect(currentTab) { if (currentTab == Tab.Shorts) playing.close() }
         LaunchedEffect(settings.hideShorts, currentTab) { if (settings.hideShorts && currentTab == Tab.Shorts) selectTab(Tab.Home) }
         val localValues by scope.localPrefs.values.collectAsState(it.micheledg.materialious.app.data.LocalValues())
-        val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, null, localValues) }
+        val shortsWatch = remember(scope) {
+            ShortsWatch { ProgressRecorder(scope.writes, latestServices.history, saveProgress = latestSettings.savePlaybackPosition) }
+        }
+        LaunchedEffect(shortsWatch, shortsOpen == null, currentTab == Tab.Shorts) { shortsWatch.newSession() }
+        val shortsEnvironment = remember(scope, settings, localValues) { playerEnvironment(scope, settings, null, shortsWatch::onProgress, localValues) }
         val moreText = stringResource(R.string.home_shown_more)
         val lessText = stringResource(R.string.home_shown_less)
         // Show more or less from a channel: a message that takes it back to the priority it had.
@@ -569,6 +579,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onLoadMore = { scope.feed.loadMore() },
             onRetryFeed = { scope.feed.retry() },
             onLoadMoreHome = { coroutines.launch { if (recommender.more()) homeRevision++ } },
+            onShortShown = shortsWatch::shown,
+            onOpenShorts = { list, id -> playing.close(); shortsOpen = list to id },
             // A related video replaces the one playing, so one player is ever up.
             onOpenVideo = { id -> openVideo(id) },
             onOpenChannel = { minimizePlayer(); backStack.add(ChannelKey(it)) },
@@ -627,6 +639,20 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onSelectTab = ::selectTab,
         )
         // An address opened from outside the app (a link or another app's share): shown once this profile is open.
+        // A link to a Short opens the viewer at once; the Shorts of the subscriptions come after it. What cannot be read, or is no
+        // Short, goes to the player, which says why.
+        fun openLinkedShort(id: String) {
+            playing.close()
+            val loading = ShortsList.Loading to id
+            shortsOpen = loading
+            coroutines.launch {
+                val video = withContext(Dispatchers.IO) { runCatching { services.invidious.video(id) }.getOrNull() }
+                if (shortsOpen !== loading) return@launch
+                val list = video?.let(::linkedShort)
+                shortsOpen = list?.let { it to id }
+                if (list == null) openVideo(id)
+            }
+        }
         val link by controller.link.collectAsState()
         val noChannelText = stringResource(R.string.channel_not_found)
         // A video opened before the settings are read would be resumed and saved by the defaults, not the profile's.
@@ -642,12 +668,13 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             // A lookup that was given up (other services, a newer link) leaves everything to the one that replaced it.
             ensureActive()
             controller.linkShown(l)
+            shortsOpen = null
             // An open player would cover the notice.
             if (l is YouTubeLink.ChannelPath && channel == null) { minimizePlayer(); coroutines.launch { snackbar.notice(noChannelText) } }
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
-                is YouTubeLink.Video -> { openVideo(l.id, l.startSeconds); l.playlistId?.let { playing.queue = PlayQueue(it) } }
+                is YouTubeLink.Video -> if (l.short && !settings.hideShorts) openLinkedShort(l.id) else { openVideo(l.id, l.startSeconds); l.playlistId?.let { playing.queue = PlayQueue(it) } }
                 is YouTubeLink.Playlist -> { minimizePlayer(); backStack.add(PlaylistKey(l.id)) }
                 is YouTubeLink.Search -> { minimizePlayer(); backStack.add(SearchKey(l.query)) }
                 else -> channel?.let { minimizePlayer(); backStack.add(ChannelKey(it)) }
@@ -784,6 +811,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = name) { padding ->
                             ChannelRoute(services, key.channelId, ChannelActions(
                                 actions.video, actions.onOpenPlaylist,
+                                onOpenShort = { shorts, id -> actions.onOpenShorts(ShortsList.Paged(shorts), id) },
                                 // The newest first is the uploads list (the id with UC turned into UU); the other sort chips read the Videos tab in that order.
                                 onPlayUploads = if (uploadsPlaylistId(key.channelId) == null) null else ({ _, sort, shuffle ->
                                     channelQueueId(key.channelId, sort)?.let { list -> playWhole(list, shuffle) { loadQueueOf(services, list) } }
@@ -829,6 +857,20 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 queueRequest = queueRequest,
                 onPlayOnTv = { id, seconds -> toTv(RemoteQueueItem(id), queueOnly = false, startSeconds = seconds.toDouble()) },
             )
+        }
+        shortsOpen?.let { (list, id) ->
+            Box(Modifier.fillMaxSize()) {
+                ShortsViewer(
+                    list, id, services.instance,
+                    // Its channel's page may be the one underneath.
+                    actions.video.withChannel { c -> shortsOpen = null; if ((backStack.lastOrNull() as? ChannelKey)?.channelId != c) actions.onOpenChannel(c) },
+                    actions.likes, services, onClose = { shortsOpen = null },
+                    player = { v, m -> it.micheledg.materialious.player.ui.ShortPlayer(shortsEnvironment, v, m) }, onShown = shortsWatch::shown,
+                    others = remember(homeSignals.shorts, feed.videos) { homeSignals.shorts + feed.videos.filter { it.isShort }.map { it.toItem(settings.displayThumbnailAvatars) } },
+                    onMoreOthers = actions.onLoadMore,
+                )
+                it.micheledg.materialious.ui.NoticeHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding())
+            }
         }
         }
         }

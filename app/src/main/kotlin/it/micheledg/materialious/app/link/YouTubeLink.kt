@@ -5,8 +5,8 @@ import java.net.URLDecoder
 
 /** Where a YouTube address leads inside the app. */
 sealed interface YouTubeLink {
-    /** A video; [startSeconds] comes from `t` or `start`, [playlistId] from `list`. */
-    data class Video(val id: String, val startSeconds: Int = 0, val playlistId: String? = null) : YouTubeLink
+    /** A video; [startSeconds] comes from `t` or `start`, [playlistId] from `list`; [short] is a `/shorts/` address. */
+    data class Video(val id: String, val startSeconds: Int = 0, val playlistId: String? = null, val short: Boolean = false) : YouTubeLink
     data class Playlist(val id: String) : YouTubeLink
 
     /** A search results page (`/results?search_query=`) or a hashtag page, which is the search for `#tag`. */
@@ -49,7 +49,8 @@ sealed interface YouTubeLink {
             return when {
                 first == "watch" -> video(query["v"]) ?: list?.let(::Playlist)
                 first in setOf("shorts", "live", "embed", "v") && second == "videoseries" -> list?.let(::Playlist)
-                first in setOf("shorts", "live", "embed", "v") -> video(second)
+                first == "shorts" -> video(second)?.copy(short = true)
+                first in setOf("live", "embed", "v") -> video(second)
                 first == "playlist" -> list?.let(::Playlist)
                 first == "results" -> (query["search_query"] ?: query["q"])?.trim()?.takeIf { it.isNotEmpty() }?.let(::Search)
                 first == "hashtag" -> second?.takeIf { it.isNotBlank() }?.let { Search("#$it") }

@@ -184,6 +184,15 @@ abstract class ShotSuite(private val device: String) {
         }
     }
 
+    @Test fun shortsViewer() = shot("shorts-viewer") {
+        val list = Samples.videos.map { v -> it.micheledg.materialious.ui.VideoCardModel.from(v.toItem(true), "https://yt.example.org") }
+        it.micheledg.materialious.app.ui.ShortsViewer(
+            it.micheledg.materialious.app.ui.ShortsList.Fixed(list), list[1].videoId, "https://yt.example.org",
+            it.micheledg.materialious.ui.VideoActions({}, {}, onAddToPlaylist = {}), null, null, {},
+            { _, m -> androidx.compose.foundation.layout.Box(m.then(Modifier.background(androidx.compose.ui.graphics.Color(0xFF305F9E)))) },
+        )
+    }
+
     @Test fun shortsEmpty() = shot("shorts-empty") {
         TabSuite(Tab.Shorts, onSelect = {}) { ShortsScreen(emptyList(), it.micheledg.materialious.ui.VideoActions({}, {}), {}, { _, _ -> }) }
     }

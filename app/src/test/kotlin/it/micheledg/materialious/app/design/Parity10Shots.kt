@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import it.micheledg.materialious.app.data.FeedState
+import it.micheledg.materialious.app.data.HomeSignals
 import it.micheledg.materialious.app.ui.HomeActions
 import it.micheledg.materialious.app.ui.ShellActions
 import it.micheledg.materialious.app.ui.Tab
 import it.micheledg.materialious.app.ui.TabScreen
 import it.micheledg.materialious.app.ui.TabSuite
+import it.micheledg.materialious.app.ui.toItem
 import it.micheledg.materialious.feed.Group
 import it.micheledg.materialious.feed.Profile
 import it.micheledg.materialious.feed.Profiles
@@ -48,6 +50,17 @@ class Parity10Shots {
     @Test fun homeTopicChips() = compose.designShot("phone", "home", "topic-chips") {
         TabSuite(Tab.Home, onSelect = {}) {
             TabScreen(Tab.Home, Samples.alice, Samples.profiles, Samples.settings, feed, ShellActions(home = HomeActions(profile = profile, onSaveGroup = { _, _, _ -> })), now = now)
+        }
+    }
+
+    /** The Shorts of Home: upright covers in a row, with the title and the views over the foot. */
+    @Test fun homeShortsShelf() = compose.designShot("phone", "home", "shorts-shelf") {
+        val shorts = Samples.videos.take(5).map { it.toItem().copy(videoId = "s" + it.videoId.drop(1), type = "shortVideo") }
+        androidx.compose.foundation.layout.Box {
+            TabScreen(
+                Tab.Home, Samples.alice, Samples.profiles, Samples.settings, feed.copy(videos = feed.videos.take(1)), ShellActions(home = HomeActions(profile = Profile())),
+                home = HomeSignals(shorts = shorts), now = now,
+            )
         }
     }
 }

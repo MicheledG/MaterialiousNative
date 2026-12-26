@@ -14,6 +14,7 @@ import it.micheledg.materialious.data.HttpInvidiousApi
 import it.micheledg.materialious.data.InvidiousAuth
 import it.micheledg.materialious.data.InvidiousConfig
 import it.micheledg.materialious.data.MasterKeyCipher
+import it.micheledg.materialious.data.YoutubeShortsApi
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.network.AccountClient
 import it.micheledg.materialious.network.BackendClient
@@ -115,7 +116,9 @@ class ProfileScope(
             ),
             httpClient,
         )
-        val invidious = OriginalTitlesApi(AvatarLearningApi(http, channelAvatars), coroutines, ask = backend::originalTitles)
+        val named = OriginalTitlesApi(AvatarLearningApi(http, channelAvatars), coroutines, ask = backend::originalTitles)
+        // Outside the titles: YouTube's own lists carry the original ones already.
+        val invidious = YoutubeShortsApi(named) { id, sort, token -> youtube.channelShorts(id, sort, token) }
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
         return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots, youtubeRelated = { id -> withContext(Dispatchers.IO) { youtube.related(id) } })
     }

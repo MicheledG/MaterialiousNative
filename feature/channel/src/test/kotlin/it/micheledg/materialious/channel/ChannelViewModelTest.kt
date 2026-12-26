@@ -165,4 +165,16 @@ class ChannelViewModelTest {
         assertTrue(m.header.value is ChannelHeader.Failed)
         assertFalse(m.offline.value)
     }
+
+    @Test fun aListThatFailsWithTheNetworkUpIsAFailureNotTheLastVisit() = runTest {
+        val store = MemorySnapshots()
+        vmWith(store).videos.asSnapshot()
+        val failing = object : FakeInvidiousApi() {
+            override suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): it.micheledg.materialious.data.Paged<VideoItem> =
+                throw it.micheledg.materialious.network.BackendException("no", 500)
+        }
+        val m = ChannelViewModel(DataServices(failing, account, DataSettings(invidiousLinked = true), "https://yt.example", channelSnapshots = store), "UC1")
+        try { m.videos.asSnapshot(); org.junit.Assert.fail("listed") } catch (e: it.micheledg.materialious.network.BackendException) { assertEquals(500, e.code) }
+        assertFalse(m.offline.value)
+    }
 }
