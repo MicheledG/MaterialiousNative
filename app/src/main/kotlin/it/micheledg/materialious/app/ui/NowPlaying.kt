@@ -16,6 +16,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** A pause this long, and another device may have moved on in the video. */
+const val LONG_PAUSE_MS = 3 * 60 * 1000L
+
 /** What [NowPlaying] asks of the app's one player. */
 interface PlayerPort {
     /** A video is about to be opened: the start-up timing starts. */
@@ -33,11 +36,15 @@ interface PlayerPort {
     /** Whether the video plays again when it ends. */
     fun repeatOne(on: Boolean)
     var skips: MediaSkips?
+    /** Counts the seeks that were not the history's. */
+    val viewerSeeks: Int get() = 0
 }
 
 /** Where the watching of one video is written. */
 interface WatchRecorder {
     val hasDetails: Boolean
+    /** When the last position this one wrote was reached; 0 before the first. */
+    val wroteAt: Long get() = 0
     fun known(ref: VideoRef)
     fun onProgress(videoId: String, positionMs: Long, durationMs: Long)
     fun finish()
@@ -60,6 +67,9 @@ class NowPlaying(
     private val savedPosition: suspend (videoId: String) -> Long,
     private val details: suspend (videoId: String) -> VideoRef?,
     private val keepsPositions: () -> Boolean,
+    /** Where the history has [videoId] if it was written after [since]; 0 when it was not, or near either end. */
+    private val movedElsewhere: suspend (videoId: String, since: Long) -> Long = { _, _ -> 0L },
+    private val clock: () -> Long = System::currentTimeMillis,
     private val newRecorder: (videoId: String, gate: SaveGate) -> WatchRecorder,
 ) {
     /** The open video, expanded or as the bar; null when there is none. */
@@ -95,6 +105,11 @@ class NowPlaying(
     /** The video was put back paused: nothing is written about it until it plays. */
     private var held = false
     private var session: Job? = null
+    /** When the open video last played, or was opened, and the viewer's seeks by then. */
+    private var playedAt = 0L
+    private var seeks = 0
+    /** The look at the history before playing on: nothing is written while it runs. */
+    private var check: Job? = null
     private var suggestion: Job? = null
     private var queueRead: Job? = null
     private var reading: String? = null
@@ -142,7 +157,12 @@ class NowPlaying(
         userQueue.drop(videoId)
         player.skips = skips
         if (videoId == previous) {
-            if (startSeconds > 0) player.jumpTo(videoId, startSeconds * 1000L)
+            if (startSeconds > 0) {
+                playedAt = clock()
+                player.jumpTo(videoId, startSeconds * 1000L)
+            } else {
+                lookElsewhere()
+            }
             return
         }
         endSession()
@@ -177,6 +197,8 @@ class NowPlaying(
         recorder = watch
         openDetails = null
         resumedAtMs = 0
+        playedAt = clock()
+        seeks = player.viewerSeeks
         val resume = startSeconds <= 0 && keepsPositions()
         if (!resume) gate.settle()
         session = coroutines.launch {
@@ -193,6 +215,8 @@ class NowPlaying(
 
     private fun endSession() {
         player.flushProgress()
+        check?.cancel()
+        check = null
         session?.cancel()
         recorder?.finish()
         recorder = null
@@ -226,7 +250,37 @@ class NowPlaying(
             held = false
             openDetails?.let { recorder?.known(it) }
         }
+        if (videoId == target?.videoId) followPlayback()
+        if (check?.isActive == true) return
         recorder?.onProgress(videoId, positionMs, durationMs)
+    }
+
+    private fun followPlayback() {
+        val now = clock()
+        val away = now - playedAt >= LONG_PAUSE_MS
+        if (player.playWhenReady) {
+            if (away) lookElsewhere()
+            playedAt = now
+            seeks = player.viewerSeeks
+        } else if (!away) {
+            seeks = player.viewerSeeks
+        }
+    }
+
+    /** Another device may have gone on with the open video: playback moves there, without waiting to play. */
+    private fun lookElsewhere() {
+        val videoId = target?.videoId ?: return
+        val watch = recorder ?: return
+        if (!keepsPositions() || check?.isActive == true) return
+        val since = maxOf(playedAt, watch.wroteAt)
+        val seeksThen = seeks
+        check = coroutines.launch {
+            val ms = runCatching { movedElsewhere(videoId, since) }.getOrDefault(0L)
+            if (ms > 0 && target?.videoId == videoId && player.viewerSeeks == seeksThen) {
+                player.jumpTo(videoId, ms)
+                resumedAtMs = ms
+            }
+        }
     }
 
     private fun listNext() = target?.let { list?.next(it.videoId, playlist) }

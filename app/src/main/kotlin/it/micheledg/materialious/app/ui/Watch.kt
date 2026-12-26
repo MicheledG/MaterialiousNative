@@ -198,6 +198,7 @@ class ControllerPort(private val controller: it.micheledg.materialious.player.Pl
         controller.player.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
     }
     override var skips by controller::skips
+    override val viewerSeeks get() = controller.viewerSeeks
 }
 
 /** Where to start a video the history knows: its saved second, or the beginning when that is near either end. */
@@ -226,6 +227,8 @@ class ProgressRecorder(
     /** The second being shown and when it was first: a write retried later still says that time. */
     private var reached: Pair<String, Int>? = null
     private var reachedAt = 0L
+    @Volatile override var wroteAt = 0L
+        private set
 
     /** The viewer left the video: the engine hears how far it got. */
     override fun finish() {
@@ -254,6 +257,6 @@ class ProgressRecorder(
         if (!saveProgress || positionMs < 5_000 || second == written || gate?.isOpen == false) return
         val seen = ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds)
         val at = reachedAt
-        coroutines.launch { runCatching { history.record(seen, second, at) }.onSuccess { written = second } }
+        coroutines.launch { runCatching { history.record(seen, second, at) }.onSuccess { wrote -> written = second; if (wrote) wroteAt = at } }
     }
 }

@@ -461,6 +461,9 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     VideoRef(d.videoId, d.title, d.author, d.authorId, it.micheledg.materialious.data.Thumbs.best(d.videoThumbnails, latestServices.instance).orEmpty(), d.lengthSeconds, d.viewCount)
                 },
                 keepsPositions = { latestSettings.savePlaybackPosition },
+                movedElsewhere = { id, since ->
+                    latestServices.history.of(listOf(id)).firstOrNull()?.takeIf { it.watched > since }?.let { resumeMillis(it.progress, it.lengthSeconds) } ?: 0L
+                },
                 newRecorder = { _, gate ->
                     ProgressRecorder(scope.writes, latestServices.history, saveProgress = latestSettings.savePlaybackPosition, position = playbackPosition, gate = gate) { ref, watched, duration ->
                         scope.feedEngine.recordWatch(ref.authorId, ref.title, watched, duration)
