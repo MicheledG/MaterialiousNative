@@ -1,5 +1,6 @@
 package it.micheledg.materialious.history
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.History
@@ -120,13 +121,15 @@ fun HistoryContent(
         }
     }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.clear_history_title)) },
-            text = { Text(stringResource(R.string.clear_history_body)) },
-            confirmButton = { TextButton(onClick = { confirming = false; onClear() }) { Text(stringResource(R.string.clear)) } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
-        )
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { confirming = false },
+                title = { Text(stringResource(R.string.clear_history_title)) },
+                text = { Text(stringResource(R.string.clear_history_body)) },
+                confirmButton = { TextButton(onClick = { confirming = false; onClear() }) { Text(stringResource(R.string.clear)) } },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
     }
 }
 

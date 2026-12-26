@@ -1,5 +1,7 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.LocalPictureInPicture
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,10 +102,12 @@ fun reasonText(reason: String, titleOf: (videoId: String) -> String?): String = 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhySheet(title: String, reason: String, titleOf: (String) -> String?, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp).testTag("why-sheet")) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(reasonText(reason, titleOf), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp).testTag("why-sheet")) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(reasonText(reason, titleOf), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
+            }
         }
     }
 }
@@ -129,7 +133,7 @@ fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("channel-menu-${channel.authorId}").semantics { stateDescription = state }) {
             Icon(icon, contentDescription = stringResource(R.string.channel_more_options, channel.author))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && !LocalPictureInPicture.current, onDismissRequest = { open = false }) {
             home.onSetPriority?.let { set ->
                 Text(stringResource(R.string.channel_home_priority), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                 Priority.entries.forEach { p ->
@@ -161,28 +165,30 @@ fun ChannelMenu(channel: Subscription, home: HomeActions, initiallyOpen: Boolean
     }
     if (grouping) {
         val groups = Profiles.activeGroups(home.profile)
-        AlertDialog(
-            onDismissRequest = { grouping = false },
-            title = { Text(channel.author, maxLines = 2) },
-            text = {
-                Column {
-                    groups.forEach { g ->
-                        val on = channel.authorId in g.channelIds
-                        Row(
-                            Modifier.fillMaxWidth().toggleable(value = on, role = Role.Checkbox, onValueChange = { add ->
-                                home.onSaveGroup?.invoke(g.id, g.name, if (add) g.channelIds + channel.authorId else g.channelIds - channel.authorId)
-                            }).heightIn(min = 48.dp).testTag("group-toggle-${g.id}"),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = on, onCheckedChange = null)
-                            Text(g.name, Modifier.padding(start = 12.dp))
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { grouping = false },
+                title = { Text(channel.author, maxLines = 2) },
+                text = {
+                    Column {
+                        groups.forEach { g ->
+                            val on = channel.authorId in g.channelIds
+                            Row(
+                                Modifier.fillMaxWidth().toggleable(value = on, role = Role.Checkbox, onValueChange = { add ->
+                                    home.onSaveGroup?.invoke(g.id, g.name, if (add) g.channelIds + channel.authorId else g.channelIds - channel.authorId)
+                                }).heightIn(min = 48.dp).testTag("group-toggle-${g.id}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(checked = on, onCheckedChange = null)
+                                Text(g.name, Modifier.padding(start = 12.dp))
+                            }
                         }
+                        TextButton(onClick = { grouping = false; creating = true }, modifier = Modifier.testTag("group-create")) { Text(stringResource(R.string.home_group_new)) }
                     }
-                    TextButton(onClick = { grouping = false; creating = true }, modifier = Modifier.testTag("group-create")) { Text(stringResource(R.string.home_group_new)) }
-                }
-            },
-            confirmButton = { TextButton(onClick = { grouping = false }) { Text(stringResource(R.string.done)) } },
-        )
+                },
+                confirmButton = { TextButton(onClick = { grouping = false }) { Text(stringResource(R.string.done)) } },
+            )
+        }
     }
     if (creating) {
         GroupEditor(

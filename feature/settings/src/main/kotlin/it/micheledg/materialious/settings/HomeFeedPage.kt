@@ -1,5 +1,6 @@
 package it.micheledg.materialious.settings
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -126,17 +127,19 @@ internal fun HomeFeedPage(state: HomeFeedState, actions: HomeFeedActions) {
     )
 
     if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.feed_reset)) },
-            text = { Text(stringResource(R.string.feed_reset_note)) },
-            confirmButton = {
-                TextButton(onClick = { confirmReset = false; actions.onReset() }, modifier = Modifier.testTag("feed-reset-confirm")) {
-                    Text(stringResource(R.string.feed_reset_confirm), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.settings_cancel)) } },
-        )
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { confirmReset = false },
+                title = { Text(stringResource(R.string.feed_reset)) },
+                text = { Text(stringResource(R.string.feed_reset_note)) },
+                confirmButton = {
+                    TextButton(onClick = { confirmReset = false; actions.onReset() }, modifier = Modifier.testTag("feed-reset-confirm")) {
+                        Text(stringResource(R.string.feed_reset_confirm), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.settings_cancel)) } },
+            )
+        }
     }
     if (creating) {
         GroupEditor(
@@ -200,41 +203,43 @@ fun GroupEditor(
     var name by rememberSaveable { mutableStateOf(group?.name.orEmpty()) }
     var picked by rememberSaveable { mutableStateOf((group?.channelIds ?: preselected).toSet().toList()) }
     val ok = name.isNotBlank() && picked.isNotEmpty()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(stringResource(if (group == null) R.string.feed_group_new else R.string.feed_group_edit), maxLines = 1) },
-                    navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_cancel)) } },
-                    actions = {
-                        onDelete?.let { d -> IconButton(onClick = d, modifier = Modifier.testTag("group-delete")) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.feed_group_delete)) } }
-                        TextButton(onClick = { onSave(name.trim(), picked) }, enabled = ok, modifier = Modifier.testTag("group-save")) { Text(stringResource(R.string.settings_save)) }
-                    },
-                )
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.feed_group_name)) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("group-name"),
-                )
-                if (failed || channels.isNullOrEmpty()) {
-                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        when {
-                            failed -> {
-                                Text(stringResource(R.string.feed_channels_failed), style = MaterialTheme.typography.bodyLarge)
-                                Button(onClick = onRetry) { Text(stringResource(R.string.feed_channels_retry)) }
+    OutOfPictureInPicture {
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
+                    TopAppBar(
+                        title = { Text(stringResource(if (group == null) R.string.feed_group_new else R.string.feed_group_edit), maxLines = 1) },
+                        navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_cancel)) } },
+                        actions = {
+                            onDelete?.let { d -> IconButton(onClick = d, modifier = Modifier.testTag("group-delete")) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.feed_group_delete)) } }
+                            TextButton(onClick = { onSave(name.trim(), picked) }, enabled = ok, modifier = Modifier.testTag("group-save")) { Text(stringResource(R.string.settings_save)) }
+                        },
+                    )
+                    OutlinedTextField(
+                        value = name, onValueChange = { name = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.feed_group_name)) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("group-name"),
+                    )
+                    if (failed || channels.isNullOrEmpty()) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            when {
+                                failed -> {
+                                    Text(stringResource(R.string.feed_channels_failed), style = MaterialTheme.typography.bodyLarge)
+                                    Button(onClick = onRetry) { Text(stringResource(R.string.feed_channels_retry)) }
+                                }
+                                channels == null -> CircularProgressIndicator()
+                                else -> Text(stringResource(R.string.feed_channels_empty), style = MaterialTheme.typography.bodyLarge)
                             }
-                            channels == null -> CircularProgressIndicator()
-                            else -> Text(stringResource(R.string.feed_channels_empty), style = MaterialTheme.typography.bodyLarge)
                         }
-                    }
-                } else LazyColumn(Modifier.fillMaxSize()) {
-                    items(channels, key = { it.id }) { c ->
-                        val on = c.id in picked
-                        ListItem(
-                            headlineContent = { Text(c.name, maxLines = 2) },
-                            leadingContent = { Checkbox(checked = on, onCheckedChange = null) },
-                            modifier = Modifier.toggleable(value = on, role = Role.Checkbox, onValueChange = { picked = if (it) picked + c.id else picked - c.id }).testTag("group-channel-${c.id}"),
-                        )
+                    } else LazyColumn(Modifier.fillMaxSize()) {
+                        items(channels, key = { it.id }) { c ->
+                            val on = c.id in picked
+                            ListItem(
+                                headlineContent = { Text(c.name, maxLines = 2) },
+                                leadingContent = { Checkbox(checked = on, onCheckedChange = null) },
+                                modifier = Modifier.toggleable(value = on, role = Role.Checkbox, onValueChange = { picked = if (it) picked + c.id else picked - c.id }).testTag("group-channel-${c.id}"),
+                            )
+                        }
                     }
                 }
             }

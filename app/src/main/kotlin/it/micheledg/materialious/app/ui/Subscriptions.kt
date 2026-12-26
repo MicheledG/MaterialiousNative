@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.LocalPictureInPicture
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -421,7 +422,7 @@ private fun SortMenu(order: ChannelOrderMode, initiallyOpen: Boolean, onSelect: 
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("channels-sort")) {
             Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.channels_sort))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && !LocalPictureInPicture.current, onDismissRequest = { open = false }) {
             ChannelOrderMode.entries.forEach { o ->
                 DropdownMenuItem(
                     text = { Text(stringResource(o.label)) },

@@ -1,5 +1,6 @@
 package it.micheledg.materialious.player.ui
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.clip
 import it.micheledg.materialious.ui.sheetItemColors
@@ -68,7 +69,9 @@ import it.micheledg.materialious.player.chapters.Chapters
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChapterSheet(chapters: Chapters, positionMs: Long, onSelect: (Long) -> Unit, onDismiss: () -> Unit, frames: it.micheledg.materialious.player.playback.FrameSource? = null) {
-    ModalBottomSheet(onDismissRequest = onDismiss) { ChapterSheetContent(chapters, positionMs, onSelect, frames) }
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) { ChapterSheetContent(chapters, positionMs, onSelect, frames) }
+    }
 }
 
 /** The chapters in order, each with the video's own frame at its start when the storyboard has one. */
@@ -106,8 +109,10 @@ private fun ChapterFrame(frames: it.micheledg.materialious.player.playback.Frame
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueSheet(queue: PlayerQueue, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        QueueSheetContent(queue, onSelect = { onDismiss(); queue.onSelect(it) })
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            QueueSheetContent(queue, onSelect = { onDismiss(); queue.onSelect(it) })
+        }
     }
 }
 
@@ -193,8 +198,10 @@ fun SettingsSheet(
     loop: Boolean = false,
     onLoop: ((Boolean) -> Unit)? = null,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep, onPlayOnTv = onPlayOnTv, loop = loop, onLoop = onLoop)
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            SettingsSheetContent(state, speed, onQuality, onSpeed, onCaptionsOff, onCaptionTrack, onDismiss, onShareAtTime = onShareAtTime, sleep = sleep, onSleep = onSleep, onPlayOnTv = onPlayOnTv, loop = loop, onLoop = onLoop)
+        }
     }
 }
 

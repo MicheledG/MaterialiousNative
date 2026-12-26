@@ -1,5 +1,6 @@
 package it.micheledg.materialious.search
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.foundation.layout.Box
@@ -264,12 +265,14 @@ private fun FilterRow(filters: SearchFilters, onFilters: ((SearchFilters) -> Sea
             label = { Text(if (active > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.filters_active, active, active) else stringResource(R.string.filters), maxLines = 1) },
         )
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            FilterGroup(stringResource(R.string.filter_type), SearchType.entries, filters.type, { stringResource(typeLabel(it)) }) { v -> onFilters { it.copy(type = v) } }
-            FilterGroup(stringResource(R.string.filter_date), SearchDate.entries, filters.date, { stringResource(dateLabel(it)) }) { v -> onFilters { it.copy(date = v) } }
-            FilterGroup(stringResource(R.string.filter_duration), SearchDuration.entries, filters.duration, { stringResource(durationLabel(it)) }) { v -> onFilters { it.copy(duration = v) } }
-            FilterGroup(stringResource(R.string.filter_sort), SearchSort.entries, filters.sort, { stringResource(sortLabel(it)) }) { v -> onFilters { it.copy(sort = v) } }
+    if (open) OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = { open = false }) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                FilterGroup(stringResource(R.string.filter_type), SearchType.entries, filters.type, { stringResource(typeLabel(it)) }) { v -> onFilters { it.copy(type = v) } }
+                FilterGroup(stringResource(R.string.filter_date), SearchDate.entries, filters.date, { stringResource(dateLabel(it)) }) { v -> onFilters { it.copy(date = v) } }
+                FilterGroup(stringResource(R.string.filter_duration), SearchDuration.entries, filters.duration, { stringResource(durationLabel(it)) }) { v -> onFilters { it.copy(duration = v) } }
+                FilterGroup(stringResource(R.string.filter_sort), SearchSort.entries, filters.sort, { stringResource(sortLabel(it)) }) { v -> onFilters { it.copy(sort = v) } }
+            }
         }
     }
 }
