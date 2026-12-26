@@ -63,6 +63,18 @@ class ProgressRecorderTest {
         assertEquals(emptyList<Any>(), account.entries)
     }
 
+    @Test fun `a video that never got its row gets it from a late retry`() {
+        account.entries.clear()
+        account.failWith = java.io.IOException("offline")
+        val never = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), history, clock = { now })
+        never.known(VideoRef("b", "t", "x", "UC1", "", 600))
+        never.onProgress("b", 60_000, 600_000)
+        account.failWith = null
+        now += 3_600_000
+        never.onProgress("b", 60_000, 600_000)
+        assertEquals(60, saved)
+    }
+
     @Test fun `details that come after a pause do not put the row after the position`() {
         account.entries.clear()
         val late = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), history, clock = { now })

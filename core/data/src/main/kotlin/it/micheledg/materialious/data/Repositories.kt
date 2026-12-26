@@ -397,13 +397,14 @@ class HistoryRepository(
 
     /**
      * Records progress for [video] as reached [at]: saved when new, else its progress and time updated. False, with nothing
-     * written, when the row is newer (another device watched since) or an old retry finds no row (it was deleted).
+     * written, when the row is newer (another device watched since) or an old retry finds no row for a video that had
+     * one ([existed]: it was deleted).
      */
-    suspend fun record(video: VideoRef, progressSeconds: Int, at: Long = clock()): Boolean {
+    suspend fun record(video: VideoRef, progressSeconds: Int, at: Long = clock(), existed: Boolean = true): Boolean {
         if (!available) return false
         val row = account!!.historyOf(listOf(video.videoId)).firstOrNull { it.videoId == video.videoId }
         if (row == null) {
-            if (clock() - at > RETRY_MS) return false
+            if (existed && clock() - at > RETRY_MS) return false
             account.saveHistory(video, progressSeconds, at)
         } else {
             if (row.watched > at) return false
