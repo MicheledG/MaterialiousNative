@@ -544,8 +544,8 @@ class PlaybackController private constructor(private val app: Application) {
     /** The screen says when a finger holds the video at 2x: from before the speed goes up until after it is back. */
     fun holdSpeed(on: Boolean) { holdingSpeed = on }
 
-    /** The speed a load of the open video starts at. */
-    internal fun loadSpeed(default: Float): Float = chosenSpeed ?: default
+    /** The speed a load of the open video starts at. A live has nothing ahead to play faster into: the default is not for it. */
+    internal fun loadSpeed(default: Float, isLive: Boolean = false): Float = chosenSpeed ?: if (isLive) 1f else default
 
     private fun stayAwake() = awake.acquire(AWAKE_CAP_MS)
 
@@ -680,7 +680,7 @@ class PlaybackController private constructor(private val app: Application) {
         choices = null
         val choice = environment.captionRules.choose(video.spokenLanguage, video.captionTracks)
         // Read before the new source: setting it is what ends the old video.
-        val speed = loadSpeed(environment.prefs.speed)
+        val speed = loadSpeed(environment.prefs.speed, video.isLive)
         replacing = false
         when (val playback = video.playback) {
             is Playback.Sabr -> {
