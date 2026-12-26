@@ -35,6 +35,14 @@ class NsigClientTest {
     }
 
     @Test
+    fun `a proxied address gives its target back`() {
+        val backend = BackendClient("https://tube.example/", sessionToken = "SESSION")
+        val target = "https://manifest.example/a b/index.m3u8?x=1+2&y=%2F"
+        assertEquals(target, backend.proxyTarget(backend.proxyUrl(target)))
+        assertEquals("https://other.example/x%2Fy", backend.proxyTarget("https://other.example/x%2Fy"))
+    }
+
+    @Test
     fun `an empty list asks for the timestamp only`() = withServer { server, backend ->
         server.enqueue(MockResponse().setBody("""{"solved":{},"signatureTimestamp":null}"""))
         val result = backend.nsig("98ec7f09", emptyList())

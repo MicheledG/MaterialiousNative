@@ -201,6 +201,10 @@ class BackendClient(
     fun proxyUrl(target: String): String =
         "$baseUrl/api/proxy/" + java.net.URLEncoder.encode(target, "UTF-8").replace("+", "%20")
 
+    /** What [proxyUrl] was given for [url]; [url] itself when it is not such an address. */
+    fun proxyTarget(url: String): String =
+        url.removePrefix("$baseUrl/api/proxy/").let { if (it == url) url else java.net.URLDecoder.decode(it, "UTF-8") }
+
     companion object {
         /** The fixed request key of the web client's PO token mint (`src/lib/api/youtubejs/video.ts`). */
         const val PO_TOKEN_REQUEST_KEY = "O43z0dpjhgX20SCx4KAo"

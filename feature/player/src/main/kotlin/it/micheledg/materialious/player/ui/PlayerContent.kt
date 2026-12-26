@@ -25,6 +25,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -577,11 +579,14 @@ internal fun Badge(text: String, modifier: Modifier) {
 
 @Composable
 internal fun ErrorPanel(failure: PlayerFailure?, onRetry: () -> Unit, modifier: Modifier) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
+    // Waiting for a stream to start is not an error.
+    val scheme = MaterialTheme.colorScheme
+    val upcoming = failure?.kind == PlayerFailure.Kind.UPCOMING
+    Surface(color = if (upcoming) scheme.surfaceContainerHigh else scheme.errorContainer, contentColor = if (upcoming) scheme.onSurface else scheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = modifier.padding(16.dp)) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(failureTitle(failure)), style = MaterialTheme.typography.titleMedium)
             // The reason gives way at large text, not the button under it.
-            failure?.userReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+            failure?.userReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) }
             if (failure == null || failure.retryable) Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }

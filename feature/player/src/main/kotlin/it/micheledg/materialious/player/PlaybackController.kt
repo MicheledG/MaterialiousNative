@@ -22,6 +22,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
@@ -844,7 +845,11 @@ class PlaybackController private constructor(private val app: Application) {
             if (proxied) backend.sessionToken?.let { f.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
         }
         val factory = if (proxied) {
-            ResolvingDataSource.Factory(http) { spec -> spec.withUri(backend.proxyUrl(spec.uri.toString()).toUri()) }
+            ResolvingDataSource.Factory(http, object : ResolvingDataSource.Resolver {
+                override fun resolveDataSpec(dataSpec: DataSpec) = dataSpec.withUri(backend.proxyUrl(dataSpec.uri.toString()).toUri())
+                // A live reads its playlist again at the address it reports: the proxy's own would go through the proxy twice.
+                override fun resolveReportedUri(uri: android.net.Uri) = backend.proxyTarget(uri.toString()).toUri()
+            })
         } else {
             http
         }
