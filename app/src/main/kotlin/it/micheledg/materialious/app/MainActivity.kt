@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import it.micheledg.materialious.BuildConfig
@@ -26,6 +27,8 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
 
     override fun addOnTopResumedLostListener(listener: Runnable) { topResumedLost.add(listener) }
     override fun removeOnTopResumedLostListener(listener: Runnable) { topResumedLost.remove(listener) }
+
+    override var enterPip: (() -> Boolean)? = null
 
     @Volatile private var ownLaunch: Long? = null
     override fun lastOwnLaunchUptime(): Long? = ownLaunch
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        leaveOnBack()
         enableEdgeToEdge()
         if (BuildConfig.PROBES && intent.getBooleanExtra("argon_probe", false)) ArgonProbe.start()
         val app = application as MaterialiousApplication
@@ -77,6 +81,15 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         setContent {
             AppRoot(app.container, app.controller, overlay = { UpdatePrompt(app.updates) })
         }
+    }
+
+    /**
+     * Back with nothing left to go back to leaves the app as Home does: a playing video goes to its window, any other stays
+     * in the bar. By default a task opened by a link would be finished, and the video with it. The window is asked for
+     * first, as a task already on its way to the back is refused it. Registered first, it comes after every other handler.
+     */
+    private fun leaveOnBack() {
+        onBackPressedDispatcher.addCallback(this) { if (enterPip?.invoke() != true) moveTaskToBack(true) }
     }
 
     /**
