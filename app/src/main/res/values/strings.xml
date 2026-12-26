@@ -58,6 +58,7 @@
     <string name="filter_videos">Videos</string>
     <string name="filter_shorts">Shorts</string>
     <string name="filter_live">Live</string>
+    <string name="feed_none">Videos from the channels you follow show up here</string>
     <string name="feed_empty">Nothing new from your subscriptions</string>
     <string name="feed_unauthorized">Invidious did not accept this profile</string>
     <string name="feed_network">Could not load the feed</string>

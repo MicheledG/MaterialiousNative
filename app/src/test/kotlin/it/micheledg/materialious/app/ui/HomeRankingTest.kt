@@ -44,7 +44,7 @@ class HomeRankingTest {
     private val held = Held()
     private var feed by mutableStateOf(FeedState(loading = true))
     private var visible by mutableStateOf(true)
-    private val empty = "Nothing new from your subscriptions"
+    private val empty = "Videos from the channels you follow show up here"
 
     private fun video(id: String, title: String, short: Boolean = false) =
         FeedVideo(videoId = id, title = title, author = "Chan $id", authorId = "UC$id", lengthSeconds = if (short) 30 else 600, published = now - 60, type = if (short) "shortVideo" else "video")
