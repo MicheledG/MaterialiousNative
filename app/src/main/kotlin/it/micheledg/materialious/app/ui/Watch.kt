@@ -227,6 +227,8 @@ class ProgressRecorder(
     /** The second being shown and when it was first: a write retried later still says that time. */
     private var reached: Pair<String, Int>? = null
     private var reachedAt = 0L
+    /** The history was seen to have this video's row: found missing later, it was deleted. */
+    @Volatile private var rowSeen = false
     @Volatile override var wroteAt = 0L
         private set
 
@@ -244,7 +246,7 @@ class ProgressRecorder(
         this.ref = ref
         // Not later than the first position, or that one would be taken for older than the row.
         val at = reachedAt.takeIf { it > 0 } ?: clock()
-        coroutines.launch { runCatching { history.recordOpened(ref, at) } }
+        coroutines.launch { runCatching { history.recordOpened(ref, at) }.onSuccess { rowSeen = true } }
     }
 
     override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
@@ -257,6 +259,6 @@ class ProgressRecorder(
         if (!saveProgress || positionMs < 5_000 || second == written || gate?.isOpen == false) return
         val seen = ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds)
         val at = reachedAt
-        coroutines.launch { runCatching { history.record(seen, second, at) }.onSuccess { wrote -> written = second; if (wrote) wroteAt = at } }
+        coroutines.launch { runCatching { history.record(seen, second, at, rowSeen) }.onSuccess { wrote -> written = second; rowSeen = true; if (wrote) wroteAt = at } }
     }
 }
