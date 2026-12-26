@@ -74,12 +74,7 @@ class WatchViewModel(
         load()
         // The channel followed or left from another screen; a tap here that is still on its way knows better.
         viewModelScope.launch {
-            services.subscriptions.changes.drop(1).collectLatest {
-                val page = _state.value as? WatchState.Loaded ?: return@collectLatest
-                if (page.busy || page.details.authorId.isBlank()) return@collectLatest
-                val subscribed = runCatching { services.subscriptions.isSubscribed(page.details.authorId) }.getOrNull() ?: return@collectLatest
-                _state.update { if (it is WatchState.Loaded && !it.busy) it.copy(subscribed = subscribed) else it }
-            }
+            services.subscriptions.changes.drop(1).collectLatest { learnSubscription() }
         }
     }
 
@@ -88,6 +83,28 @@ class WatchViewModel(
         val details = (_state.value as? WatchState.Loaded)?.details ?: return
         onLoaded?.invoke(refOf(details))
         onRelated?.invoke(relatedOf(details))
+        if ((_state.value as? WatchState.Loaded)?.subscribed == null) viewModelScope.launch { learnSubscription() }
+    }
+
+    /** Whether the channel is followed, asked again after the same pauses as the details; not known leaves the page as it is. */
+    private suspend fun learnSubscription() {
+        val page = _state.value as? WatchState.Loaded ?: return
+        val channelId = page.details.authorId
+        if (!services.subscriptions.available || page.busy || channelId.isBlank()) return
+        var attempt = 0
+        while (true) {
+            val subscribed = try {
+                services.subscriptions.isSubscribed(channelId)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt >= retryWaitsMs.size) return
+                sleep(retryWaitsMs[attempt++])
+                continue
+            }
+            _state.update { if (it is WatchState.Loaded && !it.busy) it.copy(subscribed = subscribed) else it }
+            return
+        }
     }
 
     fun load() {
@@ -105,10 +122,7 @@ class WatchViewModel(
                     _state.update { if (it is WatchState.Loaded) it.copy(details = it.details.copy(recommendedVideos = found)) else it }
                     onRelated?.invoke(relatedOf(details.copy(recommendedVideos = found)))
                 }
-                if (services.subscriptions.available && details.authorId.isNotBlank()) {
-                    val subscribed = runCatching { services.subscriptions.isSubscribed(details.authorId) }.getOrNull()
-                    _state.update { if (it is WatchState.Loaded) it.copy(subscribed = subscribed) else it }
-                }
+                learnSubscription()
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {

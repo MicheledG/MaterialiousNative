@@ -110,6 +110,32 @@ class WatchViewModelTest {
         assertEquals(Fixtures.video.recommendedVideos.map { it.videoId }.distinct().size, related)
     }
 
+    @Test fun aPageOpenedAgainAsksWhetherTheChannelIsFollowedWhenItCouldNotTell() = runTest {
+        var down = true
+        val flaky = object : FakeInvidiousApi() {
+            override suspend fun video(videoId: String) = Fixtures.video
+            override suspend fun subscriptions() = if (down) throw java.io.IOException("down") else super.subscriptions()
+        }
+        flaky.subscribed += Fixtures.video.authorId
+        val m = WatchViewModel(DataServices(flaky, null, DataSettings(invidiousLinked = true), "https://yt.example"), Fixtures.video.videoId, retryWaitsMs = listOf(10L), sleep = { slept += it })
+        assertNull((m.state.value as WatchState.Loaded).subscribed)
+        assertEquals(listOf(10L), slept)
+        down = false
+        m.announce()
+        assertEquals(true, (m.state.value as WatchState.Loaded).subscribed)
+    }
+
+    /** A setting changed since makes new services; the page left open holds the old ones. */
+    @Test fun aChannelLeftThroughLaterServicesShowsOnThePage() = runTest {
+        api.subscribed += Fixtures.video.authorId
+        val changes = it.micheledg.materialious.data.DataChanges()
+        fun services() = DataServices(api, account, DataSettings(invidiousLinked = true), "https://yt.example", changes = changes)
+        val m = WatchViewModel(services(), Fixtures.video.videoId)
+        assertEquals(true, (m.state.value as WatchState.Loaded).subscribed)
+        services().subscriptions.unsubscribe(Fixtures.video.authorId)
+        assertEquals(false, (m.state.value as WatchState.Loaded).subscribed)
+    }
+
     @Test fun subscribingShowsAtOnceAndIsTakenBackWhenRefused() = runTest {
         val m = vm()
         m.toggleSubscribe()

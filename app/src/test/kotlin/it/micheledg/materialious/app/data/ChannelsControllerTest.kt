@@ -100,4 +100,26 @@ class ChannelsControllerTest {
         c.restore(a); advanceUntilIdle()
         assertEquals(listOf("unsubscribe A", "subscribe A"), s.log)
     }
+
+    @Test fun `a list read across a change is read again, not shown`() = runTest {
+        var held = listOf(a, b)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var reads = 0
+        val c = ChannelsController(this, { held.also { if (++reads == 1) gate.await() } }, { _, _ -> }, { id -> held = held.filterNot { it.authorId == id } })
+        c.refresh(); testScheduler.runCurrent()
+        c.remove(a)
+        gate.complete(Unit); advanceUntilIdle()
+        assertEquals(listOf(b), c.state.value.channels)
+        assertEquals(2, reads)
+    }
+
+    @Test fun `a quiet read that fails keeps the list and says nothing`() = runTest {
+        val s = Server(listOf(a, b))
+        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe)
+        c.refresh(); advanceUntilIdle()
+        s.failNext = true
+        c.refresh(quiet = true); advanceUntilIdle()
+        assertEquals(listOf(a, b), c.state.value.channels)
+        assertEquals(false, c.state.value.failed)
+    }
 }

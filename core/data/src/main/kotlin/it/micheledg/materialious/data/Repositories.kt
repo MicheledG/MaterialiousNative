@@ -26,10 +26,9 @@ class SubscriptionRepository(
     private val invidious: InvidiousApi,
     private val account: AccountApi?,
     private val settings: DataSettings,
+    private val _changes: MutableStateFlow<Int> = MutableStateFlow(0),
 ) {
     private val useInvidious get() = settings.invidiousLinked
-
-    private val _changes = MutableStateFlow(0)
 
     /** Counts the channels followed and left from this app: what is made from the list is read again when it moves. */
     val changes: StateFlow<Int> = _changes
@@ -105,6 +104,7 @@ class PlaylistRepository(
     private val account: AccountApi?,
     private val settings: DataSettings,
     private val instance: String,
+    private val _changes: MutableStateFlow<Int> = MutableStateFlow(0),
 ) {
     val providers: List<PlaylistProvider> = buildList {
         if (account != null) add(PlaylistProvider.Materialious)
@@ -118,7 +118,8 @@ class PlaylistRepository(
     /** Why the last read is missing one of the two places; null when it had both. */
     private var missing: Throwable? = null
 
-    private val _changes = MutableStateFlow(0)
+    /** The count of [changes] the [cache] was read at: one that has moved since makes it old, whoever made the change. */
+    private var cacheAt = 0
 
     /** Counts every change to the playlists (create, rename, delete, add, remove), so an open list knows to read again. */
     val changes: StateFlow<Int> = _changes
@@ -126,11 +127,12 @@ class PlaylistRepository(
     /** Forget what was read; the next call asks again. */
     suspend fun invalidate() {
         lock.withLock { cache = null }
-        _changes.value++
+        _changes.update { it + 1 }
     }
 
     suspend fun all(force: Boolean = false): List<PlaylistDetails> = lock.withLock {
-        if (!force) cache?.let { return it }
+        if (!force && cacheAt == _changes.value) cache?.let { return it }
+        cacheAt = _changes.value
         val read = coroutineScope {
             val mine = account?.let { async { runCatching { it.playlists() } } }
             val theirs = if (settings.invidiousLinked) async { runCatching { invidious.personalPlaylists() } } else null
@@ -189,9 +191,12 @@ class PlaylistRepository(
         return create(LIKED_TITLE, provider)
     }
 
-    /** The videos of the Liked videos list, all of them, empty when there is none. */
-    suspend fun likedIds(): Set<String> =
-        all().firstOrNull { it.title == LIKED_TITLE }?.videos?.mapTo(HashSet()) { it.videoId } ?: emptySet()
+    /** The videos of the Liked videos list, all of them, empty when there is none. Throws when the list may be in the place that did not answer. */
+    suspend fun likedIds(): Set<String> {
+        val list = all().firstOrNull { it.title == LIKED_TITLE }
+        if (list == null) failWhenHalfRead()
+        return list?.videos?.mapTo(HashSet()) { it.videoId }.orEmpty()
+    }
 
     /** Likes [video] (adds it to the list) or takes the Like back (removes it); false when the profile has nowhere to keep it. */
     suspend fun setLiked(video: VideoRef, liked: Boolean): Boolean = changing.withLock {
@@ -343,6 +348,12 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
     }
 }
 
+/** The change counts of a profile, given to each of its [DataServices] in turn: a page made with the ones before hears of a change too. */
+class DataChanges {
+    internal val subscriptions = MutableStateFlow(0)
+    internal val playlists = MutableStateFlow(0)
+}
+
 /**
  * Everything the browsing features of one profile read and write. The app builds one per profile scope and
  * hands it to the feature screens; a profile switch builds another.
@@ -359,6 +370,7 @@ class DataServices(
     val channelSnapshots: ChannelSnapshotStore? = null,
     /** What YouTube itself suggests next to a video: Invidious often answers a video with no suggestions at all. */
     private val youtubeRelated: (suspend (videoId: String) -> List<VideoItem>)? = null,
+    changes: DataChanges = DataChanges(),
 ) {
     @Volatile private var lastRelated: Pair<String, List<VideoItem>>? = null
 
@@ -377,8 +389,8 @@ class DataServices(
         return found
     }
 
-    val subscriptions = SubscriptionRepository(invidious, account, settings)
-    val playlists = PlaylistRepository(invidious, account, settings, instance)
+    val subscriptions = SubscriptionRepository(invidious, account, settings, changes.subscriptions)
+    val playlists = PlaylistRepository(invidious, account, settings, instance, changes.playlists)
     val history = HistoryRepository(account, settings)
 
     /** The watched fraction of any video, for the bars on cards. */
