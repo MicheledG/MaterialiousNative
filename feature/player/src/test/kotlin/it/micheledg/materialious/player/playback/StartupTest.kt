@@ -111,6 +111,42 @@ class StartupTimingTest {
         }
     }
 
+    private fun loadWith(answer: String): Pair<Result<LoadedVideo>, List<String>> {
+        val paths = CopyOnWriteArrayList<String>()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                paths += request.path.orEmpty()
+                return if (request.path == "/api/plainPlayer") MockResponse().setBody(answer) else MockResponse().setResponseCode(500)
+            }
+        }
+        server.start()
+        return try {
+            runCatching { VideoLoader(BackendClient(server.url("/").toString())).load("aircAruvnKk") } to paths.toList()
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `a live plays the backend's playlist and asks YouTube nothing`() {
+        val (loaded, paths) = loadWith("""{"source":"sabr","reason":"live","live":{"client":"VISIONOS","hlsUrl":"https://manifest.googlevideo.com/x"},"details":{"title":"On air"}}""")
+        val video = loaded.getOrThrow()
+        assertTrue(video.isLive)
+        assertEquals("On air", video.title)
+        assertEquals("https://manifest.googlevideo.com/x", (video.playback as Playback.Manifest).url)
+        assertEquals(listOf("/api/plainPlayer"), paths)
+    }
+
+    @Test
+    fun `a scheduled video is told as such without asking YouTube`() {
+        val (loaded, paths) = loadWith("""{"source":"sabr","reason":"upcoming","detail":"This live event will begin in 2 days."}""")
+        val failure = loaded.exceptionOrNull() as PlayerFailure
+        assertEquals(PlayerFailure.Kind.UPCOMING, failure.kind)
+        assertEquals("This live event will begin in 2 days.", failure.userReason)
+        assertEquals(listOf("/api/plainPlayer"), paths)
+    }
+
     /** Milliseconds from opening the video to `player-prepare`, with the history answer at [historyMs] and the plain answer at [plainMs]. */
     private fun prepareAt(historyMs: Long, plainMs: Long, waitsForHistoryMs: Long?): Long {
         // waitsForHistoryMs != null: the old gate, the load starts after min(history, wait); null: both start together.

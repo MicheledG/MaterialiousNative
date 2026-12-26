@@ -51,12 +51,28 @@ sealed interface PlainAnswer {
         val expiresInSeconds: Long,
     ) : PlainAnswer
 
-    class Sabr(val reason: String?) : PlainAnswer
+    class Sabr(
+        /** `live` and `upcoming` say what the video is; any other is why there are no plain streams. */
+        val reason: String?,
+        val detail: String? = null,
+        /** The playlist of a live, which needs no session of this app's own. */
+        val liveUrl: String? = null,
+        val title: String? = null,
+        val author: String? = null,
+    ) : PlainAnswer {
+        val isUpcoming: Boolean get() = reason == "upcoming"
+    }
 
     companion object {
         fun parse(text: String): PlainAnswer {
             val o = Json.parseToJsonElement(text).jsonObject
-            if (o["source"]?.jsonPrimitive?.contentOrNull != "plain") return Sabr(o["reason"]?.jsonPrimitive?.contentOrNull)
+            if (o["source"]?.jsonPrimitive?.contentOrNull != "plain") {
+                fun str(of: JsonObject?, k: String) = (of?.get(k) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                val details = o["details"] as? JsonObject
+                return Sabr(
+                    str(o, "reason"), str(o, "detail"), str(o["live"] as? JsonObject, "hlsUrl"), str(details, "title"), str(details, "author"),
+                )
+            }
             val formats = (o["formats"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::format) }
             if (formats.isEmpty()) return Sabr("no formats")
             return Plain(

@@ -34,6 +34,20 @@ class PlainPlayerTest {
     }
 
     @Test
+    fun `a live carries its playlist and its names, a scheduled video its reason`() {
+        val live = PlainAnswer.parse(
+            """{"source":"sabr","reason":"live","live":{"client":"VISIONOS","hlsUrl":"https://manifest.googlevideo.com/x"},"details":{"title":"On air","author":"A channel"}}""",
+        ) as PlainAnswer.Sabr
+        assertEquals("https://manifest.googlevideo.com/x", live.liveUrl)
+        assertEquals("On air", live.title)
+        assertEquals("A channel", live.author)
+        val soon = PlainAnswer.parse("""{"source":"sabr","reason":"upcoming","detail":"This live event will begin in 2 days.","startsAt":1798455600}""") as PlainAnswer.Sabr
+        assertTrue(soon.isUpcoming)
+        assertEquals("This live event will begin in 2 days.", soon.detail)
+        assertEquals(null, soon.liveUrl)
+    }
+
+    @Test
     fun `the lookup and the report post the video with the session bearer`() {
         MockWebServer().use { server ->
             server.start()

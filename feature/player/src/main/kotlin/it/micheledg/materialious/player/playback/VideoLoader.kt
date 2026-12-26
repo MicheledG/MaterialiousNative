@@ -216,7 +216,7 @@ class VideoLoader(
     }
 
     /**
-     * Asks the backend for plain stream addresses. Null whenever SABR should play instead: the backend
+     * Asks the backend for plain stream addresses, or a live's playlist. Null whenever SABR should play instead: the backend
      * says so, is too old to know the route, answers in a way this phone cannot play, or fails.
      */
     private fun loadPlain(videoId: String, maxHeight: Int): LoadedVideo? {
@@ -229,7 +229,20 @@ class VideoLoader(
         }
         onPlainAnswer()
         if (answer !is PlainAnswer.Plain) {
-            log("plain player advises SABR: ${(answer as PlainAnswer.Sabr).reason}")
+            answer as PlainAnswer.Sabr
+            if (answer.isUpcoming) {
+                throw PlayerFailure(PlayerFailure.Kind.UPCOMING, answer.detail ?: "This stream has not started", userReason = answer.detail)
+            }
+            val liveUrl = answer.liveUrl
+            if (liveUrl != null) {
+                // The app's own YouTube session may be asked for a sign-in on a live; the backend's is not.
+                log("live playlist from the backend in ${System.currentTimeMillis() - started} ms")
+                return LoadedVideo(
+                    videoId, answer.title, 0, true, null, emptyList(), null, Playback.Manifest(liveUrl, ManifestKind.HLS),
+                    ThroughputEstimator(), "", null, answer.author,
+                )
+            }
+            log("plain player advises SABR: ${answer.reason}")
             return null
         }
         val streams = PlainStreams.build(answer, backend::proxyUrl, maxHeight)
