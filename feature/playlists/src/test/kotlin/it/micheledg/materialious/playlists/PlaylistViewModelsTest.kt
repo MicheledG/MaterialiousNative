@@ -299,6 +299,23 @@ class PlaylistViewModelsTest {
         job.cancel()
     }
 
+    @Test fun comingBackWithoutAnAnswerKeepsTheListOnScreen() = runTest {
+        account.createPlaylist("Mix")
+        val flaky = Unreadable(account)
+        val services = unreadable(flaky)
+        val library = PlaylistsViewModel(services)
+        fun titles() = (library.state.value as Load.Loaded).value.map { it.title }.sorted()
+        flaky.down = true
+        assertTrue(runCatching { services.playlists.refresh() }.isFailure)
+        assertEquals(listOf("Mix"), titles())
+        assertEquals(listOf("Mix"), services.playlists.all().map { it.title })
+        // Another device made one: the next return that is answered shows it.
+        flaky.down = false
+        account.createPlaylist("Trips")
+        services.playlists.refresh()
+        assertEquals(listOf("Mix", "Trips"), titles())
+    }
+
     @Test fun likedSitsAfterWatchLaterInTheLibraryOrder() = runTest {
         val repo = services().playlists
         repo.setLiked(video, true)

@@ -63,6 +63,7 @@ private class FakeAccount(private val key: ByteArray) : Dispatcher() {
                 val body = rows.entries.joinToString(",", "[", "]") { (k, v) -> """{"key":"$k","valueCipher":"${v.first}","valueNonce":"${v.second}"}""" }
                 MockResponse().setBody(body)
             }
+            path == "/api/user/playlists" -> MockResponse().setBody("[]")
             else -> MockResponse().setResponseCode(404)
         }
     }
