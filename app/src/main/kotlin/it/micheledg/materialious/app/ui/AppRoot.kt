@@ -796,7 +796,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     }
                     entry<HistoryKey> {
                         DetailScaffold(onBack = { backStack.removeLastOrNull() }, title = stringResource(R.string.tab_history)) { padding ->
-                            HistoryRoute(services, actions.video, Modifier.padding(padding))
+                            HistoryRoute(services, actions.video, Modifier.padding(padding), onFailed = ::sayNotSaved)
                         }
                     }
                     entry<PlaylistsKey> {

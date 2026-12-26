@@ -8,6 +8,7 @@ import it.micheledg.materialious.data.FakeInvidiousApi
 import it.micheledg.materialious.data.HistoryEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -54,5 +55,16 @@ class HistoryViewModelTest {
         assertFalse(off.available)
         assertTrue(off.entries.asSnapshot().isEmpty())
         assertTrue(account.calls.none { it.startsWith("history") })
+    }
+
+    @Test fun aRefusedDeleteOrClearIsReportedAndTheListStays() = runTest {
+        val m = vm()
+        account.failWith = java.io.IOException("down")
+        m.delete("v2")
+        m.failures.first()
+        m.clear()
+        m.failures.first()
+        account.failWith = null
+        assertEquals(3, m.entries.asSnapshot().size)
     }
 }
