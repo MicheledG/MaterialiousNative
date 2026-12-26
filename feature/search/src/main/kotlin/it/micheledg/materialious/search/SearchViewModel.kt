@@ -1,5 +1,7 @@
 package it.micheledg.materialious.search
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,6 +10,9 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DefaultPaging
+import it.micheledg.materialious.data.SearchDate
+import it.micheledg.materialious.data.SearchDuration
+import it.micheledg.materialious.data.SearchSort
 import it.micheledg.materialious.data.donePagingData
 import it.micheledg.materialious.data.SearchFilters
 import it.micheledg.materialious.data.SearchItem
@@ -36,19 +41,37 @@ internal fun SearchItem.key(): String = when (this) {
     is SearchItem.Playlist -> "p:" + playlist.playlistId
 }
 
+/** Where a search screen starts, and what of it is saved for a process killed in the background. */
+data class SearchStart(val text: String = "", val submitted: String? = null, val filters: SearchFilters = SearchFilters()) {
+    companion object {
+        /** A link's or a hashtag's [query] runs on entry. */
+        fun of(query: String, type: SearchType) = SearchStart(query, query.trim().takeIf { it.isNotEmpty() }, SearchFilters(type = type))
+
+        val Saver: Saver<SearchStart, Any> = listSaver(
+            save = { listOf(it.text, it.submitted, it.filters.type.name, it.filters.date.name, it.filters.duration.name, it.filters.sort.name) },
+            restore = {
+                SearchStart(
+                    it[0]!!, it[1],
+                    SearchFilters(type = SearchType.valueOf(it[2]!!), date = SearchDate.valueOf(it[3]!!), duration = SearchDuration.valueOf(it[4]!!), sort = SearchSort.valueOf(it[5]!!)),
+                )
+            },
+        )
+    }
+}
+
 /**
  * The search screen's state: the text in the field, the query that was submitted, the filters, the
  * suggestions for the text, and the paged results of the submitted query.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class SearchViewModel(private val services: DataServices, initialQuery: String = "", initialType: SearchType = SearchType.All) : ViewModel() {
-    private val _text = MutableStateFlow(initialQuery)
+class SearchViewModel(private val services: DataServices, initial: SearchStart = SearchStart()) : ViewModel() {
+    private val _text = MutableStateFlow(initial.text)
     val text: StateFlow<String> = _text.asStateFlow()
 
-    private val _submitted = MutableStateFlow(initialQuery.trim().takeIf { it.isNotEmpty() })
+    private val _submitted = MutableStateFlow(initial.submitted)
     val submitted: StateFlow<String?> = _submitted.asStateFlow()
 
-    private val _filters = MutableStateFlow(SearchFilters(type = initialType))
+    private val _filters = MutableStateFlow(initial.filters)
     val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
 
     /** Suggestions follow the text 250 ms after the last key and are empty once a search is submitted. */
@@ -101,9 +124,9 @@ class SearchViewModel(private val services: DataServices, initialQuery: String =
     fun setFilters(update: (SearchFilters) -> SearchFilters) = _filters.update(update)
 
     companion object {
-        fun factory(services: DataServices, initialQuery: String = "", initialType: SearchType = SearchType.All): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        fun factory(services: DataServices, initial: SearchStart = SearchStart()): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(services, initialQuery, initialType) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(services, initial) as T
         }
     }
 }

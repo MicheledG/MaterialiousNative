@@ -29,7 +29,7 @@ class SearchViewModelTest {
     private val api = FakeInvidiousApi()
 
     private fun vm(settings: DataSettings = DataSettings(), initial: String = "") =
-        SearchViewModel(DataServices(api, null, settings, "https://yt.example"), initial)
+        SearchViewModel(DataServices(api, null, settings, "https://yt.example"), SearchStart.of(initial, SearchType.All))
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun reset() = Dispatchers.resetMain()

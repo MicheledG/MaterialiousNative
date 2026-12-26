@@ -91,7 +91,8 @@ fun SearchRoute(
     state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     /** The back arrow sits in the field's row, as in the YouTube app. */
     onBack: (() -> Unit)? = null,
-    viewModel: SearchViewModel = viewModel(key = "search:$initialQuery:${initialType.name}", factory = SearchViewModel.factory(services, initialQuery, initialType)),
+    saved: androidx.compose.runtime.MutableState<SearchStart> = rememberSaveable(initialQuery, initialType, stateSaver = SearchStart.Saver) { mutableStateOf(SearchStart.of(initialQuery, initialType)) },
+    viewModel: SearchViewModel = viewModel(key = "search:$initialQuery:${initialType.name}", factory = SearchViewModel.factory(services, saved.value)),
 ) {
     val text by viewModel.text.collectAsStateWithLifecycle()
     val submitted by viewModel.submitted.collectAsStateWithLifecycle()
@@ -99,6 +100,7 @@ fun SearchRoute(
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    androidx.compose.runtime.SideEffect { saved.value = SearchStart(text, submitted, filters) }
     SearchContent(
         text = text, submitted = submitted, filters = filters, suggestions = suggestions, results = results,
         instance = services.instance, actions = actions,
