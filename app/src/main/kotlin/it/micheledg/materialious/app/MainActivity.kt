@@ -75,8 +75,7 @@ class MainActivity : ComponentActivity(), TopResumedNotifier {
         // Debug and probe builds carry a placeholder version, so they would always see an update.
         if (!BuildConfig.PROBES) lifecycleScope.launch { app.updates.checkIfDue() }
         setContent {
-            AppRoot(app.container, app.controller)
-            UpdatePrompt(app.updates)
+            AppRoot(app.container, app.controller, overlay = { UpdatePrompt(app.updates) })
         }
     }
 
