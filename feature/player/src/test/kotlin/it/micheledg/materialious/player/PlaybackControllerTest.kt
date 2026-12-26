@@ -164,6 +164,14 @@ class PlaybackControllerTest {
     }
 
     @Test
+    fun `a live starts at normal speed whatever the default`() {
+        val controller = controller(autoplayNext = false, opened = mutableListOf())
+        controller.stop()
+        assertEquals(1f, controller.loadSpeed(1.5f, isLive = true), 0f)
+        assertEquals(1.5f, controller.loadSpeed(1.5f, isLive = false), 0f)
+    }
+
+    @Test
     fun `the speed chosen is kept for the next load, a held one is not`() {
         val controller = controller(autoplayNext = false, opened = mutableListOf())
         val environment = controller.env!!
