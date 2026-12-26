@@ -1,6 +1,7 @@
 package it.micheledg.materialious.app.data
 
 import it.micheledg.materialious.data.Subscription
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
@@ -67,20 +68,36 @@ class ChannelsControllerTest {
 
     @Test fun `a refused unsubscribe puts the row back`() = runTest {
         val s = Server(listOf(a, b))
-        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe)
+        var said = 0
+        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe, onFailed = { said++ })
         c.refresh(); advanceUntilIdle()
         s.failNext = true
         c.remove(a); advanceUntilIdle()
         assertEquals(setOf(a, b), c.state.value.channels!!.toSet())
+        assertEquals(1, said)
     }
 
     @Test fun `a refused undo takes the row out again`() = runTest {
         val s = Server(listOf(a, b))
-        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe)
+        var said = 0
+        val c = ChannelsController(this, s::list, s::subscribe, s::unsubscribe, onFailed = { said++ })
         c.refresh(); advanceUntilIdle()
         c.remove(a); advanceUntilIdle()
         s.failNext = true
         c.restore(a); advanceUntilIdle()
         assertEquals(listOf(b), c.state.value.channels)
+        assertEquals(1, said)
+    }
+
+    @Test fun `a change goes on when the screen that asked for it is left`() = runTest {
+        val s = Server(listOf(a, b))
+        val screen = kotlinx.coroutines.CoroutineScope(coroutineContext + kotlinx.coroutines.Job())
+        val c = ChannelsController(screen, s::list, s::subscribe, s::unsubscribe, writes = this)
+        c.refresh(); advanceUntilIdle()
+        c.remove(a)
+        screen.cancel()
+        advanceUntilIdle()
+        c.restore(a); advanceUntilIdle()
+        assertEquals(listOf("unsubscribe A", "subscribe A"), s.log)
     }
 }

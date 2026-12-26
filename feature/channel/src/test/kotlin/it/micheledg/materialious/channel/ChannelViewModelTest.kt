@@ -14,6 +14,7 @@ import it.micheledg.materialious.data.Fixtures
 import it.micheledg.materialious.data.VideoItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -75,7 +76,10 @@ class ChannelViewModelTest {
             override suspend fun subscribe(channelId: String) { throw java.io.IOException("403") }
         }
         val m2 = ChannelViewModel(DataServices(failing, null, DataSettings(invidiousLinked = true), "https://yt.example"), "UC1")
+        var said = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { m2.failures.collect { said++ } }
         m2.toggleSubscribe()
+        assertEquals(1, said)
         val h = m2.header.value as ChannelHeader.Loaded
         assertEquals(false, h.subscribed); assertFalse(h.busy)
         assertNull((m.header.value as ChannelHeader.Loaded).details.authorId.takeIf { false })
@@ -176,5 +180,13 @@ class ChannelViewModelTest {
         val m = ChannelViewModel(DataServices(failing, account, DataSettings(invidiousLinked = true), "https://yt.example", channelSnapshots = store), "UC1")
         try { m.videos.asSnapshot(); org.junit.Assert.fail("listed") } catch (e: it.micheledg.materialious.network.BackendException) { assertEquals(500, e.code) }
         assertFalse(m.offline.value)
+    }
+
+    @Test fun aSubscriptionThatCannotBeCheckedHidesTheButton() = runTest {
+        val failing = object : FakeInvidiousApi() {
+            override suspend fun subscriptions(): List<it.micheledg.materialious.data.Subscription> = throw java.io.IOException("down")
+        }
+        val m = ChannelViewModel(DataServices(failing, null, DataSettings(invidiousLinked = true), "https://yt.example"), "UC1")
+        assertNull((m.header.value as ChannelHeader.Loaded).subscribed)
     }
 }

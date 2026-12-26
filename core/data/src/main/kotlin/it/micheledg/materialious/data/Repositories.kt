@@ -44,8 +44,9 @@ class SubscriptionRepository(
         else -> emptyList()
     }.sortedBy { it.author.lowercase() }
 
+    /** Throws when it cannot be told: a failure is not "not subscribed". */
     suspend fun isSubscribed(channelId: String): Boolean = when {
-        useInvidious -> runCatching { invidious.subscriptions().any { it.authorId == channelId } }.getOrDefault(false)
+        useInvidious -> invidious.subscriptions().any { it.authorId == channelId }
         account != null -> account.isSubscribed(channelId)
         else -> false
     }
@@ -111,9 +112,9 @@ class PlaylistRepository(
     }
 
     private val lock = Mutex()
-    private var cache: List<PlaylistDetails>? = null
     /** Held by a Like and a save to Watch later from the look at the list to the change made from it, so two quick taps do not cross. */
     private val changing = Mutex()
+    private var cache: List<PlaylistDetails>? = null
     /** Why the last read is missing one of the two places; null when it had both. */
     private var missing: Throwable? = null
 

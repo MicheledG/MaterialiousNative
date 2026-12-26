@@ -148,6 +148,10 @@ class ChannelViewModel(private val services: DataServices, private val channelId
     fun selectTab(tab: ChannelTab) { _tab.value = tab }
     fun setSort(sort: ChannelSort) { _sort.value = sort }
 
+    private val _failures = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** A change the server did not take; the host says so. */
+    val failures: Flow<Unit> = _failures
+
     /** Subscribes or unsubscribes at once on screen and puts the button back if the server refuses. */
     fun toggleSubscribe() {
         val current = _header.value as? ChannelHeader.Loaded ?: return
@@ -162,6 +166,7 @@ class ChannelViewModel(private val services: DataServices, private val channelId
                 throw e
             } catch (e: Exception) {
                 _header.update { if (it is ChannelHeader.Loaded) it.copy(subscribed = was, busy = false) else it }
+                _failures.tryEmit(Unit)
             }
         }
     }

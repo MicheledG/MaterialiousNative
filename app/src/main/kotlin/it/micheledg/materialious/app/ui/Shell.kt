@@ -138,6 +138,10 @@ class ShellActions(
     val onAddChannel: () -> Unit = {},
     /** Tells the viewer what just happened, with one action to take it back. */
     val onUndoable: (message: String, action: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
+    /** Tells the viewer that the server did not take a change. */
+    val onNotSaved: () -> Unit = {},
+    /** For the changes that must finish although their screen is left; null (tests) runs them with the screen. */
+    val writes: kotlinx.coroutines.CoroutineScope? = null,
 ) {
     // One instance, so a list that hands it to its cards does not redraw them all each time.
     val video: VideoActions by lazy { VideoActions(onOpen = onOpenVideo, onOpenChannel = onOpenChannel, onAddToPlaylist = onAddToPlaylist, onPlayOnTv = onPlayOnTv, onAddToTvQueue = onAddToTvQueue, onSaveToWatchLater = onSaveToWatchLater, likes = likes, queueing = queueing) }

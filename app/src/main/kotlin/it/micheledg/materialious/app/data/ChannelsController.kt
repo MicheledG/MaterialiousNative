@@ -25,6 +25,10 @@ class ChannelsController(
     private val list: suspend () -> List<Subscription>,
     private val subscribe: suspend (channelId: String, name: String) -> Unit,
     private val unsubscribe: suspend (channelId: String) -> Unit,
+    /** Where the changes run: one that outlives the screen finishes them after it is left. */
+    private val writes: CoroutineScope = scope,
+    /** The server did not take a change, and the list is back to what it was. */
+    private val onFailed: () -> Unit = {},
 ) {
     private val _state = MutableStateFlow(ChannelsState())
     val state: StateFlow<ChannelsState> = _state.asStateFlow()
@@ -45,14 +49,16 @@ class ChannelsController(
     }
 
     fun remove(channel: Subscription) {
-        _state.update { s -> s.copy(channels = s.channels?.filterNot { it.authorId == channel.authorId }) }
-        scope.launch { runCatchingKeep { unsubscribe(channel.authorId) }.onFailure { put(channel) } }
+        drop(channel)
+        writes.launch { runCatchingKeep { unsubscribe(channel.authorId) }.onFailure { put(channel); onFailed() } }
     }
 
     fun restore(channel: Subscription) {
         put(channel)
-        scope.launch { runCatchingKeep { subscribe(channel.authorId, channel.author) }.onFailure { _state.update { s -> s.copy(channels = s.channels?.filterNot { it.authorId == channel.authorId }) } } }
+        writes.launch { runCatchingKeep { subscribe(channel.authorId, channel.author) }.onFailure { drop(channel); onFailed() } }
     }
+
+    private fun drop(channel: Subscription) = _state.update { s -> s.copy(channels = s.channels?.filterNot { it.authorId == channel.authorId }) }
 
     private fun put(channel: Subscription) = _state.update { s ->
         val now = s.channels.orEmpty()

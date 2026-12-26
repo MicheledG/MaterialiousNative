@@ -128,8 +128,11 @@ class AccountApiTest {
         server.enqueue(MockResponse().setBody("{\"amSubscribed\":true}"))
         assertTrue(api().isSubscribed("UC1"))
         assertEquals("/api/user/subscriptions/h-UC1", server.takeRequest().path)
-        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setBody("{\"amSubscribed\":false}"))
         assertFalse(api().isSubscribed("UC1"))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(500))
+        try { api().isSubscribed("UC1"); org.junit.Assert.fail() } catch (e: it.micheledg.materialious.network.BackendException) { assertEquals(500, e.code) }
         server.takeRequest()
         server.enqueue(MockResponse())
         api().subscribe("UC1", "Chan")

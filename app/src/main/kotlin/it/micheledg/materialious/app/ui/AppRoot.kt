@@ -627,6 +627,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             ),
             onAddChannel = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey(channelsOnly = true)) },
             onUndoable = { message, action, onUndo -> coroutines.launch { undoable(message, action) { onUndo() } } },
+            onNotSaved = ::sayNotSaved,
+            writes = scope.writes,
             onSwitchProfile = { controller.choose(it.id) },
             onAddProfile = controller::startAdd,
             onSetPin = { container.registry.setPin(profile.id, it) },
@@ -829,6 +831,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             )
                             PlaylistRoute(
                                 services, key.playlistId,
+                                onFailed = ::sayNotSaved,
                                 PlaylistActions(
                                     fromList, onDeleted = { backStack.removeLastOrNull() },
                                     // The whole list is read first (up to five pages), so a shuffle mixes all of it.
