@@ -132,8 +132,9 @@ fun FeedContent(
                     val narrowed = filtered && state.videos.isNotEmpty()
                     // Nothing at all to show, as for an account that follows no one yet: the way on is the search.
                     val search = stringResource(R.string.tab_search)
+                    val message = if (narrowed) R.string.feed_empty_filter else if (state.videos.isEmpty()) R.string.feed_none else R.string.feed_empty
                     it.micheledg.materialious.ui.StateMessage(
-                        Icons.Filled.Subscriptions, stringResource(if (narrowed) R.string.feed_empty_filter else R.string.feed_empty),
+                        Icons.Filled.Subscriptions, stringResource(message),
                         Modifier.padding(24.dp), action = onSearch?.takeIf { state.videos.isEmpty() }?.let { search to it },
                     )
                 }

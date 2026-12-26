@@ -99,7 +99,7 @@ class ScreensTest {
                 TabScreen(Tab.Home, Samples.alice, Samples.profiles, SyncedSettings(), FeedState(endReached = true), ShellActions())
             }
         }
-        compose.onNodeWithText("Nothing new from your subscriptions").assertExists()
+        compose.onNodeWithText("Videos from the channels you follow show up here").assertExists()
         compose.onNodeWithText("Try again").assertDoesNotExist()
     }
 
