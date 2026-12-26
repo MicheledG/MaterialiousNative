@@ -667,12 +667,14 @@ class PlaybackController private constructor(private val app: Application) {
             is Playback.Plain -> {
                 autoQuality = null
                 plainHeights = playback.streams.heights
-                freeQuality(environment)
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setMaxVideoSize(Int.MAX_VALUE, environment.autoMaxHeight).setMinVideoSize(0, 0).build()
                 player.setMediaSource(plainSource(environment, video, playback), startPositionMs)
             }
             is Playback.Manifest -> {
                 autoQuality = null
-                freeQuality(environment)
+                // The quality picked on the video before stays with the player, and a manifest offers no choice to undo it with.
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearVideoSizeConstraints().setMinVideoSize(0, 0).build()
                 player.setMediaSource(manifestSource(environment, video, playback), startPositionMs)
             }
         }
@@ -873,12 +875,6 @@ class PlaybackController private constructor(private val app: Application) {
         )
         player.prepare()
         _state.update { it.copy(playingHeight = format.height) }
-    }
-
-    /** Drops the quality picked on the video before, which the player would keep: a live offers no choice to undo it with. */
-    private fun freeQuality(environment: PlayerEnvironment) {
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setMaxVideoSize(Int.MAX_VALUE, environment.autoMaxHeight).setMinVideoSize(0, 0).build()
     }
 
     /** The viewer's choice: a height, or null for Auto. */

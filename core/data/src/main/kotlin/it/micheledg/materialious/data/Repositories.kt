@@ -131,8 +131,8 @@ class PlaylistRepository(
     }
 
     suspend fun all(force: Boolean = false): List<PlaylistDetails> = lock.withLock {
-        if (!force && cacheAt == _changes.value) cache?.let { return it }
-        cacheAt = _changes.value
+        val at = _changes.value
+        if (!force && cacheAt == at) cache?.let { return it }
         val read = coroutineScope {
             val mine = account?.let { async { runCatching { it.playlists() } } }
             val theirs = if (settings.invidiousLinked) async { runCatching { invidious.personalPlaylists() } } else null
@@ -144,6 +144,7 @@ class PlaylistRepository(
         }
         // Half of the playlists is not kept: the next call asks again.
         cache = read.takeIf { missing == null }
+        cacheAt = at
         read
     }
 
