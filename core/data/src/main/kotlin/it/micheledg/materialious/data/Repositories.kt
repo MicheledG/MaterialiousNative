@@ -321,7 +321,11 @@ class PlaylistWalk(private val repo: PlaylistRepository, private val playlistId:
 }
 
 /** The watch history of the Materialious account (encrypted on the backend). Empty and inert without an account. */
-class HistoryRepository(private val account: AccountApi?, private val settings: DataSettings) {
+class HistoryRepository(
+    private val account: AccountApi?,
+    private val settings: DataSettings,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     val available: Boolean get() = account != null && settings.watchHistoryEnabled
 
     /** One page of the backend's list, newest first. The backend counts from 0; [recent] is for callers that want the newest. */
@@ -354,18 +358,30 @@ class HistoryRepository(private val account: AccountApi?, private val settings: 
     var onCleared: (() -> Unit)? = null
 
     /** Adds [video] to the history when it is new; a known video keeps its progress. */
-    suspend fun recordOpened(video: VideoRef) {
+    suspend fun recordOpened(video: VideoRef, at: Long = clock()) {
         if (!available) return
-        if (account!!.historyOf(listOf(video.videoId)).none { it.videoId == video.videoId }) account.saveHistory(video, 0)
+        if (account!!.historyOf(listOf(video.videoId)).none { it.videoId == video.videoId }) account.saveHistory(video, 0, at)
     }
 
-    /** Records progress for [video]: saved when new, else its progress and time updated. */
-    suspend fun record(video: VideoRef, progressSeconds: Int) {
-        if (!available) return
-        val known = account!!.historyOf(listOf(video.videoId)).any { it.videoId == video.videoId }
-        if (known) account.updateProgress(video.videoId, progressSeconds) else account.saveHistory(video, progressSeconds)
+    /**
+     * Records progress for [video] as reached [at]: saved when new, else its progress and time updated. False, with nothing
+     * written, when the row is newer (another device watched since) or an old retry finds no row (it was deleted).
+     */
+    suspend fun record(video: VideoRef, progressSeconds: Int, at: Long = clock()): Boolean {
+        if (!available) return false
+        val row = account!!.historyOf(listOf(video.videoId)).firstOrNull { it.videoId == video.videoId }
+        if (row == null) {
+            if (clock() - at > RETRY_MS) return false
+            account.saveHistory(video, progressSeconds, at)
+        } else {
+            if (row.watched > at) return false
+            account.updateProgress(video.videoId, progressSeconds, at)
+        }
         onProgress?.invoke(video.videoId, progressSeconds, video.lengthSeconds)
+        return true
     }
+
+    private companion object { const val RETRY_MS = 60_000L }
 }
 
 /** The change counts of a profile, given to each of its [DataServices] in turn: a page made with the ones before hears of a change too. */
