@@ -343,7 +343,8 @@ fun AddToPlaylistSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
-    // The model outlives the sheet: an old failure is not shown again.
+    // The model outlives the sheet: the rows may have changed since, and an old failure is not shown again.
+    LaunchedEffect(viewModel) { viewModel.load() }
     DisposableEffect(viewModel) { onDispose { viewModel.clearFailure() } }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         SaveToContent(state, viewModel.providers, onToggle = viewModel::toggle, onCreate = viewModel::createAndAdd, onRetry = viewModel::load, failed = failed)

@@ -1,11 +1,17 @@
 package it.micheledg.materialious.data
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RepositoryTest {
     private val ref = VideoRef("v1", "Title", "Author", "UC1", "https://t", 60)
 
@@ -172,5 +178,40 @@ class RepositoryTest {
         }
         val repo = PlaylistRepository(inv, FakeAccountApi(), DataSettings(invidiousLinked = true), "https://yt")
         try { repo.setLiked(VideoRef("v1", "T", "A", "UC1", "", 60), false); org.junit.Assert.fail() } catch (e: java.io.IOException) { assertEquals("down", e.message) }
+    }
+
+    @Test fun aSubscriptionThatCannotBeCheckedIsAFailureNotANo() = runTest {
+        val inv = FakeInvidiousApi().apply { failWith = java.io.IOException("down") }
+        val repo = SubscriptionRepository(inv, null, DataSettings(invidiousLinked = true))
+        try { repo.isSubscribed("UC1"); org.junit.Assert.fail() } catch (e: java.io.IOException) { assertEquals("down", e.message) }
+    }
+
+    /** An account whose playlist writes wait for [gate]. */
+    private class Slow(private val gate: CompletableDeferred<Unit>) : FakeAccountApi() {
+        override suspend fun createPlaylist(title: String): String { gate.await(); return super.createPlaylist(title) }
+        override suspend fun addToPlaylist(playlistId: String, video: VideoRef) { gate.await(); super.addToPlaylist(playlistId, video) }
+    }
+
+    @Test fun aLikeTakenBackWhileItIsBeingSavedLeavesTheVideoNotLiked() = runTest {
+        val gate = CompletableDeferred<Unit>(); val acc = Slow(gate)
+        acc.lists += PlaylistDetails("materialious-likes", LIKED_TITLE, isListed = false)
+        val repo = PlaylistRepository(FakeInvidiousApi(), acc, DataSettings(), "https://yt")
+        val taps = listOf(true, false).map { on -> launch { repo.setLiked(ref, on) } }
+        runCurrent()
+        gate.complete(Unit)
+        taps.joinAll()
+        assertTrue(acc.lists.single().videos.isEmpty())
+    }
+
+    @Test fun twoQuickFirstSavesMakeOneList() = runTest {
+        val gate = CompletableDeferred<Unit>(); val acc = Slow(gate)
+        val repo = PlaylistRepository(FakeInvidiousApi(), acc, DataSettings(), "https://yt")
+        val other = ref.copy(videoId = "v2")
+        val taps = listOf(ref, other).flatMap { v -> listOf(launch { repo.setLiked(v, true) }, launch { repo.saveToWatchLater(v) }) }
+        runCurrent()
+        gate.complete(Unit)
+        taps.joinAll()
+        assertEquals(listOf(LIKED_TITLE, WATCH_LATER_TITLE), acc.lists.map { it.title }.sorted())
+        assertTrue(acc.lists.all { l -> l.videos.map { it.videoId } == listOf("v1", "v2") })
     }
 }

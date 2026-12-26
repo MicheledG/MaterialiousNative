@@ -51,6 +51,7 @@ import it.micheledg.materialious.app.data.AddState
 import it.micheledg.materialious.app.data.AppContainer
 import it.micheledg.materialious.app.data.HomeRecommender
 import it.micheledg.materialious.app.data.HomeSignals
+import it.micheledg.materialious.app.data.LikesController
 import it.micheledg.materialious.app.data.LinkCheck
 import it.micheledg.materialious.app.data.LinkResult
 import it.micheledg.materialious.app.data.QrLinkFlow
@@ -523,24 +524,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 undoable(String.format(if (priority == Priority.More) moreText else lessText, ref.author), undoText) { feedEngine.setPriority(ref.authorId, before) }
             }
         }
-        val likeFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
-        // Likes live in a private playlist; the set is read once per profile and kept in step with every tap.
-        val likedIds = remember(services) { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }
-        LaunchedEffect(services) { runCatching { services.playlists.likedIds() }.getOrNull()?.let { likedIds.value = it } }
-        val likes = remember(services, feedEngine) {
-            if (services.playlists.providers.isEmpty()) null else it.micheledg.materialious.ui.VideoLikes(likedIds) { ref ->
-                val on = ref.videoId !in likedIds.value
-                likedIds.value = if (on) likedIds.value + ref.videoId else likedIds.value - ref.videoId
-                if (on) feedEngine.recordLike(ref.authorId, ref.title)
-                coroutines.launch {
-                    // A failed write takes the tap back.
-                    val saved = runCatching { services.playlists.setLiked(ref, on) }.getOrDefault(false)
-                    if (!saved) {
-                        likedIds.value = if (on) likedIds.value - ref.videoId else likedIds.value + ref.videoId
-                        snackbar.notice(likeFailedText)
-                    }
-                }
-            }
+        val saveFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
+        fun sayNotSaved() { coroutines.launch { snackbar.notice(saveFailedText) } }
+        val liked = remember(services, feedEngine) {
+            LikesController(coroutines, services.playlists, onLiked = { feedEngine.recordLike(it.authorId, it.title) }, onFailed = ::sayNotSaved)
+        }
+        LaunchedEffect(liked) { liked.follow() }
+        val likes = remember(liked) {
+            if (services.playlists.providers.isEmpty()) null else it.micheledg.materialious.ui.VideoLikes(liked.ids, liked::toggle)
         }
         // The hand-made queue: with nothing playing a video just starts; otherwise it is queued and a message offers the queue.
         val userQueue = scope.userQueue
@@ -553,9 +544,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             add = { ref -> queueUp(ref, first = false, queuedText, viewText, userQueue, snackbar, coroutines, playing.target != null, { openVideo(it) }, { coroutines.launch { sheet.expand() }; queueRequest++ }) },
         )
         val listFailedText = stringResource(R.string.list_failed)
-        val saveFailedText = stringResource(it.micheledg.materialious.playlists.R.string.save_failed)
         val listLoadingText = stringResource(R.string.list_loading)
-        fun sayNotSaved() { coroutines.launch { snackbar.notice(saveFailedText) } }
         // Liked videos and Watch later are looked up (and made) on the server first, which can fail.
         fun openOwnList(id: suspend () -> String?) {
             coroutines.launch {

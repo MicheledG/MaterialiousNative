@@ -112,6 +112,8 @@ class PlaylistRepository(
 
     private val lock = Mutex()
     private var cache: List<PlaylistDetails>? = null
+    /** Held by a Like and a save to Watch later from the look at the list to the change made from it, so two quick taps do not cross. */
+    private val changing = Mutex()
     /** Why the last read is missing one of the two places; null when it had both. */
     private var missing: Throwable? = null
 
@@ -191,32 +193,32 @@ class PlaylistRepository(
         all().firstOrNull { it.title == LIKED_TITLE }?.videos?.mapTo(HashSet()) { it.videoId } ?: emptySet()
 
     /** Likes [video] (adds it to the list) or takes the Like back (removes it); false when the profile has nowhere to keep it. */
-    suspend fun setLiked(video: VideoRef, liked: Boolean): Boolean {
+    suspend fun setLiked(video: VideoRef, liked: Boolean): Boolean = changing.withLock {
         if (liked) {
-            val id = likedId() ?: return false
+            val id = likedId() ?: return@withLock false
             val list = all().firstOrNull { it.playlistId == id }
             if (list == null || entriesOf(list, video.videoId).isEmpty()) add(id, video)
         } else {
             val list = all().firstOrNull { it.title == LIKED_TITLE }
             if (list == null) {
                 failWhenHalfRead()
-                return true
+                return@withLock true
             }
             entriesOf(list, video.videoId).forEach { remove(list.playlistId, it.indexId) }
         }
-        return true
+        true
     }
 
     /**
      * Puts [video] into Watch later without a question, making the list on the first use. Null when the profile has nowhere to
      * keep playlists; [WatchLaterSave.AlreadyThere] leaves a video that is in the list alone.
      */
-    suspend fun saveToWatchLater(video: VideoRef): WatchLaterSave? {
-        val id = watchLaterId() ?: return null
+    suspend fun saveToWatchLater(video: VideoRef): WatchLaterSave? = changing.withLock {
+        val id = watchLaterId() ?: return@withLock null
         val list = all().firstOrNull { it.playlistId == id }
-        if (list != null && entriesOf(list, video.videoId).isNotEmpty()) return WatchLaterSave.AlreadyThere
+        if (list != null && entriesOf(list, video.videoId).isNotEmpty()) return@withLock WatchLaterSave.AlreadyThere
         add(id, video)
-        return WatchLaterSave.Added
+        WatchLaterSave.Added
     }
 
     suspend fun create(title: String, provider: PlaylistProvider, privacy: PlaylistPrivacy = PlaylistPrivacy.Private): String {
