@@ -37,6 +37,19 @@ fun rememberSidePane(): Boolean {
 }
 
 /**
+ * A phone turned on its side: a landscape window of compact height that is not one half of a split screen. A split or
+ * unfolded window wider than tall is not one. Picture in picture counts as multi-window to the system, not here.
+ */
+@Composable
+fun rememberPhoneSideways(activity: android.app.Activity?): Boolean {
+    // Also what recomposes this when the window is split or resized: the multi-window flag alone is not observed.
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val tall = currentWindowAdaptiveInfo().windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val split = activity != null && activity.isInMultiWindowMode && !activity.isInPictureInPictureMode
+    return landscape && !tall && !split
+}
+
+/**
  * A medium window (600 dp up to the expanded one) that is also at least a medium height: a tablet in portrait. The video
  * keeps the full width and the details and the related videos sit in two columns under it.
  */
