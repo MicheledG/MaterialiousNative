@@ -174,13 +174,20 @@ class NowPlayingTest {
         assertEquals(Long.MAX_VALUE, limits.last())
     }
 
-    @Test fun `a history that stays unreadable is asked a few times only`() {
+    @Test fun `once the viewer has been watching for a while, an unreadable history is not waited for`() {
         leftPaused()
         report(60_000)
         elsewhere.completeExceptionally(java.io.IOException("offline"))
-        (7..16).forEach { report(it * 10_000L) }
-        assertEquals(1 + LOOK_RETRIES, asked.size)
+        now += 10_000
+        report(70_000)
+        assertEquals(2, asked.size)
         assertEquals(1_000_000L, limits.last())
+        elsewhere = CompletableDeferred(300_000L)
+        now += LOOK_WINDOW_MS
+        report(80_000)
+        assertEquals(2, asked.size)
+        assertTrue(player.jumps.isEmpty())
+        assertEquals(Long.MAX_VALUE, limits.last())
     }
 
     @Test fun `a seek ends the asking and the care for an unread history`() {

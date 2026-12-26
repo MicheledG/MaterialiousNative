@@ -25,8 +25,8 @@ const val LONG_PAUSE_MS = 3 * 60 * 1000L
 /** A look at the history answered later than this moves nothing, as for the first resume: the viewer is watching. */
 const val LOOK_LIMIT_MS = LateResume.MAX_PLAYED_MS
 
-/** How many more times a look that got no answer is made. */
-const val LOOK_RETRIES = 3
+/** A look without an answer is made again for this long after Play; then the viewer's place is the one that counts. */
+const val LOOK_WINDOW_MS = 15_000L
 
 /** What [NowPlaying] asks of the app's one player. */
 interface PlayerPort {
@@ -130,7 +130,7 @@ class NowPlaying(
     private var pending: Pair<Long, Long>? = null
     private var closing = false
 
-    private class Look(val videoId: String, val since: Long, val seeks: Int) { var retries = 0 }
+    private class Look(val videoId: String, val since: Long, val seeks: Int)
     private var suggestion: Job? = null
     private var queueRead: Job? = null
     private var reading: String? = null
@@ -318,11 +318,8 @@ class NowPlaying(
         val playing = player.playWhenReady
         // A failed or ended player is still told to play: only a position that moves on is playing.
         val advanced = playing && positionMs > lastPosition
-        unread?.let {
-            if (check?.isActive != true && it.retries < LOOK_RETRIES && it.seeks == player.viewerSeeks) {
-                it.retries++
-                ask(it)
-            }
+        if (check?.isActive != true) unread?.let {
+            if (now - lookedAt > LOOK_WINDOW_MS) unread = null else if (it.seeks == player.viewerSeeks) ask(it)
         }
         if (now - maxOf(playedAt, lookedAt) < LONG_PAUSE_MS) {
             seeks = player.viewerSeeks
@@ -340,7 +337,7 @@ class NowPlaying(
         val watch = recorder ?: return
         if (!keepsPositions() || check?.isActive == true) return
         lookedAt = clock()
-        val look = Look(videoId, maxOf(unread?.since ?: playedAt, watch.wroteAt), seeks)
+        val look = Look(videoId, maxOf(playedAt, watch.wroteAt), seeks)
         unread = look
         ask(look)
     }
