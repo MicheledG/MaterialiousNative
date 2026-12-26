@@ -140,7 +140,12 @@ data object HistoryKey : NavKey
 data object PlaylistsKey : NavKey
 
 @Composable
-fun AppRoot(container: AppContainer, controller: AppController) {
+fun AppRoot(
+    container: AppContainer,
+    controller: AppController,
+    /** What lies over every screen, in the app's theme. */
+    overlay: @Composable () -> Unit = {},
+) {
     val screen by controller.screen.collectAsState()
     val scope by container.scope.collectAsState()
     val look by (scope?.settingsState ?: kotlinx.coroutines.flow.flowOf(SettingsState())).collectAsState(SettingsState())
@@ -180,6 +185,7 @@ fun AppRoot(container: AppContainer, controller: AppController) {
                 is Screen.Add -> AddProfileHost(container, controller, first = s.first)
                 Screen.Main -> Unit
             }
+            overlay()
         }
     }
 }
