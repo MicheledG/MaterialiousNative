@@ -115,6 +115,13 @@ class PlayerLifecycleTest {
     }
 
     @Test
+    fun `a load that will end paused says so until it is played or replaced`() {
+        val controller = loadWith("told0000000") { c -> assertFalse(c.pausedWhileLoading); c.pause(); assertTrue(c.pausedWhileLoading) }
+        controller.play(environment(), "clip1")
+        assertFalse(controller.pausedWhileLoading)
+    }
+
+    @Test
     fun `play asked again during the load takes the pause back`() {
         assertTrue(loadWith("again000000") { it.pause(); it.sessionPlayer.play() }.player.playWhenReady)
     }

@@ -96,6 +96,17 @@ class PlayerSheetStateTest {
     private fun geometry(p: Float, full: Boolean = false) = sheetGeometry(p, window, dock, 201f, miniVideo, statusTop = 72f, expandedVideoHeight = 675f, full = full)
 
     @Test
+    fun `a window too short for the video and its details makes the video smaller`() {
+        // Half of a split phone, 412 by 380: a vertical video would run off the bottom, a wide one just fits.
+        assertEquals(260f, pageVideoHeight(412f, 9f / 16f, available = 356f, detailsMin = 96f), 0.01f)
+        assertEquals(412f * 9f / 16f, pageVideoHeight(412f, 16f / 9f, available = 356f, detailsMin = 96f), 0.01f)
+        // Too short even for that: half each.
+        assertEquals(60f, pageVideoHeight(412f, 16f / 9f, available = 120f, detailsMin = 96f), 0.01f)
+        // A whole phone upright changes nothing.
+        assertEquals(412f / inlineAspect(9f / 16f), pageVideoHeight(412f, 9f / 16f, available = 880f, detailsMin = 96f), 0.01f)
+    }
+
+    @Test
     fun `expanded the sheet is the window and the video is the full width box under the status bar`() {
         val g = geometry(1f)
         assertEquals(Rect(0f, 0f, 1_200f, 2_400f), g.sheet)

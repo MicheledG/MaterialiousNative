@@ -7,6 +7,9 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
@@ -456,7 +459,8 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     /** A load under way ends paused: the player is already paused then, so pausing it alone would be forgotten. */
-    private var pausedWhileLoading = false
+    var pausedWhileLoading by mutableStateOf(false)
+        private set
 
     /** The viewer (or the sleep timer, or a TV taking the video over) pauses: it holds for a load under way too. */
     fun pause() {
