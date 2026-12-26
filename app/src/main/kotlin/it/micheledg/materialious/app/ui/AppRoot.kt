@@ -499,7 +499,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                     if (queueOnly) scope.remote.send(RemoteCommand.QueueAdd(now.item))
                     else scope.remote.send(RemoteCommand.Load(now.item.videoId, now.startSeconds), ::pausePhone)
                 // Filled again when it is sent: the phone goes on playing while the TV is picked.
-                else -> offer = wanted
+                // The second is the one already filled: the phone may be on another video by then.
+                else -> offer = wanted.copy(startSeconds = now.startSeconds)
             }
             remoteOpen = true
         }

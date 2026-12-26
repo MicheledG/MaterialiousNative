@@ -94,7 +94,8 @@ fun fromPhone(offer: RemoteOffer, phone: PlayerUiState, positionMs: Long, ended:
     val item = offer.item.copy(title = offer.item.title ?: phone.title, author = offer.item.author ?: phone.author)
     // While it loads the player is still on the video before: its position is not this one's.
     val here = positionMs.takeIf { it > 0 && !offer.queueOnly && phone.phase != Phase.LOADING && !phone.isLive && !ended }?.let { it / 1000.0 }
-    return offer.copy(item = item, startSeconds = here ?: offer.startSeconds)
+    // The player menu asks with the position in the live's window, which is not a place in the video.
+    return offer.copy(item = item, startSeconds = if (phone.isLive) null else here ?: offer.startSeconds)
 }
 
 /**

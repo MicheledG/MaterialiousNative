@@ -500,7 +500,8 @@ fun PlayerContent(
             onSpeed = { player.setPlaybackSpeed(it) },
             onCaptionsOff = { actions.onCaptionsOn(false) },
             onCaptionTrack = actions.onCaptionTrack,
-            onShareAtTime = actions.onShareAtTime?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
+            // A position in a live is nobody else's: no time to share, and a TV starts where the live is.
+            onShareAtTime = actions.onShareAtTime?.takeUnless { state.isLive }?.let { share -> { share((snapshot.positionMs / 1000).toInt()) } },
             onPlayOnTv = actions.onPlayOnTv?.let { play -> { play((snapshot.positionMs / 1000).toInt()) } },
             sleep = sleep,
             onSleep = actions.onSleep,

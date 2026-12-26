@@ -285,6 +285,15 @@ class PlayerControlsTest {
     }
 
     @Test
+    fun `a live has no share at current time`() {
+        show(TestPlayer(), ready().copy(isLive = true), actions = PlayerActions(onShareAtTime = {}, onPlayOnTv = {}))
+        rule.onNodeWithContentDescription("Settings").performClick()
+        settle(1000)
+        rule.onNodeWithText("Play on TV").assertExists()
+        rule.onNodeWithText("Share at current time").assertDoesNotExist()
+    }
+
+    @Test
     fun `the loop switch repeats this video and is off for the next one`() {
         val player = TestPlayer()
         show(player)
