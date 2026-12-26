@@ -1,5 +1,6 @@
 package it.micheledg.materialious.settings
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,18 +27,20 @@ data class UpdateActions(
 /** The notice shown when the check on opening the app finds a newer version. */
 @Composable
 fun UpdateDialog(available: UpdateStatus.Available, onDownload: () -> Unit, onLater: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onLater,
-        title = { Text(stringResource(R.string.update_title)) },
-        text = {
-            Text(
-                buildString {
-                    append(stringResource(R.string.update_available, available.version))
-                    if (available.notes.isNotBlank()) append("\n\n").append(available.notes)
-                },
-            )
-        },
-        confirmButton = { TextButton(onClick = onDownload, modifier = androidx.compose.ui.Modifier.testTag("update-download")) { Text(stringResource(R.string.update_download)) } },
-        dismissButton = { TextButton(onClick = onLater, modifier = androidx.compose.ui.Modifier.testTag("update-later")) { Text(stringResource(R.string.update_later)) } },
-    )
+    OutOfPictureInPicture {
+        AlertDialog(
+            onDismissRequest = onLater,
+            title = { Text(stringResource(R.string.update_title)) },
+            text = {
+                Text(
+                    buildString {
+                        append(stringResource(R.string.update_available, available.version))
+                        if (available.notes.isNotBlank()) append("\n\n").append(available.notes)
+                    },
+                )
+            },
+            confirmButton = { TextButton(onClick = onDownload, modifier = androidx.compose.ui.Modifier.testTag("update-download")) { Text(stringResource(R.string.update_download)) } },
+            dismissButton = { TextButton(onClick = onLater, modifier = androidx.compose.ui.Modifier.testTag("update-later")) { Text(stringResource(R.string.update_later)) } },
+        )
+    }
 }

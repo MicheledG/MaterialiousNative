@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,64 +115,66 @@ fun RemoteSheet(
     LaunchedEffect(Unit) { remote.refresh(); cast.start(); cast.startDiscovery() }
     // A failure is said while the sheet is up; the next opening starts clean.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cast.stopDiscovery(); cast.clearFailure() } }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val selected = ui.selected
-            val casting = castUi.connected
-            if (casting != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Cast, null)
-                    Text(casting.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    TextButton(onClick = cast::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
-                }
-                offer?.let { OfferButton(it, castUi.state.videoId) { o -> fill(o).let { f -> cast.play(f.item, f.startSeconds, f.queueOnly) } } }
-                castUi.failure?.let { CastProblem(it) }
-                RemoteControls(castUi.state, castUi.stateAt, cast::send, instance)
-            } else if (selected == null) {
-                Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
-                if (ui.loadFailed) {
-                    Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = remote::refresh) { Text(stringResource(R.string.retry)) }
-                } else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
-                ui.receivers.forEach { r ->
-                    ListItem(
-                        colors = sheetItemColors(),
-                        modifier = Modifier.fillMaxWidth().clickable { remote.select(r) },
-                        leadingContent = { Icon(Icons.Filled.Tv, null) },
-                        headlineContent = { Text(r.name) },
-                        supportingContent = r.nowPlayingTitle?.let { { Text(it, maxLines = 1) } },
-                    )
-                }
-                castUi.devices.forEach { d ->
-                    ListItem(
-                        colors = sheetItemColors(),
-                        modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
-                        leadingContent = { Icon(Icons.Filled.Cast, null) },
-                        headlineContent = { Text(d.name) },
-                        supportingContent = if (castUi.connectingId == d.id) ({ Text(stringResource(R.string.remote_connecting)) }) else null,
-                    )
-                }
-                castUi.failure?.let { CastProblem(it) }
-                LinkWithCode(ui.pairFailed, remote::pair)
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Tv, null)
-                    Text(selected.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    TextButton(onClick = remote::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
-                }
-                when (ui.link) {
-                    RemoteLink.Connecting -> Text(stringResource(R.string.remote_connecting))
-                    RemoteLink.Offline, RemoteLink.Off -> Text(stringResource(R.string.remote_offline), color = MaterialTheme.colorScheme.error)
-                    RemoteLink.Live -> Unit
-                }
-                if (ui.commandFailed) Text(stringResource(R.string.remote_command_failed), color = MaterialTheme.colorScheme.error)
-                offer?.let {
-                    OfferButton(it, ui.state.videoId) { o ->
-                        val f = fill(o)
-                        if (f.queueOnly) remote.send(RemoteCommand.QueueAdd(f.item)) else remote.send(RemoteCommand.Load(f.item.videoId, f.startSeconds), onLoadedOnTv)
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val selected = ui.selected
+                val casting = castUi.connected
+                if (casting != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Cast, null)
+                        Text(casting.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        TextButton(onClick = cast::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
                     }
+                    offer?.let { OfferButton(it, castUi.state.videoId) { o -> fill(o).let { f -> cast.play(f.item, f.startSeconds, f.queueOnly) } } }
+                    castUi.failure?.let { CastProblem(it) }
+                    RemoteControls(castUi.state, castUi.stateAt, cast::send, instance)
+                } else if (selected == null) {
+                    Text(stringResource(R.string.remote_title), style = MaterialTheme.typography.titleLarge)
+                    if (ui.loadFailed) {
+                        Text(stringResource(R.string.remote_code_network), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = remote::refresh) { Text(stringResource(R.string.retry)) }
+                    } else if (ui.receivers.isEmpty() && castUi.devices.isEmpty() && ui.loaded) Text(stringResource(R.string.remote_none), style = MaterialTheme.typography.bodyMedium)
+                    ui.receivers.forEach { r ->
+                        ListItem(
+                            colors = sheetItemColors(),
+                            modifier = Modifier.fillMaxWidth().clickable { remote.select(r) },
+                            leadingContent = { Icon(Icons.Filled.Tv, null) },
+                            headlineContent = { Text(r.name) },
+                            supportingContent = r.nowPlayingTitle?.let { { Text(it, maxLines = 1) } },
+                        )
+                    }
+                    castUi.devices.forEach { d ->
+                        ListItem(
+                            colors = sheetItemColors(),
+                            modifier = Modifier.fillMaxWidth().clickable { cast.connect(d) },
+                            leadingContent = { Icon(Icons.Filled.Cast, null) },
+                            headlineContent = { Text(d.name) },
+                            supportingContent = if (castUi.connectingId == d.id) ({ Text(stringResource(R.string.remote_connecting)) }) else null,
+                        )
+                    }
+                    castUi.failure?.let { CastProblem(it) }
+                    LinkWithCode(ui.pairFailed, remote::pair)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Tv, null)
+                        Text(selected.name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        TextButton(onClick = remote::disconnect) { Text(stringResource(R.string.remote_disconnect)) }
+                    }
+                    when (ui.link) {
+                        RemoteLink.Connecting -> Text(stringResource(R.string.remote_connecting))
+                        RemoteLink.Offline, RemoteLink.Off -> Text(stringResource(R.string.remote_offline), color = MaterialTheme.colorScheme.error)
+                        RemoteLink.Live -> Unit
+                    }
+                    if (ui.commandFailed) Text(stringResource(R.string.remote_command_failed), color = MaterialTheme.colorScheme.error)
+                    offer?.let {
+                        OfferButton(it, ui.state.videoId) { o ->
+                            val f = fill(o)
+                            if (f.queueOnly) remote.send(RemoteCommand.QueueAdd(f.item)) else remote.send(RemoteCommand.Load(f.item.videoId, f.startSeconds), onLoadedOnTv)
+                        }
+                    }
+                    RemoteControls(ui.state, ui.stateAt, remote::send, instance)
                 }
-                RemoteControls(ui.state, ui.stateAt, remote::send, instance)
             }
         }
     }

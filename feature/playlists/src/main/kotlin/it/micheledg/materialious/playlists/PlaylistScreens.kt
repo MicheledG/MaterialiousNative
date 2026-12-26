@@ -1,5 +1,6 @@
 package it.micheledg.materialious.playlists
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -146,40 +147,42 @@ fun NewPlaylistDialog(providers: List<PlaylistProvider>, onDismiss: () -> Unit, 
     var name by rememberSaveable { mutableStateOf("") }
     var provider by remember { mutableStateOf(providers.firstOrNull() ?: PlaylistProvider.Materialious) }
     var privacy by remember { mutableStateOf(PlaylistPrivacy.Private) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_playlist)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
-                if (providers.size > 1) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        providers.forEachIndexed { i, p ->
-                            SegmentedButton(
-                                selected = provider == p, onClick = { provider = p },
-                                shape = SegmentedButtonDefaults.itemShape(i, providers.size),
-                                label = { Text(stringResource(if (p == PlaylistProvider.Materialious) R.string.provider_materialious else R.string.provider_invidious), maxLines = 1) },
-                            )
+    OutOfPictureInPicture {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.new_playlist)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
+                    if (providers.size > 1) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            providers.forEachIndexed { i, p ->
+                                SegmentedButton(
+                                    selected = provider == p, onClick = { provider = p },
+                                    shape = SegmentedButtonDefaults.itemShape(i, providers.size),
+                                    label = { Text(stringResource(if (p == PlaylistProvider.Materialious) R.string.provider_materialious else R.string.provider_invidious), maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
+                    if (provider == PlaylistProvider.Invidious) {
+                        val options = PlaylistPrivacy.entries
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            options.forEachIndexed { i, o ->
+                                SegmentedButton(
+                                    selected = privacy == o, onClick = { privacy = o },
+                                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                                    label = { Text(stringResource(privacyLabel(o)), maxLines = 1) },
+                                )
+                            }
                         }
                     }
                 }
-                if (provider == PlaylistProvider.Invidious) {
-                    val options = PlaylistPrivacy.entries
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        options.forEachIndexed { i, o ->
-                            SegmentedButton(
-                                selected = privacy == o, onClick = { privacy = o },
-                                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                                label = { Text(stringResource(privacyLabel(o)), maxLines = 1) },
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onCreate(name, provider, privacy) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.create)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+            },
+            confirmButton = { TextButton(onClick = { onCreate(name, provider, privacy) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.create)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 private fun privacyLabel(p: PlaylistPrivacy) = when (p) {
@@ -306,27 +309,31 @@ private fun PlaylistHeader(head: Load<PlaylistViewModel.PlaylistHead>, onRename:
             if (renaming) {
                 var title by remember { mutableStateOf(d.title) }
                 var about by remember { mutableStateOf(d.description) }
-                AlertDialog(
-                    onDismissRequest = { renaming = false },
-                    title = { Text(stringResource(R.string.rename)) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = about, onValueChange = { about = it }, minLines = 2, maxLines = 4, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { renaming = false; onRename(title, about) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
-                    dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } },
-                )
+                OutOfPictureInPicture {
+                    AlertDialog(
+                        onDismissRequest = { renaming = false },
+                        title = { Text(stringResource(R.string.rename)) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = about, onValueChange = { about = it }, minLines = 2, maxLines = 4, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { renaming = false; onRename(title, about) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
+                        dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } },
+                    )
+                }
             }
             if (deleting) {
-                AlertDialog(
-                    onDismissRequest = { deleting = false },
-                    title = { Text(stringResource(R.string.delete_playlist_title)) },
-                    text = { Text(stringResource(R.string.delete_playlist_body)) },
-                    confirmButton = { TextButton(onClick = { deleting = false; onDelete() }) { Text(stringResource(R.string.delete)) } },
-                    dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
-                )
+                OutOfPictureInPicture {
+                    AlertDialog(
+                        onDismissRequest = { deleting = false },
+                        title = { Text(stringResource(R.string.delete_playlist_title)) },
+                        text = { Text(stringResource(R.string.delete_playlist_body)) },
+                        confirmButton = { TextButton(onClick = { deleting = false; onDelete() }) { Text(stringResource(R.string.delete)) } },
+                        dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+                    )
+                }
             }
         }
     }
@@ -346,8 +353,10 @@ fun AddToPlaylistSheet(
     // The model outlives the sheet: the rows may have changed since, and an old failure is not shown again.
     LaunchedEffect(viewModel) { viewModel.load() }
     DisposableEffect(viewModel) { onDispose { viewModel.clearFailure() } }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        SaveToContent(state, viewModel.providers, onToggle = viewModel::toggle, onCreate = viewModel::createAndAdd, onRetry = viewModel::load, failed = failed)
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            SaveToContent(state, viewModel.providers, onToggle = viewModel::toggle, onCreate = viewModel::createAndAdd, onRetry = viewModel::load, failed = failed)
+        }
     }
 }
 

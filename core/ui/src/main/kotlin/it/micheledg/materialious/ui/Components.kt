@@ -161,18 +161,20 @@ val LocalPlaybackPosition = androidx.compose.runtime.staticCompositionLocalOf<Pl
 @Composable
 fun ShareDialog(atSeconds: Int, onShare: (Int?) -> Unit, onDismiss: () -> Unit) {
     var withTime by rememberSaveable { mutableStateOf(true) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.share)) },
-        text = {
-            Row(Modifier.fillMaxWidth().clickable { withTime = !withTime }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Checkbox(checked = withTime, onCheckedChange = { withTime = it })
-                Text(stringResource(R.string.share_start_at, VideoCardModel.clock(atSeconds)), Modifier.padding(start = 8.dp))
-            }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { onShare(if (withTime) atSeconds else null) }) { Text(stringResource(R.string.share)) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    OutOfPictureInPicture {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.share)) },
+            text = {
+                Row(Modifier.fillMaxWidth().clickable { withTime = !withTime }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = withTime, onCheckedChange = { withTime = it })
+                    Text(stringResource(R.string.share_start_at, VideoCardModel.clock(atSeconds)), Modifier.padding(start = 8.dp))
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { onShare(if (withTime) atSeconds else null) }) { Text(stringResource(R.string.share)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
 }
 
 fun shareChannel(context: Context, channelId: String, name: String?) = shareText(context, ShareLinks.channel(channelId), name)
@@ -182,12 +184,14 @@ fun sharePlaylist(context: Context, playlistId: String, title: String?) = shareT
 /** Asks before an unsubscribe, as YouTube does; a subscribe needs no question. */
 @Composable
 fun UnsubscribeDialog(channel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unsubscribe_confirm, channel)) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(stringResource(R.string.unsubscribe)) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    OutOfPictureInPicture {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.unsubscribe_confirm, channel)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(stringResource(R.string.unsubscribe)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
 }
 
 /** Addresses the image host answered 404 for this run, so a scroll does not ask for the same missing still again. */
@@ -344,79 +348,81 @@ fun VideoOverflowMenu(model: VideoCardModel, actions: VideoActions, modifier: Mo
 @Composable
 fun VideoOptionsSheet(model: VideoCardModel, actions: VideoActions, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Text(
-                model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            actions.onSaveToWatchLater?.let { save ->
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); save(model.ref) },
-                    leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.save_to_watch_later)) },
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                Text(
+                    model.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
-            }
-            actions.queueing?.let { q ->
+                actions.onSaveToWatchLater?.let { save ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); save(model.ref) },
+                        leadingContent = { Icon(Icons.Filled.WatchLater, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.save_to_watch_later)) },
+                    )
+                }
+                actions.queueing?.let { q ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); q.playNext(model.ref) },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.play_next)) },
+                    )
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); q.add(model.ref) },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.add_to_queue)) },
+                    )
+                }
+                actions.onAddToPlaylist?.let { add ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); add(model.ref) },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.add_to_playlist)) },
+                    )
+                }
+                actions.onPlayOnTv?.let { play ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); play(model.ref) },
+                        leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.play_on_tv)) },
+                    )
+                }
+                actions.onAddToTvQueue?.let { queue ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); queue(model.ref) },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.add_to_tv_queue)) },
+                    )
+                }
                 ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); q.playNext(model.ref) },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.play_next)) },
+                        colors = sheetItemColors(),
+                    modifier = Modifier.clickable { onDismiss(); (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
+                    leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.share)) },
                 )
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); q.add(model.ref) },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.add_to_queue)) },
-                )
-            }
-            actions.onAddToPlaylist?.let { add ->
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); add(model.ref) },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.add_to_playlist)) },
-                )
-            }
-            actions.onPlayOnTv?.let { play ->
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); play(model.ref) },
-                    leadingContent = { Icon(Icons.Filled.Cast, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.play_on_tv)) },
-                )
-            }
-            actions.onAddToTvQueue?.let { queue ->
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); queue(model.ref) },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.add_to_tv_queue)) },
-                )
-            }
-            ListItem(
-                    colors = sheetItemColors(),
-                modifier = Modifier.clickable { onDismiss(); (actions.onShare ?: { shareVideo(context, it) })(model.ref) },
-                leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.share)) },
-            )
-            actions.extras.forEach { entry ->
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); entry.onClick(model.ref) },
-                    leadingContent = { Icon(entry.icon ?: Icons.Filled.Delete, contentDescription = null) },
-                    headlineContent = { Text(entry.label) },
-                )
-            }
-            if (model.channelId.isNotBlank()) {
-                ListItem(
-                    colors = sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); actions.onOpenChannel(model.channelId) },
-                    leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.go_to_channel)) },
-                )
+                actions.extras.forEach { entry ->
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); entry.onClick(model.ref) },
+                        leadingContent = { Icon(entry.icon ?: Icons.Filled.Delete, contentDescription = null) },
+                        headlineContent = { Text(entry.label) },
+                    )
+                }
+                if (model.channelId.isNotBlank()) {
+                    ListItem(
+                        colors = sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); actions.onOpenChannel(model.channelId) },
+                        leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.go_to_channel)) },
+                    )
+                }
             }
         }
     }

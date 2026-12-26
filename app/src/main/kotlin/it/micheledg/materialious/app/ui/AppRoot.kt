@@ -147,36 +147,39 @@ fun AppRoot(container: AppContainer, controller: AppController) {
     val registry by container.registry.state.collectAsState()
     if (scope != null) StartingWindowTheme(look.themeMode)
     MaterialiousTheme(dark = when (look.themeMode) { ThemeMode.System -> null; ThemeMode.Light -> false; ThemeMode.Dark -> true }, dynamic = look.dynamicColor) {
-        // A PIN prompt or Add profile opened from a running session lies over it: cancelling shows the same page and video.
-        val covered = (screen is Screen.Pin || screen is Screen.Add) && controller.covering && scope != null
-        if (covered) {
-            val context = LocalContext.current
-            val session = scope
-            DisposableEffect(session) {
-                val playback = it.micheledg.materialious.player.PlaybackController.get(context)
-                playback.cover(true)
-                onDispose { playback.cover(false, resume = container.scope.value === session) }
-            }
-        }
-        if (screen == Screen.Main || covered) scope?.let { Covered(covered) { MainHost(it, container, controller, covered) } }
-        when (val s = screen) {
-            Screen.Picker -> ProfilePickerScreen(registry.profiles, onPick = { controller.choose(it.id) }, onAdd = controller::startAdd)
-            is Screen.Pin -> {
-                val profile = registry.profiles.firstOrNull { it.id == s.profileId }
-                if (profile == null) controller.cancel() else {
-                    var message by remember(s) { mutableStateOf<String?>(null) }
-                    BackHandler(enabled = controller.covering, onBack = controller::cancelPin)
-                    PinHost(profile = profile, onSubmit = { pin ->
-                        when (val r = controller.submitPin(profile.id, pin)) {
-                            PinResult.Ok -> Unit
-                            is PinResult.Wrong -> message = "wrong:${r.attemptsLeftBeforeWait}"
-                            is PinResult.Locked -> message = "locked:${((r.untilMillis - System.currentTimeMillis()) / 1000).coerceAtLeast(1)}"
-                        }
-                    }, rawMessage = message, onCancel = controller::cancelPin)
+        val inPictureInPicture = it.micheledg.materialious.player.ui.rememberPictureInPictureMode(androidx.activity.compose.LocalActivity.current)
+        CompositionLocalProvider(it.micheledg.materialious.ui.LocalPictureInPicture provides inPictureInPicture) {
+            // A PIN prompt or Add profile opened from a running session lies over it: cancelling shows the same page and video.
+            val covered = (screen is Screen.Pin || screen is Screen.Add) && controller.covering && scope != null
+            if (covered) {
+                val context = LocalContext.current
+                val session = scope
+                DisposableEffect(session) {
+                    val playback = it.micheledg.materialious.player.PlaybackController.get(context)
+                    playback.cover(true)
+                    onDispose { playback.cover(false, resume = container.scope.value === session) }
                 }
             }
-            is Screen.Add -> AddProfileHost(container, controller, first = s.first)
-            Screen.Main -> Unit
+            if (screen == Screen.Main || covered) scope?.let { Covered(covered) { MainHost(it, container, controller, covered) } }
+            when (val s = screen) {
+                Screen.Picker -> ProfilePickerScreen(registry.profiles, onPick = { controller.choose(it.id) }, onAdd = controller::startAdd)
+                is Screen.Pin -> {
+                    val profile = registry.profiles.firstOrNull { it.id == s.profileId }
+                    if (profile == null) controller.cancel() else {
+                        var message by remember(s) { mutableStateOf<String?>(null) }
+                        BackHandler(enabled = controller.covering, onBack = controller::cancelPin)
+                        PinHost(profile = profile, onSubmit = { pin ->
+                            when (val r = controller.submitPin(profile.id, pin)) {
+                                PinResult.Ok -> Unit
+                                is PinResult.Wrong -> message = "wrong:${r.attemptsLeftBeforeWait}"
+                                is PinResult.Locked -> message = "locked:${((r.untilMillis - System.currentTimeMillis()) / 1000).coerceAtLeast(1)}"
+                            }
+                        }, rawMessage = message, onCancel = controller::cancelPin)
+                    }
+                }
+                is Screen.Add -> AddProfileHost(container, controller, first = s.first)
+                Screen.Main -> Unit
+            }
         }
     }
 }
@@ -780,7 +783,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         ) {
         // The player's page is up, over the tabs and the lists; as the bar it leaves them in view.
         val pageOpen = playing.target != null && sheet.target == it.micheledg.materialious.player.ui.PlayerPosition.Expanded
-        val inPip = it.micheledg.materialious.player.ui.rememberPictureInPictureMode(androidx.activity.compose.LocalActivity.current)
+        val inPip = it.micheledg.materialious.ui.LocalPictureInPicture.current
         Box(Modifier.fillMaxSize()) {
         // NavDisplay handles no back with a single entry, so a lone tab needs its own way to Home. Composed before
         // it and the player, whose handlers then come first.

@@ -63,7 +63,7 @@ fun SubscribedButton(
             Text(label, maxLines = 1)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && !LocalPictureInPicture.current, onDismissRequest = { open = false }) {
             for (b in Bell.entries) {
                 DropdownMenuItem(
                     text = { Text(stringResource(b.label())) },

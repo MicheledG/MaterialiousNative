@@ -1,5 +1,6 @@
 package it.micheledg.materialious.settings
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import android.content.ClipData
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -241,24 +242,26 @@ private fun <T> ChoiceRow(label: String, value: String, options: List<Pair<T, St
         colors = if (enabled) ListItemDefaults.colors() else ListItemDefaults.colors(headlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), supportingColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
     )
     if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(label) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    options.forEach { (v, text) ->
-                        Row(
-                            Modifier.fillMaxWidth().selectable(selected = v == selected, role = Role.RadioButton, onClick = { open = false; onSelect(v) }).padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = v == selected, onClick = null)
-                            Text(text, Modifier.padding(start = 12.dp))
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { open = false },
+                title = { Text(label) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        options.forEach { (v, text) ->
+                            Row(
+                                Modifier.fillMaxWidth().selectable(selected = v == selected, role = Role.RadioButton, onClick = { open = false; onSelect(v) }).padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = v == selected, onClick = null)
+                                Text(text, Modifier.padding(start = 12.dp))
+                            }
                         }
                     }
-                }
-            },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.settings_close)) } },
-        )
+                },
+                confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.settings_close)) } },
+            )
+        }
     }
 }
 
@@ -315,12 +318,14 @@ private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions
     )
     if (pinDialog) PinDialog(onDismiss = { pinDialog = false }, onSave = { pinDialog = false; actions.onSetPin(it) })
     if (removePin) {
-        AlertDialog(
-            onDismissRequest = { removePin = false },
-            title = { Text(stringResource(R.string.account_pin_remove)) },
-            confirmButton = { TextButton(onClick = { removePin = false; actions.onClearPin() }) { Text(stringResource(R.string.settings_remove)) } },
-            dismissButton = { TextButton(onClick = { removePin = false }) { Text(stringResource(R.string.settings_cancel)) } },
-        )
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { removePin = false },
+                title = { Text(stringResource(R.string.account_pin_remove)) },
+                confirmButton = { TextButton(onClick = { removePin = false; actions.onClearPin() }) { Text(stringResource(R.string.settings_remove)) } },
+                dismissButton = { TextButton(onClick = { removePin = false }) { Text(stringResource(R.string.settings_cancel)) } },
+            )
+        }
     }
     if (signOutOthers) {
         SignOutOthersDialog(
@@ -339,30 +344,34 @@ private fun AccountPage(profile: ProfileRow, profiles: List<ProfileRow>, actions
         )
     }
     if (signOut) {
-        AlertDialog(
-            onDismissRequest = { signOut = false },
-            title = { Text(profile.label) },
-            text = { Text(stringResource(R.string.account_sign_out_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { signOut = false; actions.onSignOut() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text(stringResource(R.string.account_sign_out))
-                }
-            },
-            dismissButton = { TextButton(onClick = { signOut = false }) { Text(stringResource(R.string.settings_cancel)) } },
-        )
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { signOut = false },
+                title = { Text(profile.label) },
+                text = { Text(stringResource(R.string.account_sign_out_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = { signOut = false; actions.onSignOut() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(R.string.account_sign_out))
+                    }
+                },
+                dismissButton = { TextButton(onClick = { signOut = false }) { Text(stringResource(R.string.settings_cancel)) } },
+            )
+        }
     }
 }
 
 /** Asks once; the one thing it means is that every other device has to sign in again. */
 @Composable
 internal fun SignOutOthersDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.account_sign_out_others_title)) },
-        text = { Text(stringResource(R.string.account_sign_out_others_body)) },
-        confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("sign-out-others-confirm")) { Text(stringResource(R.string.account_sign_out_others)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+    OutOfPictureInPicture {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.account_sign_out_others_title)) },
+            text = { Text(stringResource(R.string.account_sign_out_others_body)) },
+            confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("sign-out-others-confirm")) { Text(stringResource(R.string.account_sign_out_others)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+        )
+    }
 }
 
 /** True for exactly four digits. */
@@ -376,26 +385,28 @@ fun PinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
 
 @Composable
 internal fun PinDialogContent(pin: String, onPin: (String) -> Unit, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.account_pin)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = onPin,
-                    label = { Text(stringResource(R.string.account_pin)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    modifier = Modifier.testTag("pin-field"),
-                )
-                Text(stringResource(R.string.account_pin_device_only), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(pin) }, enabled = isValidPin(pin), modifier = Modifier.testTag("pin-save")) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+    OutOfPictureInPicture {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.account_pin)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = onPin,
+                        label = { Text(stringResource(R.string.account_pin)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        modifier = Modifier.testTag("pin-field"),
+                    )
+                    Text(stringResource(R.string.account_pin_device_only), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { onSave(pin) }, enabled = isValidPin(pin), modifier = Modifier.testTag("pin-save")) { Text(stringResource(R.string.settings_save)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+        )
+    }
 }
 
 // ---- playback ----
@@ -512,30 +523,32 @@ private fun RuleDialog(
     var action by rememberSaveable { mutableStateOf(initial.action) }
     var lang by rememberSaveable { mutableStateOf(initial.lang ?: "en") }
     val languages = (COMMON_LANGUAGES + listOfNotNull(match.takeIf { it != "*" }, lang)).distinct().sortedBy { languageName(it) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isNew) R.string.captions_rule_add else R.string.captions_rule_edit)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Dropdown(stringResource(R.string.captions_rule_match), if (match == "*") stringResource(R.string.captions_any) else languageName(match), listOf("*" to stringResource(R.string.captions_any)) + languages.map { it to languageName(it) }, "match") { match = it }
-                Dropdown(stringResource(R.string.captions_rule_action), actionText(action), CaptionAction.entries.map { it to actionText(it) }, "action") { action = it }
-                if (action != CaptionAction.Off) {
-                    Dropdown(stringResource(R.string.captions_rule_lang), languageName(lang), languages.map { it to languageName(it) }, "lang") { lang = it }
-                }
-                if (!isNew) {
-                    Row {
-                        IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) { Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.captions_rule_up)) }
-                        IconButton(onClick = { onMove(1) }, enabled = canMoveDown) { Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.captions_rule_down)) }
-                        IconButton(onClick = onDelete, modifier = Modifier.testTag("rule-delete")) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.captions_rule_delete), tint = MaterialTheme.colorScheme.error) }
+    OutOfPictureInPicture {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(if (isNew) R.string.captions_rule_add else R.string.captions_rule_edit)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Dropdown(stringResource(R.string.captions_rule_match), if (match == "*") stringResource(R.string.captions_any) else languageName(match), listOf("*" to stringResource(R.string.captions_any)) + languages.map { it to languageName(it) }, "match") { match = it }
+                    Dropdown(stringResource(R.string.captions_rule_action), actionText(action), CaptionAction.entries.map { it to actionText(it) }, "action") { action = it }
+                    if (action != CaptionAction.Off) {
+                        Dropdown(stringResource(R.string.captions_rule_lang), languageName(lang), languages.map { it to languageName(it) }, "lang") { lang = it }
+                    }
+                    if (!isNew) {
+                        Row {
+                            IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) { Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.captions_rule_up)) }
+                            IconButton(onClick = { onMove(1) }, enabled = canMoveDown) { Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.captions_rule_down)) }
+                            IconButton(onClick = onDelete, modifier = Modifier.testTag("rule-delete")) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.captions_rule_delete), tint = MaterialTheme.colorScheme.error) }
+                        }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(CaptionRuleSpec(match, action, if (action == CaptionAction.Off) null else lang)) }, modifier = Modifier.testTag("rule-save")) { Text(stringResource(R.string.settings_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+            },
+            confirmButton = {
+                TextButton(onClick = { onSave(CaptionRuleSpec(match, action, if (action == CaptionAction.Off) null else lang)) }, modifier = Modifier.testTag("rule-save")) { Text(stringResource(R.string.settings_save)) }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -643,18 +656,20 @@ private fun AboutPage(about: AboutInfo, s: SettingsState, snackbar: SnackbarHost
         }.testTag("diagnostics"),
     )
     if (licences) {
-        AlertDialog(
-            onDismissRequest = { licences = false },
-            title = { Text(stringResource(R.string.about_licences)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    LICENCES.forEach { (name, licence) ->
-                        ListItem(headlineContent = { Text(name) }, trailingContent = { Text(licence) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+        OutOfPictureInPicture {
+            AlertDialog(
+                onDismissRequest = { licences = false },
+                title = { Text(stringResource(R.string.about_licences)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LICENCES.forEach { (name, licence) ->
+                            ListItem(headlineContent = { Text(name) }, trailingContent = { Text(licence) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                        }
                     }
-                }
-            },
-            confirmButton = { TextButton(onClick = { licences = false }) { Text(stringResource(R.string.settings_close)) } },
-        )
+                },
+                confirmButton = { TextButton(onClick = { licences = false }) { Text(stringResource(R.string.settings_close)) } },
+            )
+        }
     }
 }
 

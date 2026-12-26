@@ -1,5 +1,6 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.LocalPictureInPicture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -255,7 +256,7 @@ fun AvatarMenu(profile: Profile, profiles: List<Profile>, actions: ShellActions,
         IconButton(onClick = { expanded = true }) {
             ProfileAvatar(profile, size = 32.dp)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded && !LocalPictureInPicture.current, onDismissRequest = { expanded = false }) {
             profiles.forEach { p ->
                 DropdownMenuItem(
                     text = { Text(p.label) },

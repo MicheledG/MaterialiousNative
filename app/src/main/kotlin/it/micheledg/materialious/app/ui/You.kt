@@ -1,5 +1,7 @@
 package it.micheledg.materialious.app.ui
 
+import it.micheledg.materialious.ui.LocalPictureInPicture
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -172,31 +174,33 @@ fun YouContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountsSheet(profile: Profile, profiles: List<Profile>, actions: ShellActions, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(stringResource(R.string.accounts), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        LazyColumn {
-            items(profiles, key = { it.id }, contentType = { "profile" }) { p ->
-                ListItem(
-                    colors = it.micheledg.materialious.ui.sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); if (p.id != profile.id) actions.onSwitchProfile(p) },
-                    leadingContent = { ProfileAvatar(p, size = 40.dp) },
-                    headlineContent = { Text(p.label) },
-                    supportingContent = { Text("@${p.username}") },
-                    trailingContent = {
-                        when {
-                            p.id == profile.id -> Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.current_profile))
-                            p.hasPin -> Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin))
-                        }
-                    },
-                )
-            }
-            item {
-                ListItem(
-                    colors = it.micheledg.materialious.ui.sheetItemColors(),
-                    modifier = Modifier.clickable { onDismiss(); actions.onAddProfile() },
-                    leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.add_profile)) },
-                )
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Text(stringResource(R.string.accounts), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            LazyColumn {
+                items(profiles, key = { it.id }, contentType = { "profile" }) { p ->
+                    ListItem(
+                        colors = it.micheledg.materialious.ui.sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); if (p.id != profile.id) actions.onSwitchProfile(p) },
+                        leadingContent = { ProfileAvatar(p, size = 40.dp) },
+                        headlineContent = { Text(p.label) },
+                        supportingContent = { Text("@${p.username}") },
+                        trailingContent = {
+                            when {
+                                p.id == profile.id -> Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.current_profile))
+                                p.hasPin -> Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.pin))
+                            }
+                        },
+                    )
+                }
+                item {
+                    ListItem(
+                        colors = it.micheledg.materialious.ui.sheetItemColors(),
+                        modifier = Modifier.clickable { onDismiss(); actions.onAddProfile() },
+                        leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.add_profile)) },
+                    )
+                }
             }
         }
     }
@@ -229,7 +233,7 @@ fun HistoryShelf(items: List<HistoryEntry>, onOpenVideo: (String) -> Unit, onRem
                         Text(m.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         Text(m.channel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(expanded = menu && !LocalPictureInPicture.current, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(it.micheledg.materialious.history.R.string.remove_from_history)) },
                             onClick = { menu = false; onRemove(e.videoId) },

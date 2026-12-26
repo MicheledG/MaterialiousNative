@@ -1,5 +1,6 @@
 package it.micheledg.materialious.watch
 
+import it.micheledg.materialious.ui.OutOfPictureInPicture
 import it.micheledg.materialious.ui.notice
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.contentDescription
@@ -378,32 +379,34 @@ private fun ChaptersTeaser(chapters: Chapters, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DescriptionSheet(d: VideoDetails, chapters: Chapters, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(it.micheledg.materialious.ui.rememberBranding(d.videoId)?.title ?: d.title, style = MaterialTheme.typography.titleMedium)
-                    val parts = listOfNotNull(
-                        d.viewCount.takeIf { it > 0 }?.let { stringResource(UiR.string.views_count, compactCount(it)) },
-                        d.likeCount.takeIf { it > 0 }?.let { stringResource(R.string.likes_count, compactCount(it)) },
-                        VideoCardModel.publishedLabel(d.publishedText, d.published, System.currentTimeMillis()).takeIf { it.isNotBlank() },
-                    )
-                    if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(it.micheledg.materialious.ui.rememberBranding(d.videoId)?.title ?: d.title, style = MaterialTheme.typography.titleMedium)
+                        val parts = listOfNotNull(
+                            d.viewCount.takeIf { it > 0 }?.let { stringResource(UiR.string.views_count, compactCount(it)) },
+                            d.likeCount.takeIf { it > 0 }?.let { stringResource(R.string.likes_count, compactCount(it)) },
+                            VideoCardModel.publishedLabel(d.publishedText, d.published, System.currentTimeMillis()).takeIf { it.isNotBlank() },
+                        )
+                        if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            }
-            if (!chapters.isEmpty) {
-                item { Text(stringResource(R.string.chapters_title, chapters.list.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 4.dp)) }
-                items(chapters.list, contentType = { "chapter" }) { c ->
-                    ListItem(
-                        colors = sheetItemColors(),
-                        modifier = if (onSeek != null) Modifier.clickable { onSeek(c.startMs) } else Modifier,
-                        overlineContent = { Text(clock(c.startMs)) },
-                        headlineContent = { Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    )
+                if (!chapters.isEmpty) {
+                    item { Text(stringResource(R.string.chapters_title, chapters.list.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 4.dp)) }
+                    items(chapters.list, contentType = { "chapter" }) { c ->
+                        ListItem(
+                            colors = sheetItemColors(),
+                            modifier = if (onSeek != null) Modifier.clickable { onSeek(c.startMs) } else Modifier,
+                            overlineContent = { Text(clock(c.startMs)) },
+                            headlineContent = { Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
                 }
-            }
-            if (d.description.isNotBlank()) item {
-                Text(rememberTimestampText(d.description, onSeek), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+                if (d.description.isNotBlank()) item {
+                    Text(rememberTimestampText(d.description, onSeek), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+                }
             }
         }
     }
@@ -483,10 +486,12 @@ internal fun CommentsSheet(
     comments: LazyPagingItems<Comment>, sort: CommentSort, count: Long?, onSort: (CommentSort) -> Unit,
     repliesOf: (Comment) -> kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Comment>>, onSeek: ((Long) -> Unit)?, onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        // As tall as it can get from the start: a sheet that grows when the comments arrive has no half-way stop, so it would
-        // jump over the whole video and take two backs to close.
-        CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } }, title = true, fill = true)
+    OutOfPictureInPicture {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            // As tall as it can get from the start: a sheet that grows when the comments arrive has no half-way stop, so it would
+            // jump over the whole video and take two backs to close.
+            CommentsPanel(comments, sort, count, onSort, repliesOf, onSeek?.let { seek -> { ms -> seek(ms); onDismiss() } }, title = true, fill = true)
+        }
     }
 }
 
