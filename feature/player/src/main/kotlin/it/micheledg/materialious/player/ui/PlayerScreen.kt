@@ -136,9 +136,11 @@ fun PlayerScreen(
 
     val prefs = environment.prefs
     LaunchedEffect(videoId) {
+        // Only the activity was made again: the video is still in the player, and goes on as it was.
+        val inPlayer = controller.state.value.let { it.videoId == videoId && it.phase != Phase.IDLE && it.phase != Phase.FAILED }
         controller.play(environment, videoId, startPositionMs)
         // After play(): a load under way only holds a pause asked for during it.
-        if (startPaused) controller.pause()
+        if (startPaused && !inPlayer) controller.pause()
     }
     // The choices changed (here, or on another device through the account): the video playing follows them.
     LaunchedEffect(prefs.sponsorBlock) { controller.updateSponsorBlock(environment) }
@@ -206,7 +208,7 @@ fun PlayerScreen(
     // The video ratio and auto-enter keep picture in picture seamless while something plays; a minimised player is not a candidate.
     var videoBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     // A video still loading counts: the viewer who leaves then must get the window as well, not a video that starts unseen.
-    val pipActive = state.phase == Phase.LOADING || (state.phase == Phase.READY && snapshot.playWhenReady && !snapshot.ended)
+    val pipActive = (state.phase == Phase.LOADING && !controller.pausedWhileLoading) || (state.phase == Phase.READY && snapshot.playWhenReady && !snapshot.ended)
     val pipNow = { pipDecision(pipActive, prefs.pictureInPicture, activity?.let { pipPermitted(it) } == true, prefs.backgroundPlay) == PipDecision.EnterPip }
     LaunchedEffect(pipActive, snapshot.videoAspect, activity, prefs.pictureInPicture, prefs.backgroundPlay, videoBounds) {
         activity?.let { runCatching { it.setPictureInPictureParams(pipParams(snapshot.videoAspect, autoEnter = pipNow(), sourceRect = videoBounds)) } }

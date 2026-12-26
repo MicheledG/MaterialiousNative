@@ -250,10 +250,13 @@ fun PlayerSheet(
     val sideWidth = with(density) { SIDE_PANE_WIDTH.toPx() }
     // What the details need to know about the page they are drawn on: how much of the left is the video, how wide the right is.
     val windowWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toFloat()
+    val detailsMin = with(density) { DETAILS_MIN_HEIGHT.toPx() }
     val pane = when {
         sidePane -> {
             val videoWidthDp = windowWidthDp - SIDE_PANE_WIDTH
-            WatchPane(SIDE_PANE_WIDTH, with(density) { statusTop.toDp() } + videoWidthDp / inlineAspect(videoAspect))
+            val videoHeight = pageVideoHeight(with(density) { videoWidthDp.toPx() }, videoAspect, windowHeight - statusTop, detailsMin)
+            WatchPane(SIDE_PANE_WIDTH, with(density) { (statusTop + videoHeight).toDp() })
         }
         columns -> WatchPane(COLUMN_PANE_WIDTH, 0.dp, beside = false)
         else -> null
@@ -341,7 +344,7 @@ fun PlayerSheet(
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         val videoWidth = if (sidePane) w - sideWidth else w.toFloat()
-        val expandedVideoHeight = videoWidth / inlineAspect(videoAspect)
+        val expandedVideoHeight = pageVideoHeight(videoWidth, videoAspect, h - statusTop, detailsMin)
         val progress = if (full) 1f else state.progress
         val g = sheetGeometry(progress, Size(w.toFloat(), h.toFloat()), dock, miniHeight, miniVideo, statusTop, expandedVideoHeight, full, barMax, videoWidth)
         val dx = if (full) 0 else away.value.roundToInt()
@@ -368,6 +371,13 @@ fun PlayerSheet(
     }
     }
 }
+
+/** The height of the video on the page: its own at [width], less when the window is so short that nothing of the details would be left. */
+internal fun pageVideoHeight(width: Float, videoAspect: Float?, available: Float, detailsMin: Float): Float =
+    minOf(width / inlineAspect(videoAspect), maxOf(available - detailsMin, available / 2)).coerceAtLeast(0f)
+
+/** What a short window keeps for the details under the video. */
+internal val DETAILS_MIN_HEIGHT: Dp = 96.dp
 
 /** Height of the bar: the 16:9 thumbnail and the thin progress line under it. */
 internal val MINI_VIDEO_WIDTH: Dp = 112.dp
