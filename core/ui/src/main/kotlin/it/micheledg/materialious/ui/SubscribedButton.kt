@@ -1,5 +1,6 @@
 package it.micheledg.materialious.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -55,23 +56,26 @@ fun SubscribedButton(
     var open by remember { mutableStateOf(false) }
     val bell = bells.of(channelId)
     val bellText = stringResource(bell.label())
-    FilledTonalButton(onClick = { open = true }, enabled = enabled, modifier = modifier.testTag("subscribed-button").semantics { stateDescription = bellText }) {
-        Icon(bellIcon(bell), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
-        Text(label, maxLines = 1)
-        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(18.dp))
-    }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        for (b in Bell.entries) {
-            DropdownMenuItem(
-                text = { Text(stringResource(b.label())) },
-                leadingIcon = { Icon(bellIcon(b), contentDescription = null) },
-                trailingIcon = { if (b == bell) Icon(Icons.Filled.Check, contentDescription = null) },
-                onClick = { open = false; bells.onSet(channelId, b) },
-                modifier = Modifier.testTag("bell-${b.name}").semantics { selected = b == bell; role = Role.RadioButton },
-            )
+    // The menu opens at the box, so at the button and not at the row it is in.
+    Box(modifier) {
+        FilledTonalButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag("subscribed-button").semantics { stateDescription = bellText }) {
+            Icon(bellIcon(bell), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+            Text(label, maxLines = 1)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         }
-        HorizontalDivider()
-        DropdownMenuItem(text = { Text(stringResource(R.string.unsubscribe)) }, onClick = { open = false; onUnsubscribe() }, modifier = Modifier.testTag("bell-unsubscribe"))
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (b in Bell.entries) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(b.label())) },
+                    leadingIcon = { Icon(bellIcon(b), contentDescription = null) },
+                    trailingIcon = { if (b == bell) Icon(Icons.Filled.Check, contentDescription = null) },
+                    onClick = { open = false; bells.onSet(channelId, b) },
+                    modifier = Modifier.testTag("bell-${b.name}").semantics { selected = b == bell; role = Role.RadioButton },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(text = { Text(stringResource(R.string.unsubscribe)) }, onClick = { open = false; onUnsubscribe() }, modifier = Modifier.testTag("bell-unsubscribe"))
+        }
     }
 }
 
