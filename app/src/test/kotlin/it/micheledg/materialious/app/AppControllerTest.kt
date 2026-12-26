@@ -14,6 +14,7 @@ import it.micheledg.materialious.network.BackendClient
 import it.micheledg.materialious.network.Sodium
 import it.micheledg.materialious.network.SodiumBase64
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -203,5 +204,23 @@ class AppControllerTest {
         ctl.choose(b.id)
         val written = kotlinx.coroutines.runBlocking { prefs.getValue(a.id).feedProfile.first() }
         assertTrue(written.orEmpty().contains("UCx"))
+    }
+
+    @Test fun `signing out ends the server session off the caller's thread, once the last write is done`() {
+        val server = okhttp3.mockwebserver.MockWebServer().apply { enqueue(okhttp3.mockwebserver.MockResponse()) }
+        val r = registry()
+        val a = r.add(server.url("/").toString().trimEnd('/'), "alice", Credentials("tok-alice", key))
+        val c = container(r); val ctl = controller(c)
+        val scope = c.scope.value!!
+        val saved = kotlinx.coroutines.CompletableDeferred<Unit>()
+        scope.onClosing { scope.writes.launch { saved.await() } }
+        ctl.remove(a.id)
+        assertNull(c.scope.value)
+        assertNull(server.takeRequest(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        saved.complete(Unit)
+        val request = server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        assertEquals("DELETE /api/user/logout", "${request.method} ${request.path}")
+        assertEquals("Bearer tok-alice", request.getHeader("Authorization"))
+        server.shutdown()
     }
 }

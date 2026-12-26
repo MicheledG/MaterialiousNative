@@ -117,8 +117,11 @@ class AppController(private val container: AppContainer, private val onRemoved: 
     /** Signs the profile out of this device: the server session, then everything stored for it. */
     fun remove(id: String) {
         val scope = container.scope.value?.takeIf { it.profile.id == id }
-        scope?.let { runCatching { it.account.logout() } }
-        if (scope != null) container.deactivate()
+        if (scope != null) {
+            // Closing saves where the video was left, which needs the session: it ends after that.
+            container.deactivate()
+            scope.endSession()
+        }
         registry.remove(id)
         onRemoved(id)
         covering = false

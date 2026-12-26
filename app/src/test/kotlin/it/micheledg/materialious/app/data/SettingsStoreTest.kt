@@ -45,11 +45,15 @@ import java.util.concurrent.LinkedBlockingQueue
 private class FakeAccount(private val key: ByteArray) : Dispatcher() {
     val rows = ConcurrentHashMap<String, Pair<String, String>>()
     val writes = LinkedBlockingQueue<String>()
+    /** What a write is refused with; null takes it. */
+    @Volatile var refuse: MockResponse? = null
+    val refused = LinkedBlockingQueue<String>()
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.path.orEmpty()
         return when {
             request.method == "POST" && path.startsWith("/api/user/keyValue/") -> {
                 val k = path.substringAfterLast('/')
+                refuse?.let { refused.put(k); return it }
                 val o = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
                 rows[k] = o["valueCipher"]!!.jsonPrimitive.content to o["valueNonce"]!!.jsonPrimitive.content
                 writes.put(k)
@@ -226,5 +230,42 @@ class SettingsStoreTest {
         val fresh = Json.parseToJsonElement(SettingsMapping.subtitleJson(null, CaptionBackground.Medium)).jsonObject
         assertEquals("3", fresh["fontSize"]!!.jsonPrimitive.content)
         assertEquals("#ffffff", fresh["color"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a setting the account did not take is kept by a refresh and sent by the first one that can`() = runBlocking {
+        account.put("defaultPlaybackSpeed", "1.5")
+        account.refuse = MockResponse().setResponseCode(503)
+        val s = scope()
+        s.refreshSettings()
+        val old = s.settingsState.first()
+        s.saveSettings(old, old.copy(speed = 2f, hideShorts = true))
+        assertEquals(2, listOfNotNull(account.refused.poll(5, TimeUnit.SECONDS), account.refused.poll(5, TimeUnit.SECONDS)).size)
+        s.refreshSettings()
+        assertEquals(2f, s.settingsState.first().speed)
+        assertTrue(s.settingsState.first().hideShorts)
+        assertEquals("1.5", account.text("defaultPlaybackSpeed"))
+        account.refuse = null
+        s.refreshSettings()
+        assertEquals("2", account.text("defaultPlaybackSpeed"))
+        assertEquals("true", account.text("hideShorts"))
+        assertEquals(emptySet<String>(), s.localPrefs.unsentSettings.first())
+        // Taken: from here the account's value counts again.
+        account.put("defaultPlaybackSpeed", "1.25")
+        s.refreshSettings()
+        assertEquals(1.25f, s.settingsState.first().speed)
+    }
+
+    @Test
+    fun `a Takeout import belongs to the profile, says what it found and is forgotten on request`() = runBlocking {
+        val s = scope()
+        val history = """[{"header":"YouTube","title":"Watched Rust tutorial","titleUrl":"https://www.youtube.com/watch?v=aaaaaaaaaa1","subtitles":[{"name":"A","url":"https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa"}],"time":"2026-12-05T10:00:00.000Z"}]"""
+        s.importTakeout { listOf(PickedFile("watch-history.json") { history.byteInputStream() }) }
+        assertEquals(1, s.takeout.first { !it.importing }.imported?.videos)
+        assertTrue(s.feedEngine.profile.value.channels.isNotEmpty())
+        s.importTakeout { listOf(PickedFile("notes.txt") { "hello".byteInputStream() }) }
+        assertEquals(TakeoutState(failed = true), s.takeout.first { !it.importing })
+        s.forgetTakeout()
+        assertEquals(TakeoutState(), s.takeout.value)
     }
 }

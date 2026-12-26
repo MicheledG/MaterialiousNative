@@ -29,7 +29,6 @@ import it.micheledg.materialious.settings.ProfileRow
 import it.micheledg.materialious.settings.SettingsRoute
 import it.micheledg.materialious.settings.SettingsState
 import it.micheledg.materialious.app.data.PickedFile
-import it.micheledg.materialious.app.data.TakeoutImport
 import it.micheledg.materialious.feed.Group
 import it.micheledg.materialious.feed.PhraseKind
 import it.micheledg.materialious.feed.Profiles
@@ -93,14 +92,13 @@ fun SettingsHost(
             { channelsFailed = true },
         )
     }
-    var importing by remember { mutableStateOf(false) }
-    var imported by remember { mutableStateOf<TakeoutResult?>(null) }
-    var importFailed by remember { mutableStateOf(false) }
+    val takeout by scope.takeout.collectAsState()
     val homeFeed = HomeFeedState(
         discovery = Profiles.discoveryOf(feed),
         follow = Profiles.activePhrases(feed, PhraseKind.Follow), block = Profiles.activePhrases(feed, PhraseKind.Block),
         groups = Profiles.activeGroups(feed).map { FeedGroup(it.id, it.name, it.channelIds) },
-        channels = channels, channelsFailed = channelsFailed, importing = importing, imported = imported, importFailed = importFailed,
+        channels = channels, channelsFailed = channelsFailed, importing = takeout.importing,
+        imported = takeout.imported?.let { TakeoutResult(it.videos, it.channels, it.subscriptions) }, importFailed = takeout.failed,
     )
     val homeFeedActions = HomeFeedActions(
         onDiscovery = engine::setDiscovery,
@@ -109,18 +107,11 @@ fun SettingsHost(
         onSaveGroup = { id, name, ids -> engine.upsertGroup(id ?: java.util.UUID.randomUUID().toString().take(8), Group(name, ids)) },
         onDeleteGroup = engine::deleteGroup,
         onImport = { uris ->
-            importing = true; importFailed = false; imported = null
-            coroutines.launch {
-                val seed = withContext(Dispatchers.IO) {
-                    runCatching {
-                        TakeoutImport.read(uris.map { u -> PickedFile(displayName(context, u)) { context.contentResolver.openInputStream(u) ?: error("cannot open") } }, System.currentTimeMillis())
-                    }.getOrNull()
-                }
-                if (seed == null) importFailed = true else imported = engine.importTakeout(seed).let { TakeoutResult(it.videos, it.channels, it.subscriptions) }
-                importing = false
-            }
+            // The import outlives this screen, so it holds the application and not the activity.
+            val app = context.applicationContext
+            scope.importTakeout { uris.map { u -> PickedFile(displayName(app, u)) { app.contentResolver.openInputStream(u) ?: error("cannot open") } } }
         },
-        onReset = { coroutines.launch { engine.reset(); imported = null; importFailed = false } },
+        onReset = { coroutines.launch { engine.reset(); scope.forgetTakeout() } },
         onRetryChannels = { channelsTry++ },
     )
     SettingsRoute(

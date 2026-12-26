@@ -97,6 +97,16 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
 
     suspend fun writeFeedProfile(text: String) { store.edit { p -> p[FEED_PROFILE] = text } }
 
+    /** The synced settings changed here that the account has not taken yet. */
+    val unsentSettings: Flow<Set<String>> = store.data.map { p -> lines(p[UNSENT_SETTINGS]).toSet() }
+
+    suspend fun addUnsentSettings(keys: Set<String>) = store.edit { p -> p[UNSENT_SETTINGS] = (lines(p[UNSENT_SETTINGS]).toSet() + keys).joinToString("\n") }
+
+    suspend fun removeUnsentSetting(key: String) = store.edit { p ->
+        val next = lines(p[UNSENT_SETTINGS]) - key
+        if (next.isEmpty()) p.remove(UNSENT_SETTINGS) else p[UNSENT_SETTINGS] = next.joinToString("\n")
+    }
+
     /** How often each Home card was shown (see [SeenCards]); null when none was. */
     val feedSeen: Flow<String?> = store.data.map { p -> p[FEED_SEEN] }
 
@@ -162,6 +172,7 @@ class LocalPrefs(private val store: DataStore<Preferences>) {
         private val HIDDEN_VIDEOS = stringPreferencesKey("homeHiddenVideos")
         private val HIDDEN_CHANNELS = stringPreferencesKey("homeHiddenChannels")
         private val FEED_PROFILE = stringPreferencesKey("feedProfile")
+        private val UNSENT_SETTINGS = stringPreferencesKey("unsentSettings")
         private val FEED_SEEN = stringPreferencesKey("feedSeen")
         private val USER_QUEUE = stringPreferencesKey("userQueue")
         private val FEED_DEVICE = stringPreferencesKey("feedDevice")

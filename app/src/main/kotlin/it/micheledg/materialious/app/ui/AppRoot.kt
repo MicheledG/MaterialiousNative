@@ -33,6 +33,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -245,7 +248,11 @@ private fun MainHost(scope: ProfileScope, container: AppContainer, controller: A
                 StartTab.You -> Tab.You
             }
         }
-        MainContent(scope, container, controller, startTab, covered)
+        // The watch page and the save sheet are no destinations with a store of their own: in the activity's, their models
+        // would go on writing to the profile they were made for after a switch.
+        val models = remember(scope) { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+        DisposableEffect(models) { onDispose { models.viewModelStore.clear() } }
+        CompositionLocalProvider(LocalViewModelStoreOwner provides models) { MainContent(scope, container, controller, startTab, covered) }
     }
 }
 
