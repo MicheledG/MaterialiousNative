@@ -354,6 +354,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) away.left(System.currentTimeMillis())
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_START && away.stale(System.currentTimeMillis())) {
+                    scope.backFromAway()
                     scope.feed.refresh()
                     homeReload++
                 }

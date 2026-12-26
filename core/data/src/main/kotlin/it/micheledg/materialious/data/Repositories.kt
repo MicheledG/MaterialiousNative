@@ -196,7 +196,8 @@ class PlaylistRepository(
 
     /** The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists. */
     suspend fun watchLaterId(): String? {
-        all().firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
+        // Read anew before a change: another device may have made or deleted the list, or changed what is in it.
+        all(force = true).firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
         failWhenHalfRead()
         val provider = providers.firstOrNull() ?: return null
         return create(WATCH_LATER_TITLE, provider)
@@ -204,7 +205,7 @@ class PlaylistRepository(
 
     /** The id of the Liked videos list, made first when it does not exist; null when the profile has nowhere to keep playlists. */
     suspend fun likedId(create: Boolean = true): String? {
-        all().firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
+        all(force = true).firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
         if (!create) return null
         failWhenHalfRead()
         val provider = providers.firstOrNull() ?: return null
@@ -225,7 +226,7 @@ class PlaylistRepository(
             val list = all().firstOrNull { it.playlistId == id }
             if (list == null || entriesOf(list, video.videoId).isEmpty()) add(id, video)
         } else {
-            val list = all().firstOrNull { it.title == LIKED_TITLE }
+            val list = all(force = true).firstOrNull { it.title == LIKED_TITLE }
             if (list == null) {
                 failWhenHalfRead()
                 return@withLock true

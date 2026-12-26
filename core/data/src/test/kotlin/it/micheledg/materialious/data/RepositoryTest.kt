@@ -70,6 +70,26 @@ class RepositoryTest {
         try { repo.rename(id, "x"); org.junit.Assert.fail() } catch (_: IllegalArgumentException) {}
     }
 
+    /** Another device changes the lists after they were read here: a save and a Like look again first. */
+    @Test fun aSaveAndALikeReadTheListsAnew() = runTest {
+        val acc = FakeAccountApi()
+        val repo = PlaylistRepository(FakeInvidiousApi(), acc, DataSettings(), "https://yt")
+        repo.saveToWatchLater(ref)
+        repo.setLiked(ref, true)
+        repo.all()
+        acc.lists.replaceAll { it.copy(videos = emptyList(), videoCount = 0) }
+        assertEquals(WatchLaterSave.Added, repo.saveToWatchLater(ref))
+        repo.all()
+        acc.lists.removeAll { it.title == LIKED_TITLE }
+        repo.setLiked(ref, true)
+        assertEquals(1, acc.lists.single { it.title == LIKED_TITLE }.videos.size)
+        repo.all()
+        // Liked again elsewhere, under another entry: taking it back removes that one.
+        acc.lists.replaceAll { l -> l.copy(videos = l.videos.map { it.copy(indexId = "other") }) }
+        repo.setLiked(ref, false)
+        assertTrue(acc.lists.single { it.title == LIKED_TITLE }.videos.isEmpty())
+    }
+
     @Test fun historyIsInertWithoutAnAccountOrWhenOff() = runTest {
         assertTrue(HistoryRepository(null, DataSettings()).page(0).isEmpty())
         assertTrue(HistoryRepository(null, DataSettings()).recent(2).isEmpty())
