@@ -93,7 +93,13 @@ fun playerPrefs(settings: SyncedSettings, local: LocalValues): PlayerPrefs {
 }
 
 /** What the player is asked to play: a video and, when a link says so, the second to start at. */
-data class WatchTarget(val videoId: String, val startSeconds: Int = 0)
+data class WatchTarget(
+    val videoId: String,
+    val startSeconds: Int = 0,
+    /** Put back after a killed process: it waits to be played, as the bar it was when [minimised]. */
+    val paused: Boolean = false,
+    val minimised: Boolean = false,
+)
 
 /**
  * The player of the open video: one [PlayerScreen] for as long as a video is up, whether it fills the page or is the bar. A
@@ -165,7 +171,7 @@ fun WatchHost(
         }
     }
     PlayerScreen(
-        videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = target.startSeconds * 1000L, onClose = onClose,
+        videoId = videoId, environment = environment, sheet = sheet, dock = dock, modifier = Modifier.fillMaxSize(), startPositionMs = target.startSeconds * 1000L, startPaused = target.paused, onClose = onClose,
         onShareAtTime = { seconds -> shareText(context, ShareLinks.video(videoId, seconds), null) },
         onPlayOnTv = onPlayOnTv?.let { send -> { seconds -> send(videoId, seconds) } },
         queueRequest = queueRequest + queueAsked,
@@ -187,6 +193,7 @@ class ControllerPort(private val controller: it.micheledg.materialious.player.Pl
     override fun resumeAt(videoId: String, positionMs: Long) = controller.resumeAt(videoId, positionMs)
     override fun flushProgress() = controller.flushProgress()
     override fun restart() = controller.player.seekTo(0)
+    override val playWhenReady get() = controller.player.playWhenReady
     override fun repeatOne(on: Boolean) {
         controller.player.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
     }

@@ -28,6 +28,8 @@ interface PlayerPort {
     /** Reports where the video is, before it is replaced or closed. */
     fun flushProgress()
     fun restart()
+    /** Whether the player was told to play, loaded or not. */
+    val playWhenReady: Boolean get() = true
     /** Whether the video plays again when it ends. */
     fun repeatOne(on: Boolean)
     var skips: MediaSkips?
@@ -90,6 +92,8 @@ class NowPlaying(
     var environment: PlayerEnvironment? = null
 
     private var recorder: WatchRecorder? = null
+    /** The video was put back paused: nothing is written about it until it plays. */
+    private var held = false
     private var session: Job? = null
     private var suggestion: Job? = null
     private var queueRead: Job? = null
@@ -142,6 +146,7 @@ class NowPlaying(
             return
         }
         endSession()
+        held = false
         // Set here, not by the screen: with it left, the last video's repeat would loop this one.
         player.repeatOne(playlist?.repeat == QueueRepeat.One && list?.indexOf(videoId)?.let { it >= 0 } == true)
         player.begin(videoId)
@@ -149,6 +154,21 @@ class NowPlaying(
         begin(videoId, startSeconds)
         // With nothing up, the screen starts it.
         if (previous != null) environment?.let { player.play(it, videoId, startSeconds * 1000L) }
+    }
+
+    /**
+     * Puts back the video that was up when the process was killed, as the page or the bar it was, paused. [at] is the
+     * playlist's video played last, for one that is not in it. The queue made by hand is not touched.
+     */
+    fun restore(videoId: String, playlistId: String?, at: String?, minimised: Boolean) {
+        if (target != null) return
+        held = true
+        player.skips = skips
+        player.repeatOne(false)
+        player.begin(videoId)
+        target = WatchTarget(videoId, paused = true, minimised = minimised)
+        begin(videoId, 0)
+        queue = playlistId?.let { PlayQueue(it, at = at) }
     }
 
     private fun begin(videoId: String, startSeconds: Int) {
@@ -197,10 +217,17 @@ class NowPlaying(
     fun known(ref: VideoRef) {
         if (ref.videoId != target?.videoId) return
         openDetails = ref
-        recorder?.known(ref)
+        if (!held) recorder?.known(ref)
     }
 
-    fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { recorder?.onProgress(videoId, positionMs, durationMs) }
+    fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
+        if (held) {
+            if (!player.playWhenReady || videoId != target?.videoId) return
+            held = false
+            openDetails?.let { recorder?.known(it) }
+        }
+        recorder?.onProgress(videoId, positionMs, durationMs)
+    }
 
     private fun listNext() = target?.let { list?.next(it.videoId, playlist) }
 

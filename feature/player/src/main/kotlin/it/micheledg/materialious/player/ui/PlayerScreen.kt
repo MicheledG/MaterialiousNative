@@ -95,6 +95,8 @@ fun PlayerScreen(
     dock: SheetDock,
     modifier: Modifier = Modifier,
     startPositionMs: Long = 0,
+    /** The video is loaded and waits for Play. */
+    startPaused: Boolean = false,
     /** The bar was closed (button or swipe): the host removes the player, which stops the video. */
     onClose: () -> Unit = {},
     /** Shares the video's address at a position in seconds; null leaves the entry out of the player menu. */
@@ -133,7 +135,11 @@ fun PlayerScreen(
     val scope = rememberCoroutineScope()
 
     val prefs = environment.prefs
-    LaunchedEffect(videoId) { controller.play(environment, videoId, startPositionMs) }
+    LaunchedEffect(videoId) {
+        controller.play(environment, videoId, startPositionMs)
+        // After play(): a load under way only holds a pause asked for during it.
+        if (startPaused) controller.pause()
+    }
     // The choices changed (here, or on another device through the account): the video playing follows them.
     LaunchedEffect(prefs.sponsorBlock) { controller.updateSponsorBlock(environment) }
     val snackbar = remember { SnackbarHostState() }

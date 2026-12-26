@@ -500,7 +500,10 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             remoteOpen = true
         }
         // A new state for every video that is opened from nothing, so it starts as the page and not where the last one was left.
-        val sheet = rememberPlayerSheetState(reset = playing.target == null)
+        val sheet = rememberPlayerSheetState(
+            initial = if (playing.target?.minimised == true) it.micheledg.materialious.player.ui.PlayerPosition.Minimized else it.micheledg.materialious.player.ui.PlayerPosition.Expanded,
+            reset = playing.target == null,
+        )
         fun minimizePlayer() { if (playing.target != null) coroutines.launch { sheet.minimize() } }
         // A video the viewer asked for; what follows by itself goes through [NowPlaying] and leaves the sheet where it is.
         fun openVideo(id: String, startSeconds: Int = 0, keepQueue: Boolean = false) {
@@ -660,6 +663,8 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 if (list == null) openVideo(id)
             }
         }
+        // Before the link's effect, which lets the link go: a video asked for from outside is what opens.
+        KeepOpenVideo(playing, sheet, ready = storedSettings != null && !covered, incoming = { controller.link.value })
         val link by controller.link.collectAsState()
         val noChannelText = stringResource(R.string.channel_not_found)
         val unreachedText = stringResource(it.micheledg.materialious.ui.R.string.error_network)
