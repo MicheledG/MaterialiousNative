@@ -161,6 +161,8 @@
 						"title": "partially watched video",
 						"channelId": "chA",
 						"progress": 0.4,
+						"watchedSeconds": 240,
+						"remainingSeconds": 360,
 						"at": 1796900400000
 					},
 					{
@@ -168,6 +170,8 @@
 						"title": "barely started",
 						"channelId": "chB",
 						"progress": 0.02,
+						"watchedSeconds": 12,
+						"remainingSeconds": 588,
 						"at": 1796896800000
 					},
 					{
@@ -175,6 +179,8 @@
 						"title": "nearly done",
 						"channelId": "chB",
 						"progress": 0.95,
+						"watchedSeconds": 570,
+						"remainingSeconds": 30,
 						"at": 1796893200000
 					},
 					{
@@ -182,6 +188,8 @@
 						"title": "older partial",
 						"channelId": "chB",
 						"progress": 0.6,
+						"watchedSeconds": 360,
+						"remainingSeconds": 240,
 						"at": 1796886000000
 					}
 				],

@@ -74,7 +74,7 @@ object VectorRunner {
         topic = o["topic"].sOrNull(),
         now = o.getValue("now").l(), limit = o["limit"]?.l()?.toInt() ?: FeedConstants.DEFAULT_LIMIT, groupId = o["groupId"].sOrNull(),
         progress = progress(o["progress"]), discovery = o["discovery"].lOrNull()?.toInt(),
-        partial = o["partial"]?.a()?.map { p -> p.o().let { PartialWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("progress").d(), it.getValue("at").l()) } }.orEmpty(),
+        partial = o["partial"]?.a()?.map { p -> p.o().let { PartialWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("progress").d(), it.getValue("watchedSeconds").d(), it.getValue("remainingSeconds").d(), it.getValue("at").l()) } }.orEmpty(),
         recentWatches = o["recentWatches"]?.a()?.map { p -> p.o().let { RecentWatch(it.getValue("videoId").s(), it.getValue("title").s(), it.getValue("channelId").s(), it.getValue("at").l(), it.getValue("completion").d()) } }.orEmpty(),
         subscribed = subscribed(o), seen = seen(o["seen"]), titles = titles(o["titles"]),
     )

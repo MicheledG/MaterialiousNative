@@ -31,6 +31,8 @@
 						"title": "hidden",
 						"channelId": "chA",
 						"progress": 0.4,
+						"watchedSeconds": 240,
+						"remainingSeconds": 360,
 						"at": 1796900400000
 					},
 					{
@@ -38,6 +40,8 @@
 						"title": "kept",
 						"channelId": "chA",
 						"progress": 0.5,
+						"watchedSeconds": 300,
+						"remainingSeconds": 300,
 						"at": 1796896800000
 					},
 					{
@@ -45,6 +49,8 @@
 						"title": "gone",
 						"channelId": "chB",
 						"progress": 0.6,
+						"watchedSeconds": 360,
+						"remainingSeconds": 240,
 						"at": 1796893200000
 					}
 				]

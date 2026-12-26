@@ -2,7 +2,15 @@ package it.micheledg.materialious.feed
 
 import it.micheledg.materialious.feed.FeedConstants.DAY_MS
 
-data class PartialWatch(val videoId: String, val title: String, val channelId: String, val progress: Double, val at: Long)
+data class PartialWatch(
+    val videoId: String, val title: String, val channelId: String, val progress: Double,
+    val watchedSeconds: Double, val remainingSeconds: Double, val at: Long,
+) {
+    /** Started enough to go back to, and not finished. */
+    val toContinue: Boolean
+        get() = (progress >= FeedConstants.CONTINUE_MIN || watchedSeconds >= FeedConstants.CONTINUE_MIN_SECONDS) &&
+            (progress < FeedConstants.CONTINUE_MAX || remainingSeconds >= FeedConstants.CONTINUE_END_SECONDS)
+}
 data class RecentWatch(val videoId: String, val title: String, val channelId: String, val at: Long, val completion: Double)
 
 data class FeedContext(
@@ -55,7 +63,7 @@ object Shelves {
         // A topic chip asks for that topic alone.
         val continueItems = (if (ctx.topic != null) emptyList() else ctx.partial)
             .filter {
-                it.progress >= FeedConstants.CONTINUE_MIN && it.progress < FeedConstants.CONTINUE_MAX &&
+                it.toContinue &&
                     Profiles.priorityOf(profile, it.channelId) != Priority.Never &&
                     !Profiles.isHidden(profile, HiddenKind.Videos, it.videoId) &&
                     !Profiles.isHidden(profile, HiddenKind.Channels, it.channelId) && (groupSet == null || it.channelId in groupSet)

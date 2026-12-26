@@ -1,0 +1,171 @@
+{
+	"name": "home-continue-long-videos",
+	"description": "Continue takes a video at 5 % or with 10 minutes watched, and drops it past 90 % only with under 10 minutes left.",
+	"case": {
+		"kind": "home",
+		"input": {
+			"profile": {
+				"v": 1,
+				"channels": {},
+				"topics": {},
+				"prefs": {
+					"priority": {},
+					"groups": {},
+					"discovery": null,
+					"follow": {},
+					"block": {},
+					"hiddenVideos": {},
+					"hiddenChannels": {}
+				}
+			},
+			"now": 1796904000000,
+			"feed": [],
+			"recommendations": [],
+			"history": [
+				{
+					"videoId": "long-25-minutes",
+					"title": "long-25-minutes",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 1500,
+					"watchedMs": 1796900400000
+				},
+				{
+					"videoId": "long-10-minutes",
+					"title": "long-10-minutes",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 600,
+					"watchedMs": 1796896800000
+				},
+				{
+					"videoId": "long-under-10-minutes",
+					"title": "long-under-10-minutes",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 599,
+					"watchedMs": 1796893200000
+				},
+				{
+					"videoId": "long-55-minutes-left",
+					"title": "long-55-minutes-left",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 32700,
+					"watchedMs": 1796889600000
+				},
+				{
+					"videoId": "long-10-minutes-left",
+					"title": "long-10-minutes-left",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 35400,
+					"watchedMs": 1796886000000
+				},
+				{
+					"videoId": "long-under-10-minutes-left",
+					"title": "long-under-10-minutes-left",
+					"authorId": "chA",
+					"lengthSeconds": 36000,
+					"progressSeconds": 35401,
+					"watchedMs": 1796882400000
+				},
+				{
+					"videoId": "short-started",
+					"title": "short-started",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 40,
+					"watchedMs": 1796878800000
+				},
+				{
+					"videoId": "short-over",
+					"title": "short-over",
+					"authorId": "chA",
+					"lengthSeconds": 600,
+					"progressSeconds": 560,
+					"watchedMs": 1796875200000
+				}
+			],
+			"shorts": false
+		}
+	},
+	"expected": {
+		"sections": [
+			{
+				"kind": "continue",
+				"items": [
+					{
+						"videoId": "long-25-minutes",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "long-10-minutes",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "long-55-minutes-left",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "long-10-minutes-left",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					},
+					{
+						"videoId": "short-started",
+						"channelId": "chA",
+						"reason": "continue",
+						"score": 0
+					}
+				]
+			},
+			{
+				"kind": "forYou",
+				"items": []
+			}
+		],
+		"titles": {
+			"long-25-minutes": "long-25-minutes",
+			"long-10-minutes": "long-10-minutes",
+			"long-under-10-minutes": "long-under-10-minutes",
+			"long-55-minutes-left": "long-55-minutes-left",
+			"long-10-minutes-left": "long-10-minutes-left",
+			"long-under-10-minutes-left": "long-under-10-minutes-left",
+			"short-started": "short-started",
+			"short-over": "short-over"
+		},
+		"blocks": [
+			{
+				"kind": "shelf",
+				"section": "continue",
+				"ids": [
+					"long-25-minutes",
+					"long-10-minutes",
+					"long-55-minutes-left",
+					"long-10-minutes-left",
+					"short-started"
+				]
+			}
+		],
+		"rows": [
+			{
+				"kind": "continue",
+				"ids": [
+					"long-25-minutes",
+					"long-10-minutes",
+					"long-55-minutes-left",
+					"long-10-minutes-left",
+					"short-started"
+				]
+			}
+		]
+	}
+}
