@@ -24,8 +24,8 @@ interface PlayerPort {
     /** A video is about to be opened: the start-up timing starts. */
     fun begin(videoId: String) {}
     fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long)
-    /** Moves the video already open to [positionMs]. */
-    fun jumpTo(videoId: String, positionMs: Long)
+    /** Moves the video already open to [positionMs]; [own] is the history's move, not one the viewer asked for. */
+    fun jumpTo(videoId: String, positionMs: Long, own: Boolean = false)
     /** The saved position of [videoId] is known; true when it will be, or was, applied. */
     fun resumeAt(videoId: String, positionMs: Long): Boolean
     /** Reports where the video is, before it is replaced or closed. */
@@ -36,7 +36,7 @@ interface PlayerPort {
     /** Whether the video plays again when it ends. */
     fun repeatOne(on: Boolean)
     var skips: MediaSkips?
-    /** Counts the seeks that were not the history's. */
+    /** Counts the seeks the app did not make by itself. */
     val viewerSeeks: Int get() = 0
 }
 
@@ -160,6 +160,8 @@ class NowPlaying(
             if (startSeconds > 0) {
                 playedAt = clock()
                 player.jumpTo(videoId, startSeconds * 1000L)
+                // The place the viewer asked for: a later look at the history starts from it.
+                seeks = player.viewerSeeks
             } else {
                 lookElsewhere()
             }
@@ -277,7 +279,7 @@ class NowPlaying(
         check = coroutines.launch {
             val ms = runCatching { movedElsewhere(videoId, since) }.getOrDefault(0L)
             if (ms > 0 && target?.videoId == videoId && player.viewerSeeks == seeksThen) {
-                player.jumpTo(videoId, ms)
+                player.jumpTo(videoId, ms, own = true)
                 resumedAtMs = ms
             }
         }

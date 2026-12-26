@@ -203,7 +203,7 @@ class PlaybackController private constructor(private val app: Application) {
     val startup = StartupTrace(sink = { android.util.Log.i("Startup", it) })
     private val lateResume = LateResume()
     private var viewerSeeked = false
-    /** Every seek that was not the resume's own, over all videos: a later look at the history stands down after one. */
+    /** Every seek the app did not make by itself, over all videos: a later look at the history stands down after one. */
     var viewerSeeks = 0
         private set
     private var ownSeek = false
@@ -243,9 +243,14 @@ class PlaybackController private constructor(private val app: Application) {
             return true
         }
         if (!LateResume.accepts(player.currentPosition, viewerSeeked)) return false
+        ownSeekTo(positionMs)
+        return true
+    }
+
+    /** A seek the viewer did not ask for. */
+    private fun ownSeekTo(positionMs: Long) {
         ownSeek = true
         player.seekTo(positionMs)
-        return true
     }
 
     private var lastProgressMs = 0L
@@ -253,6 +258,8 @@ class PlaybackController private constructor(private val app: Application) {
     private val loadRetry = LoadRetryPolicy()
     private val recovery = RecoveryPolicy()
     private var resumeJob: Job? = null
+    /** Where [resumeJob] takes the player back to: a seek made while it waits moves it. */
+    private var recoverAtMs = 0L
     private var networkWatch: ConnectivityManager.NetworkCallback? = null
 
     init {
@@ -290,6 +297,7 @@ class PlaybackController private constructor(private val app: Application) {
                     loaded?.let { env?.onProgress?.invoke(it.videoId, oldPosition.positionMs, it.durationMs) }
                 }
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) metrics.seekStarted()
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) recoverAtMs = newPosition.positionMs
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) { if (ownSeek) ownSeek = false else { viewerSeeked = true; viewerSeeks++ } }
             }
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -507,10 +515,14 @@ class PlaybackController private constructor(private val app: Application) {
         }
     }
 
-    /** Moves [videoId], already open, to [positionMs]; a load still running starts there instead. */
-    fun jumpTo(videoId: String, positionMs: Long) {
+    /**
+     * Moves [videoId], already open, to [positionMs]; a load still running starts there instead. [own] is a move the
+     * viewer did not ask for.
+     */
+    fun jumpTo(videoId: String, positionMs: Long, own: Boolean = false) {
         if (_state.value.videoId != videoId) return
-        if (loaded?.videoId == videoId && player.mediaItemCount > 0) player.seekTo(positionMs) else start(videoId, positionMs)
+        if (loaded?.videoId != videoId || player.mediaItemCount == 0) start(videoId, positionMs)
+        else if (own) ownSeekTo(positionMs) else player.seekTo(positionMs)
     }
 
     /** Reports the position now, before the video is replaced. */
@@ -783,7 +795,7 @@ class PlaybackController private constructor(private val app: Application) {
                 _skipOffer.value = skipper.manualAt(player.currentPosition)
                 if (player.isPlaying) when (val action = skipper.check(player.currentPosition)) {
                     is SkipAction.Skip -> {
-                        player.seekTo(action.segment.endMs + SKIP_PAD_MS)
+                        ownSeekTo(action.segment.endMs + SKIP_PAD_MS)
                         log("sponsorblock: skipped ${action.segment.category}")
                         if (prefs.notify) _notices.tryEmit(SkipNotice(action.segment.category))
                     }
@@ -985,9 +997,10 @@ class PlaybackController private constructor(private val app: Application) {
                     // The connection dropped or switched: the session is intact, prepare the player again.
                     log("resuming at $position ms in ${action.waitMs} ms")
                     resumeJob?.cancel()
+                    recoverAtMs = position
                     resumeJob = scope.launch {
                         delay(action.waitMs)
-                        player.seekTo(position)
+                        ownSeekTo(recoverAtMs)
                         player.prepare()
                     }
                     return

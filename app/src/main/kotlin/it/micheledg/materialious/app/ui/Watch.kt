@@ -189,7 +189,7 @@ fun WatchHost(
 class ControllerPort(private val controller: it.micheledg.materialious.player.PlaybackController) : PlayerPort {
     override fun begin(videoId: String) = controller.startup.begin(videoId)
     override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) = controller.play(environment, videoId, startPositionMs)
-    override fun jumpTo(videoId: String, positionMs: Long) = controller.jumpTo(videoId, positionMs)
+    override fun jumpTo(videoId: String, positionMs: Long, own: Boolean) = controller.jumpTo(videoId, positionMs, own)
     override fun resumeAt(videoId: String, positionMs: Long) = controller.resumeAt(videoId, positionMs)
     override fun flushProgress() = controller.flushProgress()
     override fun restart() = controller.player.seekTo(0)
