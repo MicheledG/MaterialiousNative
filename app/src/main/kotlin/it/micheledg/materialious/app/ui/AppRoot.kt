@@ -562,9 +562,14 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val listFailedText = stringResource(R.string.list_failed)
         val listLoadingText = stringResource(R.string.list_loading)
         // Liked videos and Watch later are looked up (and made) on the server first, which can fail.
+        // A second tap while the id is being read would open the list twice.
+        var openingList by remember(scope) { mutableStateOf(false) }
         fun openOwnList(id: suspend () -> String?) {
+            if (openingList) return
+            openingList = true
             coroutines.launch {
-                runCatching { id() }.fold({ found -> found?.let { backStack.add(PlaylistKey(it)) } }, { snackbar.notice(listFailedText) })
+                val read = try { runCatching { id() } } finally { openingList = false }
+                read.fold({ found -> found?.let { backStack.add(PlaylistKey(it)) } }, { snackbar.notice(listFailedText) })
             }
         }
         // Play all and Shuffle read the whole list before the player can open: say so, and ignore a second tap meanwhile.
@@ -586,7 +591,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         val actions = ShellActions(
             queueing = queueing,
             likes = likes,
-            onOpenLiked = { openOwnList { services.playlists.likedId() } },
+            onOpenLiked = { openOwnList { services.playlists.likedId(fresh = false) } },
             onRefresh = { scope.feed.refresh(); homeReload++ },
             onLoadMore = { scope.feed.loadMore() },
             onRetryFeed = { scope.feed.retry() },
@@ -601,7 +606,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             onOpenSearch = { if (backStack.lastOrNull() !is SearchKey) backStack.add(SearchKey()) },
             onOpenHistory = { backStack.add(HistoryKey) },
             onOpenPlaylists = { backStack.add(PlaylistsKey) },
-            onOpenWatchLater = { openOwnList { services.playlists.watchLaterId() } },
+            onOpenWatchLater = { openOwnList { services.playlists.watchLaterId(fresh = false) } },
             onOpenRemote = { remoteOpen = true },
             onPlayOnTv = { toTv(itemOf(it), queueOnly = false) },
             onAddToTvQueue = { toTv(itemOf(it), queueOnly = true) },

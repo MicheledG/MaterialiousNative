@@ -220,8 +220,12 @@ class PlaylistRepository(
         PlaylistSummary(it.playlistId, it.title, if (it.videoCount > 0) it.videoCount else it.videos.size, Thumbs.absolute(it.playlistThumbnail, instance), it.isBackend)
     }.sortedWith(compareByDescending<PlaylistSummary> { it.isWatchLater }.thenByDescending { it.isLiked })
 
-    /** The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists. */
-    suspend fun watchLaterId(): String? {
+    /**
+     * The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists.
+     * Only to open the list, [fresh] false takes the id already read.
+     */
+    suspend fun watchLaterId(fresh: Boolean = true): String? {
+        if (!fresh) all().firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
         // Read anew before a change: another device may have made or deleted the list, or changed what is in it.
         all(force = true).firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
         failWhenHalfRead()
@@ -230,7 +234,8 @@ class PlaylistRepository(
     }
 
     /** The id of the Liked videos list, made first when it does not exist; null when the profile has nowhere to keep playlists. */
-    suspend fun likedId(create: Boolean = true): String? {
+    suspend fun likedId(create: Boolean = true, fresh: Boolean = true): String? {
+        if (!fresh) all().firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
         all(force = true).firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
         if (!create) return null
         failWhenHalfRead()

@@ -90,6 +90,19 @@ class RepositoryTest {
         assertTrue(acc.lists.single { it.title == LIKED_TITLE }.videos.isEmpty())
     }
 
+    @Test fun openingAListTakesTheIdAlreadyReadAndReadsOnlyForOneNotFound() = runTest {
+        val acc = FakeAccountApi()
+        val repo = PlaylistRepository(FakeInvidiousApi(), acc, DataSettings(), "https://yt")
+        val later = repo.watchLaterId()
+        repo.all()
+        acc.failWith = java.io.IOException("down")
+        assertEquals(later, repo.watchLaterId(fresh = false))
+        acc.failWith = null
+        // Liked on another device after the read: not found here, so read anew.
+        val liked = acc.createPlaylist(LIKED_TITLE)
+        assertEquals(liked, repo.likedId(fresh = false))
+    }
+
     @Test fun historyIsInertWithoutAnAccountOrWhenOff() = runTest {
         assertTrue(HistoryRepository(null, DataSettings()).page(0).isEmpty())
         assertTrue(HistoryRepository(null, DataSettings()).recent(2).isEmpty())
