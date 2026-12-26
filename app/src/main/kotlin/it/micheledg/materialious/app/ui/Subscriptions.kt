@@ -142,7 +142,10 @@ fun SubscriptionsTab(
 ) {
     val scope = rememberCoroutineScope()
     val controller = remember(services) {
-        ChannelsController(scope, services.subscriptions::list, services.subscriptions::subscribe, services.subscriptions::unsubscribe)
+        ChannelsController(
+            scope, services.subscriptions::list, services.subscriptions::subscribe, services.subscriptions::unsubscribe,
+            writes = actions.writes ?: scope, onFailed = actions.onNotSaved,
+        )
     }
     LaunchedEffect(controller) { controller.refresh() }
     val state by controller.state.collectAsState()
@@ -169,8 +172,9 @@ fun SubscriptionsTab(
         seen = seen, onSeen = { id -> scope.launch { prefs?.mark?.invoke(id, System.currentTimeMillis() / 1000) } },
         order = order, onOrder = { ordering?.set?.invoke(it) },
         onUnsubscribe = { ch ->
-            controller.remove(ch)
+            // The message first: a refusal replaces it.
             actions.onUndoable(String.format(unsubscribedFrom, ch.author), undo) { controller.restore(ch) }
+            controller.remove(ch)
         },
     )
 }

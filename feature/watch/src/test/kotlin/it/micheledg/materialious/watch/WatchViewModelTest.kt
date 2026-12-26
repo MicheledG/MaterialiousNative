@@ -191,4 +191,16 @@ class WatchViewModelTest {
         val m = WatchViewModel(DataServices(off, null, DataSettings(), "https://yt.example"), Fixtures.video.videoId)
         assertTrue(m.comments.asSnapshot().isEmpty())
     }
+
+    @Test fun aChannelLeftElsewhereIsNoLongerSubscribedHere() = runTest {
+        api.subscribed += Fixtures.video.authorId
+        val services = DataServices(api, account, DataSettings(invidiousLinked = true), "https://yt.example")
+        val m = WatchViewModel(services, Fixtures.video.videoId)
+        fun subscribed() = (m.state.value as WatchState.Loaded).subscribed
+        assertEquals(true, subscribed())
+        services.subscriptions.unsubscribe(Fixtures.video.authorId)
+        assertEquals(false, subscribed())
+        services.subscriptions.subscribe(Fixtures.video.authorId, "")
+        assertEquals(true, subscribed())
+    }
 }

@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -68,7 +70,18 @@ class WatchViewModel(
     /** Called with the related videos (this one left out, no repeats) once the details arrive: the end screen shows the first of them. */
     var onRelated: ((List<VideoItem>) -> Unit)? = null
 
-    init { load() }
+    init {
+        load()
+        // The channel followed or left from another screen; a tap here that is still on its way knows better.
+        viewModelScope.launch {
+            services.subscriptions.changes.drop(1).collectLatest {
+                val page = _state.value as? WatchState.Loaded ?: return@collectLatest
+                if (page.busy || page.details.authorId.isBlank()) return@collectLatest
+                val subscribed = runCatching { services.subscriptions.isSubscribed(page.details.authorId) }.getOrNull() ?: return@collectLatest
+                _state.update { if (it is WatchState.Loaded && !it.busy) it.copy(subscribed = subscribed) else it }
+            }
+        }
+    }
 
     /** Tells a page that opens on details already read what they are: the video was open before and closed since. */
     fun announce() {

@@ -247,8 +247,7 @@ class HttpAccountApi(
     }
 
     override suspend fun isSubscribed(channelId: String): Boolean {
-        val (code, text) = call("/api/user/subscriptions/${enc(cipher.rowKey(channelId))}")
-        if (code !in 200..299) return false
+        val text = ok("/api/user/subscriptions/${enc(cipher.rowKey(channelId))}")
         return json.parseToJsonElement(text).jsonObject["amSubscribed"]?.jsonPrimitive?.contentOrNull == "true"
     }
 

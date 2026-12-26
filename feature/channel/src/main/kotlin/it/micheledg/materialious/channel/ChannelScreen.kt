@@ -82,6 +82,8 @@ class ChannelActions(
     val onOffline: () -> Unit = {},
     /** The channel's name, once read, for the host's app bar. */
     val onTitle: (String) -> Unit = {},
+    /** The server did not take the subscribe or unsubscribe: the host tells the viewer. */
+    val onFailed: () -> Unit = {},
 )
 
 /** The channel page of [channelId]: banner, identity, subscribe, tabs and the paged lists. */
@@ -100,6 +102,8 @@ fun ChannelRoute(
     androidx.compose.runtime.LaunchedEffect(offline) { if (offline) actions.onOffline() }
     val name = (header as? ChannelHeader.Loaded)?.details?.author
     androidx.compose.runtime.LaunchedEffect(name) { name?.let(actions.onTitle) }
+    val onFailed by androidx.compose.runtime.rememberUpdatedState(actions.onFailed)
+    androidx.compose.runtime.LaunchedEffect(viewModel) { viewModel.failures.collect { onFailed() } }
     val shortActions = actions.onOpenShort?.let { open -> actions.video.withOpen { id -> open(viewModel.videos, id) } } ?: actions.video
     ChannelContent(
         header = header, tab = tab, sort = sort,
