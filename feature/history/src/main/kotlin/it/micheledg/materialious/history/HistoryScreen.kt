@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -48,7 +50,10 @@ fun HistoryRoute(
     modifier: Modifier = Modifier,
     state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
     viewModel: HistoryViewModel = viewModel(key = "history", factory = HistoryViewModel.factory(services)),
+    onFailed: () -> Unit = {},
 ) {
+    val failed by rememberUpdatedState(onFailed)
+    LaunchedEffect(viewModel) { viewModel.failures.collect { failed() } }
     val query by viewModel.query.collectAsState()
     HistoryContent(
         available = viewModel.available, entries = viewModel.rows.collectAsLazyPagingItems(),

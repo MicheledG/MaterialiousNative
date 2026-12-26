@@ -15,12 +15,14 @@ import it.micheledg.materialious.data.HistoryEntry
 import it.micheledg.materialious.data.KeyedPagingSource
 import it.micheledg.materialious.data.donePagingData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -52,6 +54,11 @@ class HistoryViewModel(private val services: DataServices) : ViewModel() {
 
     private val reload = MutableStateFlow(0)
 
+    private val _failures = Channel<Unit>(Channel.CONFLATED)
+
+    /** One event for each change the server did not take. */
+    val failures: Flow<Unit> = _failures.receiveAsFlow()
+
     val entries: Flow<PagingData<HistoryEntry>> = reload.flatMapLatest {
         if (!repo.available) flowOf(donePagingData()) else {
             val seen = HashSet<String>()
@@ -76,13 +83,13 @@ class HistoryViewModel(private val services: DataServices) : ViewModel() {
 
     fun delete(videoId: String) {
         viewModelScope.launch {
-            try { repo.delete(videoId); reload.update { it + 1 } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) { reload.update { it + 1 } }
+            try { repo.delete(videoId); reload.update { it + 1 } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) { _failures.trySend(Unit) }
         }
     }
 
     fun clear() {
         viewModelScope.launch {
-            try { repo.clear(); reload.update { it + 1 } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) { reload.update { it + 1 } }
+            try { repo.clear(); reload.update { it + 1 } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) { _failures.trySend(Unit) }
         }
     }
 
