@@ -227,6 +227,7 @@ class ProfileScope(
     /** The app is back after time away: what other devices may have changed meanwhile is read again. */
     fun backFromAway() = coroutines.launch {
         dataServices(settings.first()).playlists.invalidate()
+        refreshSettings()
     }
 
     /**

@@ -205,11 +205,13 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun `coming back after time away has the playlists read again`() = runBlocking {
+    fun `coming back after time away reads the playlists and the settings again`() = runBlocking {
+        account.put("defaultPlaybackSpeed", "1.5")
         val s = scope()
         val playlists = s.dataServices(s.settings.first()).playlists
         s.backFromAway().join()
         assertEquals(1, playlists.changes.value)
+        assertEquals(1.5f, s.settingsState.first().speed)
     }
 
     @Test

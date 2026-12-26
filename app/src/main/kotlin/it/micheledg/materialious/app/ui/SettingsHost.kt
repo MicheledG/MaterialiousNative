@@ -60,6 +60,8 @@ fun SettingsHost(
     val coroutines = rememberCoroutineScope()
     var syncedKeys by remember(scope) { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(scope) { syncedKeys = scope.db.settings().all().first().filter { it.value != null }.map { it.key } }
+    // A change made here is folded onto what was read: read anew, so that it does not take back another device's.
+    LaunchedEffect(scope) { scope.coroutines.launch { scope.refreshSettings() } }
     val density = LocalDensity.current
     val context = LocalContext.current
     val lastCrash = remember { CrashLog.last(context) }
