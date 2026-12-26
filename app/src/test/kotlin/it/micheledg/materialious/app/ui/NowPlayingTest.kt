@@ -31,6 +31,8 @@ class NowPlayingTest {
         override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) { played += videoId }
         override fun jumpTo(videoId: String, positionMs: Long, own: Boolean) { jumps += videoId to positionMs; if (!own) viewerSeeks++ }
         override fun resumeAt(videoId: String, positionMs: Long) = true
+        var live = false
+        override fun isLive(videoId: String) = live
         override fun flushProgress() = Unit
         override fun restart() { restarts++ }
         var repeating = false
@@ -130,6 +132,15 @@ class NowPlayingTest {
         elsewhere = CompletableDeferred(900_000L)
         report(300_000)
         assertEquals(listOf("a" to 300_000L, "a" to 900_000L), player.jumps)
+    }
+
+    @Test fun `a live opened again is not moved to where the history has it`() {
+        leftPaused()
+        player.live = true
+        playing.open("a")
+        elsewhere.complete(300_000)
+        assertTrue(asked.isEmpty())
+        assertTrue(player.jumps.isEmpty())
     }
 
     @Test fun `a seek made meanwhile keeps the viewer's place`() {
