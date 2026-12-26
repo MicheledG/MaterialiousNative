@@ -18,6 +18,7 @@ import it.micheledg.materialious.data.YoutubeShortsApi
 import it.micheledg.materialious.app.profiles.Profile
 import it.micheledg.materialious.network.AccountClient
 import it.micheledg.materialious.network.BackendClient
+import it.micheledg.materialious.network.BackendException
 import it.micheledg.materialious.network.EncryptedValue
 import it.micheledg.materialious.network.FeedVideo
 import it.micheledg.materialious.network.InvidiousClient
@@ -26,8 +27,13 @@ import it.micheledg.materialious.network.SodiumBase64
 import it.micheledg.materialious.network.SyncedSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import it.micheledg.materialious.settings.SettingsState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +44,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
@@ -138,7 +147,7 @@ class ProfileScope(
 
     /**
      * Applies a change made on the settings screens: synced keys go to the cache at once and to the account in the
-     * background (a failure keeps the local value, like the web client), device-only values to this profile's DataStore.
+     * background (one that fails keeps the local value and is sent again later), device-only values to this profile's DataStore.
      */
     suspend fun saveSettings(old: SettingsState, new: SettingsState) {
         val current = settings.first()
@@ -156,11 +165,33 @@ class ProfileScope(
     private suspend fun writeSynced(synced: Map<String, String>) {
         if (synced.isEmpty()) return
         val now = clock()
-        db.settings().upsert(synced.map { (k, v) -> SettingEntity(k, v, now) })
-        coroutines.launch(Dispatchers.IO) {
-            synced.forEach { (k, v) -> runCatching { account.setKeyValue(k, SyncedSettings.encrypt(v, masterKey)) } }
+        settingRows.withLock {
+            localPrefs.addUnsentSettings(synced.keys)
+            db.settings().upsert(synced.map { (k, v) -> SettingEntity(k, v, now) })
+        }
+        coroutines.launch(Dispatchers.IO) { settingsExchange.withLock { sendUnsentSettings() } }
+    }
+
+    /** Held while the account's settings are read or written: a write never lands between a read and what is stored of it. */
+    private val settingsExchange = Mutex()
+    /** Held while a stored setting and its place among the unsent ones change together. */
+    private val settingRows = Mutex()
+
+    /** Sends the settings the account has not taken yet; one that fails waits for the next change or refresh. */
+    private suspend fun sendUnsentSettings() {
+        for (key in localPrefs.unsentSettings.first()) {
+            val text = storedSetting(key)
+            val sent = runCatching { if (text != null) account.setKeyValue(key, SyncedSettings.encrypt(text, masterKey)) }
+            // Closed during the request, the database with it: the key stays for the next opening.
+            currentCoroutineContext().ensureActive()
+            // Changed again meanwhile: the newer value still has to go.
+            if (sent.isSuccess) settingRows.withLock { if (storedSetting(key) == text) localPrefs.removeUnsentSetting(key) }
+            // No connection: the others would only wait for the same.
+            else if (sent.exceptionOrNull() !is BackendException) return
         }
     }
+
+    private suspend fun storedSetting(key: String): String? = db.settings().all().first().firstOrNull { it.key == key }?.value
 
     private val _refreshing = MutableStateFlow(false)
     val settingsRefreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
@@ -175,7 +206,7 @@ class ProfileScope(
             videos = { youtube.channelVideos(it) },
             rss = { id ->
                 ProxyFetcher(backend).open(ChannelRss.url(id)).use { r ->
-                    if (!r.isSuccessful) throw it.micheledg.materialious.network.BackendException("The channel's RSS answered ${r.code}", r.code)
+                    if (!r.isSuccessful) throw BackendException("The channel's RSS answered ${r.code}", r.code)
                     r.body.string()
                 }
             },
@@ -193,26 +224,57 @@ class ProfileScope(
 
     /**
      * Reads every setting the app uses from the account; a key absent from the answer was never set
-     * (a 404 on the per-key route). A key that fails keeps its cached value.
+     * (a 404 on the per-key route). A key that fails keeps its cached value,
+     * and so does one changed here that the account has not taken yet.
      */
     suspend fun refreshSettings() = withContext(Dispatchers.IO) {
         _refreshing.value = true
         try {
-            val now = clock()
-            // One request for every key; an older server without the route is asked key by key.
-            val all = runCatching { account.allKeyValues() }.getOrNull()
-            val rows = SyncedSettings.KEYS.mapNotNull { key ->
-                runCatching {
-                    val enc: EncryptedValue? = if (all != null) all[key] else account.keyValue(key)
-                    val text = enc?.let { SyncedSettings.decrypt(it, masterKey) }
-                    // The account holding nothing (or nothing readable) for a kept-local key is no reason to drop the local choice.
-                    if (key in SyncedSettings.KEEP_LOCAL && SyncedSettings.orderOf(text) == null) null else SettingEntity(key, text, now)
-                }.getOrNull()
-            }
-            if (rows.isNotEmpty()) db.settings().upsert(rows)
+            settingsExchange.withLock { readSettings() }
         } finally {
             _refreshing.value = false
         }
+    }
+
+    private suspend fun readSettings() {
+        sendUnsentSettings()
+        val now = clock()
+        // One request for every key; an older server without the route is asked key by key.
+        val all = runCatching { account.allKeyValues() }.getOrNull()
+        val rows = SyncedSettings.KEYS.mapNotNull { key ->
+            runCatching {
+                val enc: EncryptedValue? = if (all != null) all[key] else account.keyValue(key)
+                val text = enc?.let { SyncedSettings.decrypt(it, masterKey) }
+                // The account holding nothing (or nothing readable) for a kept-local key is no reason to drop the local choice.
+                if (key in SyncedSettings.KEEP_LOCAL && SyncedSettings.orderOf(text) == null) null else SettingEntity(key, text, now)
+            }.getOrNull()
+        }
+        settingRows.withLock {
+            val unsent = localPrefs.unsentSettings.first()
+            db.settings().upsert(rows.filter { it.key !in unsent })
+        }
+    }
+
+    private val _takeout = MutableStateFlow(TakeoutState())
+    /** The Takeout import of this profile, kept here so that leaving the settings does not end it. */
+    val takeout: StateFlow<TakeoutState> = _takeout.asStateFlow()
+
+    /** Reads the picked [files] into the Home feed. */
+    fun importTakeout(files: () -> List<PickedFile>) {
+        _takeout.value = TakeoutState(importing = true)
+        coroutines.launch(Dispatchers.IO) {
+            val seed = runCatching { TakeoutImport.read(files(), clock()) }.getOrNull()
+            _takeout.value = if (seed == null) TakeoutState(failed = true) else TakeoutState(imported = feedEngine.importTakeout(seed))
+        }
+    }
+
+    /** Lets go of what the last import said; one still running goes on. */
+    fun forgetTakeout() = _takeout.update { TakeoutState(importing = it.importing) }
+
+    /** Ends this device's session on the server, once the last writes, which need it, are done. For a scope already closed. */
+    fun endSession(): Job {
+        val last = writes.coroutineContext.job.children.toList()
+        return writes.launch { last.joinAll(); account.logout() }
     }
 
     private val closing = mutableListOf<() -> Unit>()
@@ -240,6 +302,9 @@ class ProfileScope(
         }
     }
 }
+
+/** What the Takeout import of a profile is doing, or found. */
+data class TakeoutState(val importing: Boolean = false, val imported: TakeoutSummary? = null, val failed: Boolean = false)
 
 /** One page of the subscriptions feed; throws on a failure. */
 fun interface FeedSource {
