@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.os.PowerManager
 import android.util.Rational
 import android.view.OrientationEventListener
 import android.view.WindowManager
@@ -404,7 +405,10 @@ private fun CaptionNotices(controller: PlaybackController, snackbar: SnackbarHos
     LaunchedEffect(controller, message) { controller.captionsFailed.collect { snackbar.notice(message) } }
 }
 
-/** With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video. */
+/**
+ * With background play off, leaving the app (not into picture in picture, not a rotation) pauses the video; so does
+ * turning the screen off over picture in picture, whose window nobody sees then.
+ */
 @Composable
 internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, hold: (Boolean) -> Unit = {}, pause: () -> Unit) {
     val owner = LocalLifecycleOwner.current
@@ -412,7 +416,8 @@ internal fun LeaveBehaviour(backgroundPlay: Boolean, activity: Activity?, hold: 
     val holding by rememberUpdatedState(hold)
     DisposableEffect(owner, backgroundPlay, activity) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && !backgroundPlay && activity?.isInPictureInPictureMode != true && activity?.isChangingConfigurations != true) {
+            fun seen() = activity?.isInPictureInPictureMode == true && activity.getSystemService(PowerManager::class.java)?.isInteractive != false
+            if (event == Lifecycle.Event.ON_STOP && !backgroundPlay && !seen() && activity?.isChangingConfigurations != true) {
                 // A load that ends while the app is away must not start playing unseen: it waits for the viewer to come back.
                 holding(true)
                 current()

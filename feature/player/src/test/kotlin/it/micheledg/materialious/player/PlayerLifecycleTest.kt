@@ -65,6 +65,16 @@ class PlayerLifecycleTest {
         assertEquals(PlaybackService::class.java.name, shadowOf(app).nextStoppedService?.component?.className)
     }
 
+    /** A manifest offers no choice of quality: one picked on the video before would hold a live down with no way back. */
+    @Test
+    fun `a quality picked before does not cap a stream that offers none`() {
+        val player = PlaybackController.get(app).player
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setMaxVideoSize(Int.MAX_VALUE, 144).setMinVideoSize(0, 144).build()
+        loadWith("live") {}
+        assertTrue(player.trackSelectionParameters.maxVideoHeight >= 720)
+        assertEquals(0, player.trackSelectionParameters.minVideoHeight)
+    }
+
     /** Opens a video whose load ends, after its tries, on the fallback stream; [during] runs while it is loading. */
     private fun loadWith(videoId: String, during: (PlaybackController) -> Unit): PlaybackController {
         val controller = PlaybackController.get(app)

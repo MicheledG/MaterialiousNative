@@ -725,6 +725,36 @@ class PlayerControlsTest {
     }
 
     @Test
+    fun `an emptied queue takes its sheet along, and the next queue does not open it`() {
+        val entries = (0..2).map { QueueEntry("v$it", "Video $it", "Channel $it") }
+        val queue = androidx.compose.runtime.mutableStateOf<PlayerQueue?>(PlayerQueue("Mix", entries, 0, {}))
+        rule.setContent { MaterialTheme { PlayerContent(TestPlayer(), ready(), null, PlayerActions(), modifier = Modifier.fillMaxWidth().height(225.dp), controlsInitiallyVisible = true, queue = queue.value) } }
+        rule.onNodeWithContentDescription("Queue").performClick()
+        rule.onNodeWithText("Video 1").assertExists()
+        queue.value = null
+        rule.waitForIdle()
+        queue.value = PlayerQueue("Mix", entries, 0, {})
+        rule.waitForIdle()
+        rule.onNodeWithText("Video 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `leaving the repeat one of the queue ends the repeating`() {
+        val entries = (0..2).map { QueueEntry("v$it", "Video $it", "Channel $it") }
+        val repeat = androidx.compose.runtime.mutableStateOf(QueueRepeat.Off)
+        val player = TestPlayer()
+        rule.setContent { MaterialTheme { PlayerContent(player, ready(), null, PlayerActions(), modifier = Modifier.fillMaxWidth().height(225.dp), queue = PlayerQueue("Mix", entries, 0, {}, repeat = repeat.value)) } }
+        rule.waitForIdle()
+        repeat.value = QueueRepeat.One
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        rule.waitForIdle()
+        assertEquals(Player.REPEAT_MODE_ONE, player.repeatMode)
+        repeat.value = QueueRepeat.Off
+        rule.waitForIdle()
+        assertEquals(Player.REPEAT_MODE_OFF, player.repeatMode)
+    }
+
+    @Test
     fun `the autoplay switch shows the state and reports a flip`() {
         val flips = mutableListOf<Boolean>()
         show(TestPlayer(), autoplay = true, actions = PlayerActions(onBack = {}, onAutoplay = { flips += it }))
