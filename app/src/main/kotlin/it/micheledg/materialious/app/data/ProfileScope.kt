@@ -6,6 +6,7 @@ import it.micheledg.materialious.data.ChannelAvatars
 import it.micheledg.materialious.data.InnertubeLists
 import it.micheledg.materialious.network.ProxyFetcher
 import it.micheledg.materialious.data.OriginalTitlesApi
+import it.micheledg.materialious.data.DataChanges
 import it.micheledg.materialious.data.DataServices
 import it.micheledg.materialious.data.DeArrowClient
 import it.micheledg.materialious.data.DataSettings
@@ -110,6 +111,7 @@ class ProfileScope(
     private val servicesLock = Any()
     private var servicesKey: List<Any?>? = null
     private var servicesCache: DataServices? = null
+    private val dataChanges = DataChanges()
 
     private fun buildServices(s: SyncedSettings): DataServices {
         val instance = s.feedInstance ?: profile.serverUrl
@@ -129,7 +131,7 @@ class ProfileScope(
         // Outside the titles: YouTube's own lists carry the original ones already.
         val invidious = YoutubeShortsApi(named) { id, sort, token -> youtube.channelShorts(id, sort, token) }
         val account = HttpAccountApi(profile.serverUrl, credentials.token, MasterKeyCipher(masterKey), httpClient)
-        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots, youtubeRelated = { id -> withContext(Dispatchers.IO) { youtube.related(id) } })
+        return DataServices(invidious, account, DataSettings(invidiousLinked = link != null, hideShorts = s.hideShorts, watchHistoryEnabled = s.watchHistoryEnabled), instance, localPrefs.searchHistory, channelSnapshots, youtubeRelated = { id -> withContext(Dispatchers.IO) { youtube.related(id) } }, changes = dataChanges)
     }
 
     /** DeArrow for the lists and the watch page, null when the profile has it off. It asks DeArrow directly, never with the session. */

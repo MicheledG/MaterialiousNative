@@ -6,8 +6,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 data class ChannelsState(
     /** Null until the first answer. */
@@ -33,29 +35,63 @@ class ChannelsController(
     private val _state = MutableStateFlow(ChannelsState())
     val state: StateFlow<ChannelsState> = _state.asStateFlow()
 
-    fun refresh() {
-        if (_state.value.refreshing) return
-        _state.update { it.copy(refreshing = true, failed = false) }
+    /** Changes made here that the server has not answered yet, and all those made: a list read across one is older than what is shown. */
+    private val writing = MutableStateFlow(0)
+    private val made = AtomicInteger()
+    private var reading = false
+    private var again = false
+
+    /** Reads the list; a [quiet] read, after a change made elsewhere, shows neither its progress nor its failure. */
+    fun refresh(quiet: Boolean = false) {
+        if (!quiet) _state.update { it.copy(refreshing = true, failed = false) }
+        again = true
+        if (reading) return
+        reading = true
         scope.launch {
             try {
-                val channels = list()
-                _state.update { it.copy(channels = channels, refreshing = false) }
+                while (again) {
+                    again = false
+                    writing.first { it == 0 }
+                    val before = made.get()
+                    val channels = list()
+                    if (made.get() == before) _state.update { it.copy(channels = channels, failed = false) } else again = true
+                }
+                _state.update { it.copy(refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(channels = it.channels ?: emptyList(), refreshing = false, failed = true) }
+                _state.update { if (it.refreshing || it.channels == null) it.copy(channels = it.channels ?: emptyList(), refreshing = false, failed = true) else it }
+            } finally {
+                reading = false
             }
         }
     }
 
     fun remove(channel: Subscription) {
         drop(channel)
-        writes.launch { runCatchingKeep { unsubscribe(channel.authorId) }.onFailure { put(channel); onFailed() } }
+        write({ unsubscribe(channel.authorId) }, undo = { put(channel) })
     }
 
     fun restore(channel: Subscription) {
         put(channel)
-        writes.launch { runCatchingKeep { subscribe(channel.authorId, channel.author) }.onFailure { drop(channel); onFailed() } }
+        write({ subscribe(channel.authorId, channel.author) }, undo = { drop(channel) })
+    }
+
+    private fun write(change: suspend () -> Unit, undo: () -> Unit) {
+        made.incrementAndGet()
+        writing.update { it + 1 }
+        writes.launch {
+            try {
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                undo()
+                onFailed()
+            } finally {
+                writing.update { it - 1 }
+            }
+        }
     }
 
     private fun drop(channel: Subscription) = _state.update { s -> s.copy(channels = s.channels?.filterNot { it.authorId == channel.authorId }) }
@@ -64,7 +100,4 @@ class ChannelsController(
         val now = s.channels.orEmpty()
         if (now.any { it.authorId == channel.authorId }) s else s.copy(channels = now + channel)
     }
-
-    private inline fun runCatchingKeep(block: () -> Unit): Result<Unit> =
-        try { Result.success(block()) } catch (e: CancellationException) { throw e } catch (e: Exception) { Result.failure(e) }
 }

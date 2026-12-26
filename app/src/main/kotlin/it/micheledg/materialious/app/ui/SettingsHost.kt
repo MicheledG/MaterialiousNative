@@ -2,6 +2,7 @@ package it.micheledg.materialious.app.ui
 
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -93,6 +94,8 @@ fun SettingsHost(
         )
     }
     val takeout by scope.takeout.collectAsState()
+    // What an import said is for whoever was looking; one still running is shown again on return.
+    DisposableEffect(scope) { onDispose { scope.forgetTakeout() } }
     val homeFeed = HomeFeedState(
         discovery = Profiles.discoveryOf(feed),
         follow = Profiles.activePhrases(feed, PhraseKind.Follow), block = Profiles.activePhrases(feed, PhraseKind.Block),

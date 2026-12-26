@@ -48,6 +48,22 @@ class LikesControllerTest {
         assertEquals(setOf("v1"), likes.ids.value)
     }
 
+    @Test fun `with a linked account a read missing the place of the likes does not empty them`() = runTest {
+        val linked = PlaylistRepository(FakeInvidiousApi(), account, DataSettings(invidiousLinked = true), "https://yt.example")
+        linked.setLiked(video, true)
+        val likes = LikesController(this, linked)
+        backgroundScope.launch { likes.follow() }
+        runCurrent()
+        assertEquals(setOf("v1"), likes.ids.value)
+        account.failWith = java.io.IOException("down")
+        linked.invalidate()
+        runCurrent()
+        assertEquals(setOf("v1"), likes.ids.value)
+        account.failWith = null
+        testScheduler.advanceTimeBy(5_001)
+        assertEquals(setOf("v1"), likes.ids.value)
+    }
+
     @Test fun `a list read while a tap is on its way does not undo the tap`() = runTest {
         val likes = LikesController(this, repo)
         backgroundScope.launch { likes.follow() }

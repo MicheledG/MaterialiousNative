@@ -16,6 +16,7 @@ import it.micheledg.materialious.feed.ChannelOrderMode
 import it.micheledg.materialious.feed.OrderChannel
 import it.micheledg.materialious.feed.Ranker
 import it.micheledg.materialious.feed.Profile as FeedProfile
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Subscriptions
@@ -147,7 +148,11 @@ fun SubscriptionsTab(
             writes = actions.writes ?: scope, onFailed = actions.onNotSaved,
         )
     }
-    LaunchedEffect(controller) { controller.refresh() }
+    LaunchedEffect(controller) {
+        controller.refresh()
+        // Followed or left elsewhere, or by a change made here before the tab was left.
+        services.subscriptions.changes.drop(1).collect { controller.refresh(quiet = true) }
+    }
     val state by controller.state.collectAsState()
     val prefs = LocalSeenUploads.current
     val seen by (prefs?.flow ?: remember { kotlinx.coroutines.flow.flowOf(SeenUploads.None) }).collectAsState(SeenUploads.None)
@@ -168,7 +173,7 @@ fun SubscriptionsTab(
     }
     SubscriptionsScreen(
         state, settings, serverUrl, feed, actions, grid,
-        onRefreshChannels = controller::refresh, mode = mode, onMode = onMode,
+        onRefreshChannels = { controller.refresh() }, mode = mode, onMode = onMode,
         seen = seen, onSeen = { id -> scope.launch { prefs?.mark?.invoke(id, System.currentTimeMillis() / 1000) } },
         order = order, onOrder = { ordering?.set?.invoke(it) },
         onUnsubscribe = { ch ->
