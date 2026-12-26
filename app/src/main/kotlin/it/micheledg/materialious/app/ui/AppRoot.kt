@@ -653,14 +653,23 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
         }
         val link by controller.link.collectAsState()
         val noChannelText = stringResource(R.string.channel_not_found)
+        val unreachedText = stringResource(it.micheledg.materialious.ui.R.string.error_network)
         // A video opened before the settings are read would be resumed and saved by the defaults, not the profile's.
         val settingsRead = storedSettings != null
         LaunchedEffect(link, services, covered, settingsRead) {
             val l = link?.takeUnless { covered || !settingsRead } ?: return@LaunchedEffect
             // The lookup is waited for before the link is let go of: letting go restarts this effect.
+            var unreached = false
             val channel = when (l) {
                 is YouTubeLink.Channel -> l.id
-                is YouTubeLink.ChannelPath -> services.invidious.resolveChannel(l.path)
+                is YouTubeLink.ChannelPath -> try {
+                    services.invidious.resolveChannel(l.path)
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    unreached = true
+                    null
+                }
                 else -> null
             }
             // A lookup that was given up (other services, a newer link) leaves everything to the one that replaced it.
@@ -668,7 +677,13 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
             controller.linkShown(l)
             shortsOpen = null
             // An open player would cover the notice.
-            if (l is YouTubeLink.ChannelPath && channel == null) { minimizePlayer(); coroutines.launch { snackbar.notice(noChannelText) } }
+            if (l is YouTubeLink.ChannelPath && channel == null) {
+                minimizePlayer()
+                coroutines.launch {
+                    if (!unreached) snackbar.notice(noChannelText)
+                    else if (snackbar.notice(unreachedText, retryText)) controller.openLink(l)
+                }
+            }
             // Start from the feed so back leaves the app's own history in its usual place.
             if (backStack.size > 1 || currentTab != Tab.Home) selectTab(Tab.Home)
             when (l) {
@@ -816,6 +831,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                                     Unit
                                 }),
                                 onOffline = { scope.coroutines.launch { snackbar.notice(offlineText) } },
+                                onFailed = ::sayNotSaved,
                                 onTitle = { name = it },
                             ), Modifier.padding(padding))
                         }
@@ -831,7 +847,6 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                             )
                             PlaylistRoute(
                                 services, key.playlistId,
-                                onFailed = ::sayNotSaved,
                                 PlaylistActions(
                                     fromList, onDeleted = { backStack.removeLastOrNull() },
                                     // The whole list is read first (up to five pages), so a shuffle mixes all of it.
