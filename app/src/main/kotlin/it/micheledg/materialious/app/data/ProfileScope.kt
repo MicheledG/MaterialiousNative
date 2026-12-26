@@ -224,6 +224,11 @@ class ProfileScope(
         return settings.first()
     }
 
+    /** The app is back after time away: what other devices may have changed meanwhile is read again. */
+    fun backFromAway() = coroutines.launch {
+        dataServices(settings.first()).playlists.invalidate()
+    }
+
     /**
      * Reads every setting the app uses from the account; a key absent from the answer was never set
      * (a 404 on the per-key route). A key that fails keeps its cached value,

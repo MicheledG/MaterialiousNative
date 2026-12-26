@@ -205,6 +205,14 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun `coming back after time away has the playlists read again`() = runBlocking {
+        val s = scope()
+        val playlists = s.dataServices(s.settings.first()).playlists
+        s.backFromAway().join()
+        assertEquals(1, playlists.changes.value)
+    }
+
+    @Test
     fun `a failed push keeps the local value`() = runBlocking {
         server.dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(500) }
         val s = scope()
