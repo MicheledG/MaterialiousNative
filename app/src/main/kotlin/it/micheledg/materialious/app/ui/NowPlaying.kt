@@ -37,6 +37,8 @@ interface PlayerPort {
     fun jumpTo(videoId: String, positionMs: Long, own: Boolean = false)
     /** The saved position of [videoId] is known; true when it will be, or was, applied. */
     fun resumeAt(videoId: String, positionMs: Long): Boolean
+    /** Whether [videoId] is loaded and is a live: the history moves nothing in it. */
+    fun isLive(videoId: String): Boolean = false
     /** Reports where the video is, before it is replaced or closed. */
     fun flushProgress()
     fun restart()
@@ -335,7 +337,7 @@ class NowPlaying(
     private fun lookElsewhere() {
         val videoId = target?.videoId ?: return
         val watch = recorder ?: return
-        if (!keepsPositions() || check?.isActive == true) return
+        if (!keepsPositions() || player.isLive(videoId) || check?.isActive == true) return
         lookedAt = clock()
         val look = Look(videoId, maxOf(playedAt, watch.wroteAt), seeks)
         unread = look

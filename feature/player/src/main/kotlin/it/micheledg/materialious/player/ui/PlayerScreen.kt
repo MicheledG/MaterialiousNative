@@ -147,7 +147,8 @@ fun PlayerScreen(
     val snackbar = remember { SnackbarHostState() }
     SkipNotices(controller, snackbar)
     CaptionNotices(controller, snackbar)
-    ResumedCue(snackbar, videoId, resumedAtMs)
+    // The history's answer can come before the video is known to be a live, where it is not applied.
+    ResumedCue(snackbar, videoId, if (state.isLive) 0 else resumedAtMs)
     // Repeat one on the queue plays the same video again instead of ending.
     val repeatOne = queue?.repeat == QueueRepeat.One && queue.current
     DisposableEffect(controller, repeatOne) {

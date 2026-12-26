@@ -49,6 +49,15 @@ class PlaybackControllerTest {
     }
 
     @Test
+    fun `a live starts at its edge whatever start was asked or saved`() {
+        assertEquals(androidx.media3.common.C.TIME_UNSET, PlaybackController.startPosition(true, 90_000, null))
+        assertEquals(androidx.media3.common.C.TIME_UNSET, PlaybackController.startPosition(true, 0, 90_000))
+        assertEquals(90_000L, PlaybackController.startPosition(false, 90_000, null))
+        assertEquals(60_000L, PlaybackController.startPosition(false, 0, 60_000))
+        assertEquals(0L, PlaybackController.startPosition(false, 0, null))
+    }
+
+    @Test
     fun `a video that ends with autoplay on starts the countdown`() {
         val controller = controller(autoplayNext = true, opened = mutableListOf())
         controller.endedForTest()

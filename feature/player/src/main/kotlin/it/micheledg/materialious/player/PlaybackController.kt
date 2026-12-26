@@ -236,7 +236,7 @@ class PlaybackController private constructor(private val app: Application) {
      * sought. True when the position will be, or was, applied.
      */
     fun resumeAt(videoId: String, positionMs: Long): Boolean {
-        if (positionMs <= 0) return false
+        if (positionMs <= 0 || isLive(videoId)) return false
         val attached = loaded?.videoId == videoId && player.mediaItemCount > 0
         if (!attached) {
             lateResume.hint(videoId, positionMs)
@@ -246,6 +246,9 @@ class PlaybackController private constructor(private val app: Application) {
         ownSeekTo(positionMs)
         return true
     }
+
+    /** Whether [videoId] is loaded and is a live: no position in it is kept or restored. */
+    fun isLive(videoId: String): Boolean = loaded?.let { it.videoId == videoId && it.isLive } == true
 
     /** A seek the viewer did not ask for. */
     private fun ownSeekTo(positionMs: Long) {
@@ -522,7 +525,8 @@ class PlaybackController private constructor(private val app: Application) {
     fun jumpTo(videoId: String, positionMs: Long, own: Boolean = false) {
         if (_state.value.videoId != videoId) return
         if (loaded?.videoId != videoId || player.mediaItemCount == 0) start(videoId, positionMs)
-        else if (own) ownSeekTo(positionMs) else player.seekTo(positionMs)
+        else if (!own) player.seekTo(positionMs)
+        else if (!isLive(videoId)) ownSeekTo(positionMs)
     }
 
     /** Reports the position now, before the video is replaced. */
@@ -669,7 +673,7 @@ class PlaybackController private constructor(private val app: Application) {
     private fun attach(video: LoadedVideo, requestedStartMs: Long, environment: PlayerEnvironment) {
         startup.mark("load-ready")
         // A saved position that came while the load ran is the start position itself, not a seek after it.
-        val startPositionMs = if (requestedStartMs == 0L) lateResume.take(video.videoId) ?: 0L else requestedStartMs
+        val startPositionMs = startPosition(video.isLive, requestedStartMs, if (requestedStartMs == 0L) lateResume.take(video.videoId) else null)
         loaded = video
         val chapters = environment.chapters?.let { Chapters(it) } ?: Chapters.fromDescription(video.description, video.durationMs)
         val kept = choices?.takeIf { it.videoId == video.videoId }
@@ -1036,7 +1040,7 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     private fun reportProgress(force: Boolean) {
-        val video = loaded ?: return
+        val video = loaded?.takeIf { !it.isLive } ?: return
         val now = System.currentTimeMillis()
         if (!force && now - lastProgressMs < 10_000) return
         lastProgressMs = now
@@ -1133,6 +1137,10 @@ class PlaybackController private constructor(private val app: Application) {
     }
 
     companion object {
+        /** Where a load starts. A live starts at its edge: a place in its window means nothing once the window has moved. */
+        internal fun startPosition(isLive: Boolean, requestedMs: Long, lateMs: Long?): Long =
+            if (isLive) C.TIME_UNSET else if (requestedMs == 0L) lateMs ?: 0L else requestedMs
+
         /**
          * A debuggable build with `files/<name>` present changes how it plays, to measure against: `debug-baseline` plays
          * as the app did before the buffer and plain-stream work, `debug-no-plain` only skips the plain streams.

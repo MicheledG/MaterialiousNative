@@ -191,6 +191,7 @@ class ControllerPort(private val controller: it.micheledg.materialious.player.Pl
     override fun play(environment: PlayerEnvironment, videoId: String, startPositionMs: Long) = controller.play(environment, videoId, startPositionMs)
     override fun jumpTo(videoId: String, positionMs: Long, own: Boolean) = controller.jumpTo(videoId, positionMs, own)
     override fun resumeAt(videoId: String, positionMs: Long) = controller.resumeAt(videoId, positionMs)
+    override fun isLive(videoId: String) = controller.isLive(videoId)
     override fun flushProgress() = controller.flushProgress()
     override fun restart() = controller.player.seekTo(0)
     override val playWhenReady get() = controller.player.playWhenReady
