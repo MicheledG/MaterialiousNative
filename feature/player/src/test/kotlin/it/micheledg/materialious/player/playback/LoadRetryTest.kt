@@ -32,8 +32,8 @@ class LoadRetryTest {
     }
 
     @Test
-    fun `a video that is unavailable or a refused session is shown at once`() = runBlocking {
-        for (kind in listOf(PlayerFailure.Kind.UNAVAILABLE, PlayerFailure.Kind.SIGN_IN)) {
+    fun `a video that is unavailable, not started or a refused session is shown at once`() = runBlocking {
+        for (kind in listOf(PlayerFailure.Kind.UNAVAILABLE, PlayerFailure.Kind.UPCOMING, PlayerFailure.Kind.SIGN_IN)) {
             var tries = 0
             runCatching { loadWithRetry(LoadRetryPolicy(), sleep = {}) { tries++; throw PlayerFailure(kind, "no") } }
             assertEquals("$kind", 1, tries)
