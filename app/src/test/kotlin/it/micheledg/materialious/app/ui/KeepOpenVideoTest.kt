@@ -56,7 +56,7 @@ class KeepOpenVideoTest {
         newRecorder = { id, _ -> object : WatchRecorder {
             override val hasDetails = false
             override fun known(ref: VideoRef) { written += "opened $id" }
-            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { written += "progress $id" }
+            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long, unlessNewerThan: Long) { written += "progress $id" }
             override fun finish() = Unit
         } },
     ).also { made += it }

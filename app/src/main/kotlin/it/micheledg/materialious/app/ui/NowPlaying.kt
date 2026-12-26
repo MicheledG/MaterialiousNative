@@ -9,15 +9,24 @@ import it.micheledg.materialious.player.MediaSkips
 import it.micheledg.materialious.player.PlayerEnvironment
 import it.micheledg.materialious.player.QueueEntry
 import it.micheledg.materialious.player.QueueRepeat
+import it.micheledg.materialious.player.playback.LateResume
 import it.micheledg.materialious.player.playback.SaveGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A pause this long, and another device may have moved on in the video. */
 const val LONG_PAUSE_MS = 3 * 60 * 1000L
+
+/** A look at the history answered later than this moves nothing, as for the first resume: the viewer is watching. */
+const val LOOK_LIMIT_MS = LateResume.MAX_PLAYED_MS
+
+/** How many more times a look that got no answer is made. */
+const val LOOK_RETRIES = 3
 
 /** What [NowPlaying] asks of the app's one player. */
 interface PlayerPort {
@@ -46,7 +55,8 @@ interface WatchRecorder {
     /** When the last position this one wrote was reached; 0 before the first. */
     val wroteAt: Long get() = 0
     fun known(ref: VideoRef)
-    fun onProgress(videoId: String, positionMs: Long, durationMs: Long)
+    /** A history row written after [unlessNewerThan], by another device, is left alone. */
+    fun onProgress(videoId: String, positionMs: Long, durationMs: Long, unlessNewerThan: Long = Long.MAX_VALUE)
     fun finish()
 }
 
@@ -105,11 +115,22 @@ class NowPlaying(
     /** The video was put back paused: nothing is written about it until it plays. */
     private var held = false
     private var session: Job? = null
-    /** When the open video last played, or was opened, and the viewer's seeks by then. */
+    /** When the open video last played on, or was opened, and the viewer's seeks by then. */
     private var playedAt = 0L
     private var seeks = 0
+    /** The position last reported, and whether the player was told to play then. */
+    private var lastPosition = -1L
+    private var wasPlaying = false
     /** The look at the history before playing on: nothing is written while it runs. */
     private var check: Job? = null
+    private var lookedAt = 0L
+    /** The last look while it has no answer: until then what another device wrote is not written over. */
+    private var unread: Look? = null
+    /** The newest position and length reported while [check] runs. */
+    private var pending: Pair<Long, Long>? = null
+    private var closing = false
+
+    private class Look(val videoId: String, val since: Long, val seeks: Int) { var retries = 0 }
     private var suggestion: Job? = null
     private var queueRead: Job? = null
     private var reading: String? = null
@@ -158,6 +179,7 @@ class NowPlaying(
         player.skips = skips
         if (videoId == previous) {
             if (startSeconds > 0) {
+                forgetLook()
                 playedAt = clock()
                 player.jumpTo(videoId, startSeconds * 1000L)
                 // The place the viewer asked for: a later look at the history starts from it.
@@ -201,6 +223,9 @@ class NowPlaying(
         resumedAtMs = 0
         playedAt = clock()
         seeks = player.viewerSeeks
+        lookedAt = 0
+        lastPosition = -1
+        wasPlaying = false
         val resume = startSeconds <= 0 && keepsPositions()
         if (!resume) gate.settle()
         session = coroutines.launch {
@@ -215,10 +240,23 @@ class NowPlaying(
         }
     }
 
-    private fun endSession() {
-        player.flushProgress()
+    private fun forgetLook() {
         check?.cancel()
         check = null
+        unread = null
+        pending = null
+    }
+
+    private fun endSession() {
+        // Cancelled first: the last position is written, not held for an answer nobody waits for.
+        check?.cancel()
+        check = null
+        closing = true
+        player.flushProgress()
+        closing = false
+        // With no player left to report, the last position held is the one.
+        target?.let { writePending(it.videoId) }
+        forgetLook()
         session?.cancel()
         recorder?.finish()
         recorder = null
@@ -252,21 +290,48 @@ class NowPlaying(
             held = false
             openDetails?.let { recorder?.known(it) }
         }
-        if (videoId == target?.videoId) followPlayback()
-        if (check?.isActive == true) return
-        recorder?.onProgress(videoId, positionMs, durationMs)
+        if (videoId == target?.videoId) {
+            followPlayback(positionMs)
+            if (check?.isActive == true) {
+                pending = positionMs to durationMs
+                return
+            }
+            pending = null
+        }
+        write(videoId, positionMs, durationMs)
     }
 
-    private fun followPlayback() {
+    private fun write(videoId: String, positionMs: Long, durationMs: Long) {
+        // A seek made since: the viewer chose the place.
+        if (unread?.let { it.seeks != player.viewerSeeks } == true) unread = null
+        recorder?.onProgress(videoId, positionMs, durationMs, unread?.since ?: Long.MAX_VALUE)
+    }
+
+    private fun writePending(videoId: String) {
+        val (positionMs, durationMs) = pending ?: return
+        pending = null
+        write(videoId, positionMs, durationMs)
+    }
+
+    private fun followPlayback(positionMs: Long) {
         val now = clock()
-        val away = now - playedAt >= LONG_PAUSE_MS
-        if (player.playWhenReady) {
-            if (away) lookElsewhere()
-            playedAt = now
-            seeks = player.viewerSeeks
-        } else if (!away) {
-            seeks = player.viewerSeeks
+        val playing = player.playWhenReady
+        // A failed or ended player is still told to play: only a position that moves on is playing.
+        val advanced = playing && positionMs > lastPosition
+        unread?.let {
+            if (check?.isActive != true && it.retries < LOOK_RETRIES && it.seeks == player.viewerSeeks) {
+                it.retries++
+                ask(it)
+            }
         }
+        if (now - maxOf(playedAt, lookedAt) < LONG_PAUSE_MS) {
+            seeks = player.viewerSeeks
+        } else if (advanced || (playing && !wasPlaying)) {
+            lookElsewhere()
+        }
+        if (advanced) playedAt = now
+        lastPosition = positionMs
+        wasPlaying = playing
     }
 
     /** Another device may have gone on with the open video: playback moves there, without waiting to play. */
@@ -274,14 +339,29 @@ class NowPlaying(
         val videoId = target?.videoId ?: return
         val watch = recorder ?: return
         if (!keepsPositions() || check?.isActive == true) return
-        val since = maxOf(playedAt, watch.wroteAt)
-        val seeksThen = seeks
+        lookedAt = clock()
+        val look = Look(videoId, maxOf(unread?.since ?: playedAt, watch.wroteAt), seeks)
+        unread = look
+        ask(look)
+    }
+
+    private fun ask(look: Look) {
+        if (closing) return
+        // What this device wrote meanwhile is not another's.
+        val since = maxOf(look.since, recorder?.wroteAt ?: 0L)
         check = coroutines.launch {
-            val ms = runCatching { movedElsewhere(videoId, since) }.getOrDefault(0L)
-            if (ms > 0 && target?.videoId == videoId && player.viewerSeeks == seeksThen) {
-                player.jumpTo(videoId, ms, own = true)
+            // Beside this job: a request that cannot be interrupted must not hold the writes past the limit.
+            val answer = coroutines.async { runCatching { movedElsewhere(look.videoId, since) }.getOrNull() }
+            val ms = try { withTimeoutOrNull(LOOK_LIMIT_MS) { answer.await() } } finally { answer.cancel() }
+            if (target?.videoId != look.videoId) return@launch
+            if (ms != null) unread = null
+            if (ms != null && ms > 0 && player.viewerSeeks == look.seeks) {
+                player.jumpTo(look.videoId, ms, own = true)
                 resumedAtMs = ms
+                // What was held is the place left behind.
+                pending = null
             }
+            writePending(look.videoId)
         }
     }
 

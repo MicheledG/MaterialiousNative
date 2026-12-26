@@ -249,7 +249,7 @@ class ProgressRecorder(
         coroutines.launch { runCatching { history.recordOpened(ref, at) }.onSuccess { rowSeen = true } }
     }
 
-    override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) {
+    override fun onProgress(videoId: String, positionMs: Long, durationMs: Long, unlessNewerThan: Long) {
         position?.let { it.videoId = videoId; it.positionMs = positionMs }
         val second = (positionMs / 1000).toInt()
         if (reached != videoId to second) { reached = videoId to second; reachedAt = clock() }
@@ -259,6 +259,8 @@ class ProgressRecorder(
         if (!saveProgress || positionMs < 5_000 || second == written || gate?.isOpen == false) return
         val seen = ref.copy(lengthSeconds = if (durationMs > 0) (durationMs / 1000).toInt() else ref.lengthSeconds)
         val at = reachedAt
-        coroutines.launch { runCatching { history.record(seen, second, at, rowSeen) }.onSuccess { wrote -> written = second; rowSeen = true; if (wrote) wroteAt = at } }
+        // The row this one wrote is not another device's.
+        val newest = maxOf(unlessNewerThan, wroteAt)
+        coroutines.launch { runCatching { history.record(seen, second, at, rowSeen, minOf(at, newest)) }.onSuccess { wrote -> written = second; rowSeen = true; if (wrote) wroteAt = at } }
     }
 }

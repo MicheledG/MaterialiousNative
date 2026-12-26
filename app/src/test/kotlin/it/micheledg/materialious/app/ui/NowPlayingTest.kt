@@ -48,21 +48,24 @@ class NowPlayingTest {
     private var read: suspend () -> QueueData? = { list }
     private var now = 1_000_000L
     private val progress = mutableListOf<Long>()
+    /** The limit each of [progress] was written with. */
+    private val limits = mutableListOf<Long>()
     private val asked = mutableListOf<Long>()
     private var elsewhere = CompletableDeferred(0L)
     private var keeps = false
-    private val playing = NowPlaying(
-        player, queue, CoroutineScope(Dispatchers.Unconfined),
+    private var dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined
+    private val playing by lazy { NowPlaying(
+        player, queue, CoroutineScope(dispatcher),
         readQueue = { read() }, related = { suggestion?.let { QueueEntry(it, "", "") } }, savedPosition = { 0 },
         details = { null }, keepsPositions = { keeps },
         movedElsewhere = { _, since -> asked += since; elsewhere.await() }, clock = { now },
         newRecorder = { _, _ -> object : WatchRecorder {
             override val hasDetails = true
             override fun known(ref: VideoRef) = Unit
-            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { progress += positionMs }
+            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long, unlessNewerThan: Long) { progress += positionMs; limits += unlessNewerThan }
             override fun finish() = Unit
         } },
-    ).also { it.environment = PlayerEnvironment(backend = BackendClient("http://localhost")) }
+    ).also { it.environment = PlayerEnvironment(backend = BackendClient("http://localhost")) } }
 
     // The stored queue is read before anything is queued.
     @Before fun settle() = Thread.sleep(300)
@@ -84,6 +87,7 @@ class NowPlayingTest {
         report(60_000)
         report(60_000, playWhenReady = false)
         progress.clear()
+        limits.clear()
         now += 3_600_000
     }
 
@@ -135,7 +139,8 @@ class NowPlayingTest {
         elsewhere.complete(300_000)
         assertTrue(player.jumps.isEmpty())
         report(90_000)
-        assertEquals(listOf(90_000L), progress)
+        // What was held during the read is written too.
+        assertEquals(listOf(60_000L, 90_000L), progress)
     }
 
     @Test fun `a seek made long into the pause keeps the viewer's place`() {
@@ -147,12 +152,89 @@ class NowPlayingTest {
         assertTrue(player.jumps.isEmpty())
     }
 
-    @Test fun `a history that cannot be read lets the writes go on`() {
+    @Test fun `when nobody moved on, the newest position reported meanwhile is written`() {
+        leftPaused()
+        report(60_000)
+        report(70_000)
+        elsewhere.complete(0)
+        assertEquals(listOf(70_000L), progress)
+        assertEquals(listOf(Long.MAX_VALUE), limits)
+    }
+
+    @Test fun `a history that cannot be read is not written over, and is asked again`() {
         leftPaused()
         report(60_000)
         elsewhere.completeExceptionally(java.io.IOException("offline"))
+        assertEquals(listOf(60_000L), progress)
+        assertEquals(listOf(1_000_000L), limits)
+        elsewhere = CompletableDeferred(300_000L)
         report(70_000)
-        assertEquals(listOf(70_000L), progress)
+        assertEquals(listOf("a" to 300_000L), player.jumps)
+        report(301_000)
+        assertEquals(Long.MAX_VALUE, limits.last())
+    }
+
+    @Test fun `a history that stays unreadable is asked a few times only`() {
+        leftPaused()
+        report(60_000)
+        elsewhere.completeExceptionally(java.io.IOException("offline"))
+        (7..16).forEach { report(it * 10_000L) }
+        assertEquals(1 + LOOK_RETRIES, asked.size)
+        assertEquals(1_000_000L, limits.last())
+    }
+
+    @Test fun `a seek ends the asking and the care for an unread history`() {
+        leftPaused()
+        report(60_000)
+        elsewhere.completeExceptionally(java.io.IOException("offline"))
+        player.viewerSeeks++
+        report(400_000)
+        assertEquals(1, asked.size)
+        assertEquals(Long.MAX_VALUE, limits.last())
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun `an answer later than the limit moves nothing`() {
+        val time = kotlinx.coroutines.test.TestCoroutineScheduler()
+        dispatcher = kotlinx.coroutines.test.UnconfinedTestDispatcher(time)
+        leftPaused()
+        report(60_000)
+        time.advanceTimeBy(LOOK_LIMIT_MS + 1)
+        elsewhere.complete(300_000)
+        assertTrue(player.jumps.isEmpty())
+        assertEquals(listOf(60_000L), progress)
+        assertEquals(listOf(1_000_000L), limits)
+    }
+
+    @Test fun `closing while the history is read saves the last position, leaving a newer row alone`() {
+        leftPaused()
+        report(60_000)
+        report(90_000)
+        playing.close()
+        assertEquals(listOf(90_000L), progress)
+        assertEquals(listOf(1_000_000L), limits)
+    }
+
+    @Test fun `another video opened while the history is read saves the last position of the one before`() {
+        leftPaused()
+        report(60_000)
+        report(90_000)
+        playing.open("b")
+        assertEquals(listOf(90_000L), progress)
+        elsewhere.complete(300_000)
+        assertTrue(player.jumps.isEmpty())
+    }
+
+    @Test fun `a player that failed but is still told to play does not count as playing`() {
+        keeps = true
+        playing.open("a")
+        report(60_000)
+        repeat(3) { now += LONG_PAUSE_MS / 2; report(60_000) }
+        assertTrue(asked.isEmpty())
+        // Played on again, hours later.
+        now += 3_600_000
+        report(61_000)
+        assertEquals(listOf(1_000_000L), asked)
     }
 
     @Test fun `positions that are not kept are not asked for`() {

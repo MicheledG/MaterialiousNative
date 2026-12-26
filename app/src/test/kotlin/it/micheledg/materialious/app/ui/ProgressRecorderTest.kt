@@ -75,6 +75,17 @@ class ProgressRecorderTest {
         assertEquals(60, saved)
     }
 
+    @Test fun `with the history unread a row another device wrote since is left alone, its own is not`() {
+        account.entries.replaceAll { it.copy(progress = 300, watched = 900_000) }
+        recorder.onProgress("a", 60_000, 600_000, unlessNewerThan = 800_000)
+        assertEquals(300, saved)
+        recorder.onProgress("a", 70_000, 600_000, unlessNewerThan = 950_000)
+        assertEquals(70, saved)
+        now += 10_000
+        recorder.onProgress("a", 80_000, 600_000, unlessNewerThan = 950_000)
+        assertEquals(80, saved)
+    }
+
     @Test fun `details that come after a pause do not put the row after the position`() {
         account.entries.clear()
         val late = ProgressRecorder(CoroutineScope(Dispatchers.Unconfined), history, clock = { now })
