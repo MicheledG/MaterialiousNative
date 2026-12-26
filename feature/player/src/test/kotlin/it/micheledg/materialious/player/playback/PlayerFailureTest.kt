@@ -19,6 +19,14 @@ class PlayerFailureTest {
     }
 
     @Test
+    fun `a stream that has not started says why and can be tried again`() {
+        val soon = PlayerFailure.fromPlayability("LIVE_STREAM_OFFLINE", "This live event will begin in 2 hours.")
+        assertEquals(PlayerFailure.Kind.UPCOMING, soon.kind)
+        assertEquals("This live event will begin in 2 hours.", soon.userReason)
+        assertTrue(soon.retryable)
+    }
+
+    @Test
     fun `backend refusals ask for a new sign-in, other trouble is the network`() {
         assertEquals(PlayerFailure.Kind.SIGN_IN, PlayerFailure.from(BackendException("x", 401)).kind)
         assertEquals(PlayerFailure.Kind.NETWORK, PlayerFailure.from(BackendException("x", 502)).kind)

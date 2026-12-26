@@ -16,6 +16,7 @@
     <string name="try_again">Riprova</string>
     <string name="failure_bot">YouTube sta verificando questa connessione</string>
     <string name="failure_unavailable">Impossibile riprodurre questo video</string>
+    <string name="failure_upcoming">Non ancora iniziato</string>
     <string name="failure_sign_in">Accedi di nuovo per riprodurre i video</string>
     <string name="failure_network">Server non raggiungibile</string>
     <string name="failure_other">Riproduzione non riuscita</string>

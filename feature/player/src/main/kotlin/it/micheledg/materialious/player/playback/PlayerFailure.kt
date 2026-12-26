@@ -14,8 +14,11 @@ class PlayerFailure(
         /** YouTube asks for a sign-in or bot check (`LOGIN_REQUIRED`): try later. */
         BOT_CHECK,
 
-        /** Private, removed, region-blocked, age-restricted, offline live stream. */
+        /** Private, removed, region-blocked, age-restricted. */
         UNAVAILABLE,
+
+        /** A stream or premiere that is not on air (`LIVE_STREAM_OFFLINE`): try again once it starts. */
+        UPCOMING,
 
         /** The backend refused the session: sign in again. */
         SIGN_IN,
@@ -27,7 +30,7 @@ class PlayerFailure(
         OTHER,
     }
 
-    val retryable: Boolean get() = kind == Kind.NETWORK || kind == Kind.BOT_CHECK || kind == Kind.OTHER
+    val retryable: Boolean get() = kind == Kind.NETWORK || kind == Kind.BOT_CHECK || kind == Kind.UPCOMING || kind == Kind.OTHER
 
     companion object {
         fun fromPlayability(status: String?, reason: String?): PlayerFailure {
@@ -38,7 +41,8 @@ class PlayerFailure(
                 } else {
                     PlayerFailure(Kind.BOT_CHECK, text ?: "YouTube asked for a sign-in check", userReason = text)
                 }
-                "UNPLAYABLE", "ERROR", "LIVE_STREAM_OFFLINE", "AGE_CHECK_REQUIRED", "CONTENT_CHECK_REQUIRED" ->
+                "LIVE_STREAM_OFFLINE" -> PlayerFailure(Kind.UPCOMING, text ?: "This stream has not started", userReason = text)
+                "UNPLAYABLE", "ERROR", "AGE_CHECK_REQUIRED", "CONTENT_CHECK_REQUIRED" ->
                     PlayerFailure(Kind.UNAVAILABLE, text ?: "This video is not available", userReason = text)
                 else -> PlayerFailure(Kind.OTHER, text ?: "YouTube would not play this video ($status)", userReason = text)
             }

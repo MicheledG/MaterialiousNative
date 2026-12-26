@@ -260,6 +260,10 @@ class PlayerShotsTest {
     @Test fun errorLight() = controls(Look.LIGHT, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot", userReason = "Sign in to confirm you're not a bot")), null, 0)
     @Test fun errorDark() = controls(Look.DARK, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.BOT_CHECK, "Sign in to confirm you're not a bot", userReason = "Sign in to confirm you're not a bot")), null, 0)
     @Test fun errorLargeFont() = controls(Look.LARGE, "error", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure(PlayerFailure.Kind.UNAVAILABLE, "Video unavailable", userReason = "Video unavailable")), null, 0)
+    private fun upcoming(look: Look) = controls(look, "upcoming", PlayerUiState(videoId = "v", phase = Phase.FAILED, failure = PlayerFailure.fromPlayability("LIVE_STREAM_OFFLINE", "This live event will begin in 2 hours.")), null, 0)
+    @Test fun upcomingLight() = upcoming(Look.LIGHT)
+    @Test fun upcomingDark() = upcoming(Look.DARK)
+    @Test fun upcomingLarge() = upcoming(Look.LARGE)
 
     // The player's two layouts: portrait with the watch details under the video, and full screen in landscape.
     private fun layout(look: Look, name: String, landscape: Boolean) {
