@@ -185,7 +185,7 @@ fun AppRoot(container: AppContainer, controller: AppController) {
 private fun PinHost(profile: it.micheledg.materialious.app.profiles.Profile, onSubmit: (String) -> Unit, rawMessage: String?, onCancel: () -> Unit) {
     val message = rawMessage?.let {
         val n = it.substringAfter(':').toLong().toInt()
-        if (it.startsWith("wrong")) stringResource(R.string.pin_wrong, n) else stringResource(R.string.pin_locked, n)
+        if (it.startsWith("wrong")) androidx.compose.ui.res.pluralStringResource(R.plurals.pin_wrong, n, n) else stringResource(R.string.pin_locked, n)
     }
     PinScreen(profile, message, onSubmit, onCancel)
 }

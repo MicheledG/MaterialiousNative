@@ -40,7 +40,8 @@ fun MaterialiousTheme(dark: Boolean? = null, dynamic: Boolean = true, content: @
 private fun SystemBarIcons(dark: Boolean) {
     val view = LocalView.current
     val window = androidx.activity.compose.LocalActivity.current?.window ?: return
-    DisposableEffect(window, view, dark) {
+    // The activity goes back to the phone's theme at every configuration change: asked again after each.
+    DisposableEffect(window, view, dark, androidx.compose.ui.platform.LocalConfiguration.current) {
         WindowCompat.getInsetsController(window, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         onDispose {}
     }

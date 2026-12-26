@@ -481,7 +481,9 @@ fun DarkStatusBar(activity: Activity?, active: Boolean) {
     val appDark by rememberUpdatedState(dark)
     // Under a screen laid over the app the player is not drawn: the bar is that screen's.
     val shown = active && !LocalCovered.current
-    DisposableEffect(activity, shown, dark) {
+    // The activity sets the bar anew after every change of its size too (picture in picture, a rotation).
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    DisposableEffect(activity, shown, dark, configuration) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val claim = Any()

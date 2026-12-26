@@ -35,7 +35,7 @@
     <string name="set_pin">Set PIN</string>
     <string name="remove_pin">Remove PIN</string>
     <string name="pin_device_only">The PIN applies to this device only.</string>
-    <string name="pin_wrong">Wrong PIN, %1$d tries left</string>
+    <plurals name="pin_wrong"><item quantity="one">Wrong PIN, %1$d try left</item><item quantity="other">Wrong PIN, %1$d tries left</item></plurals>
     <string name="pin_locked">Try again in %1$d s</string>
     <string name="unlock">Unlock</string>
     <string name="save">Save</string>
