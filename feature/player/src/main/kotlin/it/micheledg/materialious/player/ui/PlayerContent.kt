@@ -252,12 +252,16 @@ fun PlayerContent(
     var showChapters by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     LaunchedEffect(queueRequest) { if (queueRequest > 0 && queue != null) showQueue = true }
+    // An emptied queue takes its sheet along: it does not come back by itself with the next video queued.
+    LaunchedEffect(queue == null) { if (queue == null) showQueue = false }
     var showSettings by remember { mutableStateOf(false) }
     // Loop is for the video on screen: the next one starts without it, as in the YouTube app.
     var loop by remember(state.videoId) { mutableStateOf(false) }
-    LaunchedEffect(loop, state.videoId) {
+    val repeatOne = queue?.repeat == QueueRepeat.One && queue.current
+    // The end of the queue's repeat one turns repeating off; a loop chosen here stays.
+    LaunchedEffect(loop, state.videoId, repeatOne) {
         if (loop) player.repeatMode = Player.REPEAT_MODE_ONE
-        else if (queue?.repeat != QueueRepeat.One || !queue.current) player.repeatMode = Player.REPEAT_MODE_OFF
+        else if (!repeatOne) player.repeatMode = Player.REPEAT_MODE_OFF
     }
     var jump by remember { mutableStateOf<Jump?>(null) }
     var holding by remember { mutableStateOf(false) }
