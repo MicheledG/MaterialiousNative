@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,18 +50,30 @@ object VideoGridCells : GridCells {
     override fun androidx.compose.ui.unit.Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
         val byWidth = ((availableSize + spacing) / (300.dp.roundToPx() + spacing)).coerceAtLeast(1)
         val count = if (availableSize >= 600.dp.roundToPx()) maxOf(byWidth, 3) else byWidth
-        val usable = availableSize - spacing * (count - 1)
-        val base = usable / count
-        val extra = usable % count
-        return List(count) { base + if (it < extra) 1 else 0 }
+        return evenCells(availableSize, spacing, count)
     }
+}
+
+/** [count] cells over [availableSize]; the pixels that do not divide go to the first ones. */
+private fun evenCells(availableSize: Int, spacing: Int, count: Int): List<Int> {
+    val usable = availableSize - spacing * (count - 1)
+    return List(count) { usable / count + if (it < usable % count) 1 else 0 }
 }
 
 /**
  * How a list lays out on this window: one column of rows on a phone, cards in a grid from a medium window up.
  * Text at 150% and above also takes cards, because a row leaves too little width for the words.
  */
-data class GridMode(val rows: Boolean, val cells: GridCells, val edgeToEdge: Boolean = false)
+data class GridMode(val rows: Boolean, val cells: GridCells, val edgeToEdge: Boolean = false, val gap: Dp = if (rows) 0.dp else 16.dp)
+
+/** Shorts, upright: three to a row on a phone and as many as fit at 160 dp above that, a hair apart and up to the edges. */
+val ShortsGrid = GridMode(
+    rows = false, edgeToEdge = true, gap = 2.dp,
+    cells = object : GridCells {
+        override fun androidx.compose.ui.unit.Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
+            evenCells(availableSize, spacing, maxOf(3, (availableSize + spacing) / (160.dp.roundToPx() + spacing)))
+    },
+)
 
 @Composable
 fun rememberGridMode(): GridMode {
@@ -89,6 +103,7 @@ fun rememberEdgeToEdge(): Boolean =
 fun <T : Any> PagedGrid(
     items: LazyPagingItems<T>,
     modifier: Modifier = Modifier,
+    mode: GridMode = rememberGridMode(),
     state: LazyGridState = rememberLazyGridState(),
     /** Space above the first and below the last item; the sides are the grid's own (rows run edge to edge, cards sit in 16 dp). */
     vertical: Dp = 8.dp,
@@ -101,17 +116,15 @@ fun <T : Any> PagedGrid(
     empty: @Composable () -> Unit = { Placeholder(stringResource(R.string.nothing_here)) },
     itemContent: @Composable (T, GridMode) -> Unit,
 ) {
-    val mode = rememberGridMode()
     val refresh = items.loadState.refresh
-    val cardPadding = if (mode.rows) 0.dp else 16.dp
     val sidePadding = if (mode.rows || mode.edgeToEdge) 0.dp else 16.dp
     val keys = id?.let { items.stableKeys(it) }
     LazyVerticalGrid(
         state = state,
         columns = mode.cells,
         contentPadding = PaddingValues(horizontal = sidePadding, vertical = vertical),
-        horizontalArrangement = Arrangement.spacedBy(cardPadding),
-        verticalArrangement = Arrangement.spacedBy(cardPadding),
+        horizontalArrangement = Arrangement.spacedBy(mode.gap),
+        verticalArrangement = Arrangement.spacedBy(mode.gap),
         modifier = modifier.fillMaxSize(),
     ) {
         header?.invoke(this, mode)
@@ -144,19 +157,44 @@ val LocalSignInAgain = androidx.compose.runtime.staticCompositionLocalOf<(() -> 
 /** A failure: an icon, one line with its reason, and the action that fits (retry, or sign in when the session is gone). */
 @Composable
 fun Problem(kind: ProblemKind, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    StateMessage(kind.icon, stringResource(kind.text), modifier, problemAction(kind, onRetry))
+}
+
+/** [Problem] in one row, for a part of a screen that could not be read while the rest stands. */
+@Composable
+fun ProblemRow(kind: ProblemKind, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val action = problemAction(kind, onRetry)
+    ListItem(
+        modifier = modifier,
+        leadingContent = { Icon(kind.icon, contentDescription = null) },
+        headlineContent = { Text(stringResource(kind.text)) },
+        trailingContent = action?.let { (label, click) -> { TextButton(onClick = click) { Text(label) } } },
+    )
+}
+
+private val ProblemKind.icon: ImageVector get() = when (this) {
+    ProblemKind.Unauthorized -> Icons.Filled.Lock
+    ProblemKind.Network -> Icons.Filled.CloudOff
+    ProblemKind.Server -> Icons.Filled.Dns
+    ProblemKind.Generic -> Icons.Filled.ErrorOutline
+}
+
+private val ProblemKind.text: Int get() = when (this) {
+    ProblemKind.Unauthorized -> R.string.error_unauthorized
+    ProblemKind.Network -> R.string.error_network
+    ProblemKind.Server -> R.string.error_server
+    ProblemKind.Generic -> R.string.error_generic
+}
+
+/** What the viewer can do about it: sign in again when that is the way, or try again. */
+@Composable
+private fun problemAction(kind: ProblemKind, onRetry: (() -> Unit)?): Pair<String, () -> Unit>? {
     val signIn = LocalSignInAgain.current
-    val (icon, text) = when (kind) {
-        ProblemKind.Unauthorized -> Icons.Filled.Lock to R.string.error_unauthorized
-        ProblemKind.Network -> Icons.Filled.CloudOff to R.string.error_network
-        ProblemKind.Server -> Icons.Filled.Dns to R.string.error_server
-        ProblemKind.Generic -> Icons.Filled.ErrorOutline to R.string.error_generic
-    }
-    val action: Pair<Int, () -> Unit>? = when {
-        kind == ProblemKind.Unauthorized && signIn != null -> R.string.sign_in_again to signIn
-        onRetry != null -> R.string.retry to onRetry
+    return when {
+        kind == ProblemKind.Unauthorized && signIn != null -> stringResource(R.string.sign_in_again) to signIn
+        onRetry != null -> stringResource(R.string.retry) to onRetry
         else -> null
     }
-    StateMessage(icon, stringResource(text), modifier, action?.let { (label, click) -> stringResource(label) to click })
 }
 
 /** The shape of every empty or failed screen: an icon, one short line, at most one button. */

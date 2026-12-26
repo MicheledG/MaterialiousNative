@@ -98,6 +98,18 @@ class WatchViewModelTest {
         assertEquals(Fixtures.video.videoId, ref)
     }
 
+    /** The page of a video closed and opened again is still there: what it knows has to reach the new bar and end screen. */
+    @Test fun aPageOpenedAgainSaysWhatItAlreadyKnows() = runTest {
+        val m = vm()
+        var ref: String? = null
+        var related = -1
+        m.onLoaded = { ref = it.videoId }
+        m.onRelated = { related = it.size }
+        m.announce()
+        assertEquals(Fixtures.video.videoId, ref)
+        assertEquals(Fixtures.video.recommendedVideos.map { it.videoId }.distinct().size, related)
+    }
+
     @Test fun subscribingShowsAtOnceAndIsTakenBackWhenRefused() = runTest {
         val m = vm()
         m.toggleSubscribe()
@@ -158,5 +170,25 @@ class WatchViewModelTest {
         m.setCommentSort(CommentSort.New)
         m.comments.asSnapshot()
         assertTrue(api.calls.any { it.contains("comments") && it.contains("New") })
+    }
+
+    @Test fun aLaterPageWithoutACountKeepsTheCount() = runTest {
+        val paged = object : FakeInvidiousApi() {
+            override suspend fun comments(videoId: String, sort: CommentSort, continuation: String?) =
+                super.comments(videoId, sort, continuation).let { if (continuation == null) it else it.copy(commentCount = 0) }
+        }
+        val m = WatchViewModel(DataServices(paged, null, DataSettings(), "https://yt.example"), Fixtures.video.videoId)
+        val first = m.comments.asSnapshot()
+        m.comments.asSnapshot { scrollTo(first.size + 5) }
+        assertEquals(9792L, m.commentsInfo.value.count)
+    }
+
+    @Test fun commentsSwitchedOffAreNoCommentsNotAFailure() = runTest {
+        val off = object : FakeInvidiousApi() {
+            override suspend fun comments(videoId: String, sort: CommentSort, continuation: String?): it.micheledg.materialious.data.CommentsPage =
+                throw it.micheledg.materialious.network.BackendException("Comments not found.", 404)
+        }
+        val m = WatchViewModel(DataServices(off, null, DataSettings(), "https://yt.example"), Fixtures.video.videoId)
+        assertTrue(m.comments.asSnapshot().isEmpty())
     }
 }

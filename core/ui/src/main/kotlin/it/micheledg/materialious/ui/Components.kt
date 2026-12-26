@@ -1,5 +1,7 @@
 package it.micheledg.materialious.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.background
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -94,6 +96,11 @@ class VideoActions(
         open, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater, likes, queueing,
     )
 
+    /** The same actions with [open] in place of the one that opens a channel. */
+    fun withChannel(open: (channelId: String) -> Unit) = VideoActions(
+        onOpen, open, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras, onSaveToWatchLater, likes, queueing,
+    )
+
     /** The same actions with [more] added at the end of the menu. */
     fun withExtras(more: List<VideoMenuEntry>) = VideoActions(
         onOpen, onOpenChannel, onAddToPlaylist, onShare, onPlayOnTv, onAddToTvQueue, extras + more, onSaveToWatchLater, likes, queueing,
@@ -127,6 +134,7 @@ object ShareLinks {
     /** [atSeconds] adds the position (`&t=`); the plain Share leaves it out. */
     fun video(videoId: String, atSeconds: Int? = null): String =
         "https://www.youtube.com/watch?v=$videoId" + (atSeconds?.takeIf { it > 0 }?.let { "&t=$it" } ?: "")
+    fun short(videoId: String): String = "https://www.youtube.com/shorts/$videoId"
     fun channel(channelId: String): String = "https://www.youtube.com/channel/$channelId"
     fun playlist(playlistId: String): String = "https://www.youtube.com/playlist?list=$playlistId"
 }
@@ -197,7 +205,7 @@ fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
         val w = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
         val h = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
         val px = maxOf(w, h * 16 / 9).takeIf { it > 0 } ?: 480
-        val chain = remember(url, px) { url?.let { Thumbs.candidates(it, px) }.orEmpty() }
+        val chain = remember(url, w, h) { url?.let { if (w in 1 until h) Thumbs.portrait(it, w, h) else Thumbs.candidates(it, px) }.orEmpty() }
         var step by remember(chain) { mutableIntStateOf(chain.indexOfFirst { it !in missingStills }.coerceAtLeast(0)) }
         AsyncImage(
             model = chain.getOrNull(step) ?: url,
@@ -449,6 +457,37 @@ fun VideoCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier =
         }
     }
 }
+
+/**
+ * A Short in a grid, as in the YouTube app: its cover, upright, with the views over the foot. The title is what TalkBack
+ * says and what the menu (a long press) opens with; [titled] draws it above the views, for a row of different channels.
+ */
+@Composable
+fun ShortCard(model: VideoCardModel, actions: VideoActions, modifier: Modifier = Modifier, titled: Boolean = false) {
+    val open = spokenCard(model)
+    var menu by rememberSaveable { mutableStateOf(false) }
+    if (menu) VideoOptionsSheet(model, actions, onDismiss = { menu = false })
+    Box(
+        modifier.fillMaxWidth().aspectRatio(SHORT_ASPECT).semantics { contentDescription = open }
+            .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { actions.onOpen(model.videoId) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.more_options)),
+    ) {
+        Thumbnail(model.thumbnailUrl, Modifier.fillMaxSize())
+        val views = metaLine(model.copy(published = ""))
+        // A veil that darkens towards the foot, so white text reads on any cover.
+        if (titled || views.isNotEmpty()) Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                .padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 8.dp).clearAndSetSemantics {},
+        ) {
+            if (titled) Text(model.title, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (views.isNotEmpty()) Text(views, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        WatchedBar(model, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** A Short is a vertical picture, 9:16. */
+const val SHORT_ASPECT = 9f / 16f
 
 /** What TalkBack says for a card: the action with the title, then the channel, the meta line and the length. */
 @Composable

@@ -96,13 +96,15 @@ data class VideoCardModel(
 
 /** 999, 1.2K, 12K, 3.4M: one decimal below 10 of a unit, none above. */
 fun compactCount(n: Long, locale: Locale = Locale.getDefault()): String {
-    val (value, suffix) = when {
-        n >= 1_000_000_000 -> n / 1e9 to "B"
-        n >= 1_000_000 -> n / 1e6 to "M"
-        n >= 1_000 -> n / 1e3 to "K"
+    val (unit, suffix) = when {
+        n >= 1_000_000_000 -> 1_000_000_000L to "B"
+        n >= 1_000_000 -> 1_000_000L to "M"
+        n >= 1_000 -> 1_000L to "K"
         else -> return n.toString()
     }
-    return if (value < 10) String.format(locale, "%.1f%s", value, suffix) else String.format(locale, "%d%s", value.toLong(), suffix)
+    // Cut, not rounded, and with no zero after the point: 3K, 3.9K, 12K.
+    val tenths = n * 10 / unit
+    return if (tenths < 100 && tenths % 10 != 0L) String.format(locale, "%.1f%s", tenths / 10.0, suffix) else String.format(locale, "%d%s", tenths / 10, suffix)
 }
 
 /** What a playlist row shows. */

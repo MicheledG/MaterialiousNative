@@ -41,6 +41,8 @@ class FormatTest {
         assertEquals("999", compactCount(999, Locale.US))
         assertEquals("1.2K", compactCount(1234, Locale.US))
         assertEquals("12K", compactCount(12_345, Locale.US))
+        assertEquals("3K", compactCount(3_000, Locale.US))
+        assertEquals("9.9K", compactCount(9_990, Locale.US))
         assertEquals("3.4M", compactCount(3_400_000, Locale.US))
     }
 
