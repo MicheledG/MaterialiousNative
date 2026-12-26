@@ -193,9 +193,10 @@ class AddToPlaylistViewModel(private val services: DataServices, private val vid
 
     fun clearFailure() { _failed.value = false }
 
-    init { load() }
-
+    /** Reads the rows anew: the sheet asks each time it opens. While a tick is being saved they stay, and are read again after it. */
     fun load() {
+        if ((_state.value as? Load.Loaded)?.value.orEmpty().any { it.busy }) return
+        _state.value = Load.Loading
         launchCatching({ _state.value = Load.Failed(it) }) {
             _state.value = Load.Loaded(rows(force = true))
         }

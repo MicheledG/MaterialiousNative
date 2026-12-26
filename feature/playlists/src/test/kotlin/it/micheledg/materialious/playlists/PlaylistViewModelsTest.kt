@@ -36,6 +36,9 @@ class PlaylistViewModelsTest {
 
     private fun services(linked: Boolean = false) = DataServices(api, account, DataSettings(invidiousLinked = linked), "https://yt.example")
 
+    /** The save sheet's model as the sheet opens it. */
+    private fun sheet(services: DataServices, video: VideoRef = this.video) = AddToPlaylistViewModel(services, video).also { it.load() }
+
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun reset() = Dispatchers.resetMain()
 
@@ -82,7 +85,7 @@ class PlaylistViewModelsTest {
 
     @Test fun savingToAPlaylistAddsAndUntickingRemoves() = runTest {
         val id = account.createPlaylist("Mix")
-        val m = AddToPlaylistViewModel(services(), video)
+        val m = sheet(services(), video)
         fun mix() = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
         assertFalse(mix().contains)
         m.toggle(mix())
@@ -94,7 +97,7 @@ class PlaylistViewModelsTest {
     }
 
     @Test fun createAndAddPutsTheVideoInANewPlaylist() = runTest {
-        val m = AddToPlaylistViewModel(services(), video)
+        val m = sheet(services(), video)
         m.createAndAdd("Fresh", PlaylistProvider.Materialious)
         val row = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Fresh" }
         assertEquals("Fresh", row.playlist.title)
@@ -140,20 +143,20 @@ class PlaylistViewModelsTest {
 
     @Test fun theSaveSheetLeadsWithWatchLaterEvenBeforeItExists() = runTest {
         account.createPlaylist("Mix")
-        val rows = (AddToPlaylistViewModel(services(), video).state.value as Load.Loaded).value
+        val rows = (sheet(services(), video).state.value as Load.Loaded).value
         assertEquals(listOf("Watch later", "Mix"), rows.map { it.playlist.title })
         assertEquals(AddToPlaylistViewModel.PENDING_WATCH_LATER, rows.first().playlist.playlistId)
     }
 
     @Test fun tickingTheStandInMakesWatchLaterAndSavesIntoIt() = runTest {
-        val m = AddToPlaylistViewModel(services(), video)
+        val m = sheet(services(), video)
         m.toggle((m.state.value as Load.Loaded).value.first())
         val rows = (m.state.value as Load.Loaded).value
         assertEquals("Watch later", rows.first().playlist.title)
         assertTrue(rows.first().contains)
         assertEquals(1, account.lists.count { it.title == "Watch later" })
         // A second video goes into the same list, not a new one.
-        val other = AddToPlaylistViewModel(services(), video.copy(videoId = "v2"))
+        val other = sheet(services(), video.copy(videoId = "v2"))
         other.toggle((other.state.value as Load.Loaded).value.first())
         assertEquals(1, account.lists.count { it.title == "Watch later" })
         assertEquals(2, account.lists.single { it.title == "Watch later" }.videos.size)
@@ -177,7 +180,7 @@ class PlaylistViewModelsTest {
 
     @Test fun withoutAPlaceForPlaylistsThereIsNoStandInRow() = runTest {
         val none = DataServices(api, null, DataSettings(invidiousLinked = false), "https://yt.example")
-        val rows = (AddToPlaylistViewModel(none, video).state.value as Load.Loaded).value
+        val rows = (sheet(none, video).state.value as Load.Loaded).value
         assertTrue(rows.isEmpty())
     }
 
@@ -236,7 +239,7 @@ class PlaylistViewModelsTest {
     @Test fun aChangeTheServerRefusesIsReported() = runTest {
         val id = account.createPlaylist("Mix")
         val library = PlaylistsViewModel(services())
-        val sheet = AddToPlaylistViewModel(services(), video)
+        val sheet = sheet(services(), video)
         val row = (sheet.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
         account.failWith = java.io.IOException("down")
         library.delete(id)
@@ -257,7 +260,7 @@ class PlaylistViewModelsTest {
     @Test fun aSavedTickStaysWhenOnlyTheReadAfterItFails() = runTest {
         account.createPlaylist("Mix")
         val flaky = Unreadable(account)
-        val sheet = AddToPlaylistViewModel(unreadable(flaky), video)
+        val sheet = sheet(unreadable(flaky), video)
         fun row(title: String) = (sheet.state.value as Load.Loaded).value.single { it.playlist.title == title }
         flaky.down = true
         sheet.toggle(row("Mix"))
@@ -301,5 +304,32 @@ class PlaylistViewModelsTest {
         repo.setLiked(video, true)
         repo.saveToWatchLater(video)
         assertEquals(listOf("Watch later", "Liked videos"), repo.summaries(force = true).map { it.title })
+    }
+
+    @Test fun theSaveSheetOpenedAgainShowsWhatChangedMeanwhile() = runTest {
+        val id = account.createPlaylist("Mix")
+        val services = services()
+        val m = sheet(services)
+        fun mix() = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
+        assertFalse(mix().contains)
+        services.playlists.add(id, video)
+        m.load()
+        assertTrue(mix().contains)
+    }
+
+    @Test fun theSaveSheetOpenedAgainWhileATickIsSavedKeepsItsRowBusy() = runTest {
+        account.createPlaylist("Mix")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = object : AccountApi by account {
+            override suspend fun addToPlaylist(playlistId: String, video: VideoRef) { gate.await(); account.addToPlaylist(playlistId, video) }
+        }
+        val m = sheet(DataServices(api, slow, DataSettings(), "https://yt.example"))
+        fun mix() = (m.state.value as Load.Loaded).value.single { it.playlist.title == "Mix" }
+        m.toggle(mix())
+        m.load()
+        assertTrue(mix().busy)
+        gate.complete(Unit)
+        assertTrue(mix().contains)
+        assertFalse(mix().busy)
     }
 }
