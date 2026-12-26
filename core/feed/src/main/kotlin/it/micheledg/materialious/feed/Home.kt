@@ -178,7 +178,10 @@ object Home {
             progress[h.videoId] = ratio
             titles[h.videoId] = h.title
             if (h.authorId.isNullOrEmpty()) continue
-            partial += PartialWatch(h.videoId, h.title, h.authorId, ratio, h.watchedMs)
+            partial += PartialWatch(
+                h.videoId, h.title, h.authorId, ratio,
+                watchedSeconds = minOf(h.progressSeconds, h.lengthSeconds.toDouble()), remainingSeconds = maxOf(0.0, h.lengthSeconds - h.progressSeconds), at = h.watchedMs,
+            )
             recent += RecentWatch(h.videoId, h.title, h.authorId, h.watchedMs, ratio)
         }
         val sections = Shelves.build(candidates, profile, FeedContext(now = now, groupId = groupId, topic = topic, progress = progress, partial = partial, recentWatches = recent, subscribed = subscribed, seen = seen, titles = titles))

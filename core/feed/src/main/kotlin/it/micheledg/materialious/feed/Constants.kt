@@ -88,6 +88,10 @@ object FeedConstants {
 
     const val CONTINUE_MIN = 0.05
     const val CONTINUE_MAX = 0.9
+    /** A very long video stays on the shelf by time: this much watched is enough... */
+    const val CONTINUE_MIN_SECONDS = 600
+    /** ...and past [CONTINUE_MAX] it is finished only with less than this left. */
+    const val CONTINUE_END_SECONDS = 600
     const val CONTINUE_LIMIT = 10
     const val BECAUSE_SHELVES = 2
     const val BECAUSE_MIN_ITEMS = 3
