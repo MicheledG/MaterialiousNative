@@ -451,7 +451,7 @@ private fun MainContent(scope: ProfileScope, container: AppContainer, controller
                 scope.userQueue,
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate),
                 readQueue = { loadQueueOf(latestServices, it) },
-                related = { id -> latestServices.relatedTo(latestServices.invidious.video(id)).firstOrNull { it.videoId != id }?.let { QueueEntry(it.videoId, it.title, it.author) } },
+                related = { id -> suggestionsAfter(id, latestServices.relatedTo(latestServices.invidious.video(id))).firstOrNull()?.let { QueueEntry(it.videoId, it.title, it.author) } },
                 savedPosition = { id ->
                     val ms = latestServices.history.of(listOf(id)).firstOrNull()?.let { resumeMillis(it.progress, it.lengthSeconds) } ?: 0L
                     it.micheledg.materialious.player.PlaybackController.get(appContext).startup.mark("history-ready")
