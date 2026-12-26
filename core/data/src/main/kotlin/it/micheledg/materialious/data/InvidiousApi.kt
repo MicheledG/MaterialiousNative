@@ -48,7 +48,7 @@ interface InvidiousApi {
     suspend fun suggestions(query: String): List<String>
     suspend fun channel(channelId: String): ChannelDetails
 
-    /** The channel id behind a YouTube path such as `@handle`, `c/name` or `user/name`; `null` when unknown. */
+    /** The channel id behind a YouTube path such as `@handle`, `c/name` or `user/name`; `null` when unknown. Throws when the server was not reached. */
     suspend fun resolveChannel(path: String): String? = null
     suspend fun channelVideos(channelId: String, tab: ChannelTab, sort: ChannelSort, continuation: String?): Paged<VideoItem>
     suspend fun channelPlaylists(channelId: String, continuation: String?): Paged<PlaylistItem>
@@ -150,6 +150,8 @@ class HttpInvidiousApi(
         } catch (e: Exception) {
             // A lookup given up is not one that found nothing: the blocking call may also end it as a failed one.
             currentCoroutineContext().ensureActive()
+            // Invidious answers a name it does not know with several codes; these three come from the way there.
+            if (if (e is BackendException) e.code in 502..504 else e is java.io.IOException) throw e
             null
         }
 

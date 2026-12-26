@@ -233,4 +233,19 @@ class InvidiousApiTest {
         lookup.cancelAndJoin()
         assertFalse(answered)
     }
+
+    @Test fun aChannelLookupThatDidNotReachTheServerIsAFailureAndARefusedOneFindsNothing() = kotlinx.coroutines.runBlocking {
+        val origin = server.url("/").toString().trimEnd('/')
+        val api = HttpInvidiousApi(InvidiousConfig(origin, origin, "session", null, null, null), okhttp3.OkHttpClient.Builder().retryOnConnectionFailure(false).build())
+        for (code in listOf(400, 404, 500)) {
+            server.enqueue(MockResponse().setResponseCode(code))
+            assertEquals(null, api.resolveChannel("@someone"))
+        }
+        for (code in listOf(502, 503, 504)) {
+            server.enqueue(MockResponse().setResponseCode(code))
+            try { api.resolveChannel("@someone"); org.junit.Assert.fail("$code") } catch (e: it.micheledg.materialious.network.BackendException) { assertEquals(code, e.code) }
+        }
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        try { api.resolveChannel("@someone"); org.junit.Assert.fail("answered") } catch (_: java.io.IOException) {}
+    }
 }
