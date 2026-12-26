@@ -400,14 +400,16 @@ class HistoryRepository(
      * written, when the row is newer (another device watched since) or an old retry finds no row for a video that had
      * one ([existed]: it was deleted).
      */
-    suspend fun record(video: VideoRef, progressSeconds: Int, at: Long = clock(), existed: Boolean = true): Boolean {
+    suspend fun record(
+        video: VideoRef, progressSeconds: Int, at: Long = clock(), existed: Boolean = true, unlessNewerThan: Long = at,
+    ): Boolean {
         if (!available) return false
         val row = account!!.historyOf(listOf(video.videoId)).firstOrNull { it.videoId == video.videoId }
         if (row == null) {
             if (existed && clock() - at > RETRY_MS) return false
             account.saveHistory(video, progressSeconds, at)
         } else {
-            if (row.watched > at) return false
+            if (row.watched > minOf(at, unlessNewerThan)) return false
             account.updateProgress(video.videoId, progressSeconds, at)
         }
         onProgress?.invoke(video.videoId, progressSeconds, video.lengthSeconds)

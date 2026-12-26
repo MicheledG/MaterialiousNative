@@ -11,7 +11,7 @@ class ShortsWatchTest {
         object : WatchRecorder {
             override val hasDetails = true
             override fun known(ref: VideoRef) { log += "opened ${ref.videoId}" }
-            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long) { log += "$videoId at $positionMs" }
+            override fun onProgress(videoId: String, positionMs: Long, durationMs: Long, unlessNewerThan: Long) { log += "$videoId at $positionMs" }
             override fun finish() = Unit
         }
     }
