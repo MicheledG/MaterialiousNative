@@ -1,0 +1,182 @@
+{
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "title": "Home"
+     }
+    },
+    {
+     "tabRenderer": {
+      "title": "Shorts",
+      "selected": true,
+      "content": {
+       "richGridRenderer": {
+        "contents": [
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-LZUPitQpFK4",
+             "onTap": {
+              "innertubeCommand": {
+               "reelWatchEndpoint": {
+                "videoId": "LZUPitQpFK4"
+               }
+              }
+             },
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "We need to hear all about George's speech at Alex's wedding 🎤🫢"
+              },
+              "secondRow": {
+               "metadataParts": [
+                {
+                 "text": {
+                  "content": "76K panonood"
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-xC3LhWtsA8Q",
+             "onTap": {
+              "innertubeCommand": {
+               "reelWatchEndpoint": {
+                "videoId": "xC3LhWtsA8Q"
+               }
+              }
+             },
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "New Albono meme content alert! 🚨 🎁"
+              },
+              "secondRow": {
+               "metadataParts": [
+                {
+                 "text": {
+                  "content": "57K panonood"
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-5BFsELzxxQc",
+             "onTap": {
+              "innertubeCommand": {
+               "reelWatchEndpoint": {
+                "videoId": "5BFsELzxxQc"
+               }
+              }
+             },
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "Fernando's Gift For Lando Was So Smart! 🧠"
+              },
+              "secondRow": {
+               "metadataParts": [
+                {
+                 "text": {
+                  "content": "133K panonood"
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "continuationItemRenderer": {
+           "continuationEndpoint": {
+            "continuationCommand": {
+             "token": "NEWEST-2"
+            }
+           }
+          }
+         }
+        ],
+        "header": {
+         "chipBarViewModel": {
+          "chips": [
+           {
+            "chipViewModel": {
+             "text": "Pinakabago",
+             "tapCommand": {
+              "innertubeCommand": {
+               "continuationCommand": {
+                "token": "CHIP-0"
+               }
+              }
+             }
+            }
+           },
+           {
+            "chipViewModel": {
+             "text": "Sikat",
+             "tapCommand": {
+              "innertubeCommand": {
+               "continuationCommand": {
+                "token": "CHIP-1"
+               }
+              }
+             }
+            }
+           },
+           {
+            "chipViewModel": {
+             "text": "Pinakaluma",
+             "tapCommand": {
+              "innertubeCommand": {
+               "continuationCommand": {
+                "token": "CHIP-2"
+               }
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "header": {
+  "engagement": {
+   "continuationItemRenderer": {
+    "continuationEndpoint": {
+     "continuationCommand": {
+      "token": "NOT-THE-LIST"
+     }
+    }
+   }
+  }
+ },
+ "metadata": {
+  "channelMetadataRenderer": {
+   "title": "FORMULA 1"
+  }
+ }
+}

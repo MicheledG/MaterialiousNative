@@ -106,4 +106,71 @@ class RepositoryTest {
         repo.delete("v1")
         assertTrue(acc.entries.isEmpty())
     }
+
+    /** A YouTube playlist of [count] videos as Invidious pages it: up to 200 from fifty before the page's hundred. */
+    private class Overlapping(private val count: Int, private val hidden: Int = 0) : FakeInvidiousApi() {
+        val pages = mutableListOf<Int>()
+        override suspend fun playlist(playlistId: String, page: Int): PlaylistDetails {
+            pages += page
+            val from = if (page == 1) 0 else (page - 1) * 100 - 50
+            val to = minOf(count, from + 200)
+            val videos = (from until to).filter { it >= hidden }.map { PlaylistVideo("v$it", index = it) }
+            return Fixtures.playlist.copy(playlistId = playlistId, title = "Long", videoCount = count, videos = videos)
+        }
+    }
+
+    private suspend fun walked(api: FakeInvidiousApi): List<String> {
+        val walk = PlaylistWalk(PlaylistRepository(api, null, DataSettings(), "https://yt"), "PL1")
+        val out = mutableListOf<String>()
+        var next: Int? = 1
+        while (next != null) walk.read(next).let { out += it.details.videos.map { v -> v.videoId }; next = it.next }
+        return out
+    }
+
+    @Test fun aPlaylistWhosePagesOverlapIsReadOnceAndWhole() = runTest {
+        for (count in listOf(1, 50, 100, 182, 200, 201, 350, 1234)) {
+            val api = Overlapping(count)
+            assertEquals("$count", (0 until count).map { "v$it" }, walked(api))
+        }
+        val short = Overlapping(182)
+        walked(short)
+        assertEquals("a list read whole is not asked for more", listOf(1), short.pages)
+    }
+
+    @Test fun aPageMadeShortByHiddenVideosIsNotTheEnd() = runTest {
+        assertEquals((120 until 450).map { "v$it" }, walked(Overlapping(450, hidden = 120)))
+    }
+
+    @Test fun aWalkCanStartAgain() = runTest {
+        val walk = PlaylistWalk(PlaylistRepository(Overlapping(10), null, DataSettings(), "https://yt"), "PL1")
+        assertEquals(10, walk.read(1).details.videos.size)
+        assertEquals(10, walk.read(1).details.videos.size)
+    }
+
+    @Test fun halfOfThePlaylistsIsShownButNotKeptAndMakesNoSecondWatchLater() = runTest {
+        var down = true
+        val made = mutableListOf<String>()
+        val inv = object : FakeInvidiousApi() {
+            override suspend fun personalPlaylists(): List<PlaylistDetails> =
+                if (down) throw java.io.IOException("down") else listOf(Fixtures.playlist.copy(playlistId = "IVwl", title = WATCH_LATER_TITLE, videos = emptyList(), videoCount = 0))
+        }
+        val acc = object : FakeAccountApi() {
+            override suspend fun createPlaylist(title: String): String { made += title; return super.createPlaylist(title) }
+        }
+        val repo = PlaylistRepository(inv, acc, DataSettings(invidiousLinked = true), "https://yt")
+        assertEquals(0, repo.all().size)
+        try { repo.watchLaterId(); org.junit.Assert.fail() } catch (e: java.io.IOException) { assertEquals("down", e.message) }
+        assertTrue(made.isEmpty())
+        down = false
+        assertEquals("IVwl", repo.watchLaterId())
+        assertTrue(made.isEmpty())
+    }
+
+    @Test fun aLikeIsNotTakenBackInSilenceWhenThePlaceThatHoldsItDoesNotAnswer() = runTest {
+        val inv = object : FakeInvidiousApi() {
+            override suspend fun personalPlaylists(): List<PlaylistDetails> = throw java.io.IOException("down")
+        }
+        val repo = PlaylistRepository(inv, FakeAccountApi(), DataSettings(invidiousLinked = true), "https://yt")
+        try { repo.setLiked(VideoRef("v1", "T", "A", "UC1", "", 60), false); org.junit.Assert.fail() } catch (e: java.io.IOException) { assertEquals("down", e.message) }
+    }
 }

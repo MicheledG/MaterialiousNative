@@ -130,6 +130,57 @@ class InnertubeListsTest {
         assertEquals("UCB_qr75-ydFVKSF9Dmo6izg", list.first().authorId)
     }
 
+    /** Lists whose YouTube answers `/browse` by what the request asks for; [asked] keeps the bodies. */
+    private fun browsing(asked: MutableList<String> = ArrayList(), answer: (body: String) -> String) = InnertubeLists(object : Fetcher {
+        override fun open(url: String, headers: Map<String, String>, body: ByteArray?, method: String?): Response {
+            val text = body?.toString(Charsets.UTF_8).orEmpty()
+            val reply = if (url.contains("sw.js_data")) SW_DATA else if (!url.contains("/browse")) "{}" else { asked += text; answer(text) }
+            return Response.Builder().request(Request.Builder().url(url).build()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(reply.toResponseBody("application/json".toMediaType())).build()
+        }
+    })
+
+    // Recorded on 2026-12-25 and cut to three cards a page; the tokens are replaced by words.
+    private fun shorts(body: String) = Fixtures.text(when {
+        body.contains("\"continuation\":\"NEWEST-2\"") -> "innertube-channel-shorts-next.json"
+        body.contains("\"continuation\":\"CHIP-1\"") -> "innertube-channel-shorts-popular.json"
+        body.contains("\"browseId\":\"UCB_qr75-ydFVKSF9Dmo6izg\"") -> "innertube-channel-shorts-page.json"
+        else -> error(body)
+    })
+
+    @Test fun `a channel's Shorts go on page after page under the channel's name`() {
+        val lists = browsing(answer = ::shorts)
+        val first = lists.channelShorts("UCB_qr75-ydFVKSF9Dmo6izg", ChannelSort.Newest, null)
+        assertEquals(3, first.items.size)
+        assertEquals("the end of the grid, not a panel's", "NEWEST-2", first.next)
+        val second = lists.channelShorts("UCB_qr75-ydFVKSF9Dmo6izg", ChannelSort.Newest, first.next)
+        assertEquals(3, second.items.size)
+        assertEquals("NEWEST-3", second.next)
+        (first.items + second.items).let { all ->
+            assertEquals(6, all.map { it.videoId }.toSet().size)
+            assertTrue(all.all { it.isShort && it.author == "FORMULA 1" && it.authorId == "UCB_qr75-ydFVKSF9Dmo6izg" && it.viewCount!! > 0 })
+        }
+    }
+
+    @Test fun `the popular Shorts are asked for with the tab's second chip`() {
+        val asked = ArrayList<String>()
+        val page = browsing(asked, ::shorts).channelShorts("UCB_qr75-ydFVKSF9Dmo6izg", ChannelSort.Popular, null)
+        assertEquals(2, asked.size)
+        assertEquals("-GuhfG8AwzQ", page.items.first().videoId)
+        assertEquals(36_000_000L, page.items.first().viewCount)
+        assertEquals("POPULAR-2", page.next)
+    }
+
+    @Test fun `a tab of a single page has no chips and is put in order here`() {
+        fun card(id: String, views: String) = """{"richItemRenderer":{"content":{"shortsLockupViewModel":{"entityId":"shorts-shelf-item-$id",
+            "overlayMetadata":{"primaryText":{"content":"$id"},"secondRow":{"metadataParts":[{"text":{"content":"$views views"}}]}}}}}}"""
+        val lists = browsing { """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[${card("new", "10")},${card("mid", "3K")},${card("old", "200")}]}}}}]}}}""" }
+        fun ids(sort: ChannelSort) = lists.channelShorts("UC1", sort, null).also { assertEquals(null, it.next) }.items.map { it.videoId }
+        assertEquals(listOf("new", "mid", "old"), ids(ChannelSort.Newest))
+        assertEquals(listOf("mid", "old", "new"), ids(ChannelSort.Popular))
+        assertEquals(listOf("old", "mid", "new"), ids(ChannelSort.Oldest))
+    }
+
     @Test fun `an answer without lists is an empty list`() {
         assertTrue(InnertubeParse.related(JsonObject(emptyMap())).isEmpty())
         assertTrue(InnertubeParse.search(JsonObject(emptyMap())).isEmpty())

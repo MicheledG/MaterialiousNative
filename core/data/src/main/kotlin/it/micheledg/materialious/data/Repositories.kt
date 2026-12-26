@@ -112,6 +112,8 @@ class PlaylistRepository(
 
     private val lock = Mutex()
     private var cache: List<PlaylistDetails>? = null
+    /** Why the last read is missing one of the two places; null when it had both. */
+    private var missing: Throwable? = null
 
     private val _changes = MutableStateFlow(0)
 
@@ -132,11 +134,16 @@ class PlaylistRepository(
             val results = listOfNotNull(mine?.await(), theirs?.await())
             // Both sources failing is an error; one failing shows the other, like the web client.
             if (results.isNotEmpty() && results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+            missing = results.firstNotNullOfOrNull { it.exceptionOrNull() }
             results.flatMap { it.getOrDefault(emptyList()) }.map { d -> async { whole(d) } }.awaitAll()
         }
-        cache = read
+        // Half of the playlists is not kept: the next call asks again.
+        cache = read.takeIf { missing == null }
         read
     }
+
+    /** Before a list that was not found counts as not there: it may be in the place that did not answer. */
+    private suspend fun failWhenHalfRead() { lock.withLock { missing }?.let { throw it } }
 
     /**
      * An Invidious list answers with its first 100 videos. Liked videos and Watch later are read to the end, so a video
@@ -165,18 +172,16 @@ class PlaylistRepository(
     /** The id of Watch later, made first when it does not exist; null when the profile has nowhere to keep playlists. */
     suspend fun watchLaterId(): String? {
         all().firstOrNull { it.title == WATCH_LATER_TITLE }?.let { return it.playlistId }
+        failWhenHalfRead()
         val provider = providers.firstOrNull() ?: return null
         return create(WATCH_LATER_TITLE, provider)
     }
 
-    /**
-     * Puts [video] into Watch later without a question, making the list on the first use. Null when the profile has nowhere to
-     * keep playlists; [WatchLaterSave.AlreadyThere] leaves a video that is in the list alone.
-     */
     /** The id of the Liked videos list, made first when it does not exist; null when the profile has nowhere to keep playlists. */
     suspend fun likedId(create: Boolean = true): String? {
         all().firstOrNull { it.title == LIKED_TITLE }?.let { return it.playlistId }
         if (!create) return null
+        failWhenHalfRead()
         val provider = providers.firstOrNull() ?: return null
         return create(LIKED_TITLE, provider)
     }
@@ -192,12 +197,20 @@ class PlaylistRepository(
             val list = all().firstOrNull { it.playlistId == id }
             if (list == null || entriesOf(list, video.videoId).isEmpty()) add(id, video)
         } else {
-            val list = all().firstOrNull { it.title == LIKED_TITLE } ?: return true
+            val list = all().firstOrNull { it.title == LIKED_TITLE }
+            if (list == null) {
+                failWhenHalfRead()
+                return true
+            }
             entriesOf(list, video.videoId).forEach { remove(list.playlistId, it.indexId) }
         }
         return true
     }
 
+    /**
+     * Puts [video] into Watch later without a question, making the list on the first use. Null when the profile has nowhere to
+     * keep playlists; [WatchLaterSave.AlreadyThere] leaves a video that is in the list alone.
+     */
     suspend fun saveToWatchLater(video: VideoRef): WatchLaterSave? {
         val id = watchLaterId() ?: return null
         val list = all().firstOrNull { it.playlistId == id }
@@ -240,7 +253,10 @@ class PlaylistRepository(
         invalidate()
     }
 
-    /** The playlist page: one page of videos (100), either kind. */
+    /**
+     * The playlist page, either kind, as its server cuts it: 100 videos of a personal list, up to 200 that overlap the page
+     * before for a YouTube one. [PlaylistWalk] reads a list without the repeats.
+     */
     suspend fun page(playlistId: String, page: Int): PlaylistDetails =
         if (playlistId.startsWith(BACKEND_PLAYLIST_PREFIX)) (account ?: error("No Materialious account")).playlist(playlistId, page)
         else invidious.playlist(playlistId, page)
@@ -250,6 +266,30 @@ class PlaylistRepository(
      * 100 videos of a personal playlist, so a longer one is not searched past that here.
      */
     suspend fun entriesOf(playlist: PlaylistDetails, videoId: String): List<PlaylistVideo> = playlist.videos.filter { it.videoId == videoId }
+}
+
+/**
+ * Reads a playlist from the beginning. Invidious answers a page of a YouTube playlist with up to 200 videos and the pages
+ * overlap (page 2 starts at the 51st), so only the entries not given yet are given, and a page's size says nothing of the end.
+ */
+class PlaylistWalk(private val repo: PlaylistRepository, private val playlistId: String) {
+    private val seen = HashSet<String>()
+
+    /** The new entries of a page, and the page to read after it; null at the end. */
+    data class Step(val details: PlaylistDetails, val next: Int?)
+
+    /** Reads [page]; the first one starts the walk anew. */
+    suspend fun read(page: Int): Step {
+        val details = repo.page(playlistId, page)
+        if (page == 1) seen.clear()
+        val fresh = details.videos.filter { seen.add(it.indexId.ifEmpty { "${it.index}:${it.videoId}" }) }
+        val done = fresh.isEmpty() || details.videoCount > 0 && seen.size >= details.videoCount
+        // A page starts at or before its hundred: the ones already read whole are passed over.
+        val next = if (done) null else maxOf(page + 1, (details.videos.maxOf { it.index } + 1) / PAGE + 1)
+        return Step(details.copy(videos = fresh), next)
+    }
+
+    private companion object { const val PAGE = 100 }
 }
 
 /** The watch history of the Materialious account (encrypted on the backend). Empty and inert without an account. */
