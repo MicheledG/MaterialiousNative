@@ -226,7 +226,9 @@ class ProfileScope(
 
     /** The app is back after time away: what other devices may have changed meanwhile is read again. */
     fun backFromAway() = coroutines.launch {
-        dataServices(settings.first()).playlists.invalidate()
+        val playlists = dataServices(settings.first()).playlists
+        // Without an answer the lists on screen stay as they are.
+        launch { runCatching { playlists.refresh() } }
         refreshSettings()
     }
 

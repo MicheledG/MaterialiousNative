@@ -152,19 +152,45 @@ class PlaylistRepository(
     suspend fun all(force: Boolean = false): List<PlaylistDetails> = lock.withLock {
         val at = _changes.value
         if (!force && cacheAt == at) cache?.let { return it }
+        val (read, failed) = fetch()
+        missing = failed
+        // Half of the playlists is not kept: the next call asks again.
+        cache = read.takeIf { failed == null }
+        cacheAt = at
+        read
+    }
+
+    /**
+     * Reads again what another device may have changed, and only then counts it in [changes]: a read that fails, in full
+     * or by half, leaves what was read before. The lists stay readable meanwhile.
+     */
+    suspend fun refresh() {
+        val at = _changes.value
+        val (read, failed) = fetch()
+        if (failed != null) return
+        lock.withLock {
+            // A change made meanwhile has already told everybody, and is newer than this read.
+            if (_changes.compareAndSet(at, at + 1)) {
+                cache = read
+                cacheAt = at + 1
+                missing = null
+            }
+        }
+    }
+
+    /** Both places, and why one of them is missing from the answer. */
+    private suspend fun fetch(): Pair<List<PlaylistDetails>, Throwable?> {
+        var failed: Throwable? = null
         val read = coroutineScope {
             val mine = account?.let { async { runCatching { it.playlists() } } }
             val theirs = if (settings.invidiousLinked) async { runCatching { invidious.personalPlaylists() } } else null
             val results = listOfNotNull(mine?.await(), theirs?.await())
             // Both sources failing is an error; one failing shows the other, like the web client.
             if (results.isNotEmpty() && results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
-            missing = results.firstNotNullOfOrNull { it.exceptionOrNull() }
+            failed = results.firstNotNullOfOrNull { it.exceptionOrNull() }
             results.flatMap { it.getOrDefault(emptyList()) }.map { d -> async { whole(d) } }.awaitAll()
         }
-        // Half of the playlists is not kept: the next call asks again.
-        cache = read.takeIf { missing == null }
-        cacheAt = at
-        read
+        return read to failed
     }
 
     /** Before a list that was not found counts as not there: it may be in the place that did not answer. */
